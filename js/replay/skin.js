@@ -291,7 +291,8 @@
             return null;
         }
 
-        return { name: name || ini.general.Name || 'skin', ini, forKeys, forCatch, forTaiko, forRanking, forStd, sample };
+        // image: also for js/skin-preview.js (the skin's own menu-background)
+        return { name: name || ini.general.Name || 'skin', ini, forKeys, forCatch, forTaiko, forRanking, forStd, sample, image };
     }
 
     /* osu!stable's default catch images (ppy/osu-resources Skins/Legacy,

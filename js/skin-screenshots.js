@@ -458,3 +458,39 @@ async function uploadSkinScreenshot() {
         btn.disabled = false;
     }
 }
+
+/* 🎨 the screenshots drawn from the visitor's .osk (js/skin-preview.js): one per
+   mode the skin has its own elements for, added to the picked screenshots; the
+   modes follow, and a small .osk is attached as the download too. */
+async function generateSkinShots(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file || typeof renderSkinPreviews !== 'function') return;
+    const status = document.getElementById('ssc-gen-status');
+    const say = (msg, bad) => { status.textContent = msg; status.style.color = bad ? '#ff5252' : ''; };
+    const label = (m) => OSU_MODE_LABELS[{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[m]];
+    try {
+        const shots = await renderSkinPreviews(file, ['osu', 'taiko', 'fruits', 'mania'], (n, total) => say(t('ssc_gen_working', { n, t: total })));
+        if (!shots.length) { say(t('ssc_gen_none'), true); return; }
+        for (const s of shots) {
+            if (sscPicked.length >= SSC_MAX_IMAGES) break;
+            const f = new File([s.blob], `${s.mode}.webp`, { type: 'image/webp' });
+            sscPicked.push({ file: f, url: URL.createObjectURL(f) });
+        }
+        const modeOf = { osu: 'standard', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
+        sscModes = new Set(shots.map((s) => modeOf[s.mode]));
+        renderSscShareModes();
+        renderSscPicked();
+        const name = document.getElementById('ssc-upload-name');
+        if (name && !name.value) name.value = file.name.replace(/\.(osk|zip)$/i, '');
+        // a small skin can go along as the download itself
+        const osk = document.getElementById('ssc-upload-osk-file');
+        if (osk && !osk.files.length && file.size <= SKIN_SCREENSHOT_MAX_OSK_BYTES && /\.osk$/i.test(file.name)) {
+            const dt = new DataTransfer(); dt.items.add(file); osk.files = dt.files; previewSkinScreenshotOskFile(osk);
+        }
+        say(`${t('ssc_gen_done', { modes: shots.map((s) => label(s.mode)).join('、') })}${shots.skipped.length ? ` ${t('ssc_gen_skipped', { modes: shots.skipped.map(label).join('、') })}` : ''}`);
+    } catch (e) {
+        console.error('skin preview failed', e);
+        say(t('ssc_gen_fail'), true);
+    }
+}

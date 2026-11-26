@@ -7986,3 +7986,11 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .srv-joins td:first-child { color: var(--text-dim2); font-size: var(--fs-12); }
 .srv-form label.srv-label { display: flex; flex-direction: column; gap: 4px; }
 .srv-form label.srv-label.srv-inline { flex-direction: row; align-items: center; }
+
+/* 皮膚廣場 share window: screenshots drawn from the .osk */
+.ssc-gen { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 8px; border: 1px dashed rgba(var(--accent-pink-rgb), 0.6); background: rgba(var(--accent-pink-rgb), 0.08); cursor: pointer; }
+.ssc-gen:hover { background: rgba(var(--accent-pink-rgb), 0.16); }
+.ssc-gen-btn { font-weight: 700; }
+.ssc-gen small { font-size: var(--fs-12); color: var(--text-dim2); }
+.ssc-gen-status { margin: 0; font-size: var(--fs-12); color: var(--text-dim2); }
+.ssc-gen-status:empty { display: none; }
