@@ -468,7 +468,9 @@ async function generateSkinShots(input) {
     if (!file || typeof renderSkinPreviews !== 'function') return;
     const status = document.getElementById('ssc-gen-status');
     const say = (msg, bad) => { status.textContent = msg; status.style.color = bad ? '#ff5252' : ''; };
-    const label = (m) => OSU_MODE_LABELS[{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[m]];
+    // gameplay per mode, then the other screens (results, pause, fail, mod select, spinner)
+    const SCREEN = { results: 'Results', pause: 'Pause', fail: 'Fail', mods: 'Mods', spinner: 'Spinner' };
+    const label = (m) => SCREEN[m] || OSU_MODE_LABELS[{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[m]];
     try {
         const shots = await renderSkinPreviews(file, ['osu', 'taiko', 'fruits', 'mania'], (n, total) => say(t('ssc_gen_working', { n, t: total })));
         if (!shots.length) { say(t('ssc_gen_none'), true); return; }
@@ -478,7 +480,8 @@ async function generateSkinShots(input) {
             sscPicked.push({ file: f, url: URL.createObjectURL(f) });
         }
         const modeOf = { osu: 'standard', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
-        sscModes = new Set(shots.map((s) => modeOf[s.mode]));
+        const played = shots.map((s) => modeOf[s.mode]).filter(Boolean);
+        if (played.length) sscModes = new Set(played);
         renderSscShareModes();
         renderSscPicked();
         const name = document.getElementById('ssc-upload-name');

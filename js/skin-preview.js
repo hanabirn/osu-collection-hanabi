@@ -115,6 +115,117 @@
             out.push({ mode, blob, width: W, height: H });
         }
         out.skipped = skipped; // modes the skin has no elements of its own for
+        // the other screens a skin dresses, as skin galleries show them: results,
+        // pause, fail, mod select, a spinner (each only with the skin's own pictures)
+        try { out.push(...await renderScreens(skin, bg, own)); } catch (e) { console.error('skin screens failed', e); }
+        return out;
+    }
+
+    const mark = (ctx, skin) => {
+        ctx.save();
+        ctx.font = '600 22px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        ctx.fillText(`${skin.name} · osu.hanabirn.xyz`, W - 18, H - 12);
+        ctx.restore();
+    };
+    const toBlob = (c) => new Promise((res) => c.toBlob(res, 'image/webp', 0.9));
+
+    async function renderScreens(skin, fallbackBg, own) {
+        const F = window.replayFormats;
+        const img = (n) => skin.image(n).catch(() => null);
+        const [osr, osuText, mapBg] = await Promise.all([
+            fetch('assets/skin-preview/osu.osr').then((r) => r.arrayBuffer()),
+            fetch(MAP_URL('osu')).then((r) => r.text()),
+            fetch(BG_URL('osu')).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null)).catch(() => null),
+        ]);
+        const replay = F.parseOsr(osr);
+        const map = F.parseOsuFile(osuText);
+        const prep = window.replayStd.prepareStd(map, replay);
+        prep.defaultSkin = await window.replaySkin.loadDefaultStd().catch(() => null);
+        const cfg = await skin.forStd().catch(() => null);
+        const bg = mapBg || fallbackBg;
+        const bgDim = mapBg ? 0.6 : own ? 0.65 : 0;
+        const u = H / 768; // osu!stable lays these screens out in 1024×768
+        const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+        const cover = (ctx, bmp, dim) => {
+            const s = Math.max(W / bmp.width, H / bmp.height);
+            ctx.drawImage(bmp, (W - bmp.width * s) / 2, (H - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+            if (dim) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+        };
+        // an element at its natural size (stable's scale), centred on (x, y)
+        const put = (ctx, im, x, y, k = 1) => { const w = im.bmp.width * im.s * u * k, h = im.bmp.height * im.s * u * k; ctx.drawImage(im.bmp, x - w / 2, y - h / 2, w, h); return h; };
+        const play = (ctx, t) => window.replayStd.drawStd(ctx, { w: W, h: H, dpr: 1, bg, bgDim, skin: cfg, judgeScale: 0.6, cursorScale: 1, errorScale: 1 }, prep, t);
+        const out = [];
+
+        // results: the ranking screen, the score and rank from the demo play
+        if (await img('ranking-panel')) {
+            const [c, ctx] = canvas();
+            const rec = { 300: replay.n300, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss };
+            const n = rec[300] + rec[100] + rec[50] + rec.MISS;
+            const acc = n ? (300 * rec[300] + 100 * rec[100] + 50 * rec[50]) / (300 * n) : 1;
+            const r3 = n ? rec[300] / n : 1;
+            const rank = r3 >= 1 ? 'X' : r3 > 0.9 && rec.MISS === 0 ? 'S' : r3 > 0.8 ? 'A' : r3 > 0.7 ? 'B' : 'C';
+            window.replayResults.drawResults(ctx, { w: W, h: H, rankSkin: await skin.forRanking() }, {
+                mode: 0, record: rec, replay, rank, acc, bg, lifeBar: [],
+                title: `${map.metadata.Artist} - ${map.metadata.Title} [${map.metadata.Version}]`,
+                line2: `Beatmap by ${map.metadata.Creator}`, line3: `Played by ${replay.player}`,
+            });
+            mark(ctx, skin); out.push({ mode: 'results', blob: await toBlob(c), width: W, height: H });
+        }
+
+        // pause: the play dimmed under the skin's pause overlay and its three buttons
+        const [pCont, pRetry, pBack, pOver] = await Promise.all(['pause-continue', 'pause-retry', 'pause-back', 'pause-overlay'].map(img));
+        if (pCont || pRetry || pBack || pOver) {
+            const [c, ctx] = canvas();
+            play(ctx, busiest('osu', prep));
+            if (pOver) cover(ctx, pOver.bmp, 0); else { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H); }
+            [[pCont, 0.32], [pRetry, 0.5], [pBack, 0.68]].forEach(([im, y]) => im && put(ctx, im, W / 2, H * y));
+            mark(ctx, skin); out.push({ mode: 'pause', blob: await toBlob(c), width: W, height: H });
+        }
+
+        // fail: the skin's fail background, retry and back
+        const fBg = await img('fail-background');
+        if (fBg) {
+            const [c, ctx] = canvas();
+            play(ctx, busiest('osu', prep));
+            cover(ctx, fBg.bmp, 0);
+            [[pRetry, 0.5], [pBack, 0.68]].forEach(([im, y]) => im && put(ctx, im, W / 2, H * y));
+            mark(ctx, skin); out.push({ mode: 'fail', blob: await toBlob(c), width: W, height: H });
+        }
+
+        // mod select: the skin's mod icons in osu!'s three rows
+        const ROWS = [
+            ['Difficulty Reduction', ['easy', 'nofail', 'halftime']],
+            ['Difficulty Increase', ['hardrock', 'suddendeath', 'doubletime', 'hidden', 'flashlight']],
+            ['Special', ['relax', 'relax2', 'spunout', 'autoplay', 'scorev2']],
+        ];
+        const icons = await Promise.all(ROWS.map(([, names]) => Promise.all(names.map((m) => img(`selection-mod-${m}`)))));
+        if (icons.flat().filter(Boolean).length >= 4) {
+            const [c, ctx] = canvas();
+            cover(ctx, bg, 0.78);
+            ctx.save();
+            ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+            ctx.font = `600 ${Math.round(22 * u)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center'; ctx.fillText('Mods provide different ways to enjoy gameplay.', W / 2, H * 0.14);
+            ctx.font = `700 ${Math.round(26 * u)}px system-ui, sans-serif`; ctx.fillText('Score Multiplier: 1.00x', W / 2, H * 0.22);
+            ROWS.forEach(([title, names], r) => {
+                const y = H * (0.36 + r * 0.17);
+                ctx.textAlign = 'right'; ctx.font = `600 ${Math.round(20 * u)}px system-ui, sans-serif`;
+                ctx.fillStyle = ['#7dd87d', '#ff7a7a', '#9db7ff'][r];
+                ctx.fillText(title, W * 0.36, y);
+                icons[r].forEach((im, k) => im && put(ctx, im, W * 0.42 + k * 110 * u, y, 0.9));
+            });
+            ctx.restore();
+            mark(ctx, skin); out.push({ mode: 'mods', blob: await toBlob(c), width: W, height: H });
+        }
+
+        // a spinner, halfway through the demo map's first one
+        const sp = (prep.objs || []).find((o) => o.kind === 'spinner');
+        if (sp && ((await img('spinner-circle')) || (await img('spinner-top')) || (await img('spinner-background')))) {
+            const [c, ctx] = canvas();
+            play(ctx, sp.time + (sp.end - sp.time) * 0.5);
+            mark(ctx, skin); out.push({ mode: 'spinner', blob: await toBlob(c), width: W, height: H });
+        }
         return out;
     }
 
