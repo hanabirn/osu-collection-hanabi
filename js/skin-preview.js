@@ -5,13 +5,15 @@
    the skin's circles, notes, cursor, numbers, combo font — over the site
    owner's own replays of four maps (assets/skin-preview/*.osr; the maps'
    .osu files come through netlify/functions/skin-preview-map.js). The .osk
-   is read in the browser only. The background is the skin's own
-   menu-background, or a plain dark one (map backgrounds aren't ours to use).
+   is read in the browser only. The background is the demo map's own, as in
+   the game (through the same function); failing that, the skin's menu-background
+   or a plain dark one.
 
    renderSkinPreviews(file, modes, onStep) → [{ mode, blob, width, height }] */
 (function () {
     const W = 1920, H = 1080;
     const MODE_N = { osu: 0, taiko: 1, fruits: 2, mania: 3 };
+    const BG_URL = (mode) => (window.SKIN_PREVIEW_BG_URL ? window.SKIN_PREVIEW_BG_URL(mode) : `/.netlify/functions/skin-preview-map?mode=${mode}&bg=1`);
     const MAP_URL = (mode) => (window.SKIN_PREVIEW_MAP_URL ? window.SKIN_PREVIEW_MAP_URL(mode) : `/.netlify/functions/skin-preview-map?mode=${mode}`);
     const DRAW = {
         osu: { prep: (m, r) => window.replayStd.prepareStd(m, r), draw: (c, v, p, t) => window.replayStd.drawStd(c, v, p, t), cfg: (s) => s.forStd(), def: () => window.replaySkin.loadDefaultStd() },
@@ -64,8 +66,8 @@
         const F = window.replayFormats;
         const skin = await window.replaySkin.loadSkin(file, file.name.replace(/\.(osk|zip)$/i, ''));
         const own = await skin.image('menu-background').catch(() => null);
-        // the background: the skin's own, or a plain dark one (as a picture, since the
-        // renderers paint the view black before drawing it)
+        // when the map's own background can't be had: the skin's, or a plain dark one
+        // (as a picture, since the renderers paint the view black before drawing it)
         let bg = own ? own.bmp : null;
         if (!bg) {
             const gc = document.createElement('canvas'); gc.width = 480; gc.height = 270;
@@ -82,9 +84,11 @@
             const has = (await Promise.all(OWN[mode].map((n) => skin.image(n).catch(() => null)))).some(Boolean);
             if (!has) { skipped.push(mode); continue; }
             const d = DRAW[mode];
-            const [osr, osuText] = await Promise.all([
+            const [osr, osuText, mapBg] = await Promise.all([
                 fetch(`assets/skin-preview/${mode}.osr`).then((r) => { if (!r.ok) throw new Error('replay'); return r.arrayBuffer(); }),
                 fetch(MAP_URL(mode)).then((r) => { if (!r.ok) throw new Error('map'); return r.text(); }),
+                // the demo map's own background, as in the game
+                fetch(BG_URL(mode)).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null)).catch(() => null),
             ]);
             const replay = F.parseOsr(osr);
             const map = F.parseOsuFile(osuText);
@@ -95,7 +99,7 @@
             c.width = W; c.height = H;
             const ctx = c.getContext('2d');
             const view = {
-                w: W, h: H, dpr: 1, bg, bgDim: own ? 0.65 : 0, skin: cfg,
+                w: W, h: H, dpr: 1, bg: mapBg || bg, bgDim: mapBg ? 0.6 : own ? 0.65 : 0, skin: cfg,
                 judgeScale: 0.6, comboScale: 0.6, cursorScale: 1, errorScale: 1, scroll: 24,
             };
             const t = busiest(mode, prep);
