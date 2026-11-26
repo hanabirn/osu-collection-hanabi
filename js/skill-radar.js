@@ -82,9 +82,9 @@ async function srFetchAttrs(plays, mode) {
 }
 
 async function computeSkillProfile(userId, mode) {
-    // the profile's detail lines (平均 12.07★, OD 10.5…) are already in the
-    // page language, so the language is part of the key
-    const key = `${userId}:${mode}:${typeof siteLang !== 'undefined' ? siteLang : ''}`;
+    // the detail line with words in it (平均 12.07★) is a function, formatted when
+    // drawn (srText), so one profile serves every language
+    const key = `${userId}:${mode}`;
     if (skillRadarCache.has(key)) return skillRadarCache.get(key);
     const plays = await osuFetch(`best=${encodeURIComponent(userId)}&limit=50&m=${mode}`).catch(() => null);
     if (!Array.isArray(plays) || !plays.length) { skillRadarCache.set(key, null); return null; }
@@ -132,7 +132,7 @@ async function computeSkillProfile(userId, mode) {
         ? [
             // aim / speed difficulty are parts of the star rating, always well
             // below it, so they get no ★; the average stars sit beside them.
-            ['aim', clamp01(v.aim / 5.5), `${v.aim.toFixed(2)} · ${t('sr_avg_stars', { n: v.stars.toFixed(2) })}`],
+            ['aim', clamp01(v.aim / 5.5), () => `${v.aim.toFixed(2)} · ${t('sr_avg_stars', { n: v.stars.toFixed(2) })}`],
             ['speed', clamp01(v.speed / 4.5), v.speed.toFixed(2)],
             ['acc', accScore, `${v.acc.toFixed(2)}% · OD ${v.od.toFixed(1)}`],
             ['read', clamp01((v.ar - 8) / 3 + 0.15 * v.hd + 0.25 * v.fl), `AR ${v.ar.toFixed(1)}${v.hd > 0.05 ? ` · HD ${Math.round(v.hd * 100)}%` : ''}${v.fl > 0.05 ? ` · FL ${Math.round(v.fl * 100)}%` : ''}`],
@@ -180,9 +180,10 @@ function skillRadarSvg(profiles) {
     </svg>`;
 }
 
+const srText = (x) => (typeof x === 'function' ? x() : x);
 function skillRadarDetails(profiles, names) {
     const axes = profiles[0].axes;
-    return `<dl class="sr-details">${axes.map((ax, i) => `<div><dt>${escHtml(t(`sr_${ax[0]}`))}</dt>${profiles.map((p, k) => `<dd class="${k ? 'is-b' : 'is-a'}">${names && names[k] ? `<small>${escHtml(names[k])}</small>` : ''}${escHtml(p.axes[i][2])}</dd>`).join('')}</div>`).join('')}</dl>`;
+    return `<dl class="sr-details">${axes.map((ax, i) => `<div><dt>${escHtml(t(`sr_${ax[0]}`))}</dt>${profiles.map((p, k) => `<dd class="${k ? 'is-b' : 'is-a'}">${names && names[k] ? `<small>${escHtml(names[k])}</small>` : ''}${escHtml(srText(p.axes[i][2]))}</dd>`).join('')}</div>`).join('')}</dl>`;
 }
 
 /* 雙人對比: A | axis | B per row, the higher side lit, the score bar
@@ -192,7 +193,7 @@ function skillRadarHeadToHead(pa, pb, nameA, nameB) {
         const sa = ax[1];
         const sb = pb.axes[i][1];
         return `<div class="sr-h2h-row">
-            <span class="sr-h2h-val is-a${sa > sb + 0.005 ? ' is-win' : ''}"><b>${Math.round(sa * 100)}</b><small>${escHtml(ax[2])}</small></span>
+            <span class="sr-h2h-val is-a${sa > sb + 0.005 ? ' is-win' : ''}"><b>${Math.round(sa * 100)}</b><small>${escHtml(srText(ax[2]))}</small></span>
             <span class="sr-h2h-bar is-a"><i style="width:${(sa * 100).toFixed(1)}%"></i></span>
             <span class="sr-h2h-axis">${escHtml(t(`sr_${ax[0]}`))}</span>
             <span class="sr-h2h-bar is-b"><i style="width:${(sb * 100).toFixed(1)}%"></i></span>
@@ -212,6 +213,15 @@ async function loadSkillRadar(userId, mode) {
     box.innerHTML = `<h3 class="home-h">${escHtml(t('sr_title'))}</h3><p class="home-sub">${escHtml(t('sr_loading'))}</p>`;
     const p = await computeSkillProfile(userId, mode);
     if (req !== skillRadarReq) return;
+    skillRadarLast = p;
+    renderSkillRadarBox(p);
+}
+
+// drawn from the computed profile, so a language switch can redraw it as is
+let skillRadarLast;
+function renderSkillRadarBox(p) {
+    const box = document.getElementById('lookup-radar');
+    if (!box) return;
     box.innerHTML = p
         ? `<h3 class="home-h" title="${escHtml(t('sr_sub', { n: p.plays }))}">${escHtml(t('sr_title'))} <span class="sr-info" aria-hidden="true">ⓘ</span></h3><p class="home-sub">${escHtml(t('sr_sub', { n: p.plays }))}</p>
            <div class="sr-wrap">${skillRadarSvg([p])}${skillRadarDetails([p])}</div>`
@@ -229,6 +239,14 @@ async function loadCompareRadar(a, b, mode = 0) {
     box.innerHTML = `<h4 class="pp-compare-topplays-title">${escHtml(t('sr_title'))}</h4><div class="osu-mode-tabs">${tabs}</div><p class="home-sub">${escHtml(t('sr_loading'))}</p>`;
     const [pa, pb] = await Promise.all([computeSkillProfile(a.id, mode), computeSkillProfile(b.id, mode)]);
     if (!skillRadarCompare || skillRadarCompare.mode !== mode || skillRadarCompare.a !== a) return;
+    skillRadarCompare.pa = pa; skillRadarCompare.pb = pb;
+    renderCompareRadarBox();
+}
+function renderCompareRadarBox() {
+    const box = document.getElementById('pp-compare-radar');
+    if (!box || !skillRadarCompare || !('pa' in skillRadarCompare)) return;
+    const { a, b, mode, pa, pb } = skillRadarCompare;
+    const tabs = OSU_MODE_LABELS.map((label, i) => `<button type="button" class="osu-mode-tab${i === mode ? ' active' : ''}" onclick="loadCompareRadar(skillRadarCompare.a, skillRadarCompare.b, ${i})">${escHtml(label)}</button>`).join('');
     const both = [pa, pb].filter(Boolean);
     const names = [pa && a.username, pb && b.username].filter(Boolean);
     box.innerHTML = `<h4 class="pp-compare-topplays-title">${escHtml(t('sr_title'))}</h4><div class="osu-mode-tabs">${tabs}</div>`
@@ -236,4 +254,12 @@ async function loadCompareRadar(a, b, mode = 0) {
             ? `<p class="sr-legend">${pa ? `<span class="is-a">${escHtml(a.username)}</span>` : ''}${pb ? `<span class="is-b">${escHtml(b.username)}</span>` : ''}</p>
                <div class="sr-wrap">${skillRadarSvg(both)}${pa && pb ? skillRadarHeadToHead(pa, pb, a.username, b.username) : skillRadarDetails(both, names)}</div>`
             : `<p class="home-sub">${escHtml(t('recs_none_plays'))}</p>`);
+}
+
+/* After a language switch (js/main.js refreshDynamicContent): the radars in
+   the new language, from what was already computed. */
+function refreshSkillRadarLocalized() {
+    const box = document.getElementById('lookup-radar');
+    if (box && !box.hidden && skillRadarLast !== undefined) renderSkillRadarBox(skillRadarLast);
+    renderCompareRadarBox();
 }

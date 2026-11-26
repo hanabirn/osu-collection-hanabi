@@ -4907,23 +4907,26 @@ let visitorCurrentMode = 0;
    collection or among those plays. Needs the ~2 MB catalog, so it only
    loads once the card is on screen. */
 let skillRecsObserver = null;
+/* the picks' one-line note, kept as a key so a language switch can re-say it */
+function setRecsSub(el, key, params) { el.dataset.i18nKey = key; el.dataset.i18nParams = JSON.stringify(params || {}); el.textContent = t(key, params); }
+function refreshRecsSub() { const el = document.getElementById('lookup-recs-sub'); if (el && el.dataset.i18nKey) el.textContent = t(el.dataset.i18nKey, JSON.parse(el.dataset.i18nParams || '{}')); }
 function loadSkillRecommendations(userId, mode) {
     const box = document.getElementById('lookup-recs');
     const list = document.getElementById('lookup-recs-list');
     const sub = document.getElementById('lookup-recs-sub');
     if (!box || !list || typeof catalogFetchLocal !== 'function') return;
     box.hidden = false;
-    sub.textContent = t('recs_loading');
+    setRecsSub(sub, 'recs_loading');
     list.innerHTML = '';
     if (skillRecsObserver) skillRecsObserver.disconnect();
     const run = async () => {
         try {
             const plays = await osuFetch(`best=${userId}&limit=10&m=${mode}`);
-            if (!plays || !plays.length) { sub.textContent = t('recs_none_plays'); return; }
+            if (!plays || !plays.length) { setRecsSub(sub, 'recs_none_plays'); return; }
             const ids = [...new Set(plays.map((p) => p.beatmap_id))];
             const maps = (await Promise.all(ids.map((id) => osuFetch(`b=${id}`).catch(() => null)))).map((r) => r && r[0]).filter(Boolean);
             const stars = maps.map((m) => parseFloat(m.difficultyrating)).filter((x) => x > 0).sort((a, b) => a - b);
-            if (!stars.length) { sub.textContent = t('recs_none_plays'); return; }
+            if (!stars.length) { setRecsSub(sub, 'recs_none_plays'); return; }
             const q = (p) => stars[Math.min(stars.length - 1, Math.floor(p * (stars.length - 1)))];
             const lo = Math.max(0, q(0.25) - 0.2);
             const hi = q(0.75) + 0.2;
@@ -4932,13 +4935,13 @@ function loadSkillRecommendations(userId, mode) {
             const params = new URLSearchParams({ sort: 'ranked_desc', page: '0', pageSize: '40', mode: String(mode), starMin: lo.toFixed(2), starMax: hi.toFixed(2) });
             const data = await catalogFetchLocal(params);
             const picks = (data.items || []).filter((it) => !skip.has(it.id)).slice(0, 5);
-            sub.textContent = t('recs_sub', { lo: lo.toFixed(1), hi: hi.toFixed(1) });
+            setRecsSub(sub, 'recs_sub', { lo: lo.toFixed(1), hi: hi.toFixed(1) });
             list.innerHTML = picks.length
                 ? picks.map((it) => catalogCardHtml(it, skip)).join('')
                 : `<p class="home-empty">${escHtml(t('catalog_empty'))}</p>`;
         } catch (e) {
             console.error('Skill recommendations failed:', e);
-            sub.textContent = t('updates_load_fail');
+            setRecsSub(sub, 'updates_load_fail');
         }
     };
     if (typeof IntersectionObserver !== 'function') { run(); return; }
@@ -5271,7 +5274,7 @@ function renderPpGoalPlannerUI() {
     el.innerHTML = `
         <p class="pp-goal-hint">${t('pp_goal_hint', { current: currentPp.toLocaleString(), mode: OSU_MODE_LABELS[visitorCurrentMode] })}</p>
         <div class="pp-goal-input-row">
-            <input type="number" id="pp-goal-target" min="0" step="1" data-i18n-placeholder="pp_goal_placeholder" placeholder="目標總 PP">
+            <input type="number" id="pp-goal-target" min="0" step="1" data-i18n-placeholder="pp_goal_placeholder" placeholder="${escHtml(t('pp_goal_placeholder'))}">
             <button class="btn" onclick="calculatePpGoal()">${t('pp_goal_btn')}</button>
         </div>
         <div id="pp-goal-status" class="status"></div>

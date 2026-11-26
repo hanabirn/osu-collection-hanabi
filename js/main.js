@@ -523,6 +523,10 @@ function refreshDynamicContent() {
     if (typeof skinScreenshotsLoaded !== 'undefined' && skinScreenshotsLoaded && typeof renderSkinScreenshotsList === 'function') renderSkinScreenshotsList();
     if (typeof srvData !== 'undefined' && srvData && typeof renderServersPage === 'function') renderServersPage();
     if (typeof renderFeedbackMine === 'function') renderFeedbackMine();
+    // PP 查詢: the skill radar(s), and the play rows' FC button
+    if (typeof refreshSkillRadarLocalized === 'function') refreshSkillRadarLocalized();
+    if (typeof refreshRecsSub === 'function') refreshRecsSub();
+    document.querySelectorAll('.fc-sim-btn').forEach((b) => { b.title = t('fc_sim_btn_title'); const sp = b.querySelector('span'); if (sp) sp.textContent = t('fc_sim_btn'); });
 }
 
 /* ===== Keyboard shortcuts =====
