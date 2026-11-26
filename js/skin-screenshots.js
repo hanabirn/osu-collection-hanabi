@@ -1,12 +1,12 @@
 /* ===== 皮膚廣場: the public skin gallery =====
    Server: netlify/functions/skin-screenshots-{upload,list,image,download,
-   like,delete}.js. Each skin has up to 8 screenshots (the first is the
+   like,delete}.js. Each skin has up to 12 screenshots (the first is the
    cover; cards flip through them), the modes it covers, its aspect ratio,
    a description, and one or more download links (Google Drive, MEGA,
    MediaFire… recognised and labelled) and/or a small .osk. Publishing,
    liking and deleting need a verified osu! login (getOsuAuthToken()). ===== */
 const SKIN_SCREENSHOTS_PAGE_SIZE = 12;
-const SSC_MAX_IMAGES = 8;
+const SSC_MAX_IMAGES = 12;
 const SSC_MAX_LINKS = 5;
 const SSC_MAX_DIM = 1920;
 const SSC_WEBP_QUALITY = 0.86;

@@ -11,6 +11,22 @@ const SITE_CHANGELOG = [
         date: '2026-11-27',
         items: [
             {
+                zh: "分享皮膚時可以直接選 .osk 自動產生截圖：四個模式的遊玩畫面，還有結算、暫停、失敗、Mod 選擇和轉盤畫面；每份皮膚最多 12 張截圖",
+                'zh-Hans': "分享皮肤时可以直接选 .osk 自动生成截图：四个模式的游玩画面，还有结算、暂停、失败、Mod 选择和转盘画面；每份皮肤最多 12 张截图",
+                en: "Sharing a skin, pick the .osk and screenshots are made for you: gameplay in all four modes plus results, pause, fail, mod select and spinner; up to 12 screenshots per skin",
+                ja: "スキン共有で .osk を選ぶとスクショを自動作成：4モードのプレイ画面に加え、リザルト・ポーズ・失敗・Mod選択・スピナー。1スキン最大12枚",
+                ko: "스킨을 공유할 때 .osk를 고르면 스크린샷 자동 생성: 4개 모드 플레이 화면과 결과·일시정지·실패·모드 선택·스피너, 스킨당 최대 12장",
+                de: "Beim Teilen eines Skins die .osk wählen und Screenshots entstehen automatisch: Gameplay in allen vier Modi plus Ergebnis, Pause, Fail, Mod-Auswahl und Spinner; bis zu 12 Screenshots pro Skin",
+                es: "Al compartir un skin, elige el .osk y se crean las capturas: juego en los cuatro modos más resultados, pausa, fallo, selección de mods y spinner; hasta 12 capturas por skin",
+                fr: "En partageant un skin, choisis le .osk et les captures sont créées : jeu dans les quatre modes, plus résultats, pause, échec, sélection des mods et spinner ; jusqu’à 12 captures par skin",
+                ru: "При публикации скина выберите .osk — скриншоты создадутся сами: геймплей во всех четырёх режимах, итоги, пауза, провал, выбор модов и спиннер; до 12 скриншотов на скин",
+            },
+        ],
+    },
+    {
+        date: '2026-11-27',
+        items: [
+            {
                 zh: "皮膚廣場加上「在 osuck 找更多皮膚」的連結，想找更多皮膚可以到 skins.osuck.net",
                 'zh-Hans': "皮肤广场加上「在 osuck 找更多皮肤」的链接，想找更多皮肤可以到 skins.osuck.net",
                 en: "The skin gallery now links to skins.osuck.net for more skins",

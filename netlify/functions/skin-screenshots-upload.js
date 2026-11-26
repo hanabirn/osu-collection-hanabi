@@ -4,7 +4,7 @@
    accountability check: entries go live at once (no review queue), and the
    site owner can remove them.
 
-   Two kinds of request, so up to 8 screenshots never have to fit in one
+   Two kinds of request, so up to 12 screenshots never have to fit in one
    request body:
      POST ?part=image  { dataBase64 }            one screenshot (JPEG or WebP,
                                                  ≤ 1.5 MB) → { key }; kept as
@@ -13,7 +13,7 @@
      POST              { skinName, author, version, description, modes[],
                          aspect, images:[{key,w,h}], links[], oskDataBase64?,
                          oskFilename? }          the entry itself, built from
-                                                 1–8 staged screenshots
+                                                 1–12 staged screenshots
    A skin needs a way to get it: one or more download links (Google Drive,
    MEGA, MediaFire…: any https link) and/or the .osk itself if it is small
    (≤ 2.5 MB; hosting files carries redistribution exposure a link doesn't,
@@ -28,8 +28,8 @@ const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
 const MAX_OSK_BYTES = 2.5 * 1024 * 1024;
 const MAX_BODY_BYTES = 5.5 * 1024 * 1024;
 const MAX_SKINS_PER_USER = 20;
-const MAX_IMAGES = 8;
-const MAX_STAGED = 24;
+const MAX_IMAGES = 12;
+const MAX_STAGED = 36;
 const MAX_LINKS = 5;
 const MAX_NAME_LEN = 100;
 const MAX_URL_LEN = 500;
