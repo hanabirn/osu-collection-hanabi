@@ -10,14 +10,8 @@
 const rosu = require('rosu-pp-js');
 
 const MODE_INT = { osu: 0, taiko: 1, fruits: 2, mania: 3 };
-const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
 
-async function fetchOsuFile(beatmapId) {
-    const res = await fetch(`https://osu.ppy.sh/osu/${beatmapId}`, { headers: { 'User-Agent': UA } });
-    if (!res.ok) return null;
-    const text = await res.text();
-    return text && text.includes('[HitObjects]') ? text : null;
-}
+const { fetchOsuFile } = require('./_osu-file'); // retries osu!'s occasional failures
 
 // -> { nGeki, n300, nKatu, n100, n50, misses } in rosu's terms for `mode`.
 function hitCounts(score, mode) {

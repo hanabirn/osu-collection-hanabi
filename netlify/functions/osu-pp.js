@@ -1,5 +1,6 @@
 const rosu = require('rosu-pp-js');
 const { analyzePatterns } = require('./_patterns');
+const { fetchOsuFile } = require('./_osu-file');
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*' };
 const MAX_ACC_VALUES = 6;
@@ -46,11 +47,8 @@ exports.handler = async (event) => {
     const misses = /^\d+$/.test(qs.misses || '') ? Math.min(parseInt(qs.misses, 10), 5000) : undefined;
 
     try {
-        const res = await fetch(`https://osu.ppy.sh/osu/${id}`, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)' },
-        });
-        const text = await res.text();
-        if (!res.ok || !text) {
+        const text = await fetchOsuFile(id);
+        if (!text) {
             return { statusCode: 404, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'Beatmap file not found' }) };
         }
 

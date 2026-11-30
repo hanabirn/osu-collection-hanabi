@@ -5,6 +5,7 @@
    states must be in order. Answers { pp: [ ... one per state ] } using
    rosu-pp-js's GradualPerformance (one pass over the map), stable scoring. */
 const rosu = require('rosu-pp-js');
+const { fetchOsuFile } = require('./_osu-file');
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const MAX_STATES = 6000;
@@ -25,11 +26,8 @@ exports.handler = async (event) => {
     const lazer = input.lazer === true;
 
     try {
-        const res = await fetch(`https://osu.ppy.sh/osu/${id}`, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)' },
-        });
-        const text = await res.text();
-        if (!res.ok || !text) return reply(404, { error: 'Beatmap file not found' });
+        const text = await fetchOsuFile(id);
+        if (!text) return reply(404, { error: 'Beatmap file not found' });
         const map = new rosu.Beatmap(text);
         // a map converted from standard to another mode
         if (map.mode !== mode) map.convert(mode, mods);
