@@ -7999,3 +7999,18 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .ssc-gen-all { background: none; border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text); border-radius: 14px; padding: 4px 12px; cursor: pointer; font-size: var(--fs-12); }
 .ssc-gen-all:hover { border-color: var(--pink); }
 .ssc-gen-actions small { flex-basis: 100%; font-size: var(--fs-12); color: var(--text-dim2); }
+
+/* 節奏型 (mania / taiko) in the beatmap window: two tabs over the curve's place */
+.bm-tabs { display: flex; gap: 6px; margin: 6px 0 0; }
+.bm-tab { padding: 3px 12px; border: 0; border-radius: 999px; background: var(--bg-input); color: var(--text-dim); font: inherit; font-size: var(--fs-13); font-weight: 700; cursor: pointer; }
+.bm-tab[aria-selected="true"] { background: var(--pink); color: #fff; }
+.bm-curve[hidden], .bm-patterns[hidden] { display: none; }
+.bm-patterns { flex: 1 0 auto; min-height: 150px; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-card); background: var(--bg-input); }
+.bm-ptn-rows { display: flex; flex-direction: column; gap: 5px; }
+.bm-ptn-row { display: grid; grid-template-columns: max-content 1fr 3.2em; align-items: center; gap: 8px; font-size: var(--fs-12); }
+.bm-ptn-row > span:first-child { color: var(--text-dim); font-weight: 700; }
+.bm-ptn-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.bm-ptn-time { margin-top: auto; }
+.bm-ptn-time small { display: block; margin-bottom: 3px; font-size: var(--fs-11, 11px); color: var(--text-dim); }
+.bm-ptn-strip { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.05); }
+.bm-ptn-strip i { flex: 1; }

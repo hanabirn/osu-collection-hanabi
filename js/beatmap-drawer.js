@@ -137,6 +137,35 @@ function openDrawerScore(i) {
     openScoreCard({ score: drawerLbScores.scores[i], beatmapId: drawerLbScores.beatmapId, mode: drawerLbScores.mode, lbRank: i + 1 });
 }
 
+/* 節奏型 (mania / taiko): the shares of each kind of pattern, from osu-pp's
+   patterns (netlify/functions/_patterns.js), and where they sit in the song */
+let bmSideTabSel = 'curve';
+let bmPatterns = null;
+const BM_PATTERN_KINDS = {
+    mania: [['stream', '#f472b6'], ['jumpstream', '#c084fc'], ['handstream', '#818cf8'], ['jack', '#f87171'], ['chordjack', '#fb923c'], ['chord', '#60a5fa'], ['ln', '#2dd4bf'], ['single', '#6b7280']],
+    taiko: [['burst', '#facc15'], ['alt', '#c084fc'], ['mono', '#f87171'], ['roll', '#2dd4bf'], ['single', '#6b7280']],
+};
+function bmSideTab(k) {
+    bmSideTabSel = k;
+    document.querySelectorAll('#bm-side .bm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === k)));
+    const curve = document.getElementById('bm-curve');
+    const ptn = document.getElementById('bm-patterns');
+    if (curve) curve.hidden = k !== 'curve';
+    if (ptn) ptn.hidden = k !== 'patterns';
+}
+function renderBmPatterns() {
+    const box = document.getElementById('bm-patterns');
+    if (!box) return;
+    const p = bmPatterns;
+    if (!p || !BM_PATTERN_KINDS[p.mode]) { box.innerHTML = `<p class="bm-note">—</p>`; return; }
+    const kinds = BM_PATTERN_KINDS[p.mode];
+    const colour = Object.fromEntries(kinds);
+    const name = (k) => t(k === 'single' && p.mode === 'taiko' ? 'ptn_slow' : `ptn_${k}`);
+    const list = kinds.filter(([k]) => (p.shares[k] || 0) >= 0.005).sort((a, b) => p.shares[b[0]] - p.shares[a[0]]);
+    const top = list.length ? p.shares[list[0][0]] : 1;
+    box.innerHTML = `<div class="bm-ptn-rows">${list.map(([k, c]) => `<div class="bm-ptn-row"><span>${escHtml(name(k))}</span><span class="bm-bar"><i style="width:${Math.max(2, (p.shares[k] / top) * 100).toFixed(1)}%;background:${c}"></i></span><b>${Math.round(p.shares[k] * 100)}%</b></div>`).join('')}</div>
+        <div class="bm-ptn-time"><small>${escHtml(t('bm_ptn_timeline'))}</small><div class="bm-ptn-strip">${p.timeline.map((k) => `<i${k ? ` style="background:${colour[k]}" title="${escHtml(name(k))}"` : ''}></i>`).join('')}</div></div>`;
+}
 function bmStatRow(label, value, max, cls) {
     const v = Number(value) || 0;
     return `<div class="bm-stat ${cls}">
@@ -158,6 +187,8 @@ function bmSideHtml(d) {
     if (mode === 0 || mode === 2) rows.push(bmStatRow('AR', d.diff_approach, 11, 'is-ar'));
     rows.push(bmStatRow('OD', d.diff_overall, 11, 'is-od'));
     rows.push(bmStatRow('HP', d.diff_drain, 10, 'is-hp'));
+    // mania / taiko: the curve shares its place with 節奏型 (two tabs, so the window keeps its height)
+    const hasPatterns = mode === 1 || mode === 3;
     return `
         <div class="bm-star">
             <span class="bm-star-num" style="--sr:${starRatingColor(sr)}">★ ${sr.toFixed(2)}</span>
@@ -173,8 +204,11 @@ function bmSideHtml(d) {
         <div class="bm-me" id="bm-me" hidden></div>
         <h3 class="bm-h">${escHtml(t('drawer_pp_title'))} <small>${escHtml(t('drawer_pp_note'))}</small></h3>
         <div class="bm-pp" id="beatmap-drawer-pp">${[95, 98, 99, 100].map((a) => `<div class="bm-pp-cell"><span>${a}%</span><b class="skeleton-text">···</b></div>`).join('')}</div>
-        <h3 class="bm-h">${escHtml(t('sc_strain'))}<span class="bm-curve-legend" id="bm-curve-legend" hidden><i class="is-aim"></i>Aim<i class="is-speed"></i>Speed</span></h3>
-        <div class="bm-curve" id="bm-curve"><p class="bm-note">${escHtml(t('gallery_loading'))}</p></div>`;
+        ${hasPatterns
+        ? `<div class="bm-tabs" role="tablist">${['curve', 'patterns'].map((k) => `<button type="button" role="tab" class="bm-tab" data-tab="${k}" aria-selected="${bmSideTabSel === k}" onclick="bmSideTab('${k}')">${escHtml(t(k === 'curve' ? 'sc_strain' : 'bm_patterns'))}</button>`).join('')}</div>`
+        : `<h3 class="bm-h">${escHtml(t('sc_strain'))}<span class="bm-curve-legend" id="bm-curve-legend" hidden><i class="is-aim"></i>Aim<i class="is-speed"></i>Speed</span></h3>`}
+        <div class="bm-curve" id="bm-curve"${hasPatterns && bmSideTabSel === 'patterns' ? ' hidden' : ''}><p class="bm-note">${escHtml(t('gallery_loading'))}</p></div>
+        ${hasPatterns ? `<div class="bm-patterns" id="bm-patterns"${bmSideTabSel === 'patterns' ? '' : ' hidden'}><p class="bm-note">${escHtml(t('gallery_loading'))}</p></div>` : ''}`;
 }
 
 async function selectDrawerDiff(beatmapId, mode) {
@@ -215,6 +249,8 @@ async function selectDrawerDiff(beatmapId, mode) {
             if (curve) curve.innerHTML = svg || `<p class="bm-note">—</p>`;
             const legend = document.getElementById('bm-curve-legend');
             if (legend) legend.hidden = !lines.length;
+            bmPatterns = data && data.patterns ? data.patterns : null;
+            renderBmPatterns();
         });
 
     const lbJob = osuFetch(`scoreBeatmap=${beatmapId}&m=${mode}&limit=50`)

@@ -1,4 +1,5 @@
 const rosu = require('rosu-pp-js');
+const { analyzePatterns } = require('./_patterns');
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*' };
 const MAX_ACC_VALUES = 6;
@@ -93,6 +94,8 @@ exports.handler = async (event) => {
                 ...(strainsRaw.aim && strainsRaw.speed ? { aim: Array.from(strainsRaw.aim), speed: Array.from(strainsRaw.speed) } : {}),
             },
             attrs: { ar: beatmapAttrs.ar, od: beatmapAttrs.od, cs: beatmapAttrs.cs, hp: beatmapAttrs.hp },
+            // 節奏型 of a mania / taiko difficulty (the beatmap window): see _patterns.js
+            patterns: (() => { try { return analyzePatterns(text); } catch { return null; } })(),
         });
         return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' }, body };
     } catch (err) {

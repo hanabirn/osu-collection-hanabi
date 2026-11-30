@@ -8,6 +8,22 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-11-29',
+        items: [
+            {
+                zh: "譜面視窗新增「節奏型」：mania 和 taiko 難度會分析 Stream、Jack、Chord、長條、交替 kd 等各佔多少，還有它們在歌曲中的分布",
+                'zh-Hans': "谱面窗口新增「节奏型」：mania 和 taiko 难度会分析 Stream、Jack、Chord、长条、交替 kd 等各占多少，还有它们在歌曲中的分布",
+                en: "New in the beatmap window: Patterns. For mania and taiko difficulties, see how much is stream, jack, chord, long notes, colour changes and more, and where they come in the song",
+                ja: "譜面ウィンドウに「配置傾向」を追加：mania と taiko の難易度で Stream・Jack・Chord・ロングノーツ・色替わりなどの割合と、曲中の分布がわかります",
+                ko: "비트맵 창에 「패턴」 추가: mania와 taiko 난이도에서 Stream, Jack, Chord, 롱노트, 색 교차 등의 비율과 곡 중 분포를 보여줘요",
+                de: "Neu im Beatmap-Fenster: Muster. Für mania- und taiko-Schwierigkeiten siehst du die Anteile von Stream, Jack, Chord, Long Notes, Farbwechseln und mehr – und wo sie im Song vorkommen",
+                es: "Nuevo en la ventana del mapa: Patrones. En dificultades de mania y taiko verás cuánto hay de stream, jack, chord, notas largas, cambios de color y más, y dónde aparecen en la canción",
+                fr: "Nouveau dans la fenêtre de la beatmap : Motifs. Pour les difficultés mania et taiko, la part de stream, jack, chord, notes longues, changements de couleur et plus, et où ils apparaissent dans le morceau",
+                ru: "Новое в окне карты: паттерны. Для сложностей mania и taiko видно, сколько в них стримов, джеков, аккордов, длинных нот, смен цвета и где они в песне",
+            },
+        ],
+    },
+    {
         date: '2026-11-27',
         items: [
             {
