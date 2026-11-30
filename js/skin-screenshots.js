@@ -459,31 +459,28 @@ async function uploadSkinScreenshot() {
     }
 }
 
-/* 🎨 the screenshots drawn from the visitor's .osk (js/skin-preview.js): one per
-   mode the skin has its own elements for, added to the picked screenshots; the
-   modes follow, and a small .osk is attached as the download too. */
-async function generateSkinShots(input) {
+/* 🎨 screenshots drawn from the visitor's .osk (js/skin-preview.js), in two
+   steps: picking the .osk finds which modes the skin dresses itself and ticks
+   them under 支援的模式; the visitor can change that (or press 全模式), then
+   產生截圖 draws the ticked modes (one without the skin's own elements shows
+   osu!'s default look, and the note says so) plus results, pause, fail, mod
+   select and spinner. A small .osk goes along as the download too. */
+let sscGenFile = null;
+const SSC_MODE_OF = { osu: 'standard', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
+const SSC_PREVIEW_OF = { standard: 'osu', taiko: 'taiko', catch: 'fruits', mania: 'mania' };
+const sscGenSay = (msg, bad) => { const el = document.getElementById('ssc-gen-status'); if (el) { el.textContent = msg; el.style.color = bad ? '#ff5252' : ''; } };
+const sscShotLabel = (m) => ({ results: 'Results', pause: 'Pause', fail: 'Fail', mods: 'Mods', spinner: 'Spinner' }[m] || OSU_MODE_LABELS[{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[m]]);
+
+async function pickSkinForShots(input) {
     const file = input.files && input.files[0];
     input.value = '';
-    if (!file || typeof renderSkinPreviews !== 'function') return;
-    const status = document.getElementById('ssc-gen-status');
-    const say = (msg, bad) => { status.textContent = msg; status.style.color = bad ? '#ff5252' : ''; };
-    // gameplay per mode, then the other screens (results, pause, fail, mod select, spinner)
-    const SCREEN = { results: 'Results', pause: 'Pause', fail: 'Fail', mods: 'Mods', spinner: 'Spinner' };
-    const label = (m) => SCREEN[m] || OSU_MODE_LABELS[{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[m]];
+    if (!file || typeof detectSkinModes !== 'function') return;
+    sscGenFile = file;
+    sscGenSay(t('ssc_loading'));
     try {
-        const shots = await renderSkinPreviews(file, ['osu', 'taiko', 'fruits', 'mania'], (n, total) => say(t('ssc_gen_working', { n, t: total })));
-        if (!shots.length) { say(t('ssc_gen_none'), true); return; }
-        for (const s of shots) {
-            if (sscPicked.length >= SSC_MAX_IMAGES) break;
-            const f = new File([s.blob], `${s.mode}.webp`, { type: 'image/webp' });
-            sscPicked.push({ file: f, url: URL.createObjectURL(f) });
-        }
-        const modeOf = { osu: 'standard', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
-        const played = shots.map((s) => modeOf[s.mode]).filter(Boolean);
-        if (played.length) sscModes = new Set(played);
+        const own = await detectSkinModes(file);
+        if (own.length) sscModes = new Set(own.map((m) => SSC_MODE_OF[m]));
         renderSscShareModes();
-        renderSscPicked();
         const name = document.getElementById('ssc-upload-name');
         if (name && !name.value) name.value = file.name.replace(/\.(osk|zip)$/i, '');
         // a small skin can go along as the download itself
@@ -491,9 +488,30 @@ async function generateSkinShots(input) {
         if (osk && !osk.files.length && file.size <= SKIN_SCREENSHOT_MAX_OSK_BYTES && /\.osk$/i.test(file.name)) {
             const dt = new DataTransfer(); dt.items.add(file); osk.files = dt.files; previewSkinScreenshotOskFile(osk);
         }
-        say(`${t('ssc_gen_done', { modes: shots.map((s) => label(s.mode)).join('、') })}${shots.skipped.length ? ` ${t('ssc_gen_skipped', { modes: shots.skipped.map(label).join('、') })}` : ''}`);
+        document.getElementById('ssc-gen-actions').hidden = false;
+        sscGenSay(own.length ? t('ssc_gen_detected', { modes: own.map(sscShotLabel).join('、') }) : t('ssc_gen_none'), !own.length);
+    } catch (e) {
+        console.error('skin read failed', e);
+        sscGenFile = null;
+        sscGenSay(t('ssc_gen_fail'), true);
+    }
+}
+
+async function generateSkinShots() {
+    if (!sscGenFile || typeof renderSkinPreviews !== 'function') return;
+    const modes = [...sscModes].map((m) => SSC_PREVIEW_OF[m]).filter(Boolean);
+    try {
+        const shots = await renderSkinPreviews(sscGenFile, modes, (n, total) => sscGenSay(t('ssc_gen_working', { n, t: total })), { force: true });
+        for (const s of shots) {
+            if (sscPicked.length >= SSC_MAX_IMAGES) break;
+            const f = new File([s.blob], `${s.mode}.webp`, { type: 'image/webp' });
+            sscPicked.push({ file: f, url: URL.createObjectURL(f) });
+        }
+        renderSscPicked();
+        const dl = shots.defaultLook || [];
+        sscGenSay(`${t('ssc_gen_done', { modes: shots.map((s) => sscShotLabel(s.mode)).join('、') })}${dl.length ? ` ${t('ssc_gen_default_look', { modes: dl.map(sscShotLabel).join('、') })}` : ''}`);
     } catch (e) {
         console.error('skin preview failed', e);
-        say(t('ssc_gen_fail'), true);
+        sscGenSay(t('ssc_gen_fail'), true);
     }
 }

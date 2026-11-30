@@ -62,9 +62,29 @@
         ctx.restore();
     }
 
-    async function renderSkinPreviews(file, modes, onStep) {
-        const F = window.replayFormats;
+    // the last .osk read, so detecting its modes and then drawing reads it once
+    let lastSkin = null;
+    async function skinOf(file) {
+        if (lastSkin && lastSkin.file === file) return lastSkin.skin;
         const skin = await window.replaySkin.loadSkin(file, file.name.replace(/\.(osk|zip)$/i, ''));
+        lastSkin = { file, skin };
+        return skin;
+    }
+    const hasOwn = async (skin, mode) => (await Promise.all(OWN[mode].map((n) => skin.image(n).catch(() => null)))).some(Boolean);
+
+    // which modes the skin dresses itself (the rest would show osu!'s default look)
+    async function detectSkinModes(file) {
+        const skin = await skinOf(file);
+        const out = [];
+        for (const m of ['osu', 'taiko', 'fruits', 'mania']) if (await hasOwn(skin, m)) out.push(m);
+        return out;
+    }
+
+    /* opts.force: draw every mode given, those without the skin's own elements too
+       (the visitor chose them; they are listed in out.defaultLook) */
+    async function renderSkinPreviews(file, modes, onStep, opts = {}) {
+        const F = window.replayFormats;
+        const skin = await skinOf(file);
         const own = await skin.image('menu-background').catch(() => null);
         // when the map's own background can't be had: the skin's, or a plain dark one
         // (as a picture, since the renderers paint the view black before drawing it)
@@ -75,14 +95,16 @@
             g.addColorStop(0, '#221b33'); g.addColorStop(1, '#0d0b14'); gx.fillStyle = g; gx.fillRect(0, 0, 480, 270);
             bg = await createImageBitmap(gc);
         }
-        const out = [], skipped = [];
+        const out = [], skipped = [], defaultLook = [];
         let i = 0;
         for (const mode of modes) {
             if (onStep) onStep(++i, modes.length, mode);
             // a mode's own elements in the skin: without them osu! falls back to its
-            // default look, so a picture would show the default rather than this skin
-            const has = (await Promise.all(OWN[mode].map((n) => skin.image(n).catch(() => null)))).some(Boolean);
-            if (!has) { skipped.push(mode); continue; }
+            // default look, so (unless the visitor chose the mode) it is left out
+            if (!(await hasOwn(skin, mode))) {
+                if (!opts.force) { skipped.push(mode); continue; }
+                defaultLook.push(mode);
+            }
             const d = DRAW[mode];
             const [osr, osuText, mapBg] = await Promise.all([
                 fetch(`assets/skin-preview/${mode}.osr`).then((r) => { if (!r.ok) throw new Error('replay'); return r.arrayBuffer(); }),
@@ -115,6 +137,7 @@
             out.push({ mode, blob, width: W, height: H });
         }
         out.skipped = skipped; // modes the skin has no elements of its own for
+        out.defaultLook = defaultLook; // drawn anyway, in osu!'s default look
         // the other screens a skin dresses, as skin galleries show them: results,
         // pause, fail, mod select, a spinner (each only with the skin's own pictures)
         try { out.push(...await renderScreens(skin, bg, own)); } catch (e) { console.error('skin screens failed', e); }
@@ -230,5 +253,6 @@
     }
 
     window.renderSkinPreviews = renderSkinPreviews;
+    window.detectSkinModes = detectSkinModes;
     window.SKIN_PREVIEW_MODES = MODE_N;
 })();

@@ -1277,7 +1277,12 @@
             <div class="ssc-share-left">
                 <div class="ssc-field-label" data-i18n="ssc_images_label">截圖（最多 8 張，第一張是封面）</div>
                 <!-- 🎨: pictures drawn from the .osk over demo replays (js/skin-preview.js) -->
-                <label class="ssc-gen"><span class="ssc-gen-btn" data-i18n="ssc_gen_btn">🎨 從 .osk 自動產生截圖</span><small data-i18n="ssc_gen_hint">選你的 .osk，網站會用示範重播畫出各模式的遊玩畫面（檔案不會上傳）</small><input type="file" accept=".osk,.zip" hidden onchange="generateSkinShots(this)"></label>
+                <label class="ssc-gen"><span class="ssc-gen-btn" data-i18n="ssc_gen_btn">🎨 從 .osk 自動產生截圖</span><small data-i18n="ssc_gen_hint">選你的 .osk，網站會用示範重播畫出各模式的遊玩畫面（檔案不會上傳）</small><input type="file" accept=".osk,.zip" hidden onchange="pickSkinForShots(this)"></label>
+                <div id="ssc-gen-actions" class="ssc-gen-actions" hidden>
+                    <button type="button" class="btn" onclick="generateSkinShots()" data-i18n="ssc_gen_make">產生截圖</button>
+                    <button type="button" class="ssc-gen-all" onclick="sscModes = new Set(['standard', 'taiko', 'catch', 'mania']); renderSscShareModes()" data-i18n="ssc_gen_all">全模式</button>
+                    <small data-i18n="ssc_gen_modes_hint">照右邊「支援的模式」產生，可以先調整</small>
+                </div>
                 <p id="ssc-gen-status" class="ssc-gen-status"></p>
                 <div id="ssc-picked" class="ssc-picked"></div>
             </div>
