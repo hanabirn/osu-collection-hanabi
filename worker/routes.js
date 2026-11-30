@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 69
+ * 端點數: 70
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -61,6 +61,7 @@ const ROUTES = {
     "replay-pp": adapt(require('../netlify/functions/replay-pp').handler),
     "replay-scores": adapt(require('../netlify/functions/replay-scores').handler),
     "site-likes": adapt(require('../netlify/functions/site-likes').handler),
+    "skin-preview-map": adapt(require('../netlify/functions/skin-preview-map').handler),
     "skin-screenshots-delete": adapt(require('../netlify/functions/skin-screenshots-delete').handler),
     "skin-screenshots-download": adapt(require('../netlify/functions/skin-screenshots-download').handler),
     "skin-screenshots-image": adapt(require('../netlify/functions/skin-screenshots-image').handler),
