@@ -15,6 +15,8 @@
     const MODE_N = { osu: 0, taiko: 1, fruits: 2, mania: 3 };
     const BG_URL = (mode) => (window.SKIN_PREVIEW_BG_URL ? window.SKIN_PREVIEW_BG_URL(mode) : `/.netlify/functions/skin-preview-map?mode=${mode}&bg=1`);
     const MAP_URL = (mode) => (window.SKIN_PREVIEW_MAP_URL ? window.SKIN_PREVIEW_MAP_URL(mode) : `/.netlify/functions/skin-preview-map?mode=${mode}`);
+    // the map behind the skin, dimmed well down: the pictures are about the skin
+    const dimOf = () => window.SKIN_PREVIEW_DIM ?? 0.85;
     const DRAW = {
         osu: { prep: (m, r) => window.replayStd.prepareStd(m, r), draw: (c, v, p, t) => window.replayStd.drawStd(c, v, p, t), cfg: (s) => s.forStd(), def: () => window.replaySkin.loadDefaultStd() },
         taiko: { prep: (m, r) => window.replayTaiko.prepareTaiko(m, r), draw: (c, v, p, t) => window.replayTaiko.drawTaiko(c, v, p, t), cfg: (s) => s.forTaiko(), def: () => window.replaySkin.loadDefaultTaiko() },
@@ -121,7 +123,7 @@
             c.width = W; c.height = H;
             const ctx = c.getContext('2d');
             const view = {
-                w: W, h: H, dpr: 1, bg: mapBg || bg, bgDim: mapBg ? 0.6 : own ? 0.65 : 0, skin: cfg,
+                w: W, h: H, dpr: 1, bg: mapBg || bg, bgDim: mapBg || own ? dimOf() : 0, skin: cfg,
                 judgeScale: 0.6, comboScale: 0.6, cursorScale: 1, errorScale: 1, scroll: 24,
             };
             const t = busiest(mode, prep);
@@ -167,7 +169,7 @@
         prep.defaultSkin = await window.replaySkin.loadDefaultStd().catch(() => null);
         const cfg = await skin.forStd().catch(() => null);
         const bg = mapBg || fallbackBg;
-        const bgDim = mapBg ? 0.6 : own ? 0.65 : 0;
+        const bgDim = mapBg || own ? dimOf() : 0;
         const u = H / 768; // osu!stable lays these screens out in 1024×768
         const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
         const cover = (ctx, bmp, dim) => {
