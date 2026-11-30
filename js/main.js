@@ -526,6 +526,7 @@ function refreshDynamicContent() {
     // PP 查詢: the skill radar(s), and the play rows' FC button
     if (typeof refreshSkillRadarLocalized === 'function') refreshSkillRadarLocalized();
     if (typeof refreshRecsSub === 'function') refreshRecsSub();
+    if (typeof refreshSscGenStatus === 'function') refreshSscGenStatus();
     document.querySelectorAll('.fc-sim-btn').forEach((b) => { b.title = t('fc_sim_btn_title'); const sp = b.querySelector('span'); if (sp) sp.textContent = t('fc_sim_btn'); });
 }
 

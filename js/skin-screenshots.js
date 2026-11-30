@@ -468,7 +468,12 @@ async function uploadSkinScreenshot() {
 let sscGenFile = null;
 const SSC_MODE_OF = { osu: 'standard', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
 const SSC_PREVIEW_OF = { standard: 'osu', taiko: 'taiko', catch: 'fruits', mania: 'mania' };
-const sscGenSay = (msg, bad) => { const el = document.getElementById('ssc-gen-status'); if (el) { el.textContent = msg; el.style.color = bad ? '#ff5252' : ''; } };
+// the note is kept as a function so a language switch can re-say it
+let sscGenLast = null;
+// list separator: 、 in Chinese and Japanese, a comma elsewhere
+const sscSep = () => (/^(zh|ja)/.test(typeof siteLang !== 'undefined' ? siteLang : 'zh') ? '、' : ', ');
+const sscGenSay = (say, bad) => { sscGenLast = { say, bad }; const el = document.getElementById('ssc-gen-status'); if (el) { el.textContent = say(); el.style.color = bad ? '#ff5252' : ''; } };
+function refreshSscGenStatus() { if (sscGenLast) sscGenSay(sscGenLast.say, sscGenLast.bad); }
 const sscShotLabel = (m) => ({ results: 'Results', pause: 'Pause', fail: 'Fail', mods: 'Mods', spinner: 'Spinner' }[m] || OSU_MODE_LABELS[{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[m]]);
 
 async function pickSkinForShots(input) {
@@ -476,7 +481,7 @@ async function pickSkinForShots(input) {
     input.value = '';
     if (!file || typeof detectSkinModes !== 'function') return;
     sscGenFile = file;
-    sscGenSay(t('ssc_loading'));
+    sscGenSay(() => t('ssc_loading'));
     try {
         const own = await detectSkinModes(file);
         if (own.length) sscModes = new Set(own.map((m) => SSC_MODE_OF[m]));
@@ -489,11 +494,11 @@ async function pickSkinForShots(input) {
             const dt = new DataTransfer(); dt.items.add(file); osk.files = dt.files; previewSkinScreenshotOskFile(osk);
         }
         document.getElementById('ssc-gen-actions').hidden = false;
-        sscGenSay(own.length ? t('ssc_gen_detected', { modes: own.map(sscShotLabel).join('、') }) : t('ssc_gen_none'), !own.length);
+        sscGenSay(() => (own.length ? t('ssc_gen_detected', { modes: own.map(sscShotLabel).join(sscSep()) }) : t('ssc_gen_none')), !own.length);
     } catch (e) {
         console.error('skin read failed', e);
         sscGenFile = null;
-        sscGenSay(t('ssc_gen_fail'), true);
+        sscGenSay(() => t('ssc_gen_fail'), true);
     }
 }
 
@@ -501,7 +506,7 @@ async function generateSkinShots() {
     if (!sscGenFile || typeof renderSkinPreviews !== 'function') return;
     const modes = [...sscModes].map((m) => SSC_PREVIEW_OF[m]).filter(Boolean);
     try {
-        const shots = await renderSkinPreviews(sscGenFile, modes, (n, total) => sscGenSay(t('ssc_gen_working', { n, t: total })), { force: true });
+        const shots = await renderSkinPreviews(sscGenFile, modes, (n, total) => sscGenSay(() => t('ssc_gen_working', { n, t: total })), { force: true });
         for (const s of shots) {
             if (sscPicked.length >= SSC_MAX_IMAGES) break;
             const f = new File([s.blob], `${s.mode}.webp`, { type: 'image/webp' });
@@ -509,9 +514,9 @@ async function generateSkinShots() {
         }
         renderSscPicked();
         const dl = shots.defaultLook || [];
-        sscGenSay(`${t('ssc_gen_done', { modes: shots.map((s) => sscShotLabel(s.mode)).join('、') })}${dl.length ? ` ${t('ssc_gen_default_look', { modes: dl.map(sscShotLabel).join('、') })}` : ''}`);
+        sscGenSay(() => `${t('ssc_gen_done', { modes: shots.map((s) => sscShotLabel(s.mode)).join(sscSep()) })}${dl.length ? ` ${t('ssc_gen_default_look', { modes: dl.map(sscShotLabel).join(sscSep()) })}` : ''}`);
     } catch (e) {
         console.error('skin preview failed', e);
-        sscGenSay(t('ssc_gen_fail'), true);
+        sscGenSay(() => t('ssc_gen_fail'), true);
     }
 }
