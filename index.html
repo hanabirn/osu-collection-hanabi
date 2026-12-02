@@ -457,6 +457,7 @@
                     <input type="file" id="osu-local-db-file" accept=".db" style="display:none" onchange="handleLocalDbFile(event)">
                 </div>
                 <p id="osu-status" class="status"></p>
+                <p id="osu-sync-status" class="osu-sync-status"></p>
                 <div class="collection-panel-rows">
                     <div class="collection-panel-row" data-needs-sets>
                         <span class="collection-panel-label" data-i18n="col_panel_mode">模式</span>
@@ -1590,6 +1591,7 @@ if (typeof applyLangDom === 'function' && window.__LANG && typeof I18N !== 'unde
 <script defer src="js/global-search.js"></script>
 <script defer src="js/skins.js"></script>
 <script defer src="js/skin-screenshots.js"></script>
+<script defer src="js/collection-sync.js"></script>
 <script defer src="js/updates.js"></script>
 <script defer src="js/chat.js"></script>
 <script defer src="js/dm.js"></script>

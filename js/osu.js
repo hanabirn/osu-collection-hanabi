@@ -5674,6 +5674,8 @@ function logoutOsuUser() {
 }
 
 function applyLoggedInOsuUser() {
+    // signed in (or out): bring the collection in line with the account's cloud copy
+    if (typeof syncCollection === 'function') setTimeout(() => syncCollection({ quiet: true }), 0);
     const user = getLoggedInOsuUser();
     const loginBtn = document.getElementById('osu-login-btn');
     const pill = document.getElementById('osu-logged-in-pill');

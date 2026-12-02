@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 70
+ * 端點數: 71
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -16,6 +16,7 @@ const ROUTES = {
     "chat-translate": adapt(require('../netlify/functions/chat-translate').handler),
     "chat-upload": adapt(require('../netlify/functions/chat-upload').handler),
     "collection-share-page": adapt(require('../netlify/functions/collection-share-page').handler),
+    "collection-sync": adapt(require('../netlify/functions/collection-sync').handler),
     "collections-get": adapt(require('../netlify/functions/collections-get').handler),
     "collections-like": adapt(require('../netlify/functions/collections-like').handler),
     "collections-list": adapt(require('../netlify/functions/collections-list').handler),

@@ -8019,3 +8019,16 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .sr-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 5px; border-radius: 999px; background: var(--sr-bg); color: var(--sr-fg); font-weight: 800; font-size: var(--fs-12); line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sr-badge-star { font-size: 0.95em; line-height: 1; }
 .sr-badge.is-lg { padding: 3px 14px 3px 9px; font-size: var(--fs-24, 24px); gap: 6px; font-family: var(--font-display); }
+
+/* 收藏雲端同步 (js/collection-sync.js): the status line and the first-sync choice */
+.osu-sync-status { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; font-size: var(--fs-12); color: var(--text-dim); }
+.osu-sync-status:empty { display: none; }
+.osu-sync-status.is-bad { color: #ff8a9a; }
+.osu-sync-status.is-off { opacity: 0.7; }
+.osu-sync-status button { border: 0; background: none; color: var(--pink); font-size: 14px; cursor: pointer; padding: 0 4px; }
+.sync-choice-overlay { position: fixed; inset: 0; z-index: 250; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
+.sync-choice { width: min(520px, calc(100vw - 32px)); padding: 22px; border-radius: 16px; background: var(--bg-card); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+.sync-choice h3 { margin: 0 0 8px; }
+.sync-choice p { margin: 0 0 16px; color: var(--text-dim); line-height: 1.6; }
+.sync-choice-btns { display: flex; flex-direction: column; gap: 8px; }
+.sync-choice-btns .btn { width: 100%; }

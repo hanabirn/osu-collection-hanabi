@@ -1,0 +1,223 @@
+/* ===== 收藏雲端同步 =====
+   Signed in with osu!, the collection — every mode's maps, favourites,
+   categories and their maps, notes, 動態分類 — is kept against the account
+   (netlify/functions/collection-sync.js), so another device or browser gets
+   it by signing in, no JSON backup needed.
+
+   - Any change to those (the save functions in js/osu.js are wrapped here)
+     marks this device "changed" and is uploaded a few seconds later.
+   - On load: the cloud copy is fetched. Unchanged here and newer there → it
+     replaces this device's. Changed on both sides → the two are merged (maps,
+     favourites, categories and their maps all kept from both) and uploaded.
+   - First time on a device that already has its own collection while the
+     account has one too: the visitor picks merge / use the cloud's / use
+     this device's.
+   - The server refuses an upload made from an out-of-date copy (409); the
+     page merges with what it sends back and tries again.
+   State in localStorage osu_sync_v1: { user, rev, dirty, at }. */
+const SYNC_KEY = 'osu_sync_v1';
+const SYNC_URL = '/.netlify/functions/collection-sync';
+const SYNC_DELAY = 4000;
+let syncTimer = null;
+let syncBusy = false;
+let syncApplying = false;   // writing the cloud copy locally: not a change of ours
+
+const syncState = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch { return {}; } };
+const setSyncState = (patch) => { const s = { ...syncState(), ...patch }; localStorage.setItem(SYNC_KEY, JSON.stringify(s)); return s; };
+const syncUser = () => { const u = typeof getLoggedInOsuUser === 'function' ? getLoggedInOsuUser() : null; return u && u.id && u.token ? u : null; };
+
+function syncSnapshot() {
+    return {
+        collection: getOsuCollection(), favorites: getOsuFavorites(),
+        categories: getOsuCategories(), categoryMembers: getOsuCategoryMembers(),
+        notes: getOsuSetNotes(), smartCategories: getSmartCategories(),
+    };
+}
+const syncCount = (d) => OSU_MODES.reduce((n, m) => n + ((d && d.collection && d.collection[m]) || []).length, 0);
+
+function syncApply(d) {
+    syncApplying = true;
+    try {
+        saveOsuCollection(d.collection);
+        saveOsuFavorites(d.favorites || []);
+        saveOsuCategories(d.categories || []);
+        saveOsuCategoryMembers(d.categoryMembers || {});
+        saveOsuSetNotes(d.notes || {});
+        saveSmartCategories(d.smartCategories || {});
+    } finally { syncApplying = false; }
+    if (typeof renderOsuCollection === 'function') renderOsuCollection();
+}
+
+// both sides kept: union of maps per mode (this device's copy of a set wins),
+// favourites, categories (by id) and each category's maps; this device's notes win
+function syncMerge(a, b) {
+    const out = { collection: {}, favorites: [], categories: [], categoryMembers: {}, notes: {}, smartCategories: {} };
+    for (const m of OSU_MODES) {
+        const seen = new Set();
+        out.collection[m] = [];
+        for (const s of [...(a.collection[m] || []), ...((b.collection && b.collection[m]) || [])]) {
+            if (!s || seen.has(s.beatmapset_id)) continue;
+            seen.add(s.beatmapset_id);
+            out.collection[m].push(s);
+        }
+    }
+    out.favorites = [...new Set([...(a.favorites || []), ...(b.favorites || [])].map(Number))];
+    const cats = new Map();
+    for (const c of [...(a.categories || []), ...(b.categories || [])]) if (c && !cats.has(c.id)) cats.set(c.id, c);
+    out.categories = [...cats.values()];
+    for (const c of out.categories) {
+        const ids = [...((a.categoryMembers || {})[c.id] || []), ...((b.categoryMembers || {})[c.id] || [])].map(Number);
+        if (ids.length) out.categoryMembers[c.id] = [...new Set(ids)];
+    }
+    out.notes = { ...(b.notes || {}), ...(a.notes || {}) };
+    out.smartCategories = { ...(b.smartCategories || {}), ...(a.smartCategories || {}) };
+    return out;
+}
+
+async function syncFetch(method, body) {
+    const u = syncUser();
+    if (!u) return null;
+    const res = await fetch(SYNC_URL, { method, headers: { Authorization: `Bearer ${u.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const json = await res.json().catch(() => ({}));
+    return { status: res.status, json };
+}
+
+async function syncPush(data, baseRev) {
+    for (let tries = 0; tries < 3; tries++) {
+        const r = await syncFetch('PUT', { data, baseRev });
+        if (!r) return false;
+        if (r.status === 200) { setSyncState({ rev: r.json.rev, dirty: false, at: Date.now() }); return true; }
+        if (r.status === 409 && r.json.data) {
+            // another device saved first: keep both, then send on top of theirs
+            data = syncMerge(data, r.json.data);
+            syncApply(data);
+            baseRev = r.json.rev;
+            continue;
+        }
+        throw new Error(`sync ${r.status}`);
+    }
+    return false;
+}
+
+/* the whole round: run on load, after signing in, and from the status button */
+async function syncCollection({ quiet } = {}) {
+    const u = syncUser();
+    if (!u) { renderSyncStatus(); return; }
+    if (syncBusy) return;
+    syncBusy = true;
+    renderSyncStatus('busy');
+    try {
+        const st = syncState();
+        const r = await syncFetch('GET');
+        if (!r) return;
+        if (r.status === 401) { renderSyncStatus('relogin'); return; }
+        const local = syncSnapshot();
+        if (r.status === 404) {
+            // nothing in the cloud yet: this device's collection starts it
+            setSyncState({ user: u.id });
+            if (syncCount(local) || local.favorites.length || local.categories.length) await syncPush(local, 0);
+            else setSyncState({ rev: 0, dirty: false, at: Date.now() });
+        } else if (r.status === 200) {
+            const cloud = r.json;
+            if (String(st.user) !== String(u.id)) {
+                // first time this account syncs on this device
+                if (!syncCount(local)) { syncApply(cloud.data); setSyncState({ user: u.id, rev: cloud.rev, dirty: false, at: Date.now() }); }
+                else { syncBusy = false; await askSyncChoice(local, cloud); return; }
+            } else if (cloud.rev === st.rev) {
+                if (st.dirty) await syncPush(local, cloud.rev);
+                else setSyncState({ at: Date.now() });
+            } else if (!st.dirty) {
+                syncApply(cloud.data);
+                setSyncState({ rev: cloud.rev, at: Date.now() });
+            } else {
+                const merged = syncMerge(local, cloud.data);
+                syncApply(merged);
+                await syncPush(merged, cloud.rev);
+            }
+        } else throw new Error(`sync ${r.status}`);
+        renderSyncStatus();
+    } catch (e) {
+        console.error('collection sync failed', e);
+        renderSyncStatus('error');
+        if (!quiet && typeof showShareToast === 'function') showShareToast(t('sync_fail'));
+    } finally { syncBusy = false; }
+}
+
+function syncSoon() {
+    if (syncApplying) return;
+    const u = syncUser();
+    if (!u) return;
+    setSyncState({ dirty: true });
+    renderSyncStatus('pending');
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+        if (syncBusy) { syncSoon(); return; }
+        const st = syncState();
+        if (String(st.user) !== String(u.id)) { syncCollection({ quiet: true }); return; }
+        syncBusy = true;
+        renderSyncStatus('busy');
+        try { await syncPush(syncSnapshot(), st.rev || 0); renderSyncStatus(); } catch (e) { console.error('collection sync failed', e); renderSyncStatus('error'); } finally { syncBusy = false; }
+    }, SYNC_DELAY);
+}
+
+// both sides have a collection: the visitor decides, once per device
+function askSyncChoice(local, cloud) {
+    return new Promise((resolve) => {
+        document.getElementById('sync-choice')?.remove();
+        const d = document.createElement('div');
+        d.id = 'sync-choice';
+        d.className = 'sync-choice-overlay';
+        d.innerHTML = `<div class="sync-choice" role="dialog" aria-modal="true" aria-labelledby="sync-choice-title">
+            <h3 id="sync-choice-title">☁ ${escHtml(t('sync_choice_title'))}</h3>
+            <p>${escHtml(t('sync_choice_body', { cloud: syncCount(cloud.data), here: syncCount(local) }))}</p>
+            <div class="sync-choice-btns">
+                <button type="button" class="btn" data-pick="merge">${escHtml(t('sync_choice_merge'))}</button>
+                <button type="button" class="btn btn-ghost" data-pick="cloud">${escHtml(t('sync_choice_cloud', { n: syncCount(cloud.data) }))}</button>
+                <button type="button" class="btn btn-ghost" data-pick="here">${escHtml(t('sync_choice_here', { n: syncCount(local) }))}</button>
+            </div></div>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', async (e) => {
+            const pick = e.target.closest('[data-pick]')?.dataset.pick;
+            if (!pick) return;
+            d.remove();
+            const u = syncUser();
+            setSyncState({ user: u && u.id });
+            syncBusy = true;
+            renderSyncStatus('busy');
+            try {
+                if (pick === 'cloud') { syncApply(cloud.data); setSyncState({ rev: cloud.rev, dirty: false, at: Date.now() }); }
+                else if (pick === 'here') await syncPush(local, cloud.rev);
+                else { const merged = syncMerge(local, cloud.data); syncApply(merged); await syncPush(merged, cloud.rev); }
+                renderSyncStatus();
+                if (typeof showShareToast === 'function') showShareToast(t('sync_done'));
+            } catch (err) { console.error('collection sync failed', err); renderSyncStatus('error'); } finally { syncBusy = false; resolve(); }
+        });
+    });
+}
+
+/* the status next to the collection's add bar */
+function renderSyncStatus(state) {
+    const el = document.getElementById('osu-sync-status');
+    if (!el) return;
+    const u = syncUser();
+    const st = syncState();
+    let text, cls = '';
+    if (!u) { text = t('sync_off'); cls = 'is-off'; }
+    else if (state === 'busy') text = t('sync_busy');
+    else if (state === 'pending' || st.dirty) text = t('sync_pending');
+    else if (state === 'error') { text = t('sync_error'); cls = 'is-bad'; }
+    else if (state === 'relogin') { text = t('sync_relogin'); cls = 'is-bad'; }
+    else text = t('sync_ok', { t: st.at ? new Date(st.at).toLocaleTimeString(siteLang === 'en' ? 'en-GB' : siteLang, { hour: '2-digit', minute: '2-digit' }) : '—' });
+    el.className = `osu-sync-status ${cls}`;
+    el.innerHTML = `☁ <span>${escHtml(text)}</span>${u ? `<button type="button" onclick="syncCollection()" title="${escHtml(t('sync_now'))}" aria-label="${escHtml(t('sync_now'))}">↻</button>` : ''}`;
+}
+
+// every save of the collection's parts marks a change and schedules an upload
+(function wrapCollectionSaves() {
+    for (const name of ['saveOsuCollection', 'saveOsuFavorites', 'saveOsuCategories', 'saveOsuCategoryMembers', 'saveOsuSetNotes', 'saveSmartCategories']) {
+        const orig = window[name];
+        if (typeof orig !== 'function') continue;
+        window[name] = function (...args) { const r = orig.apply(this, args); syncSoon(); return r; };
+    }
+})();
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => syncCollection({ quiet: true }), 1500));

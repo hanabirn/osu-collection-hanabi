@@ -570,6 +570,7 @@ function refreshDynamicContent() {
     // the beatmap window's tabs and 節奏型
     document.querySelectorAll('#bm-side .bm-tab').forEach((b) => { b.textContent = t(b.dataset.tab === 'curve' ? 'sc_strain' : 'bm_patterns'); });
     if (typeof renderBmPatterns === 'function') renderBmPatterns();
+    if (typeof renderSyncStatus === 'function') renderSyncStatus();
     document.querySelectorAll('.fc-sim-btn').forEach((b) => { b.title = t('fc_sim_btn_title'); const sp = b.querySelector('span'); if (sp) sp.textContent = t('fc_sim_btn'); });
 }
 
