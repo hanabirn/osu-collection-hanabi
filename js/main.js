@@ -57,7 +57,7 @@ const SITE_SECTIONS = [
 const lastTabInSection = {};
 let currentSiteTab = null;
 /* Labels come from t(), so a language switch redraws the band (js/i18n.js applyLang). */
-function refreshSectionBand() { if (currentSiteTab) renderSectionBand(currentSiteTab); }
+function refreshSectionBand() { if (currentSiteTab) renderSectionBand(currentSiteTab); buildNavDropdowns(); }
 
 function sectionOfTab(tab) {
     for (const sec of SITE_SECTIONS) {
@@ -66,6 +66,46 @@ function sectionOfTab(tab) {
         }
     }
     return { sec: SITE_SECTIONS[0], st: SITE_SECTIONS[0].tabs[0] };
+}
+
+/* The top menu's dropdowns (as on osu.ppy.sh): hovering or focusing a section
+   opens its pages under it — from SITE_SECTIONS, so they match the band — with
+   sub-choices indented and actions (統計, 工具…) run in place. Rebuilt on a
+   language switch (refreshSectionBand). Phones use the ☰ drawer instead. */
+function buildNavDropdowns() {
+    document.querySelectorAll('#site-nav .site-nav-sec').forEach((btn) => {
+        const sec = SITE_SECTIONS.find((x) => x.id === btn.dataset.section);
+        let wrap = btn.parentElement.classList.contains('site-nav-item') ? btn.parentElement : null;
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.className = 'site-nav-item';
+            btn.replaceWith(wrap);
+            wrap.appendChild(btn);
+        }
+        wrap.querySelector('.site-nav-drop')?.remove();
+        if (!sec || sec.tabs.length < 2) return;
+        const items = [];
+        for (const tb of sec.tabs) {
+            if (tb.action) items.push(`<button type="button" role="menuitem" onclick="${tb.action}; closeNavDropdowns()">${escHtml(t(tb.label))}</button>`);
+            else {
+                items.push(`<button type="button" role="menuitem" onclick="switchTab('${tb.tab}'); closeNavDropdowns()">${escHtml(t(tb.label))}</button>`);
+                for (const [tab, label] of tb.choices || []) items.push(`<button type="button" role="menuitem" class="is-sub" onclick="switchTab('${tab}'); closeNavDropdowns()">${escHtml(t(label))}</button>`);
+            }
+        }
+        const drop = document.createElement('div');
+        drop.className = 'site-nav-drop';
+        drop.setAttribute('role', 'menu');
+        drop.innerHTML = items.join('');
+        wrap.appendChild(drop);
+    });
+}
+// after a pick: the pointer is still over the menu, so close it until it leaves
+function closeNavDropdowns() {
+    document.querySelectorAll('#site-nav .site-nav-item').forEach((w) => {
+        w.classList.add('is-closed');
+        w.addEventListener('mouseleave', () => w.classList.remove('is-closed'), { once: true });
+    });
+    if (document.activeElement && document.activeElement.closest('#site-nav')) document.activeElement.blur();
 }
 
 function goSection(id) {
@@ -697,6 +737,7 @@ function initBackToTop() {
 /* ===== Init ===== */
 document.addEventListener('DOMContentLoaded', () => {
     makeCardsFocusable(document.body);
+    buildNavDropdowns();
     // Band for whichever page is showing on load (deep links switch again later).
     const firstPage = [...document.querySelectorAll('.site-page')].find((p) => p.style.display !== 'none');
     if (firstPage) renderSectionBand(firstPage.id.replace(/^page-/, ''));

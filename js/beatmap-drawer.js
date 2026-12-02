@@ -103,7 +103,7 @@ async function openBeatmapDrawer(setId) {
                 return `<button type="button" class="bm-diff" data-beatmap-id="${Number(d.beatmap_id)}" aria-pressed="false" onclick="selectDrawerDiff(${Number(d.beatmap_id)}, ${Number(d.mode) || 0})">
                     <span class="bm-diff-dot" aria-hidden="true">${dot}</span>
                     <span class="bm-diff-name">${escHtml(d.version || '')}</span>
-                    <span class="bm-diff-sr">${sr.toFixed(2)}★</span>
+                    ${starBadge(sr)}
                 </button>`;
             }).join('')}
         </nav>
@@ -191,7 +191,7 @@ function bmSideHtml(d) {
     const hasPatterns = mode === 1 || mode === 3;
     return `
         <div class="bm-star">
-            <span class="bm-star-num" style="--sr:${starRatingColor(sr)}">★ ${sr.toFixed(2)}</span>
+            ${starBadge(sr, 'lg')}
             <span class="bm-star-diff">${escHtml(d.version || '')}</span>
             <a class="bm-diff-link" href="https://osu.ppy.sh/beatmapsets/${beatmapDrawerSetId}#${OSU_API_MODE[OSU_MODES[mode]] || 'osu'}/${encodeURIComponent(d.beatmap_id)}" target="_blank" rel="noopener noreferrer" aria-label="${escHtml(t('drawer_open_diff', { n: d.version || '' }))}" title="${escHtml(t('drawer_open_diff', { n: d.version || '' }))}">${icon('externalLink')}</a>
         </div>

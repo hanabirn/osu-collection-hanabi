@@ -206,7 +206,9 @@ a:hover { text-decoration: underline; }
 .site-header.lang-menu-open,
 .site-header.notif-menu-open,
 .site-header.contact-menu-open,
-.site-header.accent-picker-open {
+.site-header.accent-picker-open,
+.site-header:has(.site-nav-item:hover:not(.is-closed) .site-nav-drop),
+.site-header:has(.site-nav-item:focus-within .site-nav-drop) {
     overflow: visible;
     z-index: 60;
 }
@@ -2095,3 +2097,28 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
     .collection-panel-row--filters:not(.is-open) .collection-filters { display: none; }
     .collection-panel-row--filters.is-open .collection-filters { margin-top: 8px; }
 }
+
+/* the top menu's dropdowns (buildNavDropdowns in js/main.js), as on osu.ppy.sh */
+.site-nav-item { position: relative; display: flex; }
+.site-nav-drop {
+    position: absolute; top: 100%; left: 50%; z-index: 60;
+    min-width: 180px; padding: 6px;
+    display: flex; flex-direction: column; gap: 1px;
+    border-radius: 0 0 12px 12px; background: rgba(24, 19, 32, 0.98);
+    border: var(--line) solid var(--border-strong); border-top: 2px solid var(--pink);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0; visibility: hidden; transform: translate(-50%, -6px);
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
+}
+.site-nav-item:hover .site-nav-drop, .site-nav-item:focus-within .site-nav-drop {
+    opacity: 1; visibility: visible; transform: translate(-50%, 0);
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility 0s;
+}
+.site-nav-item.is-closed .site-nav-drop { opacity: 0; visibility: hidden; }
+.site-nav-drop button {
+    padding: 8px 14px; border: 0; border-radius: 8px; background: none;
+    color: var(--text-dim); font: inherit; font-size: var(--fs-14); text-align: left; white-space: nowrap; cursor: pointer;
+}
+.site-nav-drop button:hover, .site-nav-drop button:focus-visible { background: color-mix(in srgb, var(--pink) 18%, transparent); color: var(--text); }
+.site-nav-drop button.is-sub { padding-left: 28px; font-size: var(--fs-13); }
+.site-nav-drop button.is-sub::before { content: '› '; color: var(--pink); }

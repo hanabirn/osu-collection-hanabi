@@ -8014,3 +8014,8 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .bm-ptn-time small { display: block; margin-bottom: 3px; font-size: var(--fs-11, 11px); color: var(--text-dim); }
 .bm-ptn-strip { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.05); }
 .bm-ptn-strip i { flex: 1; }
+
+/* a star rating as a badge in the difficulty's colour (starBadge in js/osu.js) */
+.sr-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 5px; border-radius: 999px; background: var(--sr-bg); color: var(--sr-fg); font-weight: 800; font-size: var(--fs-12); line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sr-badge-star { font-size: 0.95em; line-height: 1; }
+.sr-badge.is-lg { padding: 3px 14px 3px 9px; font-size: var(--fs-24, 24px); gap: 6px; font-family: var(--font-display); }

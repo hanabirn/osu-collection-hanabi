@@ -207,6 +207,30 @@ function rgbHex(rgb) {
     return '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 }
 
+/* A star rating as osu!'s beatmap pages show it: a badge in the difficulty's
+   own colour (osu!'s table, not lifted: the badge carries its own contrast),
+   dark text up to 6.5★ and bright yellow above, where the badge turns deep
+   purple to black; the star is the ⭐ emoji. size: 'lg' for headings. */
+function starRawColor(stars) {
+    stars = Number(stars) || 0;
+    const stops = STAR_COLOR_STOPS;
+    if (stars <= stops[0][0]) return rgbHex(stops[0][1]);
+    for (let i = 1; i < stops.length; i++) {
+        if (stars <= stops[i][0]) {
+            const [s0, c0] = stops[i - 1];
+            const [s1, c1] = stops[i];
+            const k = (stars - s0) / (s1 - s0);
+            return rgbHex(c0.map((v, idx) => v + (c1[idx] - v) * k));
+        }
+    }
+    return rgbHex(stops[stops.length - 1][1]);
+}
+function starBadge(stars, size = '') {
+    const sr = Number(stars) || 0;
+    const fg = sr >= 6.5 ? '#ffd966' : 'rgba(0, 0, 0, 0.78)';
+    return `<span class="sr-badge${size ? ` is-${size}` : ''}" style="--sr-bg:${starRawColor(sr)};--sr-fg:${fg}"><span class="sr-badge-star" aria-hidden="true">⭐</span>${sr.toFixed(2)}</span>`;
+}
+
 /* Mode icon tinted by star rating, with a native hover tooltip showing the
    exact SR (and optional difficulty name) — mirrors osu!'s own beatmap page.
    Pass `url` to make the icon itself jump straight to that difficulty on
@@ -995,11 +1019,12 @@ let osuPreviewLoop = false;
 // playOsuPreview's 8 call sites (Catalog/Farm/mini-games/gallery/…) — the
 // cover URL alone is always derivable from setId, so that part never fails.
 function osuPreviewItemFromButton(btn, setId) {
-    const card = btn.closest('.osu-card, .osu-wall-tile, .gallery-detail-item, .gq-card') || btn.parentElement;
+    // the beatmap window (js/beatmap-drawer.js) is a card too: its header has the title and artist
+    const card = btn.closest('.osu-card, .osu-wall-tile, .gallery-detail-item, .gq-card, .bm-head') || btn.parentElement;
     let title = '', artist = '';
     if (card) {
-        const titleEl = card.querySelector('.osu-card-title, .osu-wall-tile-title, .gallery-detail-item-title, .map-title');
-        const artistEl = card.querySelector('.osu-card-artist, .osu-wall-tile-artist, .map-artist');
+        const titleEl = card.querySelector('.osu-card-title, .osu-wall-tile-title, .gallery-detail-item-title, .map-title, .bm-title');
+        const artistEl = card.querySelector('.osu-card-artist, .osu-wall-tile-artist, .map-artist, .bm-artist');
         if (titleEl) title = titleEl.textContent.trim();
         if (artistEl) artist = artistEl.textContent.trim();
     }
