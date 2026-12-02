@@ -220,6 +220,7 @@
             <p class="nav-drawer-group-label" data-i18n="nav_player"></p>
             <button class="site-nav-btn" onclick="switchTab('lookup', this)" id="nav-btn-lookup" data-i18n="nav_lookup"></button>
             <button class="site-nav-btn" onclick="switchTab('tournaments', this)" data-i18n="nav_tournaments"></button>
+            <button class="site-nav-btn" onclick="switchTab('mp', this)" data-i18n="nav_mp"></button>
         </div>
         <div class="nav-drawer-group">
             <p class="nav-drawer-group-label" data-i18n="nav_replay_section"></p>
@@ -1029,6 +1030,19 @@
         </div>
     </section>
 
+    <section id="page-mp" class="site-page" style="display:none;">
+        <h2 class="osu-page-title" data-i18n="mp_title">比賽分析</h2>
+        <p class="tournaments-hint" data-i18n="mp_hint">貼上 osu! 多人遊戲（MP）的網址或 ID，整理出每張圖的比分、勝負和每位選手的表現。</p>
+        <form class="mp-form" onsubmit="event.preventDefault(); lookupMpMatch()">
+            <input type="text" id="mp-input" autocomplete="off" inputmode="url" data-i18n-placeholder="mp_input_ph" placeholder="osu.ppy.sh/community/matches/… 或 MP ID">
+            <button type="submit" class="btn" data-i18n="mp_go">分析</button>
+            <span class="mp-try"><span data-i18n="lookup_intro_try">試試看：</span>
+                <button type="button" class="lookup-intro-chip" onclick="lookupMpMatch('120078716')">OWC 2025 · USA vs Poland</button>
+                <button type="button" class="lookup-intro-chip" onclick="lookupMpMatch('119639059')">OWC 2025 · Malaysia Qualifiers</button></span>
+        </form>
+        <div id="mp-result" class="mp-result"></div>
+    </section>
+
     <section id="page-tournaments" class="site-page" style="display:none;">
         <p class="eyebrow">COMPETE</p>
         <h2 class="osu-page-title" data-i18n="tournaments_title">賽事</h2>
@@ -1183,6 +1197,7 @@
              group (js/main.js showHowtoGroup / filterHowto). The manual text
              itself is per-locale HTML in js/i18n (howto_manual_body). -->
         <div class="howto-jumpnav" role="tablist">
+            <button type="button" role="tab" aria-selected="false" data-group="howto-video" onclick="showHowtoGroup(this.dataset.group)" data-i18n="howto_video_tab">影片教學</button>
             <button type="button" role="tab" class="is-on" aria-selected="true" data-group="howto-global" onclick="showHowtoGroup(this.dataset.group)" data-i18n="howto_group_global">站台通用</button>
             <button type="button" role="tab" aria-selected="false" data-group="howto-core" onclick="showHowtoGroup(this.dataset.group)" data-i18n="nav_group_core">核心功能</button>
             <button type="button" role="tab" aria-selected="false" data-group="howto-tools" onclick="showHowtoGroup(this.dataset.group)" data-i18n="nav_group_tools">工具庫</button>
@@ -1191,6 +1206,7 @@
         </div>
         <p class="howto-search-empty" id="howto-search-empty" hidden data-i18n="howto_search_empty">找不到相關的功能</p>
         <div class="howto-manual" data-group="howto-global" data-i18n="howto_manual_body"></div>
+        <div class="howto-video" id="howto-video" hidden></div>
     </section>
 
 </main>
@@ -1590,6 +1606,8 @@ if (typeof applyLangDom === 'function' && window.__LANG && typeof I18N !== 'unde
 <script defer src="js/global-search.js"></script>
 <script defer src="js/skins.js"></script>
 <script defer src="js/skin-screenshots.js"></script>
+<script defer src="js/howto-video.js"></script>
+<script defer src="js/mp-analysis.js"></script>
 <script defer src="js/updates.js"></script>
 <script defer src="js/chat.js"></script>
 <script defer src="js/dm.js"></script>

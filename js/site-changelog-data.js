@@ -8,6 +8,33 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-02',
+        items: [
+            {
+                zh: "使用手冊新增「影片教學」：24 段影片示範網站每個功能怎麼用，每段都能點步驟跳到那一刻（影片目前是英文）",
+                'zh-Hans': "使用手册新增「视频教程」：24 段视频示范网站每个功能怎么用，每段都能点步骤跳到那一刻（视频目前是英文）",
+                en: "New Video guide in the User Guide: 24 short videos showing how to use every feature, with steps you can click to jump to",
+                ja: "使い方に「動画ガイド」を追加：24 本の動画でサイトの各機能の使い方を紹介。手順をクリックするとその場面へ（動画は今のところ英語）",
+                ko: "사용 설명서에 「영상 가이드」 추가: 24개 영상으로 사이트의 모든 기능 사용법을 보여 주고, 단계를 누르면 그 장면으로 이동해요 (영상은 현재 영어)",
+                de: "Neu in der Anleitung: Video-Anleitung – 24 kurze Videos zu jeder Funktion, mit Schritten zum Anklicken (die Videos sind auf Englisch)",
+                es: "Nueva guía en vídeo en la Guía de uso: 24 vídeos cortos con cada función, con pasos en los que puedes hacer clic (los vídeos están en inglés)",
+                fr: "Nouveau guide vidéo dans le Guide : 24 courtes vidéos sur chaque fonction, avec des étapes cliquables (les vidéos sont en anglais)",
+                ru: "Новый видеогид в руководстве: 24 коротких видео о каждой функции, с шагами, по которым можно перейти (видео на английском)",
+            },
+            {
+                zh: "新增「比賽分析」（玩家 → 比賽分析）：貼上 MP 網址，看每張圖的比分和勝方、兩隊的圖數比分，以及每位選手的平均分數、準確率和 Match cost（MVP）",
+                'zh-Hans': "新增「比赛分析」（玩家 → 比赛分析）：粘贴 MP 网址，看每张图的比分和胜方、两队的图数比分，以及每位选手的平均分数、准确率和 Match cost（MVP）",
+                en: "New Match analysis (Players → Match analysis): paste an MP link to see each map’s scores and winner, the map score between the teams, and every player’s average score, accuracy and match cost (MVP)",
+                ja: "「試合分析」を追加（プレイヤー → 試合分析）：MP のリンクを貼ると、各マップのスコアと勝者、チームのマップ数スコア、選手ごとの平均スコア・精度・Match cost（MVP）を表示",
+                ko: "「경기 분석」 추가(플레이어 → 경기 분석): MP 링크를 붙여 넣으면 맵별 점수와 승자, 팀의 맵 스코어, 선수별 평균 점수・정확도・Match cost(MVP)를 보여 줘요",
+                de: "Neu: Match-Analyse (Spieler → Match-Analyse). MP-Link einfügen: Punkte und Sieger je Map, der Map-Stand der Teams und für jeden Spieler Ø Punkte, Genauigkeit und Match cost (MVP)",
+                es: "Nuevo análisis de partida (Jugadores → Análisis de partida): pega un enlace de MP para ver puntos y ganador de cada mapa, el marcador de mapas y la media, precisión y match cost (MVP) de cada jugador",
+                fr: "Nouvelle analyse de match (Joueurs → Analyse de match) : colle un lien de MP pour voir les scores et le vainqueur de chaque map, le score en maps des équipes et, pour chaque joueur, score moyen, précision et match cost (MVP)",
+                ru: "Новый разбор матча (Игроки → Разбор матча): вставьте ссылку MP — очки и победитель каждой карты, счёт по картам и у каждого игрока средние очки, точность и match cost (MVP)",
+            },
+        ],
+    },
+    {
         date: '2026-11-29',
         items: [
             {

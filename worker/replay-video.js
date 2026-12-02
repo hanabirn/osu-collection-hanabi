@@ -101,7 +101,23 @@ function matchVideo(pathname) {
 async function serveVideo(request, env, url) {
     const id = matchVideo(url.pathname);
     if (!id || !env.R2_REPLAYS) return new Response('not found', { status: 404 });
-    const key = `video/${id}.mp4`;
+    return serveR2(request, env, `video/${id}.mp4`, 'video/mp4', 86400);
+}
+
+/* 使用手冊的影片教學 (js/howto-video.js): one clip per feature, kept in R2 under
+   howto/<lang>/ (uploaded with the site, never expires).
+   /howto-video/<lang>/<name>.mp4 | .jpg | index.json */
+const HOWTO_RE = /^\/howto-video\/([a-z]{2}(?:-[A-Za-z]{2,4})?)\/([a-z0-9-]+\.(mp4|jpg|json))$/;
+const HOWTO_TYPES = { mp4: 'video/mp4', jpg: 'image/jpeg', json: 'application/json' };
+const matchHowto = (pathname) => HOWTO_RE.test(pathname);
+async function serveHowto(request, env, url) {
+    const m = HOWTO_RE.exec(url.pathname);
+    if (!m || !env.R2_REPLAYS) return new Response('not found', { status: 404 });
+    return serveR2(request, env, `howto/${m[1]}/${m[2]}`, HOWTO_TYPES[m[3]], m[3] === 'json' ? 600 : 604800);
+}
+
+// an R2 object, with byte ranges (a video's player seeks with them)
+async function serveR2(request, env, key, type, maxAge) {
     const range = request.headers.get('range');
     let r2Range;
     if (range) {
@@ -114,9 +130,9 @@ async function serveVideo(request, env, url) {
     const obj = request.method === 'HEAD' ? await env.R2_REPLAYS.head(key) : await env.R2_REPLAYS.get(key, r2Range ? { range: r2Range } : undefined);
     if (!obj) return new Response('not found', { status: 404 });
     const headers = new Headers({
-        'Content-Type': 'video/mp4',
+        'Content-Type': type,
         'Accept-Ranges': 'bytes',
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': `public, max-age=${maxAge}`,
         'Access-Control-Allow-Origin': '*',
     });
     const size = obj.size;
@@ -217,4 +233,4 @@ async function serveRenderApi(request, env, url) {
     return json(400, { error: 'Unknown action' });
 }
 
-module.exports = { matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi, jobKey, JOB_TTL };
+module.exports = { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi, jobKey, JOB_TTL };

@@ -8014,3 +8014,74 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .bm-ptn-time small { display: block; margin-bottom: 3px; font-size: var(--fs-11, 11px); color: var(--text-dim); }
 .bm-ptn-strip { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.05); }
 .bm-ptn-strip i { flex: 1; }
+
+/* 使用手冊 → 影片教學 (js/howto-video.js): the player and its steps, the chapters beside */
+.howto-video[hidden], .howto-manual[hidden] { display: none; }
+.hv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.hv-main { display: flex; flex-direction: column; align-items: center; }
+.hv-info { align-self: stretch; }
+.hv-video { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; background: #000; max-height: calc(100dvh - 540px); }
+.hv-info { margin-top: 10px; }
+.hv-title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: var(--fs-18); }
+.hv-count { font-size: var(--fs-13); color: var(--pink); font-weight: 700; }
+.hv-note { margin: 0 0 8px; font-size: var(--fs-13); color: var(--text-dim); }
+.hv-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hv-steps button { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 0; border-radius: 999px; background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--fs-13); cursor: pointer; text-align: left; }
+.hv-steps button:hover { background: color-mix(in srgb, var(--pink) 25%, var(--bg-input)); }
+.hv-steps button span { color: var(--pink); font-variant-numeric: tabular-nums; font-weight: 700; }
+.hv-list { margin: 0; padding: 0; list-style: none; max-height: calc(100dvh - 430px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.hv-item { width: 100%; display: flex; gap: 10px; align-items: center; padding: 6px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hv-item:hover { background: var(--bg-input); }
+.hv-item.is-on { background: color-mix(in srgb, var(--pink) 20%, var(--bg-input)); }
+.hv-thumb { position: relative; flex: 0 0 128px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; }
+.hv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hv-thumb small { position: absolute; right: 4px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.75); font-size: 11px; }
+.hv-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hv-item-text b { font-size: var(--fs-13); line-height: 1.3; }
+.hv-item-text small { font-size: var(--fs-12); color: var(--text-dim); }
+@media (max-width: 900px) {
+    .hv-wrap { grid-template-columns: 1fr; }
+    .hv-video { max-height: none; }
+    .hv-list { max-height: 360px; }
+}
+
+/* 比賽分析 (js/mp-analysis.js): the score line, then maps and players side by side */
+.mp-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.mp-form input { flex: 1 1 360px; min-width: 0; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text); font: inherit; }
+.mp-try { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--fs-13); color: var(--text-dim); }
+.mp-note { padding: 30px; text-align: center; color: var(--text-dim); }
+.mp-note.is-bad { color: #ff7a8a; }
+.mp-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 14px 18px; margin-bottom: 12px; border-radius: 14px; background: var(--bg-card); }
+.mp-name { margin: 0; font-size: var(--fs-20); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mp-name a { color: inherit; text-decoration: none; }
+.mp-live { padding: 2px 8px; border-radius: 999px; background: #e11d48; font-size: var(--fs-12); }
+.mp-sub { margin: 4px 0 0; color: var(--text-dim); font-size: var(--fs-13); }
+.mp-score { display: flex; align-items: center; gap: 12px; font-weight: 800; }
+.mp-score b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.mp-score i { font-style: normal; font-size: 28px; color: var(--text-dim); }
+.mp-score.is-ffa { font-size: var(--fs-16); color: var(--text-dim); font-weight: 700; }
+.mp-side { padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--c) 25%, transparent); border: 2px solid var(--c); font-size: var(--fs-14); }
+.mp-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.mp-card { padding: 12px 14px; border-radius: 14px; background: var(--bg-card); min-width: 0; }
+.mp-card h4 { margin: 0 0 8px; font-size: var(--fs-14); display: flex; gap: 8px; align-items: baseline; }
+.mp-card h4 small { font-weight: 400; color: var(--text-dim); font-size: var(--fs-12); cursor: help; }
+.mp-scroll { max-height: calc(100dvh - 380px); min-height: 200px; overflow: auto; }
+.mp-table { width: 100%; border-collapse: collapse; font-size: var(--fs-13); }
+.mp-table th { position: sticky; top: 0; z-index: 1; background: var(--bg-card); text-align: left; padding: 6px 8px; color: var(--text-dim); font-weight: 600; white-space: nowrap; }
+.mp-table td { padding: 5px 8px; border-top: 1px solid var(--border); vertical-align: middle; }
+.mp-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-idx { color: var(--text-dim); width: 2em; }
+.mp-map { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.mp-cover { flex: 0 0 64px; height: 36px; border-radius: 6px; background: #000 center / cover; }
+.mp-map-text { display: flex; flex-direction: column; min-width: 0; }
+.mp-map-text a { color: inherit; text-decoration: none; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-map-text small { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-pick { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--bg-input); font-weight: 700; font-size: var(--fs-12); }
+.mp-win { display: inline-block; padding: 1px 10px; border-radius: 999px; background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--c); font-weight: 800; }
+.mp-player { white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.mp-player.has-team { box-shadow: inset 3px 0 0 var(--c); padding-left: 10px; }
+.mp-player a { color: inherit; text-decoration: none; font-weight: 700; }
+.mp-flag { width: 20px; height: 14px; border-radius: 2px; object-fit: cover; }
+.mp-mvp { font-size: 15px; }
+.mp-cost b { color: var(--pink); }
+@media (max-width: 900px) { .mp-body { grid-template-columns: 1fr; } .mp-scroll { max-height: none; } }
