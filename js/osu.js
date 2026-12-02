@@ -1535,7 +1535,8 @@ function sanitizeImportedCategoryData(collection, categories, categoryMembers) {
         const id = /^[A-Za-z0-9_-]{1,64}$/.test(c.id) ? c.id : crypto.randomUUID();
         cleanCategories.push({ id, name: c.name });
         const ids = Array.isArray(categoryMembers[c.id]) ? categoryMembers[c.id] : [];
-        const filtered = ids.filter(setId => validSetIds.has(setId));
+        // ids as numbers or text: the collection keeps numbers
+        const filtered = [...new Set(ids.map(Number))].filter(setId => validSetIds.has(setId));
         if (filtered.length) cleanMembers[id] = filtered;
     }
     return { categories: cleanCategories, categoryMembers: cleanMembers };
@@ -1567,7 +1568,8 @@ async function importOsuCollection(event) {
         // A backup file can come from anyone; keep only well-formed sets.
         for (const m of OSU_MODES) data.collection[m] = data.collection[m].map(sanitizeIncomingOsuSet).filter(Boolean);
         saveOsuCollection(data.collection);
-        if (Array.isArray(data.favorites)) saveOsuFavorites(data.favorites.filter(id => Number.isInteger(id) && id > 0));
+        // ids as numbers or as text (older saves and hand-edited backups have "123"): both count
+        if (Array.isArray(data.favorites)) saveOsuFavorites([...new Set(data.favorites.map(Number).filter(id => Number.isInteger(id) && id > 0))]);
 
         const rawCategories = Array.isArray(data.categories) ? data.categories : [];
         const rawMembers = (data.categoryMembers && typeof data.categoryMembers === 'object' && !Array.isArray(data.categoryMembers))
