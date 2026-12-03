@@ -1379,6 +1379,7 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 :root[data-section="howto"] .site-main,
 :root[data-section="chat"] .site-main,
 :root[data-section="mappools"] .site-main,
+:root[data-section="cmpool"] .site-main,
 :root[data-section="updates"] .site-main {
     max-width: 1640px;
 }

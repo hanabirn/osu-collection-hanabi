@@ -8235,3 +8235,113 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .sc-mod-none { --c: #a59cb3; }
 .sc-mod-free { --c: #ffd166; }
 .mp-maprow { clip-path: inset(0 round 10px); }
+/* 通關進度 (js/clear-progress.js): the whole collection and the modes as five
+   cards across, the folders below in a two-column table that scrolls in its box */
+.cp-panel { width: min(1480px, 100%); }
+.cp-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.cp-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "n n n" "b b b"; gap: 8px 6px; padding: 12px 14px; border: var(--line) solid var(--border); border-radius: var(--r-card); background: var(--bg-card-alt, rgba(255, 255, 255, 0.03)); min-width: 0; }
+.cp-card.is-total { background: rgba(var(--pink-rgb), 0.1); border-color: rgba(var(--pink-rgb), 0.35); }
+.cp-card .cp-name { grid-area: n; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--fs-15); font-weight: 800; }
+.cp-card .cp-bar { grid-area: b; height: 12px; }
+.cp-card .cp-num { align-items: flex-start; min-width: 0; }
+.cp-card .cp-num b { font-size: var(--fs-16); font-weight: 800; }
+.cp-card .cp-num-k { color: var(--text-dim); font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cp-cats-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text-dim); font-size: var(--fs-12); font-weight: 700; margin-bottom: -4px; }
+.cp-table.cp-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: calc(100dvh - 420px); min-height: 160px; overflow: auto; }
+.cp-cats .cp-row { grid-template-columns: minmax(150px, 1.7fr) minmax(70px, 1.3fr) 58px 58px 58px; gap: 10px; border-top: var(--line) solid var(--border); padding: 7px 14px; }
+.cp-cats .cp-row:nth-child(odd) { border-right: var(--line) solid var(--border); }
+.cp-cats .cp-row.cp-head { position: sticky; top: 0; z-index: 1; border-top: 0; }
+@media (max-width: 1100px) { .cp-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 800px) {
+    .cp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cp-cards .cp-card.is-total { grid-column: 1 / -1; }
+    .cp-table.cp-cats { grid-template-columns: 1fr; max-height: none; }
+    .cp-cats .cp-row:nth-child(odd) { border-right: 0; }
+    .cp-cats .cp-row.cp-head:nth-child(2) { display: none; }
+}
+@media (max-width: 640px) { .cp-card .cp-bar { display: block; } }
+
+/* 收藏統計 (openStatsDashboardModal): wide, the achievements down the left,
+   the charts three across with 收藏成長 two wide, all on one screen */
+#stats-dashboard-modal .pp-calc-modal { width: min(1480px, calc(100vw - 48px)); max-width: none; max-height: calc(100dvh - 40px); }
+#stats-dashboard-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
+#stats-dashboard-body > .osu-empty { grid-column: 1 / -1; }
+#stats-dashboard-body .achievements-card { margin: 0; padding: 10px 12px; }
+#stats-dashboard-body .achievements-grid { grid-template-columns: 1fr; gap: 6px; }
+#stats-dashboard-body .achievement-badge { flex-direction: row; padding: 7px 10px; gap: 10px; text-align: left; }
+#stats-dashboard-body .achievement-icon { width: 30px; height: 30px; flex: none; font-size: 15px; }
+#stats-dashboard-body .stats-dashboard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#stats-dashboard-body .stats-dashboard-card { padding: 10px 12px; min-width: 0; }
+#stats-dashboard-body .stats-dashboard-card .trend-chart-wrap { height: 205px; }
+#stats-dashboard-body .stats-dashboard-card:last-child { grid-column: span 2; }
+@media (max-width: 1000px) {
+    #stats-dashboard-body { grid-template-columns: 1fr; }
+    #stats-dashboard-body .achievements-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    #stats-dashboard-body .stats-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    #stats-dashboard-modal .pp-calc-modal { width: calc(100vw - 16px); }
+    #stats-dashboard-body .stats-dashboard-grid { grid-template-columns: 1fr; }
+    #stats-dashboard-body .stats-dashboard-card:last-child { grid-column: auto; }
+}
+
+/* 世界盃圖池 (js/mappools.js renderMappool): each mod's maps in one box edged in
+   the mod's colour, the boxes in three columns; every map a strip of its wide
+   cover with its slot (NM1, HD2 …), stars and BPM. The buttons show on hover. */
+#mappool-rounds .mappool-brackets { columns: 3; column-gap: 16px; }
+#mappool-rounds .mappool-bracket { --g: #c2c7cb; break-inside: avoid; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.025); border: var(--line) solid var(--border); border-top: 3px solid var(--g); }
+#mappool-rounds .mappool-bracket--nm { --g: #4ab7ff; }
+#mappool-rounds .mappool-bracket--hd { --g: #f5c518; }
+#mappool-rounds .mappool-bracket--hr { --g: #ff5b6a; }
+#mappool-rounds .mappool-bracket--dt { --g: #b98cff; }
+#mappool-rounds .mappool-bracket--fm { --g: #8ad64f; }
+#mappool-rounds .mappool-bracket--tb { --g: #ff66aa; }
+#mappool-rounds .mappool-bracket--rc { --g: #b884e6; }
+#mappool-rounds .mappool-bracket--ln { --g: #e6c94a; }
+#mappool-rounds .mappool-bracket--hb { --g: #dc5342; }
+#mappool-rounds .mappool-bracket--mm { --g: #9aa7ff; }
+#mappool-rounds .mappool-bracket .mappool-bracket-label { margin: 0 0 2px; }
+#mappool-rounds .mappool-list.osu-collection { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+#mappool-rounds .mappool-list .osu-card { aspect-ratio: auto; height: 50px; border-radius: 10px; }
+#mappool-rounds .mappool-list .osu-card.mappool-tb { outline: 0; }
+#mappool-rounds .mappool-list .osu-card-bg { background-size: cover; background-position: center 40%; }
+#mappool-rounds .mappool-list .osu-card-overlay { background: linear-gradient(90deg, rgba(14, 11, 15, 0.94) 0%, rgba(14, 11, 15, 0.78) 50%, rgba(14, 11, 15, 0.35) 100%); }
+#mappool-rounds .mappool-list .osu-card-info { position: absolute; inset: 0; padding: 6px 12px 6px 54px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; align-content: center; }
+#mappool-rounds .mappool-list .osu-card-title { grid-column: 1; font-size: var(--fs-14); min-width: 0; }
+#mappool-rounds .mappool-list .osu-card-artist { grid-column: 1; font-size: var(--fs-11); min-width: 0; }
+#mappool-rounds .mappool-list .osu-card-mapper { display: none; }
+#mappool-rounds .mappool-list .catalog-card-meta { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; text-align: right; font-size: var(--fs-12); font-weight: 700; white-space: nowrap; }
+#mappool-rounds .mappool-slot { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 2; min-width: 36px; box-sizing: border-box; text-align: center; padding: 3px 4px; border-radius: 6px; font-size: 11px; font-weight: 900; color: #111; background: var(--g); }
+#mappool-rounds .mappool-list .osu-card > button { opacity: 0; transition: opacity var(--dur-fast); }
+#mappool-rounds .mappool-list .osu-card:hover > button, #mappool-rounds .mappool-list .osu-card:focus-within > button, #mappool-rounds .mappool-list .osu-card > .osu-play-btn.playing { opacity: 1; }
+#mappool-rounds .mappool-list .osu-card:hover .catalog-card-meta { opacity: 0; }
+@media (max-width: 1250px) { #mappool-rounds .mappool-brackets { columns: 2; } }
+@media (max-width: 700px) { #mappool-rounds .mappool-brackets { columns: 1; } }
+/* the strip's buttons in a row on the right, clear of the slot label */
+#mappool-rounds .mappool-list .osu-card > .card-add-btn, #mappool-rounds .mappool-list .osu-card > .osu-copy-btn, #mappool-rounds .mappool-list .osu-card > .osu-download-btn { top: 9px; bottom: auto; }
+#mappool-rounds .mappool-list .osu-card > .card-add-btn { left: auto; right: 88px; }
+/* touch screens have no hover: stars and BPM stay, with only ＋ (add) beside them */
+@media (hover: none) {
+    #mappool-rounds .mappool-list .osu-card > .card-add-btn { opacity: 1; right: 8px; }
+    #mappool-rounds .mappool-list .osu-card:hover .catalog-card-meta { opacity: 1; }
+    #mappool-rounds .mappool-list .osu-card-info { padding-right: 48px; }
+}
+
+/* 社群圖池 list (js/community-mappools.js): two columns of strips, each the
+   finals' cover fading in from the left under the name, the rounds and stats */
+#cmpool-list.cmpool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#cmpool-list .cmpool-card { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 14px; row-gap: 5px; min-height: 0; height: 74px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--bg-card) var(--cv, none) center 40% / cover no-repeat; }
+#cmpool-list .cmpool-card::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(14, 11, 15, 0.96) 0%, rgba(14, 11, 15, 0.82) 45%, rgba(14, 11, 15, 0.4) 100%); }
+#cmpool-list .cmpool-card > * { position: relative; z-index: 1; }
+#cmpool-list .cmpool-card:hover { outline: 2px solid rgba(var(--pink-rgb), 0.7); outline-offset: -2px; }
+#cmpool-list .cmpool-card-name { grid-column: 1; font-size: var(--fs-15); }
+#cmpool-list .cmpool-card-name > span { -webkit-line-clamp: 1; }
+#cmpool-list .cmpool-card-rounds { grid-column: 1; display: flex; gap: 4px; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+#cmpool-list .cmpool-card-rounds span { flex: none; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #eee; font-size: 10.5px; white-space: nowrap; }
+#cmpool-list .cmpool-card-meta { grid-column: 2; grid-row: 1 / 3; margin: 0; flex-wrap: nowrap; color: rgba(255, 255, 255, 0.78); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+@media (max-width: 800px) {
+    #cmpool-list.cmpool-grid { grid-template-columns: 1fr; }
+    #cmpool-list .cmpool-card { height: auto; grid-template-columns: minmax(0, 1fr); }
+    #cmpool-list .cmpool-card-meta { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 640px) { .cp-cats .cp-row { grid-template-columns: minmax(0, 1fr) 54px 54px 54px; gap: 8px; padding: 8px 10px; } }

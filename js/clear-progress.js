@@ -206,6 +206,22 @@ function clearRowHtml(label, tally, strong) {
     </div>`;
 }
 
+/* The whole collection and each game mode as a card: the bar, then the three
+   counts under their own labels. */
+function clearCardHtml(label, tally, strong) {
+    const pct = (n) => (tally.total ? (n / tally.total) * 100 : 0);
+    const cell = (key, n) => `<span class="cp-num"><small class="cp-num-k">${key}</small><b>${n.toLocaleString()}</b><small>${tally.total ? Math.round(pct(n)) : 0}%</small></span>`;
+    return `<div class="cp-card${strong ? ' is-total' : ''}">
+        <span class="cp-name">${escHtml(label)}<small>${escHtml(t('cp_sets', { n: tally.total.toLocaleString() }))}</small></span>
+        <span class="cp-bar" aria-hidden="true">
+            <i class="is-passed" style="width:${pct(tally.passed).toFixed(1)}%"></i>
+            <i class="is-s" style="width:${pct(tally.s).toFixed(1)}%"></i>
+            <i class="is-fc" style="width:${pct(tally.fc).toFixed(1)}%"></i>
+        </span>
+        ${cell(escHtml(t('cp_passed')), tally.passed)}${cell(escHtml(t('cp_s')), tally.s)}${cell('FC', tally.fc)}
+    </div>`;
+}
+
 function renderClearProgress() {
     const body = document.getElementById('cp-body');
     if (!body) return;
@@ -228,11 +244,13 @@ function renderClearProgress() {
     const modeRows = OSU_MODES
         .map((m, mi) => [OSU_MODE_LABELS[mi] || m, [...new Set((col[m] || []).map((s) => s.beatmapset_id))]])
         .filter(([, ids]) => ids.length)
-        .map(([label, ids]) => clearRowHtml(label, clearTally(ids, cache)));
+        .map(([label, ids]) => clearCardHtml(label, clearTally(ids, cache)));
     const catRows = getOsuCategories()
         .map((c) => [c.name, getCategoryMemberIds(c.id)])
         .filter(([, ids]) => ids.length)
         .map(([name, ids]) => clearRowHtml(name, clearTally(ids, cache)));
+    // the folders' table runs in two columns, so each column gets the heading
+    const catHead = `<div class="cp-row cp-head"><span></span><span></span><span class="cp-num">${escHtml(t('cp_passed'))}</span><span class="cp-num">${escHtml(t('cp_s'))}</span><span class="cp-num">FC</span></div>`;
     const at = Number(localStorage.getItem('osu_clear_scanned_at')) || 0;
     const synced = Number(localStorage.getItem(CLEAR_SYNC_KEY)) || 0;
     const fmt = (ms) => new Date(ms).toLocaleString(siteLang === 'zh' ? 'zh-TW' : (siteLang || undefined), { dateStyle: 'medium', timeStyle: 'short' });
@@ -252,13 +270,9 @@ function renderClearProgress() {
         </div>
         ${gap && !scanning ? `<p class="cp-warn">${escHtml(t('cp_sync_gap'))}</p>` : ''}
         ${scanning ? `<div class="cp-scanbar"><i style="width:${clearScan.total ? (clearScan.done / clearScan.total) * 100 : 0}%"></i></div>` : ''}
-        <div class="cp-table">
-            <div class="cp-row cp-head"><span></span><span class="cp-legend"><i class="is-passed"></i>${escHtml(t('cp_passed'))}<i class="is-s"></i>${escHtml(t('cp_s'))}<i class="is-fc"></i>FC</span>
-                <span class="cp-num">${escHtml(t('cp_passed'))}</span><span class="cp-num">${escHtml(t('cp_s'))}</span><span class="cp-num">FC</span></div>
-            ${clearRowHtml(t('cp_total'), all, true)}
-            ${modeRows.join('')}
-            ${catRows.length ? `<p class="cp-group">${escHtml(t('cp_categories'))}</p>${catRows.join('')}` : ''}
-        </div>
+        <div class="cp-cards">${clearCardHtml(t('cp_total'), all, true)}${modeRows.join('')}</div>
+        ${catRows.length ? `<div class="cp-cats-h"><span>${escHtml(t('cp_categories'))}</span><span class="cp-legend"><i class="is-passed"></i>${escHtml(t('cp_passed'))}<i class="is-s"></i>${escHtml(t('cp_s'))}<i class="is-fc"></i>FC</span></div>
+        <div class="cp-table cp-cats">${catHead}${catHead}${catRows.join('')}</div>` : ''}
         <p class="cp-note">${escHtml(t('cp_basis', { n: all.checked.toLocaleString(), t: all.total.toLocaleString() }))}</p>`;
 }
 

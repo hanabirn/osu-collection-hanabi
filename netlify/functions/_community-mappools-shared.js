@@ -240,8 +240,19 @@ function indexEntry(pool) {
         roundCount: (pool.rounds || []).length,
         mapCount: maps,
         contributorCount: (pool.contributors || []).length,
+        // the list's rows: each round's name, and a map for the cover (the
+        // last round that has maps — the finals — its first map)
+        rounds: (pool.rounds || []).map((r) => String(r.name || '').slice(0, 40)),
+        coverMap: coverMapOf(pool),
         updatedAt: pool.updatedAt,
     };
+}
+function coverMapOf(pool) {
+    const rounds = pool.rounds || [];
+    for (let i = rounds.length - 1; i >= 0; i--) {
+        for (const b of rounds[i].brackets || []) if (b.maps && b.maps.length) return b.maps[0].beatmapId || null;
+    }
+    return null;
 }
 async function writeIndex(store, pool) {
     const index = (await store.get('index', { type: 'json' })) || [];

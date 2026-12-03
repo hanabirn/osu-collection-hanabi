@@ -3450,7 +3450,7 @@ async function renderStatsDashboardCharts(col, allSets) {
             plugins: { legend: { display: false } },
             scales: {
                 x: { grid: { color: colors.grid }, ticks: { color: colors.label, font: { size: 10 }, precision: 0 } },
-                y: { grid: { display: false }, ticks: { color: colors.label, font: { size: 10 } } },
+                y: { grid: { display: false }, ticks: { color: colors.label, font: { size: 10 }, autoSkip: false } }, // all ten names, even in a short box
             },
         },
     }));

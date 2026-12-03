@@ -182,15 +182,17 @@ function mappoolBracketHead(label) {
     return `<div class="mappool-bracket-label">${badge}${text}</div>`;
 }
 
-function renderMappoolCard(mp, inCollection) {
+/* slot: "NM1", "HD2", "TB"… — set for the World Cup's strips (their cover is
+   the wide slimcover, sharp at that shape); the community pools keep cards */
+function renderMappoolCard(mp, inCollection, slot) {
     const setId = mp.setId;
-    const cover = `https://assets.ppy.sh/beatmaps/${setId}/covers/card.jpg`;
+    const cover = `https://assets.ppy.sh/beatmaps/${setId}/covers/${slot ? 'slimcover@2x' : 'card@2x'}.jpg`;
     const title = mp.resolved ? (mp.title || '') : (mp.wikiText || `#${mp.beatmapId}`);
     const artist = mp.resolved ? (mp.artist || '') : '';
     const creator = mp.resolved ? (mp.creator || '') : '';
     const meta = [];
     if (typeof mp.stars === 'number') meta.push(`${mp.stars.toFixed(2)}★`);
-    if (mp.version) meta.push(escHtml(mp.version));
+    if (mp.version && !slot) meta.push(escHtml(mp.version)); // the strip has room for stars and BPM only
     if (typeof mp.bpm === 'number') meta.push(`${Math.round(mp.bpm)} BPM`);
     const openUrl = `https://osu.ppy.sh/beatmapsets/${setId}#${mappoolModeApi(mp.mode)}/${mp.beatmapId}`;
     return `
@@ -201,6 +203,7 @@ function renderMappoolCard(mp, inCollection) {
         <button class="osu-copy-btn" onclick="copyBeatmapId(${setId}, event)" title="${t('mappools_copy_id')}">${icon('copy')}</button>
         <button class="osu-download-btn" onclick="downloadBeatmapset(${setId}, event)" title="${t('osu_download_btn_title')}">${icon('download')}</button>
         <button class="osu-play-btn" onclick="playOsuPreview(${setId}, event)" title="${t('mappools_preview')}">${playBtnIcon()}</button>
+        ${slot ? `<span class="mappool-slot">${escHtml(slot)}</span>` : ''}
         <div class="osu-card-info">
             <div class="osu-card-title">${escHtml(title)}</div>
             <div class="osu-card-artist">${escHtml(artist)}</div>
@@ -274,9 +277,12 @@ function renderMappool() {
         const links = [];
         if (r.mappackUrl) links.push(`<a class="mappool-round-link" href="${escHtml(r.mappackUrl)}" target="_blank" rel="noopener" title="${t('mappools_mappack')}" aria-label="${t('mappools_mappack')}">${dl}</a>`);
         if (r.showcaseUrl) links.push(`<a class="mappool-round-link" href="${escHtml(r.showcaseUrl)}" target="_blank" rel="noopener" title="${t('mappools_showcase')}" aria-label="${t('mappools_showcase')}">${sc}</a>`);
+        // each mod's maps in one box, edged in the mod's colour; the boxes flow in columns
         const brackets = r.brackets.map((b) => {
-            const cards = b.maps.map((mp) => renderMappoolCard(mp, collected.has(mp.setId))).join('');
-            return `${mappoolBracketHead(b.label)}<div class="osu-collection mappool-list">${cards}</div>`;
+            const mb = MOD_BADGE[b.label] || MOD_BADGE[String(b.label).trim().toUpperCase()];
+            const ab = mb ? mb.ab : (b.maps.some((x) => x.isTiebreaker) ? 'TB' : '');
+            const cards = b.maps.map((mp, i) => renderMappoolCard(mp, collected.has(mp.setId), `${ab || String(b.label).trim().slice(0, 3).toUpperCase()}${b.maps.length > 1 ? i + 1 : ''}`)).join('');
+            return `<div class="mappool-bracket mappool-bracket--${mb ? mb.slug : 'tb'}">${mappoolBracketHead(b.label)}<div class="osu-collection mappool-list">${cards}</div></div>`;
         }).join('');
         return `
         <div class="mappool-round" id="mappool-round-${ri}"${ri === mappoolRoundShown ? '' : ' hidden'}>
@@ -285,7 +291,7 @@ function renderMappool() {
                 ${links.length ? `<div class="mappool-round-links">${links.join('')}</div>` : ''}
                 <button class="mappool-round-add" onclick="addMappoolRoundToCollection(${ri})">${t('mappools_round_add_btn')}</button>
             </div>
-            ${brackets}
+            <div class="mappool-brackets">${brackets}</div>
         </div>`;
     }).join('');
 

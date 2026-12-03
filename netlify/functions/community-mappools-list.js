@@ -3,7 +3,8 @@
 
    GET with no params -> index:
      { pools: [{ id, tournamentName, tournamentUrl, source, mode,
-                 roundCount, mapCount, contributorCount, updatedAt }],
+                 roundCount, mapCount, contributorCount, rounds: [name],
+                 cover: setId | null, updatedAt }],
        count }
    GET ?id=<poolId> -> one pool, ids joined against beatmaps:cache:
      { id, tournament: { name, slug, source, url }, mode,
@@ -14,6 +15,9 @@
    Shape deliberately mirrors wc-mappools-list.js so js/mappools.js's
    renderMappoolCard()/mappoolBracketHead() render it unchanged. */
 const { getCommunityMappoolsStore } = require('./_blobs-store');
+const { indexEntry } = require('./_community-mappools-shared');
+
+const BACKFILL_PER_REQUEST = 40; // index entries written before rounds / coverMap existed
 
 exports.handler = async (event) => {
     const headers = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' };
@@ -31,6 +35,23 @@ exports.handler = async (event) => {
 
         if (!id) {
             const index = (await store.get('index', { type: 'json' })) || [];
+            // older entries: fill in rounds and coverMap from their pool, a few per request
+            const old = index.filter((e) => !Array.isArray(e.rounds)).slice(0, BACKFILL_PER_REQUEST);
+            if (old.length) {
+                let changed = false;
+                for (const e of old) {
+                    const pool = await store.get(`pool:${e.id}`, { type: 'json' }).catch(() => null);
+                    if (!pool) continue;
+                    Object.assign(e, indexEntry(pool));
+                    changed = true;
+                }
+                if (changed) await store.setJSON('index', index).catch(() => {});
+            }
+            const cache = (await store.get('beatmaps:cache', { type: 'json' })) || {};
+            for (const e of index) {
+                const c = e.coverMap && cache[e.coverMap];
+                e.cover = c && !c.unresolvable && c.setId ? c.setId : null;
+            }
             index.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
             return {
                 statusCode: 200,

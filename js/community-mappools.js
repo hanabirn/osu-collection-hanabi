@@ -39,7 +39,7 @@ let cmpoolForumOptions = [];   // { name, url, source:'forum' }
 let cmpoolWybinLoading = false, cmpoolForumLoading = false;
 let cmpoolPickedTourney = null; // the { name, slug, url, source } chosen from the <select>, if any
 let cmpoolPage = 0;
-const CMPOOL_PAGE_SIZE = 12;
+const CMPOOL_PAGE_SIZE = 16; // 2 columns × 8 strips
 const CMPOOL_SOURCE_TAG = { wybin: 'wyBin', forum: '論壇', custom: '自訂' };
 
 // Called from switchTab('cmpool') — lazy-load the pool index once.
@@ -94,8 +94,12 @@ function renderCommunityPoolList() {
 
     listEl.innerHTML = pageRows.map(p => {
         const tag = CMPOOL_SOURCE_TAG[p.source] || p.source || '';
-        return `<button class="cmpool-card" onclick="openCommunityPool('${escHtml(p.id)}')">
+        // a strip of the finals' cover (slimcover@2x: that shape, sharp) behind the name and its rounds
+        const cover = p.cover ? ` style="--cv:url('https://assets.ppy.sh/beatmaps/${encodeURIComponent(p.cover)}/covers/slimcover@2x.jpg')"` : '';
+        const rounds = (p.rounds || []).map((r) => `<span>${escHtml(r)}</span>`).join('');
+        return `<button class="cmpool-card${p.cover ? ' has-cover' : ''}"${cover} onclick="openCommunityPool('${escHtml(p.id)}')">
             <span class="cmpool-card-name">${cmpoolModeIcon(p.mode)}<span>${escHtml(p.tournamentName)}</span></span>
+            ${rounds ? `<span class="cmpool-card-rounds">${rounds}</span>` : ''}
             <span class="cmpool-card-meta">
                 <span class="cmpool-card-stat">${t('cmpool_card_rounds', { n: p.roundCount })}</span>
                 <span class="cmpool-card-stat">${t('cmpool_card_maps', { n: p.mapCount.toLocaleString() })}</span>
