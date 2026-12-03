@@ -1439,6 +1439,17 @@
             for (const s of sections) sounds.push({ t: s.sound, names: [s.pass ? 'sectionpass' : 'sectionfail'], vol: 1 });
             sounds.sort((a, b) => a.t - b.t);
         }
+        /* failsound: a play that failed (its own life bar, from the game, hits 0 without
+           NoFail, and the replay stops before the map ends) plays the skin's failsound there */
+        {
+            const own = String(replay.lifeBar || '').split(',').filter(Boolean).length >= 2;
+            const lastFrame = replay.frames && replay.frames.length ? replay.frames.reduce((a, f) => Math.max(a, f.t ?? f.time ?? 0), 0) : Infinity;
+            const zero = own && !(replay.mods & 1) ? lifeBar.find((x) => x.hp <= 0.001) : null;
+            if (zero && lastFrame < prep.lastTime - 500) {
+                sounds.push({ t: zero.t, names: ['failsound'], vol: 1 });
+                sounds.sort((a, b) => a.t - b.t);
+            }
+        }
         // section-pass / section-fail in the middle of the screen, blinking in as stable's 2015
         // client: pass on at 20 ms, off 100, on 160, off 230, on 280; fail on at 130, off 230,
         // on 280; both fade out from 1280 over 200 ms

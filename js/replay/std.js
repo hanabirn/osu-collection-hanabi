@@ -186,6 +186,15 @@
             const k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
             return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, keys: a.keys };
         };
+        // smoke: each hold of the smoke key (bit 16) and the cursor's path while it is held
+        const smoke = [];
+        for (let i = 0, cur = null; i < frames.length; i++) {
+            const f = frames[i];
+            if (f.keys & 16) {
+                if (!cur) { cur = { start: f.t, end: Infinity, path: [] }; smoke.push(cur); }
+                cur.path.push({ t: f.t, x: f.x, y: f.y });
+            } else if (cur) { cur.end = f.t; cur = null; }
+        }
         const flip = !!(mods & MOD.HR);
         const cy = (y) => (flip ? H - y : y); // replay cursor is in unflipped space? (stable records what the player saw)
 
@@ -386,7 +395,7 @@
         const sparkBreaks = (map.breaks || []).filter((b) => b.end - b.start >= 650).map((b) => ({ from: b.start, to: b.end }));
         // the map's own combo colours come first, as in osu! (unless a player turns them off)
         const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
-        return { mode: 0, mapColours, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
+        return { mode: 0, mapColours, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, smoke, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
     }
 
 
@@ -1051,6 +1060,77 @@
         }
 
         drawSparks(ctx, prep, t, skin, k, X, Y);
+
+        /* smoke (the skin's cursor-smoke), as osu!lazer's SmokeSegment: puffs laid along the
+           cursor's path 7/8 of a puff apart while the smoke key is held, additive. Each grows
+           0.65 -> 1 and turns a little as it settles; it starts at 0.6 and fades over 4 s; once
+           the key is let go the last 4 s of it flash back to full and fade away over 8 s. */
+        const sm = I['cursor-smoke'];
+        if (sm && prep.smoke && prep.smoke.length) {
+            const sw = sm.bmp.width * sm.s * 0.165, sh = sm.bmp.height * sm.s * 0.165; // half sizes, playfield units
+            const gap = (sw * 7) / 8;
+            const ease5 = (q) => 1 - Math.pow(1 - q, 5);
+            const cl = (q) => Math.max(0, Math.min(1, q));
+            ctx.globalCompositeOperation = 'lighter';
+            prep.smoke.forEach((seg, si) => {
+                if (t < seg.start) return;
+                const dur0 = Math.min(4000, seg.end - seg.start);
+                if (t > seg.end + 8000 + dur0 / 3 + dur0 / 2) return;
+                if (!seg.pts || seg.gap !== gap) {
+                    // AddPosition: the first puff where the key went down, then one every gap along the path
+                    const pts = [];
+                    let last = null, total = gap, n = 0;
+                    for (const p of seg.path) {
+                        if (!last) last = p;
+                        const dx = p.x - last.x, dy = p.y - last.y, d = Math.hypot(dx, dy);
+                        total += d;
+                        const count = Math.floor(total / gap);
+                        if (count > 0) {
+                            const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+                            let px = last.x + ux * (gap - (total - d)), py = last.y + uy * (gap - (total - d));
+                            total %= gap;
+                            for (let i = 0; i < count; i++) {
+                                const h1 = Math.imul(si * 7919 + n, 0x9e3779b1) >>> 0, h2 = Math.imul(h1 ^ (h1 >>> 15), 0x85ebca6b) >>> 0;
+                                pts.push({ x: px, y: py, t: p.t, angle: (h1 / 4294967296) * Math.PI * 2, turn: 0.25 * ((h2 / 4294967296) * 2 - 1) });
+                                px += ux * gap; py += uy * gap; n++;
+                            }
+                        }
+                        last = p;
+                    }
+                    seg.pts = pts; seg.gap = gap;
+                }
+                const E = t < seg.end ? 1e12 : seg.end; // still drawing: no end yet
+                const D = Math.min(4000, E - seg.start);
+                const firstAfter = E - D;
+                const initT = Math.min(t, E);
+                const reT = t - D - firstAfter * (1 - 1 / 3);
+                const finT = t - D - firstAfter * (1 - 1 / 2);
+                const firstVisible = Math.min(E, t) - D;
+                for (const p of seg.pts) {
+                    if (p.t < firstVisible) continue;
+                    if (p.t > t) break;
+                    let a = 1;
+                    const tf = finT - p.t / 2;
+                    if (tf > 0 && p.t >= firstAfter) a = 1 - Math.pow(cl(tf / 8000), 5);
+                    else {
+                        const ti = initT - p.t;
+                        if (ti > 0) a = (1 - cl(ti / 4000)) * 0.6;
+                        if (p.t > firstAfter) { const tr = reT - p.t / 3; if (tr > 0) a = ease5(cl(tr / 50)) * (1 - a) + a; }
+                    }
+                    if (a <= 0) continue;
+                    const sc = 0.65 + 0.35 * ease5(cl((t - p.t) / 1200));
+                    const ang = ease5(cl((t - p.t) / 500)) * p.turn + p.angle;
+                    ctx.globalAlpha = a;
+                    ctx.save();
+                    ctx.translate(X(p.x), Y(p.y)); ctx.rotate(ang - Math.PI / 2);
+                    const qw = sw * sc * k, qh = sh * sc * k;
+                    ctx.drawImage(sm.bmp, -qw, -qh, qw * 2, qh * 2);
+                    ctx.restore();
+                }
+            });
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+        }
 
         // the cursor and its trail
         const cur = prep.posAt(t);

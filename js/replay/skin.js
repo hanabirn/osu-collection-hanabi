@@ -680,10 +680,10 @@
         'approachcircle', 'sliderfollowcircle', 'sliderscorepoint', 'reversearrow', 'followpoint', 'cursor', 'cursormiddle', 'cursortrail',
         'hit0', 'hit50', 'hit100', 'hit300', 'spinner-background', 'spinner-circle', 'spinner-approachcircle', 'spinner-metre',
         'spinner-glow', 'spinner-bottom', 'spinner-top', 'spinner-middle', 'spinner-middle2', 'spinner-clear', 'spinner-spin', 'spinner-rpm',
-        'inputoverlay-key', 'inputoverlay-background', 'particle50', 'particle100', 'particle300'];
+        'inputoverlay-key', 'inputoverlay-background', 'particle50', 'particle100', 'particle300', 'cursor-smoke'];
     // parts that are simply absent when a skin doesn't draw them (no default stands in)
     // (particle50/100/300: only a skin's own turn its judgements into the new style, as osu!lazer)
-    const STD_NO_DEFAULT = new Set(['particle50', 'particle100', 'particle300', 'sliderendcircle', 'sliderendcircleoverlay', 'sliderstartcircle', 'sliderstartcircleoverlay', 'cursormiddle',
+    const STD_NO_DEFAULT = new Set(['particle50', 'particle100', 'particle300', 'cursor-smoke', 'sliderendcircle', 'sliderendcircleoverlay', 'sliderstartcircle', 'sliderstartcircleoverlay', 'cursormiddle',
         'spinner-background', 'spinner-circle', 'spinner-metre']);
     let defaultStdPromise = null;
     function loadDefaultStd() {

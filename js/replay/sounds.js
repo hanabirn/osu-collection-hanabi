@@ -30,7 +30,7 @@
 (function () {
     const SETS = { 1: 'normal', 2: 'soft', 3: 'drum' };
     // osu!'s defaults that are not .wav files
-    const DEFAULT_EXT = { combobreak: 'mp3', sectionpass: 'mp3', sectionfail: 'mp3' };
+    const DEFAULT_EXT = { combobreak: 'mp3', sectionpass: 'mp3', sectionfail: 'mp3', failsound: 'mp3' };
     // (comboburst and the countdown's sounds never use a default: only a skin's own plays,
     // the user's choice)
 
