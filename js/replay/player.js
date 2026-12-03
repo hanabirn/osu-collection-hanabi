@@ -540,23 +540,28 @@
         const silver = (replay.mods & (8 | 1024)) && (rankBase === 'SS' || rankBase === 'S'); // HD / FL
         const rankKey = silver ? `${rankBase}H` : rankBase;
         const rankImage = (rankBase === 'SS' ? 'X' : rankBase) + (silver ? 'H' : '');
-        let lifeBar = String(replay.lifeBar || '').split(',').map((s) => { const [a, b] = s.split('|'); return { t: Number(a), hp: Number(b) }; }).filter((x) => Number.isFinite(x.t) && Number.isFinite(x.hp));
-        // replays from the website carry no life bar: rebuild one from our own
+        // a replay's health over time: its own life bar, else one rebuilt from our own
         // judgements (up on good hits, down on misses) so the graph still tells the story
-        if (lifeBar.length < 2 && replay.mode === 1) lifeBar = taikoLife(prep.events, Number(prep.diff && prep.diff.hp != null ? prep.diff.hp : map.hp) || 5);
-        else if (lifeBar.length < 2) {
-            const q = replay.mode === 3 ? prep.events.map((e) => ({ t: e.judgedAt, q: { MAX: 1, 300: 1, 200: 0.6, 100: 0.3, 50: 0, MISS: -1 }[e.judge] }))
-                : replay.mode === 1 ? prep.events.map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, MISS: -1 }[e.result] }))
-                : replay.mode === 2 ? prep.flat.filter((o) => o.kind !== 'banana').map((o) => ({ t: o.time, q: o.caught ? (o.kind === 'tiny' ? 0.3 : 1) : o.kind === 'tiny' ? -0.3 : -1 }))
-                : replay.mode === 0 ? prep.events.filter((e) => e.count).map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, 50: 0.2, MISS: -1 }[e.result] }))
-                : [];
-            let hp = 1;
-            lifeBar = [{ t: q.length ? q[0].t : 0, hp }];
-            for (const e of q) {
-                hp = Math.min(1, Math.max(0, hp + (e.q > 0 ? 0.02 * e.q : e.q * 0.08)));
-                lifeBar.push({ t: e.t, hp });
+        // (replays from the website carry none)
+        function buildLifeBar(r, p) {
+            let lb = String(r.lifeBar || '').split(',').map((x) => { const [a, b] = x.split('|'); return { t: Number(a), hp: Number(b) }; }).filter((x) => Number.isFinite(x.t) && Number.isFinite(x.hp));
+            if (lb.length < 2 && r.mode === 1) lb = taikoLife(p.events, Number(p.diff && p.diff.hp != null ? p.diff.hp : map.hp) || 5);
+            else if (lb.length < 2) {
+                const q = r.mode === 3 ? p.events.map((e) => ({ t: e.judgedAt, q: { MAX: 1, 300: 1, 200: 0.6, 100: 0.3, 50: 0, MISS: -1 }[e.judge] }))
+                    : r.mode === 1 ? p.events.map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, MISS: -1 }[e.result] }))
+                    : r.mode === 2 ? p.flat.filter((o) => o.kind !== 'banana').map((o) => ({ t: o.time, q: o.caught ? (o.kind === 'tiny' ? 0.3 : 1) : o.kind === 'tiny' ? -0.3 : -1 }))
+                    : r.mode === 0 ? p.events.filter((e) => e.count).map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, 50: 0.2, MISS: -1 }[e.result] }))
+                    : [];
+                let hp = 1;
+                lb = [{ t: q.length ? q[0].t : 0, hp }];
+                for (const e of q) {
+                    hp = Math.min(1, Math.max(0, hp + (e.q > 0 ? 0.02 * e.q : e.q * 0.08)));
+                    lb.push({ t: e.t, hp });
+                }
             }
+            return lb;
         }
+        const lifeBar = buildLifeBar(replay, prep);
         $('rp-body').dataset.mode = String(replay.mode);
         $('rp-body').dataset.hud = prefs.hud === 'info' ? 'info' : 'game';
         $('rp-body').innerHTML = `
@@ -1424,8 +1429,7 @@
            skin's score font, the "REPLAY MODE - Watching ..." line running
            across under them, the mod icons below. Drawn on the canvas, so a
            recorded video has it too. */
-        const hpAt = (t) => {
-            const lb = lifeBar;
+        const hpOf = (lb) => (t) => {
             if (!lb.length) return 1;
             if (t <= lb[0].t) return lb[0].hp;
             let lo = 0, hi = lb.length - 1;
@@ -1433,6 +1437,7 @@
             const a = lb[lo], b = lb[Math.min(lo + 1, lb.length - 1)];
             return b.t > a.t ? a.hp + (b.hp - a.hp) * Math.min(1, (t - a.t) / (b.t - a.t)) : a.hp;
         };
+        const hpAt = hpOf(lifeBar);
         // each break: sectionpass / sectionfail by the health as it starts, and the sign
         const sections = window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpAt) : [];
         if (sections.length) {
@@ -1453,9 +1458,9 @@
         // section-pass / section-fail in the middle of the screen, blinking in as stable's 2015
         // client: pass on at 20 ms, off 100, on 160, off 230, on 280; fail on at 130, off 230,
         // on 280; both fade out from 1280 over 200 ms
-        function drawSection(c, v, t, u) {
+        function drawSection(c, v, t, u, list = sections) {
             const hs = view.hudSkin;
-            for (const s of sections) {
+            for (const s of list) {
                 const dt = t - s.t;
                 if (dt < 0 || dt > 1480) continue;
                 const img = hs && hs[s.pass ? 'section-pass' : 'section-fail'];
@@ -1470,21 +1475,28 @@
                 return;
             }
         }
-        const hudMods = (() => {
-            const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods) : [];
+        // the mods shown in the HUD for a replay's mod bits (NC over DT, PF over SD)
+        const hudModsOf = (bits) => {
+            const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(bits) : [];
             return list.filter((m) => m !== 'NM' && !(m === 'DT' && list.includes('NC')) && !(m === 'SD' && list.includes('PF')));
-        })();
+        };
+        const hudMods = hudModsOf(replay.mods);
         // the mods the skin has no icon for: osu!stable's default icon (from the osu! wiki,
-        // assets/osu-resources/mods-stable), else the site's own badge
+        // assets/osu-resources/mods-stable), else the site's own badge (loaded when first needed)
         const hudModFallback = {};
-        for (const m of hudMods) {
+        const modFallback = (m) => {
+            if (hudModFallback[m]) return hudModFallback[m];
             const im = new Image();
             const file = window.replaySkin && window.replaySkin.HUD_MOD_FILE[m];
             im.onerror = () => { im.onerror = null; im.dataset.badge = '1'; im.src = `assets/discord-emoji/m_${m.toLowerCase()}.png`; };
             if (file) im.src = `assets/osu-resources/mods-stable/selection-mod-${file}.png`;
             else im.onerror();
             hudModFallback[m] = im;
-        }
+            return im;
+        };
+        hudMods.forEach(modFallback);
+        // what the 遊戲畫面 HUD shows for a player (the main one; a comparison adds its own)
+        const hudA = { prep, hp: hpAt, score: liveScore, mods: hudMods, sections };
         /* A glyph's drawn part, left to right (in its own pixels). Some skins use an
            invisible glyph as a spacer to push the line elsewhere (the user's mania skin:
            score-percent.png is 1120 wide and nowhere more than 1/255 opaque, which in
@@ -1713,11 +1725,11 @@
             }
         }
 
-        function drawBurst(c, v, t, st, u) {
+        function drawBurst(c, v, t, st, u, who = hudA) {
             if (!prefs.comboBurst || replay.mode === 1 || !window.replaySounds) return;
             const RS = window.replaySounds;
-            if (!session.burstList) session.burstList = RS.comboReaching(replay.mode, prep, (n) => RS.isMilestone(replay.mode, n));
-            const list = session.burstList;
+            if (!who.burstList) who.burstList = RS.comboReaching(replay.mode, who.prep, (n) => RS.isMilestone(replay.mode, n));
+            const list = who.burstList;
             let lo = 0, hi = list.length - 1, k = -1;
             while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].t <= t) { k = mid; lo = mid + 1; } else hi = mid - 1; }
             if (k < 0 || t - list[k].t > 4000) return;
@@ -1753,7 +1765,7 @@
             c.restore();
         }
 
-        function drawGameHud(c, v, t, st) {
+        function drawGameHud(c, v, t, st, who = hudA) {
             const { w } = v;
             // sized by the screen's height, as in the game; on a phone held upright by its width
             const h = Math.min(v.h, w * 0.9);
@@ -1762,8 +1774,8 @@
             c.save();
             drawCountdown(c, v, t);
             drawWarnArrows(c, v, t, u);
-            drawBurst(c, v, t, st, u);
-            drawSection(c, v, t, u);
+            drawBurst(c, v, t, st, u, who);
+            drawSection(c, v, t, u, who.sections);
             // the health bar
             // (a skin may have only the fill: the bar then floats on the play)
             if (hs && (hs['scorebar-colour'] || hs['scorebar-bg'])) {
@@ -1776,7 +1788,7 @@
                 const newStyle = !!hs['scorebar-marker'];
                 // the fill at (12, 12) with a marker, (5, 16) without (osu! wiki)
                 const fx = (newStyle ? 12 : 5) * u, fy = (newStyle ? 12 : 16) * u;
-                const hp = Math.max(0, Math.min(1, hpAt(t)));
+                const hp = Math.max(0, Math.min(1, who.hp(t)));
                 // (a skin can hide just the fill with a blank file: the frame and marker stay)
                 const fw = fill ? fill.bmp.width * fill.s * u : 0, fh = fill ? fill.bmp.height * fill.s * u : 0;
                 if (fill && hp > 0) c.drawImage(fill.bmp, 0, 0, fill.bmp.width * hp, fill.bmp.height, fx, fy, fw * hp, fh);
@@ -1794,7 +1806,7 @@
             // (on the page, clear of the player's ✕ in the corner)
             const right = w - h * 0.012 - (v.hudInset || 0);
             const scoreH = h * 0.062, accH = h * 0.036;
-            drawScoreText(c, String(liveScore(t)).padStart(8, '0'), right, h * 0.006, scoreH);
+            drawScoreText(c, String(who.score(t)).padStart(8, '0'), right, h * 0.006, scoreH);
             const accY = h * 0.006 + scoreH + h * 0.008;
             const accText = `${(st.acc * 100).toFixed(2)}%`;
             const accW = drawScoreText(c, accText, right, accY, accH);
@@ -1817,12 +1829,12 @@
             // at the skin's own size, as stable draws them (its 768-high screen; measured from the
             // user's stable footage: a 1x 66-px icon is 66 there). A blank file hides that icon.
             // Without one: osu!stable's default icon (osu! wiki, CC BY-NC 4.0), else the site's badge
-            if (hudMods.length) {
+            if (who.mods.length) {
                 const u768 = h / 768;
                 const boxH = 66 * u768, top = tickY + h * 0.02;
                 let mx = right;
-                for (let i = hudMods.length - 1; i >= 0; i--) {
-                    const m = hudMods[i];
+                for (let i = who.mods.length - 1; i >= 0; i--) {
+                    const m = who.mods[i];
                     const file = window.replaySkin.HUD_MOD_FILE[m];
                     const own = hs && hs.mods && file && hs.mods[file];
                     if (own && own.blank) continue;
@@ -1831,7 +1843,7 @@
                         c.drawImage(own.bmp, mx - iw, top, iw, ih);
                         mx -= iw * 0.62;
                     } else {
-                        const im = hudModFallback[m];
+                        const im = modFallback(m);
                         if (im && im.complete && im.naturalWidth) {
                             // stable's default icon at its own (1x) size; the badge in the same box
                             const iw = im.dataset.badge ? 68 * u768 : im.naturalWidth * u768;
@@ -2067,6 +2079,13 @@
                 const prepB = M.prepare(map, rB);
                 if (prep.defaultSkin) prepB.defaultSkin = prep.defaultSkin;
                 session.cmp = { replay: rB, prep: prepB, ppAt: ppLookup(rB, prepB, bm.beatmap_id), timing: timed ? timingTimeline(prepB) : timingA, ppA: ppAt, scoreA: scoreTimeline(replay.mode, prep, replay.score), scoreB: scoreTimeline(rB.mode, prepB, rB.score) };
+                // the second player's 遊戲畫面 HUD: their health, score, mods and break signs
+                {
+                    const hpB = hpOf(buildLifeBar(rB, prepB));
+                    const modsB = hudModsOf(rB.mods);
+                    modsB.forEach(modFallback);
+                    session.cmp.hud = { prep: prepB, hp: hpB, score: session.cmp.scoreB, mods: modsB, sections: window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpB) : [] };
+                }
                 if (pick) pick.remove();
                 renderCompareHud();
                 body2.classList.add('rp-comparing');
@@ -2532,7 +2551,28 @@
                     const sB = st[1];
                     const scores = [session.cmp.scoreA(t), session.cmp.scoreB(t)];
                     const pps = [ppAt(t), session.cmp.ppAt(t)];
+                    const gameHud = view.hud === 'game';
+                    body2.classList.toggle('rp-cmp-game', gameHud);
                     sides.forEach(([, rr, x, col], i) => {
+                        if (gameHud) {
+                            // 遊戲畫面 (the user's choice A): each screen just as stable shows it, with
+                            // the HUD of its own player (health, the skin's score and accuracy, the
+                            // skin's mod icons, std's combo); no counts or pp on the screens
+                            ctx.save(); ctx.translate(x, top); ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.clip();
+                            const sv = { ...side, hudInset: 0 };
+                            drawGameHud(ctx, sv, t, st[i] || {}, i ? session.cmp.hud : hudA);
+                            if (replay.mode === 0) drawCombo(st[i] || {}, vh, i ? 'b' : 'a');
+                            ctx.restore();
+                            ctx.save();
+                            ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4;
+                            ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+                            ctx.font = `italic 800 ${Math.round(vh * 0.065)}px system-ui, sans-serif`;
+                            ctx.fillStyle = col;
+                            ctx.fillText(rr.player, x + vw - 10, top + vh - 8);
+                            ctx.restore();
+                            ctx.fillStyle = col; ctx.fillRect(x, top - 3, vw, 3);
+                            return;
+                        }
                         // on each screen: score and accuracy top right, the name bottom right (as in-game)
                         ctx.save();
                         ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';

@@ -7513,6 +7513,8 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .rp-bc-stats dt { color: rgba(255, 255, 255, 0.65); }
 .rp-bc-stats dd { margin: 0; font-weight: 800; }
 .rp-bc-screenmods { position: absolute; top: var(--bc-mods-top, 200px); opacity: var(--rp-outro, 1); }
+/* 遊戲畫面: the mod icons are drawn on each screen from the skin instead */
+.rp-cmp-game .rp-bc-screenmods { display: none; }
 .rp-bc-screenmods.is-a { right: var(--bc-right-a, 50%); }
 .rp-bc-screenmods.is-b { right: var(--bc-right-b, 16px); }
 .rp-bc-screenmods .rp-mods { gap: 3px; }
