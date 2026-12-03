@@ -362,6 +362,11 @@
             // the break's pass / fail sign: the skin's, else the default (a blank file hides it)
             for (const n of ['section-pass', 'section-fail']) out[n] = (await image(n)) || (exists(n) ? null : def[n] || null);
             await Promise.all(Object.values(HUD_MOD_FILE).map(async (f) => { out.mods[f] = await image(`selection-mod-${f}`); }));
+            // the skip button: play-skip-0, -1 ... (at AnimationFramerate, else all frames in 1 s) or play-skip
+            const skipFrames = await animation('play-skip');
+            if (!skipFrames.length) { const still = await image('play-skip'); if (still) skipFrames.push(still); }
+            const fps = Number(ini.general.AnimationFramerate) > 0 ? Number(ini.general.AnimationFramerate) : skipFrames.length;
+            out.skip = skipFrames.length ? { frames: skipFrames, fps } : null;
             return out;
         }
 

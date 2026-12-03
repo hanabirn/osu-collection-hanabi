@@ -98,7 +98,27 @@
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
     const esc = (s) => (typeof escHtml === 'function' ? escHtml(String(s)) : String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
-    const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    // before the music (the lead-in) the time reads -0:02, as in the game
+    /* osu!taiko's health, as the game keeps it (lazer's TaikoHealthProcessor, after
+       stable): it starts EMPTY and fills as notes are hit. A great adds 2, an ok 1.1,
+       both divided by (number of notes × range(HP, 0.5, 0.75, 0.98)); a miss takes
+       range(HP, 0.0018, 0.0075, 0.012). So a clean play fills it about a third of the
+       way through, and misses barely dent it. events: [{ jt, result }] */
+    const diffRange = (d, lo, mid, hi) => (d > 5 ? mid + ((hi - mid) * (d - 5)) / 5 : d < 5 ? mid - ((mid - lo) * (5 - d)) / 5 : mid);
+    function taikoLife(events, hpDiff) {
+        const n = events.length || 1;
+        const up = 1 / (n * diffRange(hpDiff, 0.5, 0.75, 0.98));
+        const down = diffRange(hpDiff, 0.0018, 0.0075, 0.012);
+        let hp = 0;
+        const out = [{ t: events.length ? events[0].jt - 1 : 0, hp }];
+        for (const e of events) {
+            hp += e.result === '300' ? 2 * up : e.result === '100' ? 1.1 * up : -down;
+            hp = Math.min(1, Math.max(0, hp));
+            out.push({ t: e.jt, hp });
+        }
+        return out;
+    }
+    const fmt = (ms) => { if (ms < 0) return `-${fmt(-ms + 999)}`; const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     const $ = (id) => document.getElementById(id);
 
     function ensureRoot() {
@@ -480,7 +500,8 @@
         let lifeBar = String(replay.lifeBar || '').split(',').map((s) => { const [a, b] = s.split('|'); return { t: Number(a), hp: Number(b) }; }).filter((x) => Number.isFinite(x.t) && Number.isFinite(x.hp));
         // replays from the website carry no life bar: rebuild one from our own
         // judgements (up on good hits, down on misses) so the graph still tells the story
-        if (lifeBar.length < 2) {
+        if (lifeBar.length < 2 && replay.mode === 1) lifeBar = taikoLife(prep.events, Number(prep.diff && prep.diff.hp != null ? prep.diff.hp : map.hp) || 5);
+        else if (lifeBar.length < 2) {
             const q = replay.mode === 3 ? prep.events.map((e) => ({ t: e.judgedAt, q: { MAX: 1, 300: 1, 200: 0.6, 100: 0.3, 50: 0, MISS: -1 }[e.judge] }))
                 : replay.mode === 1 ? prep.events.map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, MISS: -1 }[e.result] }))
                 : replay.mode === 2 ? prep.flat.filter((o) => o.kind !== 'banana').map((o) => ({ t: o.time, q: o.caught ? (o.kind === 'tiny' ? 0.3 : 1) : o.kind === 'tiny' ? -0.3 : -1 }))
@@ -783,25 +804,55 @@
         // the timeline runs to the moment the results have faded in (the way out
         // takes about 3 s after the last object), even past the end of the music
         const endMs = () => Math.max(prep.lastTime + 3400 * (prep.rate || 1), (audio.duration || 0) * 1000);
+        /* Where the replay starts. osu! never starts with a note on screen: when the first
+           note comes early it gives silent time before the music (as lazer does: 2 s before
+           the first note, or the map's AudioLeadIn when that is longer), so the clock can
+           run below 0 before the song starts. */
+        const first = prep.notes.length ? prep.notes[0].time : 0;
+        const leadIn = Number((map && map.general && map.general.AudioLeadIn) || 0);
+        const START = Math.min(0, first - 2000 * (prep.rate || 1), leadIn > 0 ? first - leadIn : 0);
+        const span = () => endMs() - START;
         const setPlayIcon = (on) => { playBtn.textContent = on ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', L(on ? '暫停' : '播放')); $('rp-body').classList.toggle('rp-playing', !!on); };
         /* The player's clock: the music's own time, and once the music has ended,
            a silent stretch that keeps counting (at the same speed) to the end of
            the timeline. Play / pause / seek work the same in both. */
         const clock = {
             tail: null, // { base, start, running } past the music's end
+            head: null, // { base, start, running } in the silence before the music (time < 0)
             musicEnd: () => (audio.duration || 0) * 1000,
             now() {
+                const hd = this.head;
+                if (hd) {
+                    const t = hd.base + (hd.running ? (performance.now() - hd.start) * (audio.playbackRate || 1) : 0);
+                    if (t < 0) return t;
+                    // the silence is over: the music takes over at 0
+                    this.head = null;
+                    audio.currentTime = 0;
+                    if (hd.running) audio.play().catch(() => {});
+                    return 0;
+                }
                 if (!this.tail) return audio.currentTime * 1000;
                 const tl = this.tail;
                 let t = tl.base + (tl.running ? (performance.now() - tl.start) * (audio.playbackRate || 1) : 0);
                 if (t >= endMs()) { t = endMs(); if (tl.running) { tl.base = t; tl.running = false; setPlayIcon(false); } }
                 return t;
             },
-            running() { return this.tail ? this.tail.running : !audio.paused; },
+            running() { return this.head ? this.head.running : this.tail ? this.tail.running : !audio.paused; },
             seekTo(ms) {
-                ms = Math.max(0, Math.min(endMs(), ms));
+                ms = Math.max(START, Math.min(endMs(), ms));
                 const d = this.musicEnd();
                 const wasRunning = this.running();
+                if (ms < 0) {
+                    this.tail = null;
+                    this.head = { base: ms, start: performance.now(), running: wasRunning };
+                    if (!audio.paused) audio.pause();
+                    audio.currentTime = 0;
+                    setPlayIcon(wasRunning);
+                    return;
+                }
+                const fromHead = !!this.head;
+                this.head = null;
+                if (fromHead && wasRunning && !(d && ms >= d - 5)) { audio.currentTime = ms / 1000; audio.play().catch(() => {}); return; }
                 if (d && ms >= d - 5) {
                     this.tail = { base: ms, start: performance.now(), running: wasRunning };
                     if (!audio.paused) audio.pause();
@@ -815,11 +866,24 @@
                     else if (fromTail) setPlayIcon(false);
                 }
             },
+            // from the very start, playing
+            restart() {
+                this.tail = null;
+                this.head = null;
+                if (START < 0) { audio.pause(); audio.currentTime = 0; this.head = { base: START, start: performance.now(), running: true }; setPlayIcon(true); }
+                else { audio.currentTime = START / 1000; audio.play().catch(() => {}); }
+            },
             toggle() {
+                const hd = this.head;
+                if (hd) {
+                    if (hd.running) { hd.base = this.now(); if (this.head) { hd.running = false; setPlayIcon(false); } else audio.pause(); }
+                    else { hd.start = performance.now(); hd.running = true; setPlayIcon(true); }
+                    return;
+                }
                 const tl = this.tail;
                 if (tl) {
                     if (tl.running) { tl.base = this.now(); tl.running = false; setPlayIcon(false); }
-                    else if (this.now() >= endMs() - 1) { this.tail = null; audio.currentTime = START / 1000; audio.play().catch(() => {}); }
+                    else if (this.now() >= endMs() - 1) this.restart();
                     else { tl.start = performance.now(); tl.running = true; setPlayIcon(true); }
                     return;
                 }
@@ -834,12 +898,12 @@
         // times on screen are real time: song time ÷ the mod's speed (DT 1.5, HT 0.75)
         const fmtReal = (ms) => fmt(ms / (prep.rate || 1));
         let seeking = false;
-        seek.addEventListener('input', () => { seeking = true; clock.seekTo((seek.value / 1000) * endMs()); showTip(seek.value / 1000); });
+        seek.addEventListener('input', () => { seeking = true; clock.seekTo(START + (seek.value / 1000) * span()); showTip(seek.value / 1000); });
         // hover: the time under the pointer, in a bubble above it
         const tip = $('rp-seek-tip');
         function showTip(frac) {
             frac = Math.min(1, Math.max(0, frac));
-            tip.textContent = fmtReal(frac * endMs());
+            tip.textContent = fmtReal(START + frac * span());
             tip.style.left = `${frac * 100}%`;
             tip.hidden = false;
         }
@@ -969,18 +1033,39 @@
             $('rp-skin-name').textContent = L('預設');
         });
         audio.addEventListener('play', () => setPlayIcon(true));
-        audio.addEventListener('pause', () => { if (!clock.tail) setPlayIcon(false); });
+        audio.addEventListener('pause', () => { if (!clock.tail && !clock.head) setPlayIcon(false); });
         audio.addEventListener('loadedmetadata', () => { durEl.textContent = fmtReal(endMs()); $('rp-seek-end').textContent = fmtReal(endMs()); });
-        const first = prep.notes.length ? prep.notes[0].time : 0;
-        /* The replay starts at the start of the song, as stable plays it, so the intro is
-           heard (the user: skipping straight to the notes felt too fast); a long intro gets
-           a skip button, as in the game, that jumps to 1.5 s before the first note. */
-        const START = 0;
-        const skipTo = Math.max(0, first - 1500);
-        const canSkip = first - START > 5000;
+        /* The replay starts at the start of the song (START, above), as stable plays it, so
+           the intro is heard (the user: skipping straight to the notes felt too fast). A long
+           intro gets the skip button, as in the game (lazer's rule): it shows while the point
+           2 s before the first note is more than 1 s away, and jumps there. The visitor
+           chooses; nothing skips by itself. In the game view it is the skin's play-skip image
+           in the bottom-right corner (the button lies over it, invisible); a skin without one,
+           or the info view, gets the plain button. */
+        const skipTo = first - 2000 * (prep.rate || 1);
+        // (not for a moment: a skip that would show under a second isn't offered)
+        const skipUntil = skipTo - 1000 * (prep.rate || 1) - START >= 1000 ? skipTo - 1000 * (prep.rate || 1) : -Infinity;
         const skipBtn = $('rp-skip');
         skipBtn.addEventListener('click', () => { clock.seekTo(skipTo); skipBtn.hidden = true; });
-        audio.addEventListener('loadedmetadata', () => { audio.currentTime = START / 1000; }, { once: true });
+        // the skin's skip image, bottom right, fading in and out over 200 ms; returns whether it drew
+        const drawSkip = (c, v, t) => {
+            const sk = v.hud === 'game' && v.hudSkin && v.hudSkin.skip;
+            if (!sk || t >= skipUntil) return false;
+            const a = Math.min(1, (t - START) / 200, (skipUntil - t) / 200);
+            const fr = sk.frames[Math.floor((((t - START) / 1000) * sk.fps)) % sk.frames.length];
+            const u = v.h / 768;
+            const w = fr.bmp.width * fr.s * u, h = fr.bmp.height * fr.s * u;
+            c.save();
+            c.globalAlpha = Math.max(0, a);
+            c.drawImage(fr.bmp, v.w - w, v.h - h, w, h);
+            if (skipBtn.matches(':hover')) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, a) * 0.25; c.drawImage(fr.bmp, v.w - w, v.h - h, w, h); }
+            c.restore();
+            // the (invisible) button over the image, in the stage's own proportions
+            const st = skipBtn.style;
+            st.width = `${(w / v.w) * 100}%`; st.height = `${(h / v.h) * 100}%`;
+            return true;
+        };
+        audio.addEventListener('loadedmetadata', () => { if (START < 0) clock.seekTo(START); else audio.currentTime = START / 1000; }, { once: true });
 
         // the results: after the last object (as the game does); going back before it hides them
         const resultsEl = $('rp-results');
@@ -1017,9 +1102,7 @@
         $('rp-res-again').addEventListener('click', () => {
             resultsDismissed = false;
             resultsEl.hidden = true;
-            clock.tail = null;
-            audio.currentTime = START / 1000;
-            audio.play().catch(() => {});
+            clock.restart();
         });
         // the combo at the bottom left, in the skin's font where it has one;
         // once it has broken, the best so far sits above it
@@ -1616,7 +1699,7 @@
             if (!b) { showPause(false); if (!clock.running()) clock.toggle(); return; }
             showPause(false);
             if (b.dataset.act === 'resume') { if (!clock.running()) clock.toggle(); }
-            else if (b.dataset.act === 'restart') { clock.tail = null; audio.currentTime = START / 1000; audio.play().catch(() => {}); }
+            else if (b.dataset.act === 'restart') clock.restart();
             else if (b.dataset.act === 'change') openReplayViewer();
         });
         audio.addEventListener('play', () => showPause(false));
@@ -1724,7 +1807,7 @@
             wrap.insertAdjacentHTML('beforeend', compareResultsHtml());
             body2.appendChild(wrap);
             $('rp-cmp-close').addEventListener('click', closeCompare);
-            wrap.querySelector('[data-act="again"]').addEventListener('click', () => { clock.tail = null; audio.currentTime = START / 1000; audio.play().catch(() => {}); });
+            wrap.querySelector('[data-act="again"]').addEventListener('click', () => clock.restart());
             wrap.querySelector('[data-act="end"]').addEventListener('click', closeCompare);
             // each player's flag and standing in this mode
             for (const [side, r2] of [['a', replay], ['b', c.replay]]) {
@@ -1976,15 +2059,7 @@
                     lb.push({ t: e.jt, hp });
                 }
             }
-            if (lb.length < 2 && r2.mode === 1) {
-                let hp = 1;
-                lb = [{ t: 0, hp }];
-                for (const e of p2.events) {
-                    const q = { 300: 1, 100: 0.5, MISS: -1 }[e.result];
-                    hp = Math.min(1, Math.max(0, hp + (q > 0 ? 0.02 * q : q * 0.08)));
-                    lb.push({ t: e.jt, hp });
-                }
-            }
+            if (lb.length < 2 && r2.mode === 1) lb = taikoLife(p2.events, Number(p2.diff && p2.diff.hp != null ? p2.diff.hp : map.hp) || 5);
             if (lb.length < 2 && r2.mode === 2) {
                 let hp = 1;
                 lb = [{ t: 0, hp }];
@@ -2078,6 +2153,7 @@
                 if (!v.seeking && Math.abs(v.currentTime - vt) > 0.04) v.currentTime = vt;
             }
         };
+        let skinSkip = false; // this frame drew the skin's skip image
         const tick = () => {
             if (uprightPhone && uprightPhone.matches && clock.running()) { clock.toggle(); pausedUpright = true; }
             const t = clock.now();
@@ -2170,6 +2246,7 @@
                     // (stable has the bottom-left combo in standard only: the other modes show theirs on the play)
                     if (view.hud !== 'game' || replay.mode === 0) drawCombo(s);
                     if (window.replayHitMeter) window.replayHitMeter.flush(ctx, view);
+                    skinSkip = drawSkip(ctx, view, t);
                 }
                 if (el >= 0) {
                     bgOnly(Math.min(1, el / OUTRO.fade)); // the play fades out, the background comes up
@@ -2191,10 +2268,18 @@
             drawPie(t);
             const ppNow = ppAt(t);
             if (ppNow !== lastPp) { lastPp = ppNow; ppEl.textContent = ppNow == null ? '–' : Math.round(ppNow).toLocaleString(); }
-            { const showSkip = canSkip && t < first - 2500; if (skipBtn.hidden === showSkip) skipBtn.hidden = !showSkip; }
+            {
+                const showSkip = t < skipUntil;
+                if (skipBtn.hidden === showSkip) skipBtn.hidden = !showSkip;
+                if (skipBtn.classList.contains('rp-skip-img') !== skinSkip) {
+                    skipBtn.classList.toggle('rp-skip-img', skinSkip);
+                    if (!skinSkip) skipBtn.style.width = skipBtn.style.height = '';
+                }
+                skinSkip = false;
+            }
             timeEl.textContent = fmtReal(t);
             seekNow.textContent = timeEl.textContent;
-            if (!seeking) seek.value = String(Math.round((t / endMs()) * 1000));
+            if (!seeking) seek.value = String(Math.round(((t - START) / span()) * 1000));
             session.raf = requestAnimationFrame(tick);
         };
         session.raf = requestAnimationFrame(tick);

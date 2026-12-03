@@ -71,9 +71,11 @@
        (measured from the user's footage, in 768-tall screen pixels): 26 slots, each a
        21.8-wide square 23.68 apart, standing on the bottom edge, centred; each catch
        fills the next slot in its judgement's colour, wrapping round to the left end;
-       every newer catch dims the older ones a step (gone after 13).
+       every newer catch dims the older ones a step, linearly (gone after 11: fitted to
+       about 2,000 box readings from the user's footage, -18 of 234 brightness per catch);
+       the newest is at full strength.
        hits: [{ t, colour: [r, g, b] }] in time order */
-    const SLOTS = 26, PITCH = 23.68, BOX = 21.8, STEPS = 13;
+    const SLOTS = 26, PITCH = 23.68, BOX = 21.8, STEPS = 11;
     function drawColour(ctx, { cx, h, t, size = 1, hits }) {
         if (!hits || !hits.length) return;
         const upto = lastBefore(hits, t);
@@ -84,7 +86,7 @@
         for (let j = upto; j >= 0 && upto - j < Math.min(SLOTS, STEPS); j--) {
             const f = 1 - (upto - j) / STEPS;
             const [r, g, b] = hits[j].colour;
-            ctx.globalAlpha = 0.85;
+            ctx.globalAlpha = 1;
             ctx.fillStyle = `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`;
             ctx.fillRect(left + (j % SLOTS) * PITCH * u, h - BOX * u, BOX * u, BOX * u);
         }
