@@ -1346,7 +1346,17 @@ function renderOsuCategoryTabsRow() {
     const col = getOsuCollection();
     const inMode = {};
     const all = new Set();
-    for (const m of OSU_MODES) { inMode[m] = (col[m] || []).length; for (const x of col[m] || []) all.add(x.beatmapset_id); }
+    // a mode counts every set with a difficulty in it, wherever the set is
+    // filed (as the mode's list does, renderOsuCollection)
+    const modeSets = Object.fromEntries(OSU_MODES.map((m) => [m, new Set()]));
+    for (const home of OSU_MODES) {
+        for (const x of col[home] || []) {
+            all.add(x.beatmapset_id);
+            for (const bm of x.beatmaps || []) { const m = OSU_MODE_NAMES[bm.mode_int] || home; if (modeSets[m]) modeSets[m].add(x.beatmapset_id); }
+            if (!(x.beatmaps || []).length) modeSets[home].add(x.beatmapset_id);
+        }
+    }
+    for (const m of OSU_MODES) inMode[m] = modeSets[m].size;
     // the counts on the mode buttons
     const favs = new Set(getOsuFavorites().map(Number));
     const modeN = { ...inMode, all: all.size, favorites: [...all].filter((id) => favs.has(Number(id))).length };
