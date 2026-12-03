@@ -265,6 +265,14 @@
             gaps = Array(Math.max(1, keys - 1)).fill(0);
             hitY = h - Math.max(90, h * 0.16);
         }
+        // two stages side by side (SplitStages; 10 keys and up by default), StageSeparation
+        // apart (osu!'s 480-high units, as ColumnSpacing)
+        const split = skin ? skin.split : !!(window.replaySkin && window.replaySkin.splitStages(keys, null));
+        const half = split ? keys / 2 : keys;
+        if (split) {
+            gaps = Array.from({ length: keys - 1 }, (_, i) => gaps[i] || 0);
+            gaps[half - 1] += (skin ? skin.stageSeparation : 40) * (h / 480);
+        }
         let fieldW = colW.reduce((a, b) => a + b, 0) + gaps.slice(0, keys - 1).reduce((a, b) => a + b, 0);
         // a narrower view (side-by-side comparison) shrinks the stage to fit
         let shrink = 1;
@@ -283,6 +291,11 @@
             : Math.round((w - fieldW) / 2);
         const colX = [];
         for (let c = 0, x = x0; c < keys; c++) { colX.push(x); x += colW[c] + (gaps[c] || 0); }
+        const stages = split
+            ? [{ x: colX[0], w: colX[half - 1] + colW[half - 1] - colX[0] }, { x: colX[half], w: colX[keys - 1] + colW[keys - 1] - colX[half] }]
+            : [{ x: x0, w: fieldW }];
+        // fill a band across each stage (not the gap between them)
+        const across = (y, ht) => { for (const st of stages) ctx.fillRect(st.x, y, st.w, ht); };
         // osu! scroll speed (1-40): a note takes 11485 / speed ms to fall to
         // the hit line (osu!lazer's mania time range), whatever the screen size
         const speed = hitY / (11485 / Math.max(1, view.scroll || 24));
@@ -302,19 +315,20 @@
             ctx.globalAlpha = 1;
         } else {
             ctx.fillStyle = 'rgba(0,0,0,0.88)';
-            ctx.fillRect(x0, 0, fieldW, h);
+            across(0, h);
         }
         const drawImg = (img, x, y, wd, ht) => { if (img) ctx.drawImage(img.bmp, x, y, wd, ht); };
         const heightFor = (img, wd) => (img ? img.bmp.height * (wd / img.bmp.width) : 0);
         if (skin) {
             // as tall as the stage, width in proportion (art on the edges keeps its shape)
-            if (skin.stageLeft) { const sw = skin.stageLeft.bmp.width * (h / skin.stageLeft.bmp.height); drawImg(skin.stageLeft, x0 - sw, 0, sw, h); }
-            if (skin.stageRight) { const sw = skin.stageRight.bmp.width * (h / skin.stageRight.bmp.height); drawImg(skin.stageRight, x0 + fieldW, 0, sw, h); }
+            for (const st of stages) {
+                if (skin.stageLeft) { const sw = skin.stageLeft.bmp.width * (h / skin.stageLeft.bmp.height); drawImg(skin.stageLeft, st.x - sw, 0, sw, h); }
+                if (skin.stageRight) { const sw = skin.stageRight.bmp.width * (h / skin.stageRight.bmp.height); drawImg(skin.stageRight, st.x + st.w, 0, sw, h); }
+            }
         } else {
             ctx.fillStyle = 'rgba(255,255,255,0.14)';
-            ctx.fillRect(x0 - 2, 0, 2, h);
-            ctx.fillRect(x0 + fieldW, 0, 2, h);
-            for (let c = 1; c < keys; c++) { ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(colX[c] - 0.5, 0, 1, hitY); }
+            for (const st of stages) { ctx.fillRect(st.x - 2, 0, 2, h); ctx.fillRect(st.x + st.w, 0, 2, h); }
+            for (let c = 1; c < keys; c++) { if (c === half) continue; ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(colX[c] - 0.5, 0, 1, hitY); }
         }
 
         // held keys: lane glow
@@ -349,7 +363,7 @@
             ctx.globalAlpha = Math.min(1, lc.a * 2);
             for (let c = 0; c < keys; c++) {
                 if (lw[c] > 0) ctx.fillRect(colX[c], 0, lw[c] * 0.74 * u, hitY);
-                if (lw[c + 1] > 0 && (skin.version >= 2.4 || c === keys - 1)) ctx.fillRect(colX[c] + colW[c], 0, lw[c + 1] * 0.74 * u, hitY);
+                if (lw[c + 1] > 0 && (skin.version >= 2.4 || c === keys - 1 || c === half - 1)) ctx.fillRect(colX[c] + colW[c], 0, lw[c + 1] * 0.74 * u, hitY);
             }
             ctx.globalAlpha = 1;
             // a held key lights its column (mania-stage-light in ColourLightN, its foot at
@@ -389,12 +403,12 @@
                 if (y < -bh) break;
                 if (bt < t - 150) continue;
                 ctx.globalAlpha = bc.a * (bt < t ? 1 - (t - bt) / 150 : 1);
-                ctx.fillRect(x0, y - bh, fieldW, bh);
+                across(y - bh, bh);
             }
             ctx.globalAlpha = 1;
         }
         const defColor = (c) => {
-            const ty = window.replaySkin ? window.replaySkin.columnType(keys, c) : '1';
+            const ty = window.replaySkin ? window.replaySkin.columnType(keys, c, 0, split) : '1';
             return ty === 'S' ? '#ffd166' : ty === '1' ? '#eceaf2' : '#f472b6';
         };
         for (let c = 0; c < keys; c++) {
@@ -457,21 +471,21 @@
             g.addColorStop(0, fromDark ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
             g.addColorStop(1, fromDark ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,1)');
             ctx.fillStyle = g;
-            ctx.fillRect(x0, y0s, fieldW, y1s - y0s);
+            across(y0s, y1s - y0s);
         };
-        if (prep.hidden) { shade(hitY * 0.42, hitY * 0.62, false); ctx.fillStyle = '#000'; ctx.fillRect(x0, hitY * 0.62, fieldW, hitY * 0.38); }
-        if (prep.fadeIn) { ctx.fillStyle = '#000'; ctx.fillRect(x0, 0, fieldW, hitY * 0.38); shade(hitY * 0.38, hitY * 0.58, true); }
+        if (prep.hidden) { shade(hitY * 0.42, hitY * 0.62, false); ctx.fillStyle = '#000'; across(hitY * 0.62, hitY * 0.38); }
+        if (prep.fadeIn) { ctx.fillStyle = '#000'; across(0, hitY * 0.38); shade(hitY * 0.38, hitY * 0.58, true); }
 
         // judgement line / stage hint, then keys
         if (skin) {
-            if (skin.stageHint) { const hh = heightFor(skin.stageHint, fieldW); drawImg(skin.stageHint, x0, hitY - hh / 2, fieldW, hh); }
+            if (skin.stageHint) for (const st of stages) { const hh = heightFor(skin.stageHint, st.w); drawImg(skin.stageHint, st.x, hitY - hh / 2, st.w, hh); }
             // the judgement line on top of the hint (JudgementLine, on unless 0): one pixel
             // of ColourJudgementLine at 0.9
             if (skin.judgementLine) {
                 const lh = Math.max(1, h / 768);
                 ctx.globalAlpha = 0.9 * skin.judgementLineColour.a;
                 ctx.fillStyle = skin.judgementLineColour.rgb;
-                ctx.fillRect(x0, hitY - lh / 2, fieldW, lh);
+                across(hitY - lh / 2, lh);
                 ctx.globalAlpha = 1;
             }
             if (!skin.keysUnderNotes) drawSkinKeys();
@@ -511,7 +525,7 @@
             ctx.globalAlpha = 1;
         } else {
             ctx.fillStyle = 'rgba(255,255,255,0.8)';
-            ctx.fillRect(x0, hitY - 1, fieldW, 2);
+            across(hitY - 1, 2);
             for (let c = 0; c < keys; c++) {
                 const on = held & (1 << c);
                 const r = Math.min(colW[c] * 0.4, (h - hitY) * 0.38);
@@ -537,16 +551,19 @@
             g.addColorStop(1 - soft / (band + soft * 2), 'rgba(0,0,0,0)');
             g.addColorStop(1, 'rgba(0,0,0,1)');
             ctx.fillStyle = '#000';
-            ctx.fillRect(x0, 0, fieldW, mid - band / 2 - soft);
-            ctx.fillRect(x0, mid + band / 2 + soft, fieldW, h - (mid + band / 2 + soft));
+            across(0, mid - band / 2 - soft);
+            across(mid + band / 2 + soft, h - (mid + band / 2 + soft));
             ctx.fillStyle = g;
-            ctx.fillRect(x0, mid - band / 2 - soft, fieldW, band + soft * 2);
+            across(mid - band / 2 - soft, band + soft * 2);
         }
 
         // judgement + combo
         const ei = lastEventBefore(prep, t);
         const last = ei >= 0 ? prep.events[ei] : null;
-        const cx = x0 + fieldW / 2;
+        // the judgement and combo sit over each stage; with split stages a judgement shows
+        // only on the stage it was scored on unless the skin says SeparateScore: 0
+        const centres = stages.map((st) => st.x + st.w / 2);
+        const judgeXs = !last ? [] : split && (!skin || skin.separateScore) ? [centres[last.col < half ? 0 : 1]] : centres;
         const judgeY = skin ? skin.scorePosition * (h / 480) : h * 0.42;
         /* the judgement as stable shows it (osu!lazer's LegacyManiaJudgementPiece, checked
            against stable's footage): from 0.8x it springs to full size, then shrinks to
@@ -569,13 +586,13 @@
             if (img) {
                 // stable draws it at the skin's own size in its 768-tall screen space (measured from its footage)
                 const iw = img.bmp.width * img.s * (h / 768) * grow, ih = img.bmp.height * img.s * (h / 768) * grow;
-                ctx.drawImage(img.bmp, cx - iw / 2, judgeY - ih / 2 + drop, iw, ih);
+                for (const jx of judgeXs) ctx.drawImage(img.bmp, jx - iw / 2, judgeY - ih / 2 + drop, iw, ih);
             } else {
                 ctx.fillStyle = JUDGE_COLOR[last.judge];
                 ctx.font = `800 ${Math.round(h * 0.045 * grow)}px system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(last.judge === 'MAX' ? 'MAX' : last.judge, cx, judgeY);
+                for (const jx of judgeXs) ctx.fillText(last.judge === 'MAX' ? 'MAX' : last.judge, jx, judgeY);
             }
             ctx.globalAlpha = 1;
         }
@@ -588,7 +605,6 @@
             const widths = ds.map((d) => d.bmp.width * d.s * k * cs);
             const gap = -skin.comboOverlap * k * cs;
             const total = widths.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
-            let dx = cx - total / 2;
             const cy = skin.comboPosition * k;
             // while a long note is held the counter takes the skin's ColourHold (osu! wiki, skin.ini [Mania])
             let holding = false;
@@ -597,13 +613,16 @@
                 if (n.end != null && n.judge !== 'MISS' && n.hitAt != null && n.hitAt <= t && t < Math.min(n.releaseAt ?? n.end, n.end)) { holding = true; break; }
             }
             const tint = holding ? skin.colourHold : null;
-            ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs; drawTinted(ctx, d, dx, cy - dh / 2, widths[i], dh, tint); dx += widths[i] + gap; });
+            for (const ccx of centres) {
+                let dx = ccx - total / 2;
+                ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs; drawTinted(ctx, d, dx, cy - dh / 2, widths[i], dh, tint); dx += widths[i] + gap; });
+            }
         } else if (combo > 0) {
             ctx.fillStyle = 'rgba(255,255,255,0.92)';
             ctx.font = `800 ${Math.round(h * 0.055)}px system-ui, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(String(combo), cx, judgeY - h * 0.075);
+            for (const ccx of centres) ctx.fillText(String(combo), ccx, judgeY - h * 0.075);
         }
 
         // the hit error bar at the bottom centre of the screen, as stable draws it

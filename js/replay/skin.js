@@ -64,12 +64,40 @@
         return Number.isFinite(n) ? n : 1;
     }
 
-    /* the default image letter for a column: 1/2 alternating out from the
-       middle, S for the middle column of an odd key count (4K: 1 2 2 1) */
-    function columnType(keys, c) {
+    /* the default image letter for a column: 1/2 alternating in from the
+       edges, S for the middle column of an odd key count (4K: 1 2 2 1,
+       7K: 1 2 1 S 1 2 1; the osu! wiki's default key layout) */
+    function plainType(keys, c) {
         const mid = (keys - 1) / 2;
         if (keys % 2 === 1 && c === mid) return 'S';
         return (c < mid ? c : keys - 1 - c) % 2 === 0 ? '1' : '2';
+    }
+    /* [Mania] SpecialStyle (1 left, 2 right) for an even key count above 4: that
+       outermost lane takes S, and the others are laid out like the key count one
+       smaller, its middle lane taking 1 (6K left: S 1 2 1 2 1). With split stages it
+       means the outer (1) or inner (2) lanes, seen from the centre between them.
+       (stable's rule as its skinning guide describes it; osu!lazer reads but ignores it) */
+    function sidedType(n, c, sLeft) {
+        if (c === (sLeft ? 0 : n - 1)) return 'S';
+        const t = plainType(n - 1, sLeft ? c - 1 : c);
+        return t === 'S' ? '1' : t;
+    }
+    function columnType(keys, c, special = 0, split = false) {
+        if (special === 1 || special === 2) {
+            if (split) {
+                const half = keys / 2, left = c < half;
+                return sidedType(half, left ? c : c - half, (special === 1) === left);
+            }
+            if (keys % 2 === 0 && keys > 4) return sidedType(keys, c, special === 1);
+        }
+        return plainType(keys, c);
+    }
+    /* whether the stage is drawn as two (osu! skin.ini [Mania] SplitStages): forced
+       when the skin says so, else split from 10 keys up (stable's double stage) */
+    function splitStages(keys, m) {
+        if (keys < 2 || keys % 2) return false;
+        const v = m && m.SplitStages;
+        return v != null && String(v).trim() !== '' ? String(v).trim() === '1' : keys > 9;
     }
 
     async function loadSkin(blob, name) {
@@ -184,9 +212,14 @@
                 upsideDown: m.UpsideDown === '1',
                 colours: Array.from({ length: keys }, (_, i) => colour(m[`Colour${i + 1}`])),
                 notes: [], heads: [], bodies: [], tails: [], keys: [], keysDown: [],
+                specialStyle: Number(m.SpecialStyle) || 0,
+                split: splitStages(keys, m),
+                stageSeparation: Number.isFinite(Number(m.StageSeparation)) && m.StageSeparation !== '' && m.StageSeparation != null ? Number(m.StageSeparation) : 40,
+                // a judgement only on the stage it was scored on (else on both)
+                separateScore: m.SeparateScore !== '0',
             };
             for (let i = 0; i < keys; i++) {
-                const t = columnType(keys, i);
+                const t = columnType(keys, i, cfg.specialStyle, cfg.split);
                 const [n, h, l, tl, k, kd] = await Promise.all([
                     image(m[`NoteImage${i}`] || `mania-note${t}`),
                     image(m[`NoteImage${i}H`] || `mania-note${t}H`),
@@ -687,5 +720,5 @@
         } catch { /* nothing saved */ }
     }
 
-    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, clearSkin, columnType, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
+    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, clearSkin, columnType, splitStages, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
 })();
