@@ -83,14 +83,18 @@
         const base = iniEntry ? iniEntry.name.replace(/skin\.ini$/i, '') : '';
         const index = new Map(zip.entries.map((e) => [e.name.toLowerCase().replace(/\\/g, '/'), e]));
         const cache = new Map();
-        // "mania/note1" -> ImageBitmap at 1x scale (s = 0.5 for @2x)
+        // "mania/note1" -> ImageBitmap at 1x scale (s = 0.5 for @2x).
+        // An element osu! can animate is drawn from its frames (name-0, name-1, ...)
+        // whenever the skin has them, even if a still name.png is there too (osu!
+        // wiki, Skinning); other elements use name.png, with name-0 as a fallback.
         async function image(path) {
             if (!path) return null;
             const key = path.toLowerCase().replace(/\\/g, '/');
             if (cache.has(key)) return cache.get(key);
+            const frameOrder = ANIMATABLE.test(key.split('/').pop()) ? ['-0', ''] : ['', '-0'];
             const p = (async () => {
                 for (const [suffix, s] of [['@2x', 0.5], ['', 1]]) {
-                    for (const frame of ['', '-0']) {
+                    for (const frame of frameOrder) {
                         for (const ext of ['.png', '.jpg']) {
                             const e = index.get(`${base}${key}${frame}${suffix}${ext}`.toLowerCase()) || index.get(`${key}${frame}${suffix}${ext}`);
                             if (!e) continue;
@@ -106,6 +110,33 @@
             })();
             cache.set(key, p);
             return p;
+        }
+
+        // all the frames of an animated element (name-0, name-1, ...); [] when it has none
+        async function animation(path) {
+            const out = [];
+            for (let i = 0; i < 120; i++) {
+                const f = await stillImage(`${path}-${i}`);
+                if (!f) break;
+                out.push(f);
+            }
+            return out;
+        }
+        // one exact file (no frame lookup), for animation()
+        async function stillImage(path) {
+            const key = path.toLowerCase();
+            for (const [suffix, s] of [['@2x', 0.5], ['', 1]]) {
+                for (const ext of ['.png', '.jpg']) {
+                    const e = index.get(`${base}${key}${suffix}${ext}`.toLowerCase()) || index.get(`${key}${suffix}${ext}`);
+                    if (!e) continue;
+                    try {
+                        const bmp = await createImageBitmap(new Blob([await zip.read(e)]));
+                        if (bmp.width <= 1 && bmp.height <= 1) return null;
+                        return { bmp, s };
+                    } catch { /* next */ }
+                }
+            }
+            return null;
         }
 
         // whether the skin has a file for this element at all (a blank one still counts:
@@ -252,6 +283,14 @@
             // a skin's own circle stands in for its slider start; osu!'s default only when it has neither
             if (!img.sliderstartcircle) { img.sliderstartcircle = img.hitcircle; img.sliderstartcircleoverlay = img.hitcircleoverlay; }
             for (const n of STD_IMAGES) if (!img[n] && def.img[n] && !STD_NO_DEFAULT.has(n) && !exists(n)) img[n] = def.img[n];
+            // judgements drawn as an animation (hit100-0, hit100-1, ...): osu! plays the frames
+            // at 60 per second and holds the last, without the bounce of a still image
+            const hitAnim = {};
+            for (const n of ['hit0', 'hit50', 'hit100', 'hit300', 'hit100k', 'hit300k', 'hit300g']) { const fr = await animation(n); if (fr.length > 1) hitAnim[n] = fr; }
+            // follow points drawn as an animation (followpoint-0, -1, ...), at AnimationFramerate
+            // (default: all the frames in one second), from when each point appears
+            const fpFrames = await animation('followpoint');
+            const animFps = Number(ini.general.AnimationFramerate) > 0 ? Number(ini.general.AnimationFramerate) : 0;
             const sliderb = [];
             for (let i = 0; i < 10; i++) { const f = await image(`sliderb${i}`); if (!f) break; sliderb.push(f); }
             if (!sliderb.length) { const one = await image('sliderb'); if (one) sliderb.push(one); }
@@ -284,6 +323,8 @@
                 inputOverlayText: colour(ini.colours.InputOverlayText) || 'rgba(0,0,0,1)',
                 spinnerOld: ownSpinnerOld,
                 comboFont: comboFontStd,
+                hitAnim,
+                followAnim: fpFrames.length > 1 ? { frames: fpFrames, fps: animFps || fpFrames.length } : null,
             };
         }
 
@@ -308,11 +349,13 @@
             // the bar's parts go together: a skin with its own bar keeps its own style
             const ownBar = !!own['scorebar-bg'] || !!own['scorebar-colour'];
             for (const n of HUD_IMAGES) out[n] = ownBar ? own[n] : def[n] || null;
+            // the break's pass / fail sign: the skin's, else the default (a blank file hides it)
+            for (const n of ['section-pass', 'section-fail']) out[n] = (await image(n)) || (exists(n) ? null : def[n] || null);
             await Promise.all(Object.values(HUD_MOD_FILE).map(async (f) => { out.mods[f] = await image(`selection-mod-${f}`); }));
             return out;
         }
 
-        return { name: name || ini.general.Name || 'skin', ini, forKeys, forCatch, forTaiko, forRanking, forStd, forHud, sample, image };
+        return { name: name || ini.general.Name || 'skin', ini, forKeys, forCatch, forTaiko, forRanking, forStd, forHud, sample, image, animation };
     }
 
     /* osu!stable's default catch images (ppy/osu-resources Skins/Legacy,
@@ -436,6 +479,9 @@
         return defaultStdPromise;
     }
 
+    // elements osu! draws as an animation when the skin has name-0, name-1, ... (osu! wiki,
+    // Skinning: Interface, osu!, osu!mania, osu!taiko, osu!catch); the -0 frame wins over name.png
+    const ANIMATABLE = /^(hit(0|50|100|100k|300|300g|300k)|mania-hit(0|50|100|200|300|300g)|taiko-hit(0|100|100k|300|300k|300g)|mania-note\w*|mania-stage-(bottom|light)|lighting[nl]|followpoint|sliderfollowcircle|scorebar-colour|play-skip|fruit-catcher-(idle|kiai|fail)|fruit-ryuuta|taiko(big|hit)circleoverlay|menu-back)$/;
     const HUD_IMAGES = ['scorebar-bg', 'scorebar-colour', 'scorebar-marker', 'scorebar-ki', 'scorebar-kidanger', 'scorebar-kidanger2'];
     // mod -> the name in selection-mod-*.png
     const HUD_MOD_FILE = { NF: 'nofail', EZ: 'easy', TD: 'touchdevice', HD: 'hidden', HR: 'hardrock', SD: 'suddendeath', DT: 'doubletime', RX: 'relax', HT: 'halftime',
@@ -455,7 +501,7 @@
             };
             defaultHudPromise = (async () => {
                 const out = { mods: {} };
-                await Promise.all(['scorebar-bg', 'scorebar-colour', 'scorebar-marker'].map(async (n) => { out[n] = await get(n); }));
+                await Promise.all(['scorebar-bg', 'scorebar-colour', 'scorebar-marker', 'section-pass', 'section-fail'].map(async (n) => { out[n] = await get(n); }));
                 return out;
             })();
         }

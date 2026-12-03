@@ -13,8 +13,19 @@ The licence does not cover the "osu!" or "ppy" branding.
 
 osu!stable's default osu!catch and osu!taiko images (fruit, droplet,
 bananas, catcher; notes, drum, lane, mascot frames; score digits; the
-health bar: scorebar-bg, scorebar-colour, scorebar-marker),
+health bar: scorebar-bg, scorebar-colour, scorebar-marker; the break signs:
+section-pass, section-fail),
 copied unchanged from `osu.Game.Resources/Skins/Legacy` in the same
 repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The replay player
 (js/replay/skin.js) uses them for any catch image a visitor's skin doesn't
 have, as the game does (and the whole set when a visitor has no skin).
+
+## samples/
+
+osu!'s default hit sounds and gameplay sounds (hitnormal, whistle, finish,
+clap, slider ticks, slides and whistles, spinnerspin, spinnerbonus,
+combobreak, sectionpass, sectionfail; taiko's drum sounds), copied
+unchanged from `osu.Game.Resources/Skins/Legacy` and `.../Samples/Gameplay`
+in the same repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The
+replay player (js/replay/sounds.js) plays them for any sound the beatmap
+and the visitor's skin don't have.

@@ -292,6 +292,13 @@
             if (!audioEntry) throw new Error(L('譜面組裡找不到音樂檔'));
             const audioUrl = URL.createObjectURL(new Blob([await zip.read(audioEntry)]));
             urls.push(audioUrl);
+            // the beatmap's own hit sounds (normal-hitclap2.wav, ...), by name without the extension
+            const ownSamples = new Map();
+            for (const e of zip.entries) {
+                const m = /^([^/\\]+)\.(wav|ogg|mp3)$/i.exec(e.name);
+                if (m && !ownSamples.has(m[1].toLowerCase())) ownSamples.set(m[1].toLowerCase(), e);
+            }
+            map.samples = async (stem) => { const e = ownSamples.get(String(stem).toLowerCase()); return e ? (await zip.read(e)).slice().buffer : null; };
             let bg = null;
             const bgEntry = map.background && zip.byName(map.background);
             if (bgEntry) { try { bg = await createImageBitmap(new Blob([await zip.read(bgEntry)])); } catch { bg = null; } }
@@ -834,26 +841,38 @@
         seek.addEventListener('change', () => { seeking = false; tip.hidden = true; });
         playBtn.addEventListener('click', togglePlay);
         const sounds = window.replaySounds ? window.replaySounds.soundEvents(replay.mode, map, prep) : [];
-        session.mixer = window.replaySounds ? window.replaySounds.createMixer(savedSkins[replay.mode]) : null;
+        session.mixer = window.replaySounds ? window.replaySounds.createMixer(savedSkins[replay.mode], map.samples) : null;
         if (session.mixer) session.mixer.setVolume(fxVol());
         // one cursor through a list of hit sounds; a comparison has one per player
         const makeSoundPlayer = (list) => {
         let soundAt = null, soundIdx = 0, warmed = false;
         const sounds = list;
+        const loops = list.loops || [];
+        const held = new Map(); // loop -> { handle, mixer } while it sounds
+        const stopHeld = () => { for (const x of held.values()) x.handle.stop(); held.clear(); };
         return (t, running, pan) => {
-            if (!session.mixer || !sounds.length) return;
+            if (!session.mixer || (!sounds.length && !loops.length)) { stopHeld(); return; }
             if (!running || seeking || soundAt == null || t < soundAt || t - soundAt > 300) {
                 // paused, seeking or jumped: start again from here without playing what was skipped
+                stopHeld();
                 soundAt = t;
                 let lo = 0, hi = sounds.length;
                 while (lo < hi) { const mid = (lo + hi) >> 1; if (sounds[mid].t <= t) lo = mid + 1; else hi = mid; }
                 soundIdx = lo;
                 return;
             }
-            if (!warmed) { warmed = true; session.mixer.warm([...new Set(sounds.flatMap((s2) => s2.names))]); }
+            if (!warmed) { warmed = true; session.mixer.warm([...new Set(sounds.concat(loops).flatMap((s2) => s2.names))]); }
             while (soundIdx < sounds.length && sounds[soundIdx].t <= t) {
                 const s2 = sounds[soundIdx++];
                 if (t - s2.t < 120) session.mixer.play(s2.names, s2.vol, pan);
+            }
+            // held sounds: start those that cover t, stop those that ended
+            for (const [lp, x] of held) {
+                if (t >= lp.end || t < lp.t || x.mixer !== session.mixer) { x.handle.stop(); held.delete(lp); } else if (lp.pitch) x.handle.pitch(lp.pitch(t));
+            }
+            for (const lp of loops) {
+                if (lp.t > t) break;
+                if (t < lp.end && !held.has(lp)) held.set(lp, { mixer: session.mixer, handle: session.mixer.loop(lp.names, lp.vol, pan, lp.pitch ? lp.pitch(t) : 1, (lp.end - t) / 1000 / ((prep.rate || 1) * userRate) + 0.1) });
             }
             soundAt = t;
         };
@@ -899,7 +918,7 @@
                 view.skin = await M.skin(skin, prep);
                 savedSkins[replay.mode] = skin;
                 loadRankSkin(skin);
-                if (session.mixer) { session.mixer.close(); session.mixer = window.replaySounds.createMixer(skin); session.mixer.setVolume(fxVol()); }
+                if (session.mixer) { session.mixer.close(); session.mixer = window.replaySounds.createMixer(skin, map.samples); session.mixer.setVolume(fxVol()); }
                 await window.replaySkin.saveSkin(f, skin.name, replay.mode).catch(() => {});
                 $('rp-skin-name').textContent = skin.name;
                 if (keep && typeof getAllSkins === 'function' && typeof addSkinFile === 'function') {
@@ -942,7 +961,7 @@
             await window.replaySkin.clearSkin(replay.mode);
             savedSkins[replay.mode] = null;
             loadRankSkin(null);
-            if (session.mixer) { session.mixer.close(); session.mixer = window.replaySounds.createMixer(null); session.mixer.setVolume(fxVol()); }
+            if (session.mixer) { session.mixer.close(); session.mixer = window.replaySounds.createMixer(null, map.samples); session.mixer.setVolume(fxVol()); }
             view.skin = null;
             $('rp-skin-name').textContent = L('預設');
         });
@@ -1239,6 +1258,29 @@
             const a = lb[lo], b = lb[Math.min(lo + 1, lb.length - 1)];
             return b.t > a.t ? a.hp + (b.hp - a.hp) * Math.min(1, (t - a.t) / (b.t - a.t)) : a.hp;
         };
+        // the middle of each break: sectionpass / sectionfail by the health there, and the sign
+        const sections = window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpAt) : [];
+        if (sections.length) {
+            for (const s of sections) sounds.push({ t: s.t, names: [s.pass ? 'sectionpass' : 'sectionfail'], vol: 1 });
+            sounds.sort((a, b) => a.t - b.t);
+        }
+        // section-pass / section-fail in the middle of the screen: it flickers in, stays, fades
+        function drawSection(c, v, t, u) {
+            const hs = view.hudSkin;
+            for (const s of sections) {
+                const dt = (t - s.t) / (prep.rate || 1);
+                if (dt < 0 || dt > 1600) continue;
+                const img = hs && hs[s.pass ? 'section-pass' : 'section-fail'];
+                if (!img) return;
+                if ((dt < 100) || (dt >= 200 && dt < 300) || dt >= 400) {
+                    c.globalAlpha = dt > 1300 ? Math.max(0, 1 - (dt - 1300) / 300) : 1;
+                    const iw = img.bmp.width * img.s * u, ih = img.bmp.height * img.s * u;
+                    c.drawImage(img.bmp, (v.w - iw) / 2, (v.h - ih) / 2, iw, ih);
+                    c.globalAlpha = 1;
+                }
+                return;
+            }
+        }
         const hudMods = (() => {
             const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods) : [];
             return list.filter((m) => m !== 'NM' && !(m === 'DT' && list.includes('NC')) && !(m === 'SD' && list.includes('PF')));
@@ -1285,6 +1327,7 @@
             const hs = view.hudSkin;
             const u = h / 768; // a skin's 1x pixel on this screen, as stable scales its HUD
             c.save();
+            drawSection(c, v, t, u);
             // the health bar
             // (a skin may have only the fill: the bar then floats on the play)
             if (hs && hs['scorebar-colour']) {
@@ -2146,8 +2189,9 @@
             if (window.replaySounds && sounds.length) {
                 const skin = savedSkins[replay.mode];
                 const bufs = new Map();
-                for (const name of new Set(sounds.flatMap((x) => x.names))) {
-                    const data = await window.replaySounds.sampleData(skin, name);
+                const loops = sounds.loops || [];
+                for (const name of new Set(sounds.concat(loops).flatMap((x) => x.names))) {
+                    const data = await window.replaySounds.sampleData(skin, name, map.samples);
                     if (data) { try { bufs.set(name, await actx.decodeAudioData(data)); } catch { /* skip */ } }
                 }
                 const fx = actx.createGain(); fx.gain.value = Math.max(0.05, prefs.fx) * 0.8; fx.connect(master);
@@ -2159,6 +2203,19 @@
                         const sn = actx.createBufferSource(); sn.buffer = b;
                         const gv = actx.createGain(); gv.gain.value = Math.max(0, Math.min(1, ev.vol));
                         sn.connect(gv); gv.connect(fx); sn.start(at);
+                    }
+                }
+                // held sounds: slider slides, spinnerspin (its pitch stepped every 50 ms of the song)
+                const modulate = !(skin && skin.ini && skin.ini.general && String(skin.ini.general.SpinnerFrequencyModulate).trim() === '0');
+                for (const lp of loops) {
+                    if (lp.end < t0 || lp.t > tPlayEnd) continue;
+                    const from = Math.max(lp.t, t0), to = Math.min(lp.end, tPlayEnd);
+                    for (const n of lp.names) {
+                        const b = bufs.get(n); if (!b) continue;
+                        const sn = actx.createBufferSource(); sn.buffer = b; sn.loop = true;
+                        if (lp.pitch && modulate) for (let st = from; st < to; st += 50) sn.playbackRate.setValueAtTime(lp.pitch(st), (st - t0) / rate);
+                        const gv = actx.createGain(); gv.gain.value = Math.max(0, Math.min(1, lp.vol));
+                        sn.connect(gv); gv.connect(fx); sn.start((from - t0) / rate); sn.stop((to - t0) / rate);
                     }
                 }
             }

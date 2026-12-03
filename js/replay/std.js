@@ -382,26 +382,26 @@
         }
         ctx.drawImage(c, x, y, w, h);
     }
-    const lighten = (rgba, f) => rgba.replace(/rgba?\(([^)]+)\)/, (m, inner) => {
-        const [r, g, b, a] = inner.split(',').map(Number);
-        return `rgba(${Math.round(r + (255 - r) * f)},${Math.round(g + (255 - g) * f)},${Math.round(b + (255 - b) * f)},${a == null ? 1 : a})`;
-    });
-    const darken = (rgba, f) => rgba.replace(/rgba?\(([^)]+)\)/, (m, inner) => {
-        const [r, g, b, a] = inner.split(',').map(Number);
-        return `rgba(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)},${a == null ? 1 : a})`;
-    });
-
     function eventBefore(list, t) {
         let lo = 0, hi = list.length - 1, ans = -1;
         while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].jt <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
         return ans;
     }
 
-    /* a slider's body, drawn once per size into its own canvas: the border,
-       the track (the skin's override or the combo colour, darker at the edges) */
+    /* a slider's body, drawn once per size into its own canvas, shaded as osu!stable
+       does (its MmSliderRenderer, as osu!lazer's LegacySliderBody copies it), from the
+       edge (p = 0) to the middle (p = 1): a soft shadow to 0.078 (the 59/64 of a
+       skin's circle), the border (SliderBorder) to 0.1875, then the track running from
+       its colour a little darker to a lighter one in the middle, at 70% opacity so the
+       background shows through. The track's colour is SliderTrackOverride, else the
+       combo colour. Each band first clears what is under it, so the path's own
+       overlaps never add up. */
     const bodyCache = new WeakMap();
+    const rgbaOf = (str) => { const m = /rgba?\(([^)]+)\)/.exec(str || ''); const v = m ? m[1].split(',').map(Number) : [255, 255, 255, 1]; return [v[0], v[1], v[2], v[3] == null ? 1 : v[3]]; };
+    const mix = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f);
+    const css = (v) => `rgba(${Math.round(v[0])},${Math.round(v[1])},${Math.round(v[2])},${Math.max(0, Math.min(1, v[3])).toFixed(3)})`;
     function sliderBody(s, k, r, skin, colour) {
-        const key = `${k.toFixed(3)}|${colour}`;
+        const key = `${k.toFixed(3)}|${colour}|${skin.sliderTrack || ''}|${skin.sliderBorder || ''}`;
         const hit = bodyCache.get(s);
         if (hit && hit.key === key) return hit;
         const pts = s.path.path.map((p) => ({ x: (p.x + s.off) * k, y: (p.y + s.off) * k }));
@@ -414,17 +414,28 @@
         const g = c.getContext('2d');
         g.translate(pad - x0, pad - y0);
         g.lineCap = 'round'; g.lineJoin = 'round';
-        const line = (width, style) => {
+        const stroke = (width) => {
             g.beginPath();
             pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
             if (pts.length === 1) g.lineTo(pts[0].x + 0.01, pts[0].y);
-            g.lineWidth = width; g.strokeStyle = style; g.stroke();
+            g.lineWidth = Math.max(0.5, width); g.stroke();
         };
-        const track = skin.sliderTrack || darken(colour, 0.7);
-        line(R * 2, skin.sliderBorder);
-        line(R * 2 * 0.84, darken(track, 0.72));
-        // the track is lighter towards its middle, as osu! shades it
-        for (let i = 1; i <= 5; i++) line(R * 2 * 0.84 * (1 - i * 0.15), lighten(track, i * 0.05));
+        // the band from p outwards is `col`: clear it, then paint it
+        const band = (p, col) => {
+            const width = R * 2 * (1 - p);
+            g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; stroke(width);
+            g.globalCompositeOperation = 'source-over'; g.strokeStyle = css(col); stroke(width);
+        };
+        const SHADOW = 1 - 59 / 64, BORDER = 0.1875;
+        const acc = rgbaOf(skin.sliderTrack || colour);
+        const outer = [acc[0] / 1.1, acc[1] / 1.1, acc[2] / 1.1, 0.7];
+        const inner = [Math.min(255, acc[0] * 1.125 + 63.75), Math.min(255, acc[1] * 1.125 + 63.75), Math.min(255, acc[2] * 1.125 + 63.75), 0.7];
+        const shadow = [0, 0, 0, 0.25];
+        for (let i = 0; i < 4; i++) band(SHADOW * (i / 4), mix([0, 0, 0, 0], shadow, (i + 0.5) / 4));
+        band(SHADOW, rgbaOf(skin.sliderBorder || 'rgba(255,255,255,1)'));
+        const STEPS = Math.max(8, Math.min(40, Math.round(R / 1.5)));
+        for (let i = 0; i < STEPS; i++) band(BORDER + (1 - BORDER) * (i / STEPS), mix(outer, inner, (i + 0.5) / STEPS));
+        g.globalCompositeOperation = 'source-over';
         const out = { key, c, x: x0 - pad, y: y0 - pad };
         bodyCache.set(s, out);
         return out;
@@ -516,27 +527,39 @@
             return Math.min(1, since / fadeIn);
         };
 
-        // follow points between objects of one combo
+        /* follow points between objects of one combo, as osu! places them (osu!lazer's
+           FollowPointConnection, after stable): one every 32 px from 48 px on, each
+           appearing 800 ms before the line reaches it, sliding the last tenth of the
+           way in and shrinking from 1.5x over the object's fade-in time, gone once
+           the line has passed it. A skin's animated follow point (followpoint-0, -1,
+           ...) plays from when its point appears: some skins draw the line only in
+           the later frames. */
         const fp = I.followpoint;
+        const fpAnim = skin.followAnim;
+        const fpFadeIn = 400 * Math.min(1, preempt / 450);
+        const fpu = (r / 64) * k; // sized with the circles (the object's scale), as osu!
         for (let i = 0; i < prep.objs.length - 1; i++) {
             const a = prep.objs[i], b = prep.objs[i + 1];
-            if (b.time - preempt > t) break;
+            if (b.time - preempt - 800 > t) break;
             if (b.kind === 'spinner' || a.kind === 'spinner' || b.combo !== a.combo) continue;
             const aEnd = a.kind === 'slider' ? a.end : a.time;
-            if (t > b.time) continue;
+            if (t > b.time + fpFadeIn) continue;
             const ax = a.kind === 'slider' ? a.endX + a.off : a.sx, ay = a.kind === 'slider' ? a.endY + a.off : a.sy;
             const dx = b.sx - ax, dy = b.sy - ay, dist = Math.hypot(dx, dy);
-            if (dist < r * 2.5) continue;
             const ang = Math.atan2(dy, dx);
-            for (let d = r * 1.5; d < dist - r * 1.5; d += 32) {
+            for (let d = 48; d < dist - 32; d += 32) {
                 const f = d / dist;
-                const appearAt = aEnd - preempt + (b.time - aEnd) * f * 0.5;
-                const goneAt = aEnd + (b.time - aEnd) * f;
-                if (t < appearAt || t > goneAt + 200) continue;
-                const al = Math.min(1, (t - appearAt) / 200) * (t > goneAt ? 1 - (t - goneAt) / 200 : 1);
-                const px = X(ax + dx * f), py = Y(ay + dy * f);
-                ctx.globalAlpha = al * 0.8;
-                if (fp) { const fw = fp.bmp.width * fp.s * u, fh = fp.bmp.height * fp.s * u; ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.drawImage(fp.bmp, -fw / 2, -fh / 2, fw, fh); ctx.restore(); }
+                const outAt = aEnd + (b.time - aEnd) * f;
+                const inAt = outAt - 800;
+                if (t < inAt || t > outAt + fpFadeIn) continue;
+                const p = Math.min(1, (t - inAt) / fpFadeIn), ease = 1 - (1 - p) * (1 - p);
+                const al = p * (t > outAt ? Math.max(0, 1 - (t - outAt) / fpFadeIn) : 1);
+                const ff = f - 0.1 * (1 - ease);
+                const px = X(ax + dx * ff), py = Y(ay + dy * ff);
+                const img = fpAnim ? fpAnim.frames[Math.floor(((t - inAt) / 1000) * fpAnim.fps) % fpAnim.frames.length] : fp;
+                const sc = 1.5 - 0.5 * ease;
+                ctx.globalAlpha = al;
+                if (img) { const fw = img.bmp.width * img.s * fpu * sc, fh = img.bmp.height * img.s * fpu * sc; ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.drawImage(img.bmp, -fw / 2, -fh / 2, fw, fh); ctx.restore(); }
                 else { ctx.fillStyle = '#fff'; ctx.fillRect(px - 2, py - 1, 4, 2); }
             }
         }
@@ -568,7 +591,7 @@
                 if (t > o.end) bodyA *= Math.max(0, 1 - (t - o.end) / FADE_OUT);
                 if (bodyA > 0) {
                     const body = sliderBody(o, k, r, skin, col);
-                    ctx.globalAlpha = bodyA * 0.85;
+                    ctx.globalAlpha = bodyA; // the track carries its own 70%
                     ctx.drawImage(body.c, ox + body.x, oy + body.y);
                     ctx.globalAlpha = 1;
                 }
@@ -735,11 +758,13 @@
             if (!e.count) continue;
             const p = (t - e.jt) / 800;
             const name = e.result === 'MISS' ? 'hit0' : `hit${e.result}`;
-            const img = I[name];
+            const frames = skin.hitAnim && skin.hitAnim[name];
+            const animated = !!frames;
+            const img = animated ? frames[Math.min(frames.length - 1, Math.floor((t - e.jt) / (1000 / 60)))] : I[name];
             const o = e.o;
             const px = X(o.kind === 'slider' ? o.endX + o.off : o.sx), py = Y(o.kind === 'slider' ? o.endY + o.off : o.sy);
             ctx.globalAlpha = p < 0.7 ? 1 : (1 - p) / 0.3;
-            const pop = p < 0.1 ? 0.8 + 2 * p * 1.5 : 1.1;
+            const pop = animated ? 1 : p < 0.1 ? 0.8 + 2 * p * 1.5 : 1.1;
             const drop = e.result === 'MISS' ? p * R * 0.8 : 0;
             if (img) { const iw = img.bmp.width * img.s * u * pop * js, ih = img.bmp.height * img.s * u * pop * js; ctx.drawImage(img.bmp, px - iw / 2, py - ih / 2 + drop, iw, ih); }
             else if (e.result !== '300') {

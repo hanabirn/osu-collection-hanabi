@@ -153,6 +153,8 @@
             } else if (section === 'Events') {
                 const f = line.split(',');
                 if (!m.background && (f[0] === '0' || f[0] === 'Background') && f[2]) m.background = f[2].replace(/^"|"$/g, '');
+                // breaks: "2,start,end"
+                if ((f[0] === '2' || f[0] === 'Break') && f.length >= 3) { const s0 = Number(f[1]), e0 = Number(f[2]); if (e0 > s0) (m.breaks || (m.breaks = [])).push({ start: s0, end: e0 }); }
             } else if (section === 'TimingPoints') {
                 const f = line.split(',');
                 if (f.length < 2) continue;
@@ -163,6 +165,7 @@
                     kiai: f.length > 7 ? (Number(f[7]) & 1) === 1 : false,
                     meter: Number(f[2]) || 4,
                     sampleSet: Number(f[3]) || 0, // 1 normal, 2 soft, 3 drum
+                    sampleIndex: Number(f[4]) || 0, // the beatmap's own samples: 0 none, 1 normal-hitclap.wav, 2 normal-hitclap2.wav ...
                     volume: f.length > 5 ? Number(f[5]) : 100,
                     omitBarline: f.length > 7 ? (Number(f[7]) & 8) === 8 : false,
                 });
@@ -187,7 +190,7 @@
                 }
                 // hit sample "normalSet:additionSet:index:volume:file" (last field; for holds it follows the end time)
                 const hsField = type & 128 ? String(f[5] || '').split(':').slice(1).join(':') : f[type & 2 ? 10 : type & 8 ? 6 : 5];
-                if (hsField) { const hs = String(hsField).split(':').map(Number); o.normalSet = hs[0] || 0; o.additionSet = hs[1] || 0; o.sampleVolume = hs[3] || 0; }
+                if (hsField) { const raw = String(hsField).split(':'); const hs = raw.map(Number); o.normalSet = hs[0] || 0; o.additionSet = hs[1] || 0; o.sampleIndex = hs[2] || 0; o.sampleVolume = hs[3] || 0; o.sampleFile = (raw[4] || '').trim(); }
                 if (type & 2) {
                     // per-node sounds and sets (head, repeats, tail)
                     o.edgeSounds = f[8] ? String(f[8]).split('|').map(Number) : null;
