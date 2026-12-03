@@ -27,7 +27,8 @@
     const SETS = { 1: 'normal', 2: 'soft', 3: 'drum' };
     // osu!'s defaults that are not .wav files
     const DEFAULT_EXT = { combobreak: 'mp3', sectionpass: 'mp3', sectionfail: 'mp3' };
-    // (comboburst has no default sound: only a skin's own plays)
+    // (comboburst and the countdown's sounds never use a default: only a skin's own plays,
+    // the user's choice)
 
     function timingAt(map, t) {
         let tp = null;
@@ -203,7 +204,7 @@
             if (part.startsWith('map:')) data = mapSamples ? await mapSamples(part.slice(4)).catch(() => null) : null;
             else {
                 data = skin && skin.sample ? await skin.sample(part).catch(() => null) : null;
-                if (!data && !/^comboburst/.test(part)) { try { const res = await fetch(`assets/osu-resources/samples/${part}.${DEFAULT_EXT[part] || 'wav'}`); if (res.ok) data = await res.arrayBuffer(); } catch { /* none */ } }
+                if (!data && !/^(comboburst|readys|gos|count([123]s)?$)/.test(part)) { try { const res = await fetch(`assets/osu-resources/samples/${part}.${DEFAULT_EXT[part] || 'wav'}`); if (res.ok) data = await res.arrayBuffer(); } catch { /* none */ } }
             }
             if (data) return data.byteLength >= 64 ? data : null; // a blank file found first still silences it
         }

@@ -418,6 +418,13 @@
                 mania: await burstSet('comboburst-mania'),
             };
             out.burstRandom = String(ini.general.ComboBurstRandom || '').trim() === '1';
+            // the countdown before the first object: ready, count3, count2, count1, go.
+            // null: the skin has none (osu!'s default stands in); a blank file hides it.
+            out.countdown = { version: skinVersion(ini.general.Version), own: {} };
+            for (const n of ['ready', 'count3', 'count2', 'count1', 'go']) {
+                const img = await image(n);
+                out.countdown.own[n] = img || (exists(n) ? 'blank' : null);
+            }
             // the combos that play comboburst sounds instead of the milestones (comboburst-N for the Nth)
             out.burstSounds = String(ini.general.CustomComboBurstSounds || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0);
             // mania: which side of the stage ([Mania] ComboBurstStyle: 0 / Left, 1 / Right (default), 2 / Both)

@@ -105,6 +105,49 @@
        range(HP, 0.0018, 0.0075, 0.012). So a clean play fills it about a third of the
        way through, and misses barely dent it. events: [{ jt, result }] */
     const diffRange = (d, lo, mid, hi) => (d > 5 ? mid + ((hi - mid) * (d - 5)) / 5 : d < 5 ? mid - ((mid - lo) * (5 - d)) / 5 : mid);
+    /* osu!stable's countdown before the first object (stable's Player.InitializeCountdown, as
+       reimplemented in sundeiii/reprise-lazer's StableCountdownOverlay): when "go" comes and how
+       long one count is, or null (no countdown, taiko, or no room for its four counts).
+       [General] Countdown: 1 normal, 2 half speed, 3 double; CountdownOffset: beats earlier. */
+    function countdownTiming(map, mode) {
+        const type = Number(map.general && map.general.Countdown);
+        if (!type || mode === 1 || !map.objects.length) return null;
+        let firstCircle = map.objects[0].time;
+        const red = map.timing.filter((tp) => tp.uninherited && tp.beatLength > 0);
+        const redAt = (t) => { let r = red[0]; for (const tp of red) { if (tp.time > t) break; r = tp; } return r; };
+        // stable's BeatLengthAt: the red line's beat, times 1 / slider velocity of a green line after it
+        const beatAt = (t) => {
+            const r = redAt(t);
+            if (!r) return 0;
+            let g = null;
+            for (const tp of map.timing) { if (tp.time > t) break; if (!tp.uninherited && tp.time >= r.time) g = tp; }
+            let b = r.beatLength;
+            if (g && g.beatLength < 0) { const sv = -100 / g.beatLength; if (sv > 0 && sv !== 1) b *= Math.min(10, Math.max(0.1, 1 / sv)); }
+            return b;
+        };
+        const tp = redAt(firstCircle);
+        if (!tp) return null;
+        const offset = tp.time;
+        let beatOriginal = beatAt(firstCircle);
+        if (!(beatOriginal > 0)) beatOriginal = beatAt(0);
+        if (!(beatOriginal > 0)) return null;
+        let go = offset - 5;
+        let beat = beatOriginal;
+        if (beat <= 333) beat *= 2; // too fast: twice as long
+        if (type === 3) beat /= 2; else if (type === 2) beat *= 2;
+        firstCircle -= beat * (Number(map.general.CountdownOffset) || 0);
+        if (go >= firstCircle) while (go > firstCircle - beat) go -= beat;
+        let divisor = 1;
+        while (go < firstCircle - beat / divisor) {
+            go += beat;
+            const at = (((go - offset) / beatOriginal) % 4 + 4) % 4;
+            divisor = at > 1.5 && at < 3.5 ? 2 : 1;
+        }
+        go -= beat;
+        if (go - 4 * beat <= 0) return null;
+        return { go: Math.trunc(go), beat: Math.trunc(beat) };
+    }
+
     function taikoLife(events, hpDiff) {
         const n = events.length || 1;
         const up = 1 / (n * diffRange(hpDiff, 0.5, 0.75, 0.98));
@@ -919,6 +962,16 @@
         // comboburst sounds, only with combo bursts on (osu!'s option, off by default): the skin's
         // comboburst(-N) at the milestones, or at the combos its CustomComboBurstSounds lists
         // (the Nth listed plays comboburst-N); osu! has no default sound. Not for taiko.
+        // the countdown's sounds: readys, then count3s, count2s, count1s and gos on the counts
+        // (a skin without those plays "count" on each, as stable)
+        const cdTiming = countdownTiming(map, replay.mode);
+        if (cdTiming) {
+            const { go: g, beat: b } = cdTiming;
+            sounds.push({ t: Math.trunc(g - 5.9 * b), names: ['readys'], vol: 1 },
+                { t: g - 3 * b, names: ['count3s>count'], vol: 1 }, { t: g - 2 * b, names: ['count2s>count'], vol: 1 },
+                { t: g - b, names: ['count1s>count'], vol: 1 }, { t: g, names: ['gos>count'], vol: 1 });
+            sounds.sort((a, b2) => a.t - b2.t);
+        }
         if (window.replaySounds && replay.mode !== 1) {
             const RS = window.replaySounds;
             const g = (savedSkins[replay.mode] && savedSkins[replay.mode].ini && savedSkins[replay.mode].ini.general) || {};
@@ -1469,6 +1522,85 @@
            osu! and catch alternate sides; mania stands beside the stage (ComboBurstStyle).
            Each set restarts at the first image with each new run; ComboBurstRandom picks one.
            Only a skin's own images: without them nothing shows (the user chose this over osu!'s default). */
+        /* the countdown (stable's, as countdownTiming above): "ready" in over a beat from 6 before
+           "go", out from 4 before; 3, 2, 1 each in over 0.2 of a beat up to its count; "go" by
+           its beat, out from 0.3 after. Skin 2.0+ (and the default): all centred, counts
+           shrinking from 1.4 and leaving one by one. Skin 1.0 with its own count1: 3 and 2 either
+           side of the middle, "ready" spinning in from 3x, all counts leaving together at "go".
+           In stable's 1024 x 768 space, centred. Only the skin's own images and sounds: a skin
+           without them shows and plays nothing (the user chose this over osu!'s defaults). */
+        function drawCountdown(c, v, t) {
+            if (session.cd === undefined) session.cd = countdownTiming(map, replay.mode);
+            const cd = session.cd;
+            if (!cd) return;
+            const g = cd.go, b = cd.beat;
+            if (t < g - 6 * b || t > g + b) return;
+            const info = view.hudSkin && view.hudSkin.countdown;
+            const own = info ? info.own : {};
+            // only the skin's own images (the user's choice: no osu! default stands in)
+            const pick = (n) => (own[n] && own[n] !== 'blank' ? own[n] : null);
+            if (!info) return;
+            const newLayout = info.version > 1 || !own.count1 || own.count1 === 'blank';
+            const k = Math.min(v.w / 1024, v.h / 768);
+            const cx = v.w / 2, cy = v.h / 2;
+            const p = (t0, dur) => (dur <= 0 ? (t >= t0 ? 1 : 0) : Math.max(0, Math.min(1, (t - t0) / dur)));
+            const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+            const draw = (img, alpha, scale, rot, origin = 'c', dx = 0) => {
+                if (!img || alpha <= 0) return;
+                const iw = img.bmp.width * img.s * k, ih = img.bmp.height * img.s * k;
+                c.save();
+                c.globalAlpha = Math.min(1, alpha);
+                c.translate(cx + dx * k, cy);
+                if (rot) c.rotate(rot);
+                c.scale(scale, scale);
+                const ox = origin === 'r' ? -iw : origin === 'l' ? 0 : -iw / 2;
+                c.drawImage(img.bmp, ox, -ih / 2, iw, ih);
+                c.restore();
+            };
+            // ready
+            {
+                const pin = p(g - 6 * b, b), pout = p(g - 4 * b, b);
+                const alpha = pin * (1 - pout);
+                let scale = newLayout ? 1 : 3 - 2 * pin;
+                scale += ((newLayout ? 1.2 : 1.8) - 1) * pout;
+                const rot = newLayout ? 0 : -0.4 * (1 - pin);
+                if (t < g - 3 * b) draw(pick('ready'), alpha, scale, rot);
+            }
+            // 3, 2, 1
+            const one = pick('count1');
+            const side = !newLayout && one ? (one.bmp.width * one.s / 6.8) * 1.6 : 0;
+            for (const n of [3, 2, 1]) {
+                const inStart = g - (n + 0.2) * b, inEnd = g - n * b;
+                if (t < inStart) continue;
+                const outStart = newLayout ? g - (n - 1 + 0.2) * b : g - 0.2 * b;
+                const outEnd = newLayout ? g - (n - 1) * b : g + 0.2 * b;
+                const pin = p(inStart, inEnd - inStart), pout = p(outStart, outEnd - outStart);
+                const scale = newLayout ? 1.4 - 0.4 * pin : 1;
+                const img = pick(`count${n}`);
+                if (!newLayout && n === 3) draw(img, pin * (1 - pout), scale, 0, 'r', -side);
+                else if (!newLayout && n === 2) draw(img, pin * (1 - pout), scale, 0, 'l', side);
+                else draw(img, pin * (1 - pout), scale, 0);
+            }
+            // go
+            {
+                const s0 = g - 0.6 * b, grow = 0.8 * b;
+                let alpha, scale, rot = 0;
+                if (newLayout) {
+                    if (t < s0) return;
+                    scale = 1.4 - 0.4 * p(s0, grow);
+                    alpha = p(g - 0.2 * b, 0.2 * b);
+                } else {
+                    if (t < s0) return;
+                    alpha = p(s0, 0.6 * b);
+                    const q = outCubic(p(s0, grow));
+                    rot = -4 * (1 - q);
+                    scale = 0.2 + 0.8 * q;
+                }
+                alpha *= 1 - p(g + 0.3 * b, 0.7 * b);
+                draw(pick('go'), alpha, scale, rot);
+            }
+        }
+
         function drawBurst(c, v, t, st, u) {
             if (!prefs.comboBurst || replay.mode === 1 || !window.replaySounds) return;
             const RS = window.replaySounds;
@@ -1516,6 +1648,7 @@
             const hs = view.hudSkin;
             const u = h / 768; // a skin's 1x pixel on this screen, as stable scales its HUD
             c.save();
+            drawCountdown(c, v, t);
             drawBurst(c, v, t, st, u);
             drawSection(c, v, t, u);
             // the health bar
