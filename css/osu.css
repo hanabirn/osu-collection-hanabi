@@ -1426,6 +1426,22 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
     font-size: var(--fs-12);
     opacity: 0.75;
 }
+/* A load that failed (osu! not answering), with a button to try again
+   (js/osu.js loadFailRetryHtml). */
+.osu-empty.load-fail { padding: 18px 12px; font-size: var(--fs-14); }
+.load-retry-btn {
+    margin-left: 8px;
+    padding: 3px 14px;
+    border: 1px solid var(--pink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.load-retry-btn:hover { background: var(--pink); color: #fff; }
 /* Richer empty state — icon chip + one line of copy. Used where a bare
    centred sentence felt unfinished (私訊, 皮膚廣場). */
 .empty-state {

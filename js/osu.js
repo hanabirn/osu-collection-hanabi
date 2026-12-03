@@ -2877,7 +2877,20 @@ function parseOsuInput(input) {
     return null;
 }
 
+/* osu! often refuses for a moment when many requests arrive together (HTTP 429,
+   answered by our function as 500), so a failure on the server side, or a
+   dropped connection, is tried once more after a short wait; a timeout or a
+   4xx is not. */
 async function osuFetch(params, timeoutMs = 12000) {
+    try {
+        return await osuFetchOnce(params, timeoutMs);
+    } catch (e) {
+        if (e && e.noRetry) throw e;
+        await new Promise((r) => setTimeout(r, 900 + Math.random() * 600));
+        return osuFetchOnce(params, timeoutMs);
+    }
+}
+async function osuFetchOnce(params, timeoutMs) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let res, text;
@@ -2887,7 +2900,7 @@ async function osuFetch(params, timeoutMs = 12000) {
         // arrive would otherwise hang the caller forever.
         text = await res.text();
     } catch (e) {
-        if (e.name === 'AbortError') throw new Error(`請求逾時（${timeoutMs / 1000}秒）`);
+        if (e.name === 'AbortError') throw Object.assign(new Error(`請求逾時（${timeoutMs / 1000}秒）`), { noRetry: true });
         throw e;
     } finally {
         clearTimeout(timer);
@@ -2899,7 +2912,7 @@ async function osuFetch(params, timeoutMs = 12000) {
     // HTTP 500 and {error}. Returning that object would let callers read it
     // as "no results" — 0 pp for a mode, no plays, a deleted map — so it
     // throws like any other failure and each caller's catch handles it.
-    if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), { noRetry: res.status < 500 });
     return data;
 }
 
@@ -4346,17 +4359,33 @@ async function fetchOsuPlaysHtml(userId, mode, type, limit) {
         return plays.map(r => osuPlayItemHtml(r, mode, beatmapMap[r.beatmap_id], type)).join('');
     } catch (e) {
         console.error('Plays list fetch failed:', e);
-        return '';
+        return null; // failed, unlike '' (no plays)
     }
 }
 
+// a failed load, with a button that runs it again
+function loadFailRetryHtml(onclick) {
+    return `<p class="osu-empty load-fail">${escHtml(t('load_fail_osu'))} <button type="button" class="load-retry-btn" onclick="${onclick}">${escHtml(t('retry_btn'))}</button></p>`;
+}
+
+const playsListReq = {};
 async function renderOsuPlaysList(userId, mode, type, listId, wrapId) {
     const container = document.getElementById(listId);
     const wrap = document.getElementById(wrapId);
     if (!container || !wrap) return;
+    // switching modes quickly: only the last request may fill the list
+    const req = (playsListReq[listId] || 0) + 1;
+    playsListReq[listId] = req;
     container.innerHTML = playsListSkeletonHTML(type === 'best' ? 5 : 3);
     wrap.style.display = 'block';
     const html = await fetchOsuPlaysHtml(userId, mode, type, type === 'best' ? 10 : 5);
+    if (playsListReq[listId] !== req) return;
+    if (html === null) {
+        const args = [userId, mode, type, listId, wrapId].map((x) => JSON.stringify(x).replace(/"/g, '&quot;')).join(',');
+        container.innerHTML = loadFailRetryHtml(`renderOsuPlaysList(${args})`);
+        wrap.style.display = 'block';
+        return;
+    }
     // An empty recent/best list (e.g. no plays in the last 24h) used to hide
     // this whole wrap — which also contains the goal/medals/grade-history
     // tabs, making them unreachable whenever the *default* recent tab
@@ -5015,6 +5044,7 @@ let skillRecsObserver = null;
 /* the picks' one-line note, kept as a key so a language switch can re-say it */
 function setRecsSub(el, key, params) { el.dataset.i18nKey = key; el.dataset.i18nParams = JSON.stringify(params || {}); el.textContent = t(key, params); }
 function refreshRecsSub() { const el = document.getElementById('lookup-recs-sub'); if (el && el.dataset.i18nKey) el.textContent = t(el.dataset.i18nKey, JSON.parse(el.dataset.i18nParams || '{}')); }
+let skillRecsReq = 0;
 function loadSkillRecommendations(userId, mode) {
     const box = document.getElementById('lookup-recs');
     const list = document.getElementById('lookup-recs-list');
@@ -5024,9 +5054,12 @@ function loadSkillRecommendations(userId, mode) {
     setRecsSub(sub, 'recs_loading');
     list.innerHTML = '';
     if (skillRecsObserver) skillRecsObserver.disconnect();
+    const req = ++skillRecsReq;
     const run = async () => {
+        const stale = () => req !== skillRecsReq;
         try {
             const plays = await osuFetch(`best=${userId}&limit=10&m=${mode}`);
+            if (stale()) return;
             if (!plays || !plays.length) { setRecsSub(sub, 'recs_none_plays'); return; }
             const ids = [...new Set(plays.map((p) => p.beatmap_id))];
             const maps = (await Promise.all(ids.map((id) => osuFetch(`b=${id}`).catch(() => null)))).map((r) => r && r[0]).filter(Boolean);
@@ -5039,14 +5072,17 @@ function loadSkillRecommendations(userId, mode) {
             maps.forEach((m) => skip.add(Number(m.beatmapset_id)));
             const params = new URLSearchParams({ sort: 'ranked_desc', page: '0', pageSize: '40', mode: String(mode), starMin: lo.toFixed(2), starMax: hi.toFixed(2) });
             const data = await catalogFetchLocal(params);
+            if (stale()) return;
             const picks = (data.items || []).filter((it) => !skip.has(it.id)).slice(0, 5);
             setRecsSub(sub, 'recs_sub', { lo: lo.toFixed(1), hi: hi.toFixed(1) });
             list.innerHTML = picks.length
                 ? picks.map((it) => catalogCardHtml(it, skip)).join('')
                 : `<p class="home-empty">${escHtml(t('catalog_empty'))}</p>`;
         } catch (e) {
+            if (stale()) return;
             console.error('Skill recommendations failed:', e);
-            setRecsSub(sub, 'updates_load_fail');
+            setRecsSub(sub, 'load_fail_osu');
+            list.innerHTML = loadFailRetryHtml(`loadSkillRecommendations(${JSON.stringify(userId)}, ${mode})`.replace(/"/g, '&quot;'));
         }
     };
     if (typeof IntersectionObserver !== 'function') { run(); return; }

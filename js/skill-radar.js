@@ -41,54 +41,70 @@ function srEffOd(od, mods, rate) {
     return (80 - (80 - 6 * o) / rate) / 6;
 }
 
-async function srFetchMaps(ids) {
+/* 4 at a time (8 + 8 with the attributes got osu! to refuse requests), and a
+   failed map is not remembered, so the next look tries it again. Stops early
+   once stale() says nobody is waiting for it any more (the mode was switched).
+   Returns how many failed. */
+const SR_WORKERS = 4;
+async function srFetchMaps(ids, stale) {
     const todo = ids.filter((id) => !skillMapCache.has(id));
-    let i = 0;
+    let i = 0, failed = 0;
     const worker = async () => {
-        while (i < todo.length) {
+        while (i < todo.length && !(stale && stale())) {
             const id = todo[i++];
             try {
                 const r = await osuFetch(`b=${id}`);
                 skillMapCache.set(id, Array.isArray(r) ? r[0] || null : null);
             } catch {
-                skillMapCache.set(id, null);
+                failed++;
             }
         }
     };
-    await Promise.all(Array.from({ length: 8 }, worker));
+    await Promise.all(Array.from({ length: SR_WORKERS }, worker));
+    return failed;
 }
 
 /* Official difficulty attributes for each play's map with its own mods
    (netlify/functions/osu-attrs.js -> osu! API v2), 8 at a time. */
 const skillAttrCache = new Map(); // `${beatmapId}:${mods}:${mode}` -> attributes | null
 const SR_RULESET = ['osu', 'taiko', 'fruits', 'mania'];
-async function srFetchAttrs(plays, mode) {
+async function srFetchAttrs(plays, mode, stale) {
     const keys = [...new Set(plays.map((p) => `${p.beatmap_id}:${decodeOsuMods(p.enabled_mods).join('')}:${mode}`))]
         .filter((k) => !skillAttrCache.has(k));
-    let i = 0;
+    let i = 0, failed = 0;
     const worker = async () => {
-        while (i < keys.length) {
+        while (i < keys.length && !(stale && stale())) {
             const k = keys[i++];
             const [id, mods] = k.split(':');
             try {
                 const r = await fetch(`/.netlify/functions/osu-attrs?id=${id}&mods=${mods}&m=${SR_RULESET[mode]}`);
-                skillAttrCache.set(k, r.ok ? await r.json() : null);
+                if (r.ok) skillAttrCache.set(k, await r.json());
+                else if (r.status === 404) skillAttrCache.set(k, null);
+                else failed++;
             } catch {
-                skillAttrCache.set(k, null);
+                failed++;
             }
         }
     };
-    await Promise.all(Array.from({ length: 8 }, worker));
+    await Promise.all(Array.from({ length: SR_WORKERS }, worker));
+    return failed;
 }
 
-async function computeSkillProfile(userId, mode) {
+/* Throws when osu! can't be reached (nothing is remembered, so trying again
+   works); null only when the player really has no plays in this mode.
+   stale(): nobody wants this any more, stop asking osu! (returns undefined). */
+async function computeSkillProfile(userId, mode, stale) {
     // the detail line with words in it (平均 12.07★) is a function, formatted when
     // drawn (srText), so one profile serves every language
     const key = `${userId}:${mode}`;
     if (skillRadarCache.has(key)) return skillRadarCache.get(key);
-    const plays = await osuFetch(`best=${encodeURIComponent(userId)}&limit=50&m=${mode}`).catch(() => null);
+    const plays = await osuFetch(`best=${encodeURIComponent(userId)}&limit=50&m=${mode}`);
     if (!Array.isArray(plays) || !plays.length) { skillRadarCache.set(key, null); return null; }
-    await Promise.all([srFetchMaps([...new Set(plays.map((p) => String(p.beatmap_id)))]), srFetchAttrs(plays, mode)]);
+    if (stale && stale()) return undefined;
+    const [mapsFailed, attrsFailed] = await Promise.all([srFetchMaps([...new Set(plays.map((p) => String(p.beatmap_id)))], stale), srFetchAttrs(plays, mode, stale)]);
+    if (stale && stale()) return undefined;
+    // drawn from fewer maps than it should be: shown, but not kept, so the next look completes it
+    const keep = !mapsFailed && !attrsFailed;
 
     let wSum = 0;
     let official = 0;
@@ -123,7 +139,7 @@ async function computeSkillProfile(userId, mode) {
         acc.fl += w * (mods.includes('FL') ? 1 : 0);
         wSum += w;
     });
-    if (!wSum) { skillRadarCache.set(key, null); return null; }
+    if (!wSum) { if (keep) skillRadarCache.set(key, null); return null; }
     const v = Object.fromEntries(Object.entries(acc).map(([k, x]) => [k, x / wSum]));
 
     const stamina = 0.5 * clamp01((v.len - 60) / 240) + 0.5 * clamp01((v.combo - 300) / 2200);
@@ -148,7 +164,7 @@ async function computeSkillProfile(userId, mode) {
             ['bpm', clamp01((v.bpm - 120) / 180), `${Math.round(v.bpm)} BPM`],
         ];
     const profile = { mode, plays: plays.length, axes, official };
-    skillRadarCache.set(key, profile);
+    if (keep) skillRadarCache.set(key, profile);
     return profile;
 }
 
@@ -211,8 +227,17 @@ async function loadSkillRadar(userId, mode) {
     const req = ++skillRadarReq;
     box.hidden = false;
     box.innerHTML = `<h3 class="home-h">${escHtml(t('sr_title'))}</h3><p class="home-sub">${escHtml(t('sr_loading'))}</p>`;
-    const p = await computeSkillProfile(userId, mode);
-    if (req !== skillRadarReq) return;
+    const stale = () => req !== skillRadarReq;
+    let p;
+    try {
+        p = await computeSkillProfile(userId, mode, stale);
+    } catch (e) {
+        if (stale()) return;
+        console.error('Skill radar failed:', e);
+        box.innerHTML = `<h3 class="home-h">${escHtml(t('sr_title'))}</h3>` + loadFailRetryHtml(`loadSkillRadar(${JSON.stringify(userId)}, ${mode})`.replace(/"/g, '&quot;'));
+        return;
+    }
+    if (stale()) return;
     skillRadarLast = p;
     renderSkillRadarBox(p);
 }
@@ -237,8 +262,17 @@ async function loadCompareRadar(a, b, mode = 0) {
     const tabs = OSU_MODE_LABELS.map((label, i) => `<button type="button" class="osu-mode-tab${i === mode ? ' active' : ''}" onclick="loadCompareRadar(skillRadarCompare.a, skillRadarCompare.b, ${i})">${escHtml(label)}</button>`).join('');
     box.hidden = false;
     box.innerHTML = `<h4 class="pp-compare-topplays-title">${escHtml(t('sr_title'))}</h4><div class="osu-mode-tabs">${tabs}</div><p class="home-sub">${escHtml(t('sr_loading'))}</p>`;
-    const [pa, pb] = await Promise.all([computeSkillProfile(a.id, mode), computeSkillProfile(b.id, mode)]);
-    if (!skillRadarCompare || skillRadarCompare.mode !== mode || skillRadarCompare.a !== a) return;
+    const stale = () => !skillRadarCompare || skillRadarCompare.mode !== mode || skillRadarCompare.a !== a;
+    let pa, pb;
+    try {
+        [pa, pb] = await Promise.all([computeSkillProfile(a.id, mode, stale), computeSkillProfile(b.id, mode, stale)]);
+    } catch (e) {
+        if (stale()) return;
+        console.error('Compare radar failed:', e);
+        box.innerHTML = `<h4 class="pp-compare-topplays-title">${escHtml(t('sr_title'))}</h4><div class="osu-mode-tabs">${tabs}</div>` + loadFailRetryHtml(`loadCompareRadar(skillRadarCompare.a, skillRadarCompare.b, ${mode})`);
+        return;
+    }
+    if (stale()) return;
     skillRadarCompare.pa = pa; skillRadarCompare.pb = pb;
     renderCompareRadarBox();
 }

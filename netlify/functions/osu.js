@@ -32,12 +32,25 @@ async function readApiJson(res, label) {
     return JSON.parse(body);
 }
 
+/* How long each kind of answer may be reused (worker/index.js keeps any answer
+   that says public, max-age; before this, nothing here was cached, so every
+   mode switch on the 玩家 page sent dozens of lookups to osu! from the workers'
+   shared IP and got rate limited: lists came back empty, the radar blank and
+   adding a map failed). A beatmap's details hardly change; a player's best
+   scores and profile can wait two minutes; recent plays half a minute. */
+const MAX_AGE = { recent: 30, best: 120, user: 120, mapper: 600, score: 60, board: 300, beatmaps: 3600, empty: 300 };
+
 exports.handler = async (event) => {
     const API_KEY = process.env.OSU_API_KEY;
     const headers = {
         'Access-Control-Allow-Origin': '*',
         'Content-Type': 'application/json',
     };
+    const ok = (data, age) => ({
+        statusCode: 200,
+        headers: { ...headers, 'Cache-Control': `public, max-age=${Array.isArray(data) && !data.length ? Math.min(age, MAX_AGE.empty) : age}` },
+        body: JSON.stringify(data),
+    });
 
     if (event.httpMethod === 'OPTIONS') {
         return { statusCode: 200, headers, body: '' };
@@ -54,7 +67,7 @@ exports.handler = async (event) => {
             if (qs.m !== undefined) params.set('m', qs.m);
             const res = await apiFetch(`https://osu.ppy.sh/api/get_user_recent?${params.toString()}`, 'get_user_recent');
             const data = await readApiJson(res, 'get_user_recent');
-            return { statusCode: 200, headers, body: JSON.stringify(data) };
+            return ok(data, MAX_AGE.recent);
         }
 
         if (qs.best) {
@@ -64,7 +77,7 @@ exports.handler = async (event) => {
             if (qs.m !== undefined) params.set('m', qs.m);
             const res = await apiFetch(`https://osu.ppy.sh/api/get_user_best?${params.toString()}`, 'get_user_best');
             const data = await readApiJson(res, 'get_user_best');
-            return { statusCode: 200, headers, body: JSON.stringify(data) };
+            return ok(data, MAX_AGE.best);
         }
 
         if (qs.u) {
@@ -73,7 +86,7 @@ exports.handler = async (event) => {
             if (qs.m !== undefined) params.set('m', qs.m);
             const res = await apiFetch(`https://osu.ppy.sh/api/get_user?${params.toString()}`, 'get_user');
             const data = await readApiJson(res, 'get_user');
-            return { statusCode: 200, headers, body: JSON.stringify(data) };
+            return ok(data, MAX_AGE.user);
         }
 
         if (qs.mapper) {
@@ -86,7 +99,7 @@ exports.handler = async (event) => {
             if (qs.m !== undefined) params.set('m', qs.m);
             const res = await apiFetch(`https://osu.ppy.sh/api/get_beatmaps?${params.toString()}`, 'get_beatmaps');
             const data = await readApiJson(res, 'get_beatmaps');
-            return { statusCode: 200, headers, body: JSON.stringify(data) };
+            return ok(data, MAX_AGE.mapper);
         }
 
         if (qs.scoreBeatmap) {
@@ -105,7 +118,7 @@ exports.handler = async (event) => {
             params.set('limit', qs.scoreUser ? '1' : String(lbLimit));
             const res = await apiFetch(`https://osu.ppy.sh/api/get_scores?${params.toString()}`, 'get_scores');
             const data = await readApiJson(res, 'get_scores');
-            return { statusCode: 200, headers, body: JSON.stringify(data) };
+            return ok(data, qs.scoreUser ? MAX_AGE.score : MAX_AGE.board);
         }
 
         if (qs.b) params.set('b', qs.b);
@@ -117,8 +130,8 @@ exports.handler = async (event) => {
 
         const res = await apiFetch(`https://osu.ppy.sh/api/get_beatmaps?${params.toString()}`, 'get_beatmaps');
         const data = await readApiJson(res, 'get_beatmaps');
-        return { statusCode: 200, headers, body: JSON.stringify(data) };
+        return ok(data, MAX_AGE.beatmaps);
     } catch (err) {
-        return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
+        return { statusCode: 500, headers: { ...headers, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: err.message }) };
     }
 };
