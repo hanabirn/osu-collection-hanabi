@@ -208,7 +208,7 @@ a:hover { text-decoration: underline; }
 .site-header.contact-menu-open,
 .site-header.accent-picker-open,
 .site-header:has(.site-nav-item:hover:not(.is-closed) .site-nav-drop),
-.site-header:has(.site-nav-item:focus-within .site-nav-drop) {
+.site-header:has(.site-nav-item:has(:focus-visible) .site-nav-drop) {
     overflow: visible;
     z-index: 60;
 }
@@ -2132,7 +2132,9 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
     opacity: 0; visibility: hidden; transform: translate(-50%, -6px);
     transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
 }
-.site-nav-item:hover .site-nav-drop, .site-nav-item:focus-within .site-nav-drop {
+/* open on hover, or for the keyboard (:focus-visible): a mouse click leaves focus on the
+   button, and :focus-within kept the menu open after the pointer had left */
+.site-nav-item:hover .site-nav-drop, .site-nav-item:has(:focus-visible) .site-nav-drop {
     opacity: 1; visibility: visible; transform: translate(-50%, 0);
     transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility 0s;
 }
