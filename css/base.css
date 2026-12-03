@@ -208,7 +208,9 @@ a:hover { text-decoration: underline; }
 .site-header.contact-menu-open,
 .site-header.accent-picker-open,
 .site-header:has(.site-nav-item:hover:not(.is-closed) .site-nav-drop),
-.site-header:has(.site-nav-item:has(:focus-visible) .site-nav-drop) {
+/* (keyboard focus anywhere in a nav item: a :has() may not hold another :has(), and one
+   bad selector drops this whole rule, menus and all) */
+.site-header:has(.site-nav-item :focus-visible) {
     overflow: visible;
     z-index: 60;
 }
