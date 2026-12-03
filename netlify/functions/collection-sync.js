@@ -8,7 +8,9 @@
    collections/<osu id>.json.gz, gzip'd JSON { data, rev, updatedAt }.
 
    GET                       → { data, rev, updatedAt } | 404 { none: true }
-   PUT { data, baseRev }     → { rev, updatedAt }
+   PUT { data, baseRev }     → { rev, updatedAt, published? }
+                               published: the visitor's gallery copy was
+                               updated too (only if they had published)
                                409 { conflict, data, rev, updatedAt } when the
                                cloud moved on since baseRev (the page merges and
                                sends again)
@@ -17,6 +19,7 @@ const { getSkinBackupsStore } = require('./_blobs-store');
 const { verifyAuthToken } = require('./_auth-token');
 const { setJSONGz, getJSONGz } = require('./_blob-json');
 const { sanitizeOsuSet } = require('./_osu-set-sanitize');
+const { refreshPublished } = require('./collections-publish');
 
 const H = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (statusCode, body) => ({ statusCode, headers: H, body: JSON.stringify(body) });
@@ -81,7 +84,13 @@ exports.handler = async (event) => {
         if (current && current.rev !== baseRev) return reply(409, { conflict: true, ...current });
         const next = { data, rev: (current ? current.rev : 0) + 1, updatedAt: new Date().toISOString() };
         await setJSONGz(store, key(user.id), next);
-        return reply(200, { rev: next.rev, updatedAt: next.updatedAt });
+        // the gallery copy follows the collection (collections-publish.js)
+        let published = null;
+        try {
+            const h = event.headers || {};
+            published = await refreshPublished(user, data, `${h['x-forwarded-proto'] || 'https'}://${h.host || 'osu.hanabirn.xyz'}`);
+        } catch (e) { console.error('gallery refresh failed', e); }
+        return reply(200, { rev: next.rev, updatedAt: next.updatedAt, ...(published ? { published } : {}) });
     }
     return reply(405, { error: 'method' });
 };

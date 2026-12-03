@@ -137,6 +137,16 @@ exports.handler = async (event) => {
         return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid JSON' }) };
     }
 
+    const proto = event.headers['x-forwarded-proto'] || 'https';
+    const host = event.headers.host || 'osu.hanabirn.xyz';
+    return publishCollection(user, body, { origin: `${proto}://${host}`, headers });
+};
+
+/* The publish itself, shared by the button (above) and by the cloud sync
+   (refreshPublished below). auto: an update the visitor didn't press for —
+   no channel announcement and no follower DMs, or every added map would
+   ping people. */
+async function publishCollection(user, body, { origin, headers = { 'Content-Type': 'application/json' }, auto = false } = {}) {
     const rawCollection = body && body.collection;
     if (!rawCollection || !OSU_MODES.every(m => Array.isArray(rawCollection[m]))) {
         return { statusCode: 422, headers, body: JSON.stringify({ error: 'Invalid collection format' }) };
@@ -266,22 +276,42 @@ exports.handler = async (event) => {
         });
         await store.setJSON('index', filtered);
 
-        const proto = event.headers['x-forwarded-proto'] || 'https';
-        const host = event.headers.host || 'osu.hanabirn.xyz';
-        const origin = `${proto}://${host}`;
         const newEntry = filtered[filtered.length - 1];
 
         // First publish -> the channel announcement (republishes must not spam it).
-        if (!existing) {
+        if (!existing && !auto) {
             try { await announceNewCollection(newEntry, tags, origin); }
             catch { /* Discord is best-effort; never fail a publish over it */ }
         }
         // Every publish -> DM the people who /follow'd this publisher.
-        try { await dmFollowers(newEntry, origin); }
-        catch { /* best-effort */ }
+        if (!auto) {
+            try { await dmFollowers(newEntry, origin); }
+            catch { /* best-effort */ }
+        }
 
         return { statusCode: 200, headers, body: JSON.stringify({ ok: true, updatedAt }) };
     } catch (err) {
         return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
     }
-};
+}
+
+/* Called by collection-sync.js after a signed-in visitor's collection was
+   saved to the cloud: if they have a collection in the gallery, it is
+   replaced with the new one, so the gallery never shows an old copy and
+   nobody has to press 更新收藏. Visitors who never published stay
+   unpublished. Returns the new updatedAt, or null when nothing was done. */
+async function refreshPublished(user, data, origin) {
+    const index = (await getCollectionsStore().get('index', { type: 'json' })) || [];
+    const entry = index.find((e) => e.id === user.id);
+    if (!entry) return null;
+    const categories = (data.categories || []).filter((c) => c && c.name && c.name.trim()).slice(0, MAX_CATEGORIES);
+    const res = await publishCollection(user, {
+        collection: data.collection,
+        categories,
+        categoryMembers: data.categoryMembers || {},
+        country: entry.country,
+    }, { origin, auto: true });
+    if (res.statusCode !== 200) return null;
+    return JSON.parse(res.body).updatedAt;
+}
+exports.refreshPublished = refreshPublished;

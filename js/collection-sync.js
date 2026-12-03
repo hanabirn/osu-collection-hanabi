@@ -12,6 +12,8 @@
    - First time on a device that already has its own collection while the
      account has one too: the visitor picks merge / use the cloud's / use
      this device's.
+   - If the visitor has published to 收藏廣場, every upload also replaces
+     that gallery copy (server side), so it never needs 更新收藏 by hand.
    - The server refuses an upload made from an out-of-date copy (409); the
      page merges with what it sends back and tries again.
    State in localStorage osu_sync_v1: { user, rev, dirty, at }. */
@@ -86,7 +88,15 @@ async function syncPush(data, baseRev) {
     for (let tries = 0; tries < 3; tries++) {
         const r = await syncFetch('PUT', { data, baseRev });
         if (!r) return false;
-        if (r.status === 200) { setSyncState({ rev: r.json.rev, dirty: false, at: Date.now() }); return true; }
+        if (r.status === 200) {
+            setSyncState({ rev: r.json.rev, dirty: false, at: Date.now() });
+            // the server also updated this visitor's copy in 收藏廣場
+            if (r.json.published) {
+                localStorage.setItem('osu_last_published_at', r.json.published);
+                if (typeof updatePublishButtonLabel === 'function') updatePublishButtonLabel();
+            }
+            return true;
+        }
         if (r.status === 409 && r.json.data) {
             // another device saved first: keep both, then send on top of theirs
             data = syncMerge(data, r.json.data);
