@@ -164,6 +164,9 @@ function syncSoon() {
         if (syncBusy) { syncSoon(); return; }
         const st = syncState();
         if (String(st.user) !== String(u.id)) { syncCollection({ quiet: true }); return; }
+        // the cloud copy was taken in meanwhile (first sign-in on a fresh
+        // browser): nothing of ours is left to send
+        if (!st.dirty) { renderSyncStatus(); return; }
         syncBusy = true;
         renderSyncStatus('busy');
         try { await syncPush(syncSnapshot(), st.rev || 0); renderSyncStatus(); } catch (e) { console.error('collection sync failed', e); renderSyncStatus('error'); } finally { syncBusy = false; }
@@ -231,3 +234,10 @@ function renderSyncStatus(state) {
     }
 })();
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => syncCollection({ quiet: true }), 1500));
+// a tab left open picks up another device's changes when it is looked at again
+let syncLastLook = Date.now();
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - syncLastLook < 30000) return;
+    syncLastLook = Date.now();
+    syncCollection({ quiet: true });
+});
