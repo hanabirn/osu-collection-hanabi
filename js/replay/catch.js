@@ -372,12 +372,14 @@
             // hyperdash: the object's own shape, a size bigger, in the hyperdash colour, behind it
             if (o.hyper && o.kind !== 'tiny') {
                 if (img) {
-                    const big = r * 2 * 1.2;
-                    ctx.save();
-                    ctx.translate(x, y);
-                    if (rot) ctx.rotate(rot);
-                    drawTinted(ctx, img.base, -big / 2, -big / 2, big, big, hyperColour, true);
-                    ctx.restore();
+                    if (!img.base.blank) { // (a blank base in the skin: nothing to tint)
+                        const big = r * 2 * 1.2;
+                        ctx.save();
+                        ctx.translate(x, y);
+                        if (rot) ctx.rotate(rot);
+                        drawTinted(ctx, img.base, -big / 2, -big / 2, big, big, hyperColour, true);
+                        ctx.restore();
+                    }
                 } else {
                     ctx.beginPath();
                     ctx.arc(x, y, r * 1.2, 0, Math.PI * 2);
@@ -390,8 +392,8 @@
                 ctx.save();
                 ctx.translate(x, y);
                 if (rot) ctx.rotate(rot);
-                drawTinted(ctx, img.base, -size / 2, -size / 2, size, size, o.kind === 'banana' ? bananaLook(o).colour : colourOf(o));
-                if (img.overlay) ctx.drawImage(img.overlay.bmp, -size / 2, -size / 2, size, size);
+                if (!img.base.blank) drawTinted(ctx, img.base, -size / 2, -size / 2, size, size, o.kind === 'banana' ? bananaLook(o).colour : colourOf(o));
+                if (img.overlay && !img.overlay.blank) ctx.drawImage(img.overlay.bmp, -size / 2, -size / 2, size, size);
                 ctx.restore();
             } else {
                 ctx.beginPath();
@@ -516,7 +518,10 @@
         let lastPalpable = null;
         for (let j = ei; j >= 0; j--) { const o = f[j]; if (o.kind === 'fruit' || o.kind === 'droplet') { lastPalpable = o; break; } }
         const hyperActive = lastPalpable && lastPalpable.caught && lastPalpable.hyper;
-        const catcherImg = skin && (lastPalpable && !lastPalpable.caught && t - lastPalpable.time < 600 ? skin.catcherFail : kiaiAt(prep, t) ? skin.catcherKiai : skin.catcherIdle);
+        const catcherPick = skin && (lastPalpable && !lastPalpable.caught && t - lastPalpable.time < 600 ? skin.catcherFail : kiaiAt(prep, t) ? skin.catcherKiai : skin.catcherIdle);
+        // a blank catcher in the skin hides it (and its trails); our plate only without a skin image at all
+        const catcherHidden = !!(catcherPick && catcherPick.blank);
+        const catcherImg = catcherHidden ? null : catcherPick;
         // the catcher sprite is as wide as the catcher (106.75 × its scale), height in proportion
         const catcherSize = (img) => { const iw = BASE_SIZE * Math.abs(prep.scale) * k; return [iw, (iw * img.bmp.height) / img.bmp.width]; };
         /* trails and after-images (osu!lazer's CatcherArea / CatcherTrail, after stable):
@@ -577,7 +582,7 @@
             ctx.scale(facingAt(prep, t), 1);
             drawTinted(ctx, catcherImg, -iw / 2, 0, iw, ih, tint);
             ctx.restore();
-        } else {
+        } else if (!catcherHidden) {
             ctx.fillStyle = hyperActive ? '#ff5050' : c.dash ? '#ffd166' : '#f472b6';
             ctx.beginPath();
             if (ctx.roundRect) ctx.roundRect(cx - plateHalf, plateY, plateHalf * 2, Math.max(10, 14 * k), 6 * k); else ctx.rect(cx - plateHalf, plateY, plateHalf * 2, 14 * k);
@@ -812,7 +817,8 @@
     }
 
     // the skin's image for an object; null (our own drawing, as osu! falls back
-    // to its default) when the skin has no base image for it
+    // to its default) when the skin has no base image for it. A blank base
+    // ({ blank: true }) still counts: the object is then drawn as nothing (but its overlay)
     function pickImage(skin, o) {
         const img = o.kind === 'banana' ? skin.banana : o.kind === 'droplet' || o.kind === 'tiny' ? skin.drop : skin.fruits[o.parent % 4];
         return img && img.base ? img : null;

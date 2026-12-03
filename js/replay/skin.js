@@ -57,6 +57,9 @@
         return Number.isFinite(r) ? `rgba(${r},${g},${b},${Number.isFinite(a) ? a / 255 : 1})` : null;
     };
 
+    // a skin's blank (1×1) image: the part is hidden, not replaced by the default
+    const BLANK = Object.freeze({ blank: true });
+
     function skinVersion(v) {
         if (!v) return 1;
         if (/latest/i.test(v)) return 99;
@@ -293,10 +296,13 @@
            droplets, bananas, the catcher's idle / fail / kiai looks */
         async function forCatch() {
             const def = await loadDefaultCatch();
-            // each image on its own: the skin's if it has it, else osu!'s default
-            const pair = async (n, d) => ({ base: (await image(n)) || (d && d.base), overlay: (await image(`${n}-overlay`)) || (d && d.overlay) });
+            // each image on its own: the skin's if it has it, else osu!'s default; a blank
+            // (1×1) file in the skin is BLANK: that part is not drawn at all
+            const own = async (n, d) => (await image(n)) || (exists(n) ? BLANK : d || null);
+            const pair = async (n, d) => ({ base: await own(n, d && d.base), overlay: await own(`${n}-overlay`, d && d.overlay) });
             const fruits = await Promise.all(['fruit-pear', 'fruit-grapes', 'fruit-apple', 'fruit-orange'].map((n, i) => pair(n, def.fruits[i])));
-            const idle = (await image('fruit-catcher-idle')) || (await image('fruit-ryuuta')) || def.catcherIdle;
+            // the catcher: fruit-catcher-idle, else the old fruit-ryuuta, else the default
+            const idle = await own('fruit-catcher-idle', await own('fruit-ryuuta', def.catcherIdle));
             const combo = [];
             for (let i = 1; i <= 8; i++) { const c = colour(ini.colours[`Combo${i}`]); if (c) combo.push(c); }
             // [CatchTheBeat] HyperDash (the catcher and its trail, default red), HyperDashFruit
@@ -316,8 +322,8 @@
                 drop: await pair('fruit-drop', def.drop),
                 banana: await pair('fruit-bananas', def.banana),
                 catcherIdle: idle,
-                catcherFail: (await image('fruit-catcher-fail')) || def.catcherFail || idle,
-                catcherKiai: (await image('fruit-catcher-kiai')) || def.catcherKiai || idle,
+                catcherFail: await own('fruit-catcher-fail', def.catcherFail || idle),
+                catcherKiai: await own('fruit-catcher-kiai', def.catcherKiai || idle),
                 combo: combo.length ? combo : def.combo,
                 hyperFruit: hf,
                 hyperDash,
