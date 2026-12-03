@@ -8,6 +8,66 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-03',
+        items: [
+            {
+                zh: "重播新增「遊戲畫面」（預設）：照 osu!stable 看重播的樣子，用你上傳的皮膚畫血條、分數、準度、mod 圖示和排行榜；判定動畫、連接線、滑條、各模式的畫面、UR 條（catch 是色塊條）、水果炸開和光柱都照遊戲，大小直接讀皮膚，不用再自己調。⚙「畫面」可切回原本的資訊模式；手機請橫著看",
+                'zh-Hans': "回放新增「游戏画面」（默认）：照 osu!stable 看回放的样子，用你上传的皮肤画血条、分数、准度、mod 图标和排行榜；判定动画、连接线、滑条、各模式的画面、UR 条（catch 是色块条）、水果炸开和光柱都照游戏，大小直接读皮肤，不用再自己调。⚙「画面」可切回原本的信息模式；手机请横着看",
+                en: "Replays get a new Game view (the default): what osu!stable shows when you watch a replay, drawn with the skin you uploaded — health bar, score, accuracy, mod icons and leaderboard; judgement animations, follow points, sliders, each mode’s look, the hit error bar (a colour bar in catch), exploding fruit and catch lighting all as in the game, sized from the skin with nothing to adjust. ⚙ View switches back to the info view; on a phone, turn it sideways",
+                ja: "リプレイに「ゲーム画面」（標準）を追加：osu!stable でリプレイを見たときの画面を、アップロードしたスキンで再現。HP バー・スコア・精度・Mod アイコン・ランキング、判定アニメ・フォローポイント・スライダー・各モードの見た目・UR バー（catch は色のバー）・フルーツの破裂と光もゲーム通り。サイズはスキンから読み込むので調整不要。⚙「画面」で情報モードに戻せます。スマホは横向きで",
+                ko: "리플레이에 「게임 화면」(기본) 추가: osu!stable에서 리플레이를 볼 때의 화면을 업로드한 스킨으로 그려요 — 체력 바, 점수, 정확도, 모드 아이콘, 순위표; 판정 애니메이션, 팔로우 포인트, 슬라이더, 모드별 화면, UR 바(catch는 색 막대), 과일 터짐과 빛도 게임 그대로이고 크기는 스킨에서 읽어서 따로 조절할 필요가 없어요. ⚙ 「화면」에서 정보 모드로 돌아갈 수 있어요. 휴대폰은 가로로 보세요",
+                de: "Replays haben jetzt eine Spielansicht (Standard): so wie osu!stable ein Replay zeigt, mit deinem hochgeladenen Skin — Lebensbalken, Punkte, Genauigkeit, Mod-Symbole und Rangliste; Trefferanimationen, Folgepunkte, Slider, das Aussehen jedes Modus, die Trefferfehler-Leiste (in Catch eine Farbleiste), platzende Früchte und Catch-Licht wie im Spiel, Größen direkt aus dem Skin. ⚙ Ansicht wechselt zurück zur Infoansicht; am Handy quer halten",
+                es: "Las repeticiones tienen una nueva Vista de juego (por defecto): lo que muestra osu!stable al ver una repetición, con la skin que subiste — barra de vida, puntuación, precisión, iconos de mods y clasificación; animaciones de juicio, puntos de seguimiento, sliders, el aspecto de cada modo, la barra de error (de colores en catch), la fruta que explota y la luz de catch como en el juego, con tamaños tomados de la skin. ⚙ Vista vuelve a la vista de información; en el móvil, ponlo en horizontal",
+                fr: "Les replays ont une nouvelle vue Jeu (par défaut) : ce qu’affiche osu!stable quand on regarde un replay, avec le skin que tu as envoyé — barre de vie, score, précision, icônes de mods et classement ; animations de jugement, points de suivi, sliders, l’aspect de chaque mode, la barre d’erreur (colorée en catch), les fruits qui éclatent et la lumière de catch comme en jeu, aux tailles du skin. ⚙ Vue revient à la vue infos ; sur téléphone, tiens-le à l’horizontale",
+                ru: "У реплеев новый «Игровой вид» (по умолчанию): как osu!stable показывает реплей, с загруженным вами скином — полоса здоровья, счёт, точность, значки модов и таблица лидеров; анимации оценок, следящие точки, слайдеры, вид каждого режима, полоса ошибок (в catch — цветная), лопающиеся фрукты и свет в catch как в игре, размеры берутся из скина. ⚙ «Вид» возвращает информационный режим; на телефоне держите его горизонтально",
+            },
+            {
+                zh: "重播的音效照遊戲：譜面自帶的音效優先，其次皮膚，最後預設；滑條、轉盤、斷連擊的音效，以及休息段的過關／失敗音效和圖示都有",
+                'zh-Hans': "回放的音效照游戏：谱面自带的音效优先，其次皮肤，最后默认；滑条、转盘、断连击的音效，以及休息段的过关／失败音效和图标都有",
+                en: "Replay sounds follow the game: the beatmap’s own sounds first, then the skin’s, then the defaults — with slider, spinner and combo-break sounds, and the pass / fail sound and sign at breaks",
+                ja: "リプレイの効果音はゲーム通り：譜面付属の音を優先、次にスキン、最後にデフォルト。スライダー・スピナー・コンボ切れの音、休憩中の成功／失敗の音と表示もあります",
+                ko: "리플레이 효과음이 게임과 같아요: 비트맵 자체 효과음이 먼저, 그다음 스킨, 마지막으로 기본값. 슬라이더·스피너·콤보 끊김 소리와 휴식 구간의 통과/실패 소리와 표시도 있어요",
+                de: "Replay-Sounds wie im Spiel: zuerst die der Beatmap, dann die des Skins, dann die Standardsounds — mit Slider-, Spinner- und Combo-Break-Sounds sowie Bestanden-/Durchgefallen-Sound und -Zeichen in Pausen",
+                es: "Los sonidos de la repetición siguen al juego: primero los del beatmap, luego los de la skin y por último los predeterminados — con sonidos de slider, spinner y rotura de combo, y el sonido y aviso de superado / fallado en los descansos",
+                fr: "Les sons du replay suivent le jeu : d’abord ceux de la beatmap, puis ceux du skin, puis ceux par défaut — avec les sons de slider, de spinner et de combo perdu, et le son et le signe réussi / raté pendant les pauses",
+                ru: "Звуки реплея как в игре: сначала звуки карты, потом скина, затем стандартные — со звуками слайдеров, спиннеров и сброса комбо, а также звуком и значком «пройдено / провал» в перерывах",
+            },
+            {
+                zh: "重播從歌曲開頭播放，聽得到前奏；第一個 note 來得太早時，先有一小段靜音；前奏很長時，右下角會出現皮膚的「跳過」按鈕；譜面附影片時背景會播影片；太鼓的血條照遊戲從 0 開始",
+                'zh-Hans': "回放从歌曲开头播放，听得到前奏；第一个 note 来得太早时，先有一小段静音；前奏很长时，右下角会出现皮肤的「跳过」按钮；谱面附视频时背景会播视频；太鼓的血条照游戏从 0 开始",
+                en: "Replays play from the start of the song, intro included; when the first note comes early there’s a moment of silence first, and a long intro shows the skin’s Skip button at the bottom right. A beatmap’s video plays in the background, and taiko’s health bar starts empty, as in the game",
+                ja: "リプレイは曲の最初から再生され、イントロも聞けます。最初のノーツが早い譜面は少し無音から始まり、長いイントロでは右下にスキンの「スキップ」ボタンが出ます。譜面に動画があれば背景で再生、太鼓の HP バーはゲーム通り 0 から",
+                ko: "리플레이가 곡 처음부터 재생돼 인트로도 들을 수 있어요. 첫 노트가 이른 곡은 잠깐 무음으로 시작하고, 인트로가 길면 오른쪽 아래에 스킨의 「건너뛰기」 버튼이 나와요. 비트맵에 영상이 있으면 배경에서 재생되고, 태고 체력 바는 게임처럼 0에서 시작해요",
+                de: "Replays starten am Anfang des Songs, mit Intro; kommt die erste Note früh, gibt es zuerst einen Moment Stille, und bei langem Intro erscheint unten rechts der Überspringen-Button des Skins. Das Video einer Beatmap läuft im Hintergrund, und Taikos Lebensbalken beginnt wie im Spiel leer",
+                es: "Las repeticiones empiezan al inicio de la canción, con la intro; si la primera nota llega pronto, hay un momento de silencio antes, y una intro larga muestra el botón Saltar de la skin abajo a la derecha. El vídeo del beatmap se reproduce de fondo, y la barra de vida de taiko empieza vacía, como en el juego",
+                fr: "Les replays démarrent au début de la chanson, intro comprise ; si la première note arrive tôt, un court silence la précède, et une longue intro affiche en bas à droite le bouton Passer du skin. La vidéo de la beatmap passe en fond, et la barre de vie de taiko démarre vide, comme en jeu",
+                ru: "Реплеи начинаются с начала песни, со вступлением; если первая нота рано, сначала идёт немного тишины, а при длинном вступлении справа внизу появляется кнопка «Пропустить» из скина. Видео карты идёт на фоне, а полоса здоровья в taiko начинается пустой, как в игре",
+            },
+            {
+                zh: "統計、通關進度、世界盃圖池和社群圖池改成一個畫面就看得完的排版；找圖一頁 4×4；比賽分析的國旗、圖譜列和 mod 標籤更清楚；收藏工具列的選單外觀一致；網站有新版本時，右下角會出現卡片列出主要更新",
+                'zh-Hans': "统计、通关进度、世界杯图池和社区图池改成一个画面就看得完的排版；找图一页 4×4；比赛分析的国旗、谱面列和 mod 标签更清楚；收藏工具栏的菜单外观一致；网站有新版本时，右下角会出现卡片列出主要更新",
+                en: "Stats, Clear progress, the World Cup and community mappools now fit on one screen; map search shows 4 × 4 a page; match analysis has sharper flags, cover banners per map and clearer mod badges; the collection toolbar’s menus look alike; and a new site version shows a card at the bottom right with the main changes",
+                ja: "統計・クリア進捗・ワールドカップと コミュニティのマッププールが 1 画面に収まるレイアウトに。マップ検索は 1 ページ 4×4、試合分析の国旗・マップ行・Mod バッジがより見やすく、コレクションのツールバーのメニューも統一。新しいバージョンが出ると右下に主な更新を載せたカードが出ます",
+                ko: "통계, 클리어 진행도, 월드컵·커뮤니티 맵풀이 한 화면에 다 보이는 배치로 바뀌었어요. 맵 찾기는 한 페이지 4×4, 경기 분석의 국기·맵 줄·모드 배지가 더 선명해졌고, 컬렉션 툴바 메뉴 모양도 통일했어요. 사이트 새 버전이 나오면 오른쪽 아래에 주요 변경 사항 카드가 떠요",
+                de: "Statistik, Fortschritt sowie WM- und Community-Mappools passen jetzt auf einen Bildschirm; die Map-Suche zeigt 4 × 4 pro Seite; die Match-Analyse hat schärfere Flaggen, Cover-Banner pro Map und klarere Mod-Abzeichen; die Menüs der Sammlungs-Werkzeugleiste sehen gleich aus; und eine neue Seitenversion zeigt unten rechts eine Karte mit den wichtigsten Änderungen",
+                es: "Estadísticas, Progreso y los mappools del Mundial y de la comunidad caben ahora en una pantalla; la búsqueda de mapas muestra 4 × 4 por página; el análisis de partidas tiene banderas más nítidas, banners de portada por mapa y etiquetas de mods más claras; los menús de la barra de la colección se ven iguales; y una nueva versión del sitio muestra abajo a la derecha una tarjeta con los cambios principales",
+                fr: "Statistiques, Progression et les mappools de la Coupe du monde et de la communauté tiennent sur un écran ; la recherche de maps affiche 4 × 4 par page ; l’analyse de match a des drapeaux plus nets, une bannière de couverture par map et des badges de mods plus clairs ; les menus de la barre de la collection se ressemblent ; et une nouvelle version du site affiche en bas à droite une carte des principaux changements",
+                ru: "Статистика, прогресс прохождения и маппулы чемпионата мира и сообщества теперь помещаются на одном экране; поиск карт показывает 4 × 4 на странице; в анализе матчей чётче флаги, у каждой карты баннер с обложкой и понятнее значки модов; меню панели коллекции выглядят одинаково; а о новой версии сайта сообщает карточка справа внизу с главными изменениями",
+            },
+            {
+                zh: "修正：雲端同步後每個分類變成兩份（下次同步會自動合回一份，不會少圖）；上方選單點了之後一直開著",
+                'zh-Hans': "修正：云端同步后每个分类变成两份（下次同步会自动合回一份，不会少图）；上方菜单点了之后一直开着",
+                en: "Fixed: after a cloud sync every folder showed twice (the next sync merges them back into one, no maps lost); the top menu stayed open after a click",
+                ja: "修正：クラウド同期後に分類が 2 つずつになっていた問題（次の同期で自動的に 1 つに戻り、マップは失われません）、上のメニューがクリック後に開いたままだった問題",
+                ko: "수정: 클라우드 동기화 후 분류가 두 개씩 생기던 문제 (다음 동기화 때 자동으로 하나로 합쳐지고 맵은 사라지지 않아요), 위쪽 메뉴가 클릭 후 계속 열려 있던 문제",
+                de: "Behoben: Nach einer Cloud-Synchronisierung war jeder Ordner doppelt (die nächste Synchronisierung führt sie wieder zusammen, keine Maps gehen verloren); das obere Menü blieb nach einem Klick offen",
+                es: "Corregido: tras sincronizar con la nube cada carpeta aparecía dos veces (la siguiente sincronización las vuelve a unir, sin perder mapas); el menú superior se quedaba abierto tras un clic",
+                fr: "Corrigé : après une synchro cloud chaque dossier apparaissait en double (la synchro suivante les refusionne, sans perte de maps) ; le menu du haut restait ouvert après un clic",
+                ru: "Исправлено: после облачной синхронизации каждая папка появлялась дважды (следующая синхронизация снова объединит их, карты не пропадут); верхнее меню оставалось открытым после клика",
+            },
+        ],
+    },
+    {
         date: '2026-12-02',
         items: [
             {
