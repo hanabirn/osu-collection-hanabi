@@ -175,6 +175,7 @@
         if (!session) return;
         cancelAnimationFrame(session.raf);
         if (session.audio) { session.audio.pause(); session.audio.src = ''; }
+        if (session.bgVideo) { session.bgVideo.pause(); session.bgVideo.removeAttribute('src'); session.bgVideo.load(); }
         (session.urls || []).forEach((u) => URL.revokeObjectURL(u));
         if (session.ro) session.ro.disconnect();
         if (session.mixer) session.mixer.close();
@@ -299,6 +300,16 @@
                 if (m && !ownSamples.has(m[1].toLowerCase())) ownSamples.set(m[1].toLowerCase(), e);
             }
             map.samples = async (stem) => { const e = ownSamples.get(String(stem).toLowerCase()); return e ? (await zip.read(e)).slice().buffer : null; };
+            // the background video, when the set has it in a format a browser plays
+            // (mp4 / webm; old .avi and .flv ones keep the still background)
+            let video = null;
+            const vEntry = map.video && /\.(mp4|m4v|webm|mov)$/i.test(map.video.file) && zip.byName(map.video.file);
+            if (vEntry) {
+                const type = /\.webm$/i.test(map.video.file) ? 'video/webm' : 'video/mp4';
+                const url = URL.createObjectURL(new Blob([await zip.read(vEntry)], { type }));
+                urls.push(url);
+                video = { url, offset: map.video.offset };
+            }
             let bg = null;
             const bgEntry = map.background && zip.byName(map.background);
             if (bgEntry) { try { bg = await createImageBitmap(new Blob([await zip.read(bgEntry)])); } catch { bg = null; } }
@@ -312,7 +323,7 @@
             if (savedSkins[replay.mode] === undefined) savedSkins[replay.mode] = await window.replaySkin.loadSavedSkin(replay.mode);
             const savedSkin = savedSkins[replay.mode];
             const skinCfg = savedSkin ? await M.skin(savedSkin, prep).catch(() => null) : null;
-            startPlayer({ replay, map, bm, prep, audioUrl, bg, urls, skinCfg, M });
+            startPlayer({ replay, map, bm, prep, audioUrl, bg, video, urls, skinCfg, M });
             // 最近觀看 on the replay page
             if (window.replayHub) window.replayHub.remember(file, replay, bm, M.acc(M.record(replay))).catch(() => {});
         } catch (err) {
@@ -450,7 +461,7 @@
         };
     }
 
-    function startPlayer({ replay, map, bm, prep, audioUrl, bg, urls, skinCfg, M }) {
+    function startPlayer({ replay, map, bm, prep, audioUrl, bg, video, urls, skinCfg, M }) {
         const R = { JUDGE_COLOR: M.colors(), MOD: { NC: 512 } };
         const JUDGES = M.judges;
         const jl = (j) => esc(L(M.labels[j] || j));
@@ -613,6 +624,7 @@
                             ${replay.mode === 0 ? `<label class="rp-opt">${L('游標大小')} <output id="rp-cursor-val">${Math.round(prefs.cursorScale * 100)}%</output><input type="range" id="rp-cursor" min="0.5" max="2" step="0.05" value="${prefs.cursorScale}"></label>` : ''}
                             ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.errorScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.errorScale}"></label>` : ''}
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
+                            ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
                             <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
                             <label class="rp-opt">${L('連擊大小')} <output id="rp-combo-val">${Math.round((prefs.comboScale || 0.6) * 100)}%</output><input type="range" id="rp-combo-scale" min="0.2" max="1.5" step="0.05" value="${prefs.comboScale || 0.6}"></label>
                             <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
@@ -892,6 +904,7 @@
         if ($('rp-speed')) { $('rp-speed').addEventListener('input', (e) => setScroll(Number(e.target.value))); setScroll(view.scroll); }
         if ($('rp-border')) $('rp-border').addEventListener('change', (e) => { prefs.border = e.target.checked; savePrefs(); });
         $('rp-board').addEventListener('change', (e) => { prefs.board = e.target.checked; savePrefs(); });
+        if ($('rp-bgvideo')) $('rp-bgvideo').addEventListener('change', (e) => { prefs.bgVideo = e.target.checked; savePrefs(); });
         $('rp-dim').addEventListener('input', (e) => { view.bgDim = Number(e.target.value); prefs.dim = view.bgDim; savePrefs(); });
         // 我的皮膚 (js/skins.js) is the one place skins are kept: the player picks from it,
         // and a skin uploaded here is added to it too
@@ -2012,10 +2025,44 @@
             (sk ? sk.forHud() : window.replaySkin.loadDefaultHud()).then((v) => { view.hudSkin = v; }).catch(() => { window.replaySkin.loadDefaultHud().then((v) => { view.hudSkin = v; }); });
         };
         loadRankSkin(savedSkins[replay.mode]);
+        /* the background video (muted) follows the song: it starts at its offset, runs at
+           the song's speed, is put back in place when it drifts, and pauses with it;
+           before it starts, after it ends, or switched off in ⚙, the still background */
+        let bgVideo = null;
+        if (video) {
+            bgVideo = document.createElement('video');
+            bgVideo.muted = true; bgVideo.playsInline = true; bgVideo.preload = 'auto';
+            bgVideo.src = video.url;
+            // its width / height then say the picture's size, as an image's do, for the modes' drawing
+            bgVideo.addEventListener('loadedmetadata', () => { bgVideo.width = bgVideo.videoWidth; bgVideo.height = bgVideo.videoHeight; });
+            bgVideo.addEventListener('error', () => { bgVideo = null; view.bg = bg; });
+            session.bgVideo = bgVideo;
+        }
+        const syncVideo = (t, running) => {
+            const v = bgVideo;
+            if (!v || prefs.bgVideo === false) { if (v && !v.paused) v.pause(); view.bg = bg; return; }
+            const vt = (t - video.offset) / 1000;
+            if (vt < 0 || (v.duration && vt >= v.duration)) { if (!v.paused) v.pause(); view.bg = bg; return; }
+            view.bg = v.readyState >= 2 && v.width ? v : bg;
+            const rate = audio.playbackRate || 1;
+            if (running && !seeking) {
+                if (v.paused) v.play().catch(() => {});
+                // far off: jump; a little off: run 5% faster or slower until it is back
+                const off = v.currentTime - vt;
+                if (!v.seeking && Math.abs(off) > 0.5) v.currentTime = vt;
+                const want = Math.abs(off) > 0.03 ? rate * (off < 0 ? 1.05 : 0.95) : rate;
+                if (Math.abs(v.playbackRate - want) > 1e-3) v.playbackRate = want;
+            } else {
+                if (v.playbackRate !== rate) v.playbackRate = rate;
+                if (!v.paused) v.pause();
+                if (!v.seeking && Math.abs(v.currentTime - vt) > 0.04) v.currentTime = vt;
+            }
+        };
         const tick = () => {
             if (uprightPhone && uprightPhone.matches && clock.running()) { clock.toggle(); pausedUpright = true; }
             const t = clock.now();
             playSounds(t, clock.running());
+            syncVideo(t, clock.running());
             // the way out follows the clock, so it pauses, seeks and ends with the timeline
             const atEnd = t >= outroAt && !seeking;
             if (!atEnd) resultsDismissed = false;
@@ -2252,7 +2299,7 @@
             const cv = document.createElement('canvas');
             cv.width = W; cv.height = H;
             const c2 = cv.getContext('2d');
-            const vview = { ...view, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            const vview = { ...view, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
             try { await introIcon.decode(); } catch { /* the drawn ring instead */ }
             // the flag needs the profile: wait a little for it, not forever
             await Promise.race([profileP, new Promise((r) => setTimeout(r, 4000))]);

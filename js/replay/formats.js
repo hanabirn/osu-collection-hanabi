@@ -153,6 +153,8 @@
             } else if (section === 'Events') {
                 const f = line.split(',');
                 if (!m.background && (f[0] === '0' || f[0] === 'Background') && f[2]) m.background = f[2].replace(/^"|"$/g, '');
+                // the background video: "Video,offset,\"file\"" (or "1,..."), offset in ms of song time
+                if (!m.video && (f[0] === 'Video' || f[0] === '1') && f[2]) m.video = { offset: Number(f[1]) || 0, file: f[2].replace(/^"|"$/g, '') };
                 // breaks: "2,start,end"
                 if ((f[0] === '2' || f[0] === 'Break') && f.length >= 3) { const s0 = Number(f[1]), e0 = Number(f[2]); if (e0 > s0) (m.breaks || (m.breaks = [])).push({ start: s0, end: e0 }); }
             } else if (section === 'TimingPoints') {
