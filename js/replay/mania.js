@@ -556,8 +556,9 @@
         /* the warning arrow before the map starts, as stable (measured from the user's stable
            recording): one arrow pointing down, centred on each stage, falling at a steady 2.05
            screen heights a second; its middle crosses the judgement line just after the barline
-           before the first note. The skin's own image at its size, else a plain white one */
-        if (prep.notes.length && !(skin && skin.warnArrow && skin.warnArrow.blank)) {
+           before the first note. The skin's own image at its size */
+        // (only the skin's own arrow: no default stands in, the user's rule for extra decorations)
+        if (prep.notes.length && skin && skin.warnArrow && !skin.warnArrow.blank) {
             if (prep.warnAt === undefined) {
                 const first = prep.notes.reduce((a, n) => Math.min(a, n.time), Infinity);
                 const tps = (prep.timing || []).filter((x) => x.uninherited !== false && x.beatLength > 0);
@@ -570,23 +571,10 @@
             }
             if (prep.warnAt != null) {
                 const k = h / 480;
-                const wa = skin && skin.warnArrow;
-                const aw = wa ? wa.bmp.width * wa.s * k : 54 * k, ah = wa ? wa.bmp.height * wa.s * k : 76 * k;
+                const wa = skin.warnArrow;
+                const aw = wa.bmp.width * wa.s * k, ah = wa.bmp.height * wa.s * k;
                 const cy = hitY + ((t - prep.warnAt) / (prep.rate || 1)) * 2.05 * h / 1000;
-                if (cy > -ah && cy - ah / 2 < h) {
-                    for (const st of stages) {
-                        const cx = st.x + st.w / 2;
-                        if (wa) ctx.drawImage(wa.bmp, cx - aw / 2, cy - ah / 2, aw, ah);
-                        else {
-                            const top = cy - ah / 2, sw = aw * 0.44, shaft = ah * 0.5;
-                            ctx.fillStyle = '#fff';
-                            ctx.beginPath();
-                            ctx.moveTo(cx - sw / 2, top); ctx.lineTo(cx + sw / 2, top); ctx.lineTo(cx + sw / 2, top + shaft);
-                            ctx.lineTo(cx + aw / 2, top + shaft); ctx.lineTo(cx, top + ah); ctx.lineTo(cx - aw / 2, top + shaft);
-                            ctx.lineTo(cx - sw / 2, top + shaft); ctx.closePath(); ctx.fill();
-                        }
-                    }
-                }
+                if (cy > -ah && cy - ah / 2 < h) for (const st of stages) ctx.drawImage(wa.bmp, st.x + st.w / 2 - aw / 2, cy - ah / 2, aw, ah);
             }
         }
 
