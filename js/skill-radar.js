@@ -197,7 +197,7 @@ function skillRadarHeadToHead(pa, pb, nameA, nameB) {
             <span class="sr-h2h-bar is-a"><i style="width:${(sa * 100).toFixed(1)}%"></i></span>
             <span class="sr-h2h-axis">${escHtml(t(`sr_${ax[0]}`))}</span>
             <span class="sr-h2h-bar is-b"><i style="width:${(sb * 100).toFixed(1)}%"></i></span>
-            <span class="sr-h2h-val is-b${sb > sa + 0.005 ? ' is-win' : ''}"><b>${Math.round(sb * 100)}</b><small>${escHtml(pb.axes[i][2])}</small></span>
+            <span class="sr-h2h-val is-b${sb > sa + 0.005 ? ' is-win' : ''}"><b>${Math.round(sb * 100)}</b><small>${escHtml(srText(pb.axes[i][2]))}</small></span>
         </div>`;
     }).join('');
     return `<div class="sr-h2h" aria-label="${escHtml(`${nameA} / ${nameB}`)}">${rows}</div>`;
