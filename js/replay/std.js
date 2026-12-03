@@ -552,7 +552,10 @@
         // view.fieldW: the share of the width the field may take (narrower in a half screen,
         // where objects at the edge would otherwise be cut off)
         const k = Math.min((h * 0.8) / H, (w * (view.fieldW || 0.92)) / W);
-        const ox = (w - W * k) / 2, oy = (h - H * k) / 2 + 8 * k * 0.5;
+        // stable's field sits 8 osu pixels below the middle (osu!lazer's
+        // OsuPlayfieldAdjustmentContainer, "PlayfieldShift"; the user's footage: the spinner's
+        // middle at 248 of 480)
+        const ox = (w - W * k) / 2, oy = (h - H * k) / 2 + 8 * k;
         const X = (x) => ox + x * k, Y = (y) => oy + y * k;
         const r = prep.radius, R = r * k;
         const u = h / 768; // skin pixels (judgements, cursor) scale with the screen
@@ -763,78 +766,169 @@
                     } else { ctx.beginPath(); ctx.arc(bx, by, R * 0.9, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
                 }
             } else {
-                // spinner
-                const fadeStart = o.time - 400;
-                if (t < fadeStart) continue;
-                let a = Math.min(1, (t - fadeStart) / 400);
-                if (t > o.end) a *= Math.max(0, 1 - (t - o.end) / FADE_OUT);
-                if (a <= 0) continue;
-                let turn = 0;
-                for (const e of o.turns) { if (e.t > t) break; turn = e.total; }
-                const done = o.required ? Math.abs(turn) / (2 * Math.PI) / o.required : 1;
-                const cx = X(W / 2), cy = Y(H / 2);
-                ctx.globalAlpha = a;
-                if (skin.spinnerOld) {
-                    const bgI = I['spinner-background'], ci = I['spinner-circle'], ap = I['spinner-approachcircle'];
-                    if (bgI) { const bw = bgI.bmp.width * bgI.s * u, bh = bgI.bmp.height * bgI.s * u; ctx.drawImage(bgI.bmp, cx - bw / 2, cy - bh / 2, bw, bh); }
-                    // the meter fills from the bottom as the spinner is turned
-                    const me = I['spinner-metre'];
-                    if (me) {
-                        const mw = me.bmp.width * me.s * u, mh = me.bmp.height * me.s * u;
-                        const fill = Math.min(1, done);
-                        const shown = Math.round(fill * 10) / 10; // osu! fills it in ten steps
-                        if (shown > 0) {
-                            const sy = me.bmp.height * (1 - shown);
-                            ctx.drawImage(me.bmp, 0, sy, me.bmp.width, me.bmp.height - sy, cx - mw / 2, cy - mh / 2 + mh * (1 - shown), mw, mh * shown);
-                        }
-                    }
-                    if (ci) { const d = ci.bmp.width * ci.s * u; ctx.save(); ctx.translate(cx, cy); ctx.rotate(turn); ctx.drawImage(ci.bmp, -d / 2, -d / 2, d, d); ctx.restore(); }
-                    if (ap && t < o.end) { const p = Math.max(0, (o.end - t) / Math.max(1, o.end - o.time)); const d = ap.bmp.width * ap.s * u * Math.max(0.02, p); ctx.drawImage(ap.bmp, cx - d / 2, cy - d / 2, d, d); }
-                } else {
-                    const part = (name, rot, tint, sc) => {
-                        const im = I[name];
-                        if (!im) return;
-                        const d = im.bmp.width * im.s * u * 0.8 * (sc || 1), dh = im.bmp.height * im.s * u * 0.8 * (sc || 1);
-                        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot || 0);
-                        drawTinted(ctx, im, -d / 2, -dh / 2, d, dh, tint || null);
+                drawSpinner(o);
+            }
+        }
+
+        /* the spinner, as osu!lazer's LegacySpinner / LegacyOldStyleSpinner /
+           LegacyNewStyleSpinner redo stable's. Stable lays it out in its 640 x 480 window,
+           centred on the field (its centre at 248 down); images at their own size there x 0.625,
+           i.e. their natural size in 768-tall space (su). */
+        function drawSpinner(o) {
+            const fadeIn = prep.fadeIn || 400;
+            if (t < o.time - fadeIn) return;
+            let a = Math.min(1, (t - (o.time - fadeIn)) / fadeIn);
+            if (t > o.end) a *= Math.max(0, 1 - (t - o.end) / FADE_OUT);
+            if (a <= 0) return;
+            const su = k / 1.6;
+            const cx = X(W / 2), cy = Y(H / 2);
+            const wy = (y) => cy + (y - 248) * k; // stable's window y
+            const wx = (x) => cx + x * k; // from the middle
+            let turn = 0;
+            for (const e of o.turns) { if (e.t > t) break; turn = e.total; }
+            const spins = Math.abs(turn) / (2 * Math.PI);
+            const req = o.required || 0;
+            const progress = req > 0 ? Math.min(1, spins / req) : 1;
+            // when the spins were reached: the first full one, the required ones
+            if (o.spunAt === undefined) {
+                o.spunAt = null; o.clearAt = null;
+                for (const e of o.turns) {
+                    const n = Math.abs(e.total) / (2 * Math.PI);
+                    if (o.spunAt == null && n >= 1) o.spunAt = e.t;
+                    if (o.clearAt == null && n >= req) { o.clearAt = Math.max(o.time, e.t); break; }
+                }
+                if (req === 0) o.clearAt = o.time;
+            }
+            const img = (name, x, y, sc, rot, tint, alpha, add) => {
+                const im = I[name];
+                if (!im || alpha <= 0) return;
+                const dw = im.bmp.width * im.s * su * sc, dh = im.bmp.height * im.s * su * sc;
+                ctx.save();
+                ctx.globalAlpha = a * alpha;
+                if (add) ctx.globalCompositeOperation = 'lighter';
+                ctx.translate(x, y); if (rot) ctx.rotate(rot);
+                drawTinted(ctx, im, -dw / 2, -dh / 2, dw, dh, tint || null);
+                ctx.restore();
+            };
+            // SpinnerFadePlayfield: 1, the field behind goes black (0: it stays seen)
+            if (skin.spinnerFadePlayfield) {
+                ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); ctx.restore();
+            }
+            const approachScale = t < o.time ? 1.86 : 1.86 + (0.1 - 1.86) * Math.min(1, (t - o.time) / Math.max(1, o.end - o.time));
+            if (skin.spinnerOld) {
+                img('spinner-background', cx, wy(248), 1, 0, `rgb(${(skin.spinnerBg || [100, 100, 100]).join(',')})`, 1);
+                img('spinner-circle', cx, wy(248), 1, turn, null, 1);
+                // the metre: from the window's left edge, 29 down; ten bars lit from the bottom.
+                // Unless SpinnerNoBlink, the next bar flickers on by chance as it nears (and
+                // the top one never stays lit)
+                const me = I['spinner-metre'];
+                if (me) {
+                    let pc = progress * 100;
+                    const blink = !skin.spinnerNoBlink;
+                    if (blink) pc = Math.min(99, pc);
+                    let bars = Math.floor(pc / 10);
+                    if (blink && rand(Math.floor(t / 16) * 31 + o.index) < (Math.floor(pc) % 10) / 10) bars++;
+                    const full = 692; // stable's metre height (in the image's own pixels)
+                    const shownTop = full * (1 - bars / 10); // in the image's own (1x) pixels
+                    const natH = me.bmp.height * me.s;
+                    if (bars > 0 && shownTop < natH) {
+                        const sy = shownTop / me.s;
+                        const dx = cx - 320 * k, dy = wy(29) + shownTop * su;
+                        ctx.save(); ctx.globalAlpha = a;
+                        ctx.drawImage(me.bmp, 0, sy, me.bmp.width, me.bmp.height - sy, dx, dy, me.bmp.width * me.s * su, (natH - shownTop) * su);
                         ctx.restore();
-                    };
-                    ctx.globalAlpha = a * Math.min(1, done);
-                    part('spinner-glow', 0, 'rgba(3,151,255,1)');
-                    ctx.globalAlpha = a;
-                    part('spinner-bottom', turn / 5);
-                    part('spinner-top', turn / 2);
-                    part('spinner-middle2', 0, null);
-                    part('spinner-middle', 0, done >= 1 ? null : `rgba(255,${Math.round(255 * Math.min(1, done))},${Math.round(255 * Math.min(1, done))},1)`);
-                    if (!I['spinner-top']) {
-                        ctx.beginPath(); ctx.arc(cx, cy, R * 3, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(turn) * R * 3, cy + Math.sin(turn) * R * 3); ctx.stroke();
                     }
                 }
-                // turns beyond the ones needed score a bonus, counted up under the centre
-                const extra = Math.floor(Math.abs(turn) / (2 * Math.PI) - o.required);
-                if (extra >= 1 && t <= o.end + 200) {
-                    const bonus = String(extra * 1000);
-                    const cf = skin.comboFont;
-                    const bh = h * 0.07;
-                    const by = cy + h * 0.2;
-                    if (cf) {
-                        const gs = bonus.split('').map((d) => cf.digits[Number(d)]);
-                        const kk = bh / (gs[0].bmp.height * gs[0].s);
-                        const total = gs.reduce((a2, g) => a2 + g.bmp.width * g.s * kk, 0);
-                        let bx = cx - total / 2;
-                        for (const g of gs) { const gw = g.bmp.width * g.s * kk; ctx.drawImage(g.bmp, bx, by - bh / 2, gw, bh); bx += gw; }
-                    } else {
-                        ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(bh)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                        ctx.fillText(bonus, cx, by);
+                if (t < o.end) img('spinner-approachcircle', cx, wy(248), approachScale, 0, null, 1);
+            } else {
+                // the new style: grows from 0.8 to 1 with the progress
+                const grow = 0.8 + (1 - Math.pow(1 - progress, 3)) * 0.2;
+                const topTurn = turn * (I['spinner-middle2'] ? 0.5 : 1);
+                const glowA = progress * (o.clearAt != null && t > o.end ? Math.max(0, 1 - (t - o.end) / 300) : 1);
+                img('spinner-glow', cx, wy(248), grow, 0, 'rgba(3,151,255,1)', glowA, true);
+                img('spinner-bottom', cx, wy(248), grow, topTurn / 3, null, 1);
+                img('spinner-top', cx, wy(248), grow, topTurn, null, 1);
+                img('spinner-middle2', cx, wy(248), grow, turn, null, 1);
+                // white to red over the spinner's time
+                const q = Math.max(0, Math.min(1, (t - o.time) / Math.max(1, o.end - o.time)));
+                const gb = Math.round(255 * (1 - q));
+                img('spinner-middle', cx, wy(248), grow, 0, q > 0 ? `rgba(255,${gb},${gb},1)` : null, 1);
+                if (skin.spinnerOwnTop && t < o.end) img('spinner-approachcircle', cx, wy(248), approachScale, 0, null, 1);
+            }
+            // "spin!": in over half the fade-in before the start; out over 300 ms once the first
+            // spin is done, or by the end
+            {
+                let sa = Math.min(1, Math.max(0, (t - (o.time - fadeIn / 2)) / (fadeIn / 2)));
+                const outLen = Math.min(400, o.end - o.time);
+                if (t > o.end - outLen) sa = Math.min(sa, Math.max(0, (o.end - t) / Math.max(1, outLen)));
+                if (o.spunAt != null && t > o.spunAt) sa = Math.min(sa, Math.max(0, 1 - (t - o.spunAt) / 300));
+                img('spinner-spin', cx, wy(29 + 335), 1, 0, null, sa);
+            }
+            // "clear": when the required spins are done (at the latest 400 ms before the end),
+            // in over 400 ms, scale 2 -> 0.8 (240 ms) -> 1 (160 ms); gone over the last 50 ms
+            if (o.clearAt != null && o.clearAt <= o.end) {
+                const st = Math.min(o.clearAt, o.end - 400);
+                if (t >= st && t <= o.end) {
+                    const d = t - st;
+                    const ca = (1 - Math.pow(1 - Math.min(1, d / 400), 3)) * (t > o.end - 50 ? (o.end - t) / 50 : 1);
+                    const sc = d < 240 ? 2 + (0.8 - 2) * (1 - Math.pow(1 - d / 240, 3)) : d < 400 ? 0.8 + 0.2 * ((d - 240) / 160) : 1;
+                    img('spinner-clear', cx, wy(29 + 115), sc, 0, null, ca);
+                }
+            }
+            // digits in the score font, in 768-space units
+            const font = skin.scoreFont || skin.comboFont;
+            const number = (text, x, y, sc, align, alpha) => {
+                if (!font || alpha <= 0) return;
+                const gs = text.split('').map((d) => font.digits[Number(d)]);
+                const adv = (g) => (g.bmp.width * g.s - (font.overlap || 0)) * su * sc;
+                const total = gs.reduce((s2, g) => s2 + adv(g), 0) + (font.overlap || 0) * su * sc;
+                let x0 = align === 'right' ? x - total : align === 'centre' ? x - total / 2 : x;
+                ctx.save(); ctx.globalAlpha = a * alpha;
+                for (const g of gs) {
+                    const gw = g.bmp.width * g.s * su * sc, gh = g.bmp.height * g.s * su * sc;
+                    ctx.drawImage(g.bmp, x0, align === 'centre' ? y - gh / 2 : y, gw, gh);
+                    x0 += adv(g);
+                }
+                ctx.restore();
+            };
+            // the bonus: from the second spin past the required ones, 1000 each, under the
+            // middle; each new one flashes in at 2x and shrinks to 1.28x as it fades (800 ms)
+            {
+                const bonusFrom = req + 2;
+                if (spins >= bonusFrom && t <= o.end + FADE_OUT) {
+                    const count = Math.floor(spins) - bonusFrom + 1;
+                    let since = 0;
+                    for (const e of o.turns) {
+                        if (e.t > t) break;
+                        if (Math.floor(Math.abs(e.total) / (2 * Math.PI)) >= Math.floor(spins)) { since = t - e.t; break; }
+                    }
+                    if (since < 800) {
+                        const e8 = 1 - Math.pow(1 - since / 800, 3);
+                        number(String(count * 1000), cx, wy(29 + 299), 2 + (1.28 - 2) * e8, 'centre', 1 - e8);
                     }
                 }
-                if (done >= 1 && I['spinner-clear'] && t <= o.end) {
-                    const sc = I['spinner-clear'];
-                    const cw = sc.bmp.width * sc.s * u, ch = sc.bmp.height * sc.s * u;
-                    ctx.drawImage(sc.bmp, cx - cw / 2, cy - h * 0.18 - ch / 2, cw, ch);
+            }
+            // the rpm: spinner-rpm slides up 50 into place over the fade-in, the number (0.9x)
+            // right-aligned 80 right of the middle; spins over the last 595 ms
+            {
+                const slide = Math.min(1, Math.max(0, (t - (o.time - fadeIn)) / fadeIn));
+                const off = 50 * (1 - (1 - Math.pow(1 - slide, 3)));
+                const rpmI = I['spinner-rpm'];
+                if (rpmI) {
+                    ctx.save(); ctx.globalAlpha = a;
+                    ctx.drawImage(rpmI.bmp, wx(-87), wy(445 + off), rpmI.bmp.width * rpmI.s * su, rpmI.bmp.height * rpmI.s * su);
+                    ctx.restore();
                 }
-                ctx.globalAlpha = 1;
+                let rpm = 0;
+                if (t > o.time) {
+                    const tn = Math.min(t, o.end);
+                    const t0 = Math.max(o.time, tn - 595);
+                    let r0 = 0, r1 = 0, at0 = o.time;
+                    for (const e of o.turns) { if (e.t <= t0) { r0 = e.total; at0 = e.t; } if (e.t > tn) break; r1 = e.total; }
+                    const dt = tn - at0;
+                    if (dt > 0) rpm = Math.abs(r1 - r0) / (2 * Math.PI) / dt * 60000;
+                }
+                number(String(Math.trunc(rpm)), wx(80), wy(448 + off), 0.9, 'right', 1);
             }
         }
 

@@ -1272,7 +1272,7 @@
             if (replay.mode === 0) {
                 const k = Math.min((h * 0.8) / 384, (w * 0.92) / 512);
                 const R = (prep.radius || 32) * k;
-                const ox = (w - 512 * k) / 2, oy = (h - 384 * k) / 2 + 4 * k;
+                const ox = (w - 512 * k) / 2, oy = (h - 384 * k) / 2 + 8 * k; // as std.js: 8 below the middle
                 x0 = ox - R; x1 = ox + 512 * k + R; y0 = Math.max(1, oy - R); y1 = Math.min(h - 1, oy + 384 * k + R);
             } else if (replay.mode === 2) {
                 const k = Math.min(h / 480, (w * 0.96) / 592);

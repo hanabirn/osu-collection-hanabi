@@ -16,7 +16,7 @@ bananas, catcher; notes, drum, lane, mascot frames; score digits; the
 health bar: scorebar-bg, scorebar-colour, scorebar-marker; the break signs:
 section-pass, section-fail; catch's hit lighting: scoreboard-explosion-1,
 scoreboard-explosion-2; mania's lights: mania-stage-light, lightingN,
-lightingL-0 to -5),
+lightingL-0 to -5; the spinner's rpm box: spinner-rpm),
 copied unchanged from `osu.Game.Resources/Skins/Legacy` in the same
 repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The replay player
 (js/replay/skin.js) uses them for any image a visitor's skin doesn't

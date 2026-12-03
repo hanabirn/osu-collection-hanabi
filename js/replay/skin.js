@@ -353,7 +353,18 @@
             const star2 = await image('star2');
             const sba = String(ini.colours.StarBreakAdditive || '').split(',').map((v) => Number(v.trim()));
             const starBreak = sba.length >= 3 && sba.slice(0, 3).every(Number.isFinite) ? sba.slice(0, 3) : null;
-            const ownSpinnerOld = !!((await image('spinner-background')) || (await image('spinner-circle'))) && !(await image('spinner-top'));
+            // the spinner's style, as osu!lazer picks it (OsuLegacySkinTransformer): old (one disc
+            // over a background, the metre at the left) when the skin has spinner-background at
+            // all (a blank file counts), else the new one; the new one's approach circle only
+            // when the spinner-top is the skin's own
+            const ownSpinnerOld = exists('spinner-background');
+            const spinnerOwnTop = exists('spinner-top');
+            const sbg = String(ini.colours.SpinnerBackground || '').split(',').map((v) => Number(v.trim()));
+            const spinnerBg = sbg.length >= 3 && sbg.slice(0, 3).every(Number.isFinite) ? sbg.slice(0, 3) : [100, 100, 100];
+            // the score font (ScorePrefix, ScoreOverlap): the spinner's rpm and bonus numbers
+            const sPrefix = (ini.fonts && ini.fonts.ScorePrefix) || 'score';
+            const sGlyphs = await Promise.all(Array.from({ length: 10 }, (_, d) => image(`${sPrefix}-${d}`)));
+            const scoreFont = sGlyphs.every(Boolean) ? { digits: sGlyphs, overlap: Number((ini.fonts && ini.fonts.ScoreOverlap) || 0) } : def.comboFont;
             return {
                 img,
                 sliderb: sliderb.length ? sliderb : def.sliderb,
@@ -370,6 +381,11 @@
                 // the input overlay's numbers ([Colours] InputOverlayText, black by default)
                 inputOverlayText: colour(ini.colours.InputOverlayText) || 'rgba(0,0,0,1)',
                 spinnerOld: ownSpinnerOld,
+                spinnerOwnTop,
+                spinnerBg,
+                spinnerNoBlink: yes(g.SpinnerNoBlink, false),
+                spinnerFadePlayfield: yes(g.SpinnerFadePlayfield, false),
+                scoreFont,
                 comboFont: comboFontStd,
                 hitAnim,
                 star2,
@@ -566,7 +582,7 @@
     const STD_IMAGES = ['hitcircle', 'hitcircleoverlay', 'sliderstartcircle', 'sliderstartcircleoverlay', 'sliderendcircle', 'sliderendcircleoverlay',
         'approachcircle', 'sliderfollowcircle', 'sliderscorepoint', 'reversearrow', 'followpoint', 'cursor', 'cursormiddle', 'cursortrail',
         'hit0', 'hit50', 'hit100', 'hit300', 'spinner-background', 'spinner-circle', 'spinner-approachcircle', 'spinner-metre',
-        'spinner-glow', 'spinner-bottom', 'spinner-top', 'spinner-middle', 'spinner-middle2', 'spinner-clear', 'spinner-spin',
+        'spinner-glow', 'spinner-bottom', 'spinner-top', 'spinner-middle', 'spinner-middle2', 'spinner-clear', 'spinner-spin', 'spinner-rpm',
         'inputoverlay-key', 'inputoverlay-background'];
     // parts that are simply absent when a skin doesn't draw them (no default stands in)
     const STD_NO_DEFAULT = new Set(['sliderendcircle', 'sliderendcircleoverlay', 'sliderstartcircle', 'sliderstartcircleoverlay', 'cursormiddle',
