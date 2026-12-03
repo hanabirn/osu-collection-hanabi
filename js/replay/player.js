@@ -1301,6 +1301,33 @@
             hudModFallback[m] = im;
         }
         const tickerText = `REPLAY MODE - Watching ${replay.player} play ${map.metadata.Artist || bm.artist} - ${map.metadata.Title || bm.title} [${map.metadata.Version || bm.version}]`;
+        /* A glyph's drawn part, left to right (in its own pixels). Some skins use an
+           invisible glyph as a spacer to push the line elsewhere (the user's mania skin:
+           score-percent.png is 1120 wide and nowhere more than 1/255 opaque, which in
+           stable puts the accuracy beside the stage). The user asked for the accuracy under
+           the score, so an invisible glyph takes no room, and a transparent margin wider
+           than the glyph is tall is dropped; ordinary padding is kept. */
+        const glyphSpan = new WeakMap();
+        function spanOf(bmp) {
+            let sp = glyphSpan.get(bmp);
+            if (sp) return sp;
+            sp = { x0: 0, x1: bmp.width };
+            try {
+                const oc = new OffscreenCanvas(bmp.width, bmp.height);
+                const og = oc.getContext('2d');
+                og.drawImage(bmp, 0, 0);
+                const d = og.getImageData(0, 0, bmp.width, bmp.height).data;
+                let l = bmp.width, r = -1;
+                for (let yy = 0; yy < bmp.height; yy++) for (let xx = 0; xx < bmp.width; xx++) if (d[(yy * bmp.width + xx) * 4 + 3] > 8) { if (xx < l) l = xx; if (xx > r) r = xx; }
+                if (r < l) sp.x1 = 0; // nothing to see: a spacer
+                else {
+                    if (l > bmp.height) sp.x0 = l;
+                    if (bmp.width - 1 - r > bmp.height) sp.x1 = r + 1;
+                }
+            } catch { /* keep the whole glyph */ }
+            glyphSpan.set(bmp, sp);
+            return sp;
+        }
         // a line of the skin's score font, its right edge at x (align 'right') or its left (align 'left')
         function drawScoreText(c, text, x, y, height, align = 'right') {
             const rs = view.rankSkin;
@@ -1319,12 +1346,13 @@
             const k = height / (g0.bmp.height * g0.s);
             const ov = (rs.scoreOverlap || 0) * k;
             const parts = [...text].map((ch) => glyph(ch)).filter(Boolean);
-            const total = parts.reduce((a, g) => a + g.bmp.width * g.s * k - ov, ov);
+            // each glyph at the height its own file gives relative to the digits (as stable)
+            const sizes = parts.map((g) => { const sp = spanOf(g.bmp); return { g, sp, gw: (sp.x1 - sp.x0) * g.s * k, gh: g.bmp.height * g.s * k }; }).filter((z) => z.gw > 0);
+            const total = sizes.reduce((a, z) => a + z.gw - ov, ov);
             let dx = align === 'right' ? x - total : x;
-            for (const g of parts) {
-                const gw = g.bmp.width * g.s * k, gh = g.bmp.height * g.s * k;
-                c.drawImage(g.bmp, dx, y, gw, gh);
-                dx += gw - ov;
+            for (const z of sizes) {
+                c.drawImage(z.g.bmp, z.sp.x0, 0, z.sp.x1 - z.sp.x0, z.g.bmp.height, dx, y, z.gw, z.gh);
+                dx += z.gw - ov;
             }
             return total;
         }
