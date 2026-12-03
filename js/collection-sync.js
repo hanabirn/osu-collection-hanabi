@@ -52,8 +52,42 @@ function syncApply(d) {
     if (typeof renderOsuCollection === 'function') renderOsuCollection();
 }
 
+/* Categories with the same name are one category. Each device mints its own random id
+   for a category (addOsuCategoryFromModal), so the same category made or imported on two
+   devices has two ids; merging by id alone kept both, and every category showed twice
+   (the user hit this pressing 同步雲端). The first of each name keeps its id and place;
+   the others' maps join it, and their pin and 動態分類 settings move to it.
+   d: a snapshot ({ categories, categoryMembers, pins, smartCategories }); returns
+   { data, merged } with data a new object (d is not changed). */
+function collapseSameNameCategories(d) {
+    const keepOf = new Map(); // name -> kept id
+    const moved = new Map(); // dropped id -> kept id
+    const categories = [];
+    for (const c of d.categories || []) {
+        if (!c) continue;
+        const name = String(c.name || '').trim();
+        const kept = keepOf.get(name);
+        if (kept && kept !== c.id) { moved.set(c.id, kept); continue; }
+        if (!kept) keepOf.set(name, c.id);
+        categories.push(c);
+    }
+    if (!moved.size) return { data: d, merged: 0 };
+    const members = {};
+    for (const [id, ids] of Object.entries(d.categoryMembers || {})) {
+        const to = moved.get(id) || id;
+        members[to] = [...new Set([...(members[to] || []), ...(ids || []).map(Number)])];
+    }
+    const smart = { ...(d.smartCategories || {}) };
+    for (const [from, to] of moved) {
+        if (smart[from] && !smart[to]) smart[to] = smart[from];
+        delete smart[from];
+    }
+    const pins = [...new Set((d.pins || []).map((id) => String(moved.get(String(id)) || id)))];
+    return { data: { ...d, categories, categoryMembers: members, smartCategories: smart, pins }, merged: moved.size };
+}
+
 // both sides kept: union of maps per mode (this device's copy of a set wins),
-// favourites, categories (by id) and each category's maps; this device's notes win
+// favourites, categories (by id, then by name) and each category's maps; this device's notes win
 function syncMerge(a, b) {
     const out = { collection: {}, favorites: [], categories: [], categoryMembers: {}, notes: {}, smartCategories: {}, pins: [] };
     for (const m of OSU_MODES) {
@@ -76,7 +110,7 @@ function syncMerge(a, b) {
     out.notes = { ...(b.notes || {}), ...(a.notes || {}) };
     out.smartCategories = { ...(b.smartCategories || {}), ...(a.smartCategories || {}) };
     out.pins = [...new Set([...(a.pins || []), ...(b.pins || [])].map(String))].filter((id) => cats.has(id));
-    return out;
+    return collapseSameNameCategories(out).data;
 }
 
 async function syncFetch(method, body) {
@@ -120,11 +154,29 @@ async function syncCollection({ quiet } = {}) {
     syncBusy = true;
     renderSyncStatus('busy');
     try {
-        const st = syncState();
+        let st = syncState();
         const r = await syncFetch('GET');
         if (!r) return;
         if (r.status === 401) { renderSyncStatus('relogin'); return; }
-        const local = syncSnapshot();
+        let local = syncSnapshot();
+        // a collection already doubled by the old merge (same name, two ids): put it right
+        // here first; it then goes up like any other change
+        const fixed = collapseSameNameCategories(local);
+        if (fixed.merged) {
+            local = fixed.data;
+            saveOsuCategories(local.categories);
+            saveOsuCategoryMembers(local.categoryMembers);
+            saveSmartCategories(local.smartCategories);
+            if (typeof saveCategoryPins === 'function') saveCategoryPins(local.pins);
+            st = setSyncState({ dirty: true });
+            if (typeof renderOsuCollection === 'function') renderOsuCollection();
+        }
+        // the cloud copy may be doubled too: tidied before it is used, and sent back up
+        let cloudFixed = false;
+        if (r.status === 200 && r.json && r.json.data) {
+            const cf = collapseSameNameCategories(r.json.data);
+            if (cf.merged) { r.json.data = cf.data; cloudFixed = true; }
+        }
         if (r.status === 404) {
             // nothing in the cloud yet: this device's collection starts it
             setSyncState({ user: u.id });
@@ -134,14 +186,15 @@ async function syncCollection({ quiet } = {}) {
             const cloud = r.json;
             if (String(st.user) !== String(u.id)) {
                 // first time this account syncs on this device
-                if (!syncCount(local)) { syncApply(cloud.data); setSyncState({ user: u.id, rev: cloud.rev, dirty: false, at: Date.now() }); }
+                if (!syncCount(local)) { syncApply(cloud.data); setSyncState({ user: u.id, rev: cloud.rev, dirty: false, at: Date.now() }); if (cloudFixed) await syncPush(cloud.data, cloud.rev); }
                 else { syncBusy = false; await askSyncChoice(local, cloud); return; }
             } else if (cloud.rev === st.rev) {
-                if (st.dirty) await syncPush(local, cloud.rev);
+                if (st.dirty || cloudFixed) await syncPush(local, cloud.rev);
                 else setSyncState({ at: Date.now() });
             } else if (!st.dirty) {
                 syncApply(cloud.data);
                 setSyncState({ rev: cloud.rev, at: Date.now() });
+                if (cloudFixed) await syncPush(cloud.data, cloud.rev);
             } else {
                 const merged = syncMerge(local, cloud.data);
                 syncApply(merged);
