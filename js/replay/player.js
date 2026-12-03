@@ -1046,7 +1046,8 @@
         // (not for a moment: a skip that would show under a second isn't offered)
         const skipUntil = skipTo - 1000 * (prep.rate || 1) - START >= 1000 ? skipTo - 1000 * (prep.rate || 1) : -Infinity;
         const skipBtn = $('rp-skip');
-        skipBtn.addEventListener('click', () => { clock.seekTo(skipTo); skipBtn.hidden = true; });
+        // (the click stays on the button: the stage behind it would pause the replay)
+        skipBtn.addEventListener('click', (e) => { e.stopPropagation(); clock.seekTo(skipTo); skipBtn.hidden = true; });
         // the skin's skip image, bottom right, fading in and out over 200 ms; returns whether it drew
         const drawSkip = (c, v, t) => {
             const sk = v.hud === 'game' && v.hudSkin && v.hudSkin.skip;
