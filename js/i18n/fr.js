@@ -620,4 +620,5 @@ I18N.fr = {
         </div>
     `,
     col_cat_search: "Chercher un dossier ({n})", col_cat_sort_order: "Ordre", col_cat_sort_name: "Nom", col_cat_sort_count: "Taille", col_cat_pinned: "Épinglés", col_cat_all: "Tous les dossiers", col_cat_pin: "Épingler en haut", col_cat_unpin: "Désépingler", col_cat_none: "Pas encore de dossier ; ajoute-en un avec ⚙",
+    site_update_title: "Nouvelle version disponible", site_update_now: "Mettre à jour", site_update_later: "Plus tard", site_update_more: "Voir les {n} changements →",
 };

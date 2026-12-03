@@ -1601,7 +1601,26 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 
 /* Sits above #share-toast's own position so the two can coexist without
    overlapping if a plain confirmation toast fires while this is up. */
-#site-update-toast { bottom: 88px; }
+/* the "new version" card (js/pwa.js): bottom right, a site card with a pink
+   top edge; "later" folds it into the header's ↻ */
+.site-update-card { position: fixed; right: 24px; bottom: 24px; z-index: 260; width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px 16px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border); border-top: 3px solid var(--accent-pink); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6); color: var(--text); }
+.site-update-card[hidden] { display: none; }
+.site-update-card.show { animation: sucIn 0.3s ease-out; }
+@keyframes sucIn { from { transform: translateY(16px); opacity: 0; } }
+.suc-h { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+.suc-date { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--text-dim); }
+.suc-x { border: 0; background: none; color: var(--text-dim); font-size: 15px; cursor: pointer; padding: 0 2px; }
+.suc-x:hover { color: #fff; }
+.suc-what { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.suc-what li { display: flex; gap: 8px; font-size: 13px; line-height: 1.45; }
+.suc-what li::before { content: ""; flex: 0 0 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--accent-pink); }
+.suc-more { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent-pink-text, var(--accent-pink)); text-decoration: none; }
+.suc-more:hover { text-decoration: underline; }
+.suc-btns { display: flex; gap: 8px; margin-top: 14px; }
+.suc-btns button { border: 0; border-radius: 10px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.suc-go { background: var(--accent-pink); color: #fff; }
+.suc-later { background: var(--bg-input); color: var(--text); }
+@media (max-width: 600px) { .site-update-card { right: 16px; bottom: 16px; } }
 
 /* showUndoToast() in js/osu.js: message plus an 復原 button. Only the
    visible toast takes clicks, so a hidden one never blocks the page. */

@@ -620,4 +620,5 @@ I18N.es = {
         </div>
     `,
     col_cat_search: "Buscar carpetas ({n})", col_cat_sort_order: "Orden", col_cat_sort_name: "Nombre", col_cat_sort_count: "Cantidad", col_cat_pinned: "Fijadas", col_cat_all: "Todas las carpetas", col_cat_pin: "Fijar arriba", col_cat_unpin: "Desfijar", col_cat_none: "Aún no hay carpetas; crea una con ⚙",
+    site_update_title: "Hay una versión nueva", site_update_now: "Actualizar", site_update_later: "Más tarde", site_update_more: "Ver los {n} cambios →",
 };

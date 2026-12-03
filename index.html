@@ -62,7 +62,7 @@
 <header class="site-header">
     <div class="header-corner-left">
         <button id="pwa-install-btn" class="theme-toggle-btn header-ctl" onclick="promptPwaInstall()" style="display:none;" data-i18n-title="pwa_install_btn_title" title="加到主畫面" data-icon="download"></button>
-        <button id="site-update-btn" class="theme-toggle-btn site-update-btn header-ctl" onclick="applySiteUpdate()" style="display:none;" data-i18n-title="site_update_btn_title" title="網站有更新，點擊更新" data-icon="refreshCw"></button>
+        <button id="site-update-btn" class="theme-toggle-btn site-update-btn header-ctl" onclick="toggleSiteUpdateCard()" style="display:none;" data-i18n-title="site_update_btn_title" title="網站有更新，點擊更新" data-icon="refreshCw"></button>
     </div>
     <div class="header-corner-actions">
         <div class="header-corner-row">
@@ -1529,7 +1529,13 @@
     </p>
 </footer>
 
-<div id="site-update-toast" class="share-toast share-toast-clickable" onclick="applySiteUpdate()"></div>
+<!-- a new version is waiting (js/pwa.js): what changed, update now or later; "later" folds it into the header's ↻ -->
+<div id="site-update-toast" class="site-update-card" role="dialog" aria-labelledby="suc-title" hidden>
+    <div class="suc-h"><span id="suc-title">✨ <span data-i18n="site_update_title">網站有新版本</span></span><span class="suc-date" id="suc-date"></span><button type="button" class="suc-x" onclick="dismissSiteUpdate()" data-i18n-aria="site_update_later" aria-label="稍後">✕</button></div>
+    <ul class="suc-what" id="suc-what"></ul>
+    <a class="suc-more" id="suc-more" href="#" onclick="event.preventDefault(); dismissSiteUpdate(); switchTab('changelog');" hidden></a>
+    <div class="suc-btns"><button type="button" class="suc-go" onclick="applySiteUpdate()" data-i18n="site_update_now">立即更新</button><button type="button" class="suc-later" onclick="dismissSiteUpdate()" data-i18n="site_update_later">稍後</button></div>
+</div>
 
 <!-- icons.js is the one exception to defer: renderStaticIcons() swaps every
      [data-icon] slot for an <svg>, and if that runs after first paint every

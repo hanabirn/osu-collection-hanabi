@@ -649,4 +649,5 @@ I18N.en = {
     ssc_download_link_title: 'Get skin', ssc_download_file_title: 'Download .osk',
     ssc_delete_btn_title: 'Delete this screenshot', ssc_delete_confirm: 'Delete this screenshot?', ssc_delete_done: 'Deleted', ssc_delete_fail: 'Delete failed',
     col_cat_search: "Search folders ({n})", col_cat_sort_order: "Order", col_cat_sort_name: "Name", col_cat_sort_count: "Size", col_cat_pinned: "Pinned", col_cat_all: "All folders", col_cat_pin: "Pin to the top", col_cat_unpin: "Unpin", col_cat_none: "No folders yet; add one with ⚙",
+    site_update_title: "A new version is ready", site_update_now: "Update now", site_update_later: "Later", site_update_more: "See all {n} changes →",
 };

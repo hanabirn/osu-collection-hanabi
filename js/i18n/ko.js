@@ -620,4 +620,5 @@ I18N.ko = {
         </div>
     `,
     col_cat_search: "분류 검색 ({n}개)", col_cat_sort_order: "순서", col_cat_sort_name: "이름", col_cat_sort_count: "개수", col_cat_pinned: "고정", col_cat_all: "모든 분류", col_cat_pin: "맨 위에 고정", col_cat_unpin: "고정 해제", col_cat_none: "아직 분류가 없어요. ⚙로 추가하세요",
+    site_update_title: "새 버전이 있어요", site_update_now: "지금 업데이트", site_update_later: "나중에", site_update_more: "업데이트 {n}개 모두 보기 →",
 };

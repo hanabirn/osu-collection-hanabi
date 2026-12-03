@@ -620,4 +620,5 @@ I18N.de = {
         </div>
     `,
     col_cat_search: "Ordner suchen ({n})", col_cat_sort_order: "Reihenf.", col_cat_sort_name: "Name", col_cat_sort_count: "Anzahl", col_cat_pinned: "Angeheftet", col_cat_all: "Alle Ordner", col_cat_pin: "Oben anheften", col_cat_unpin: "Lösen", col_cat_none: "Noch keine Ordner; mit ⚙ anlegen",
+    site_update_title: "Neue Version verfügbar", site_update_now: "Jetzt aktualisieren", site_update_later: "Später", site_update_more: "Alle {n} Änderungen ansehen →",
 };

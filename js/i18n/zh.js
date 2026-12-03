@@ -650,4 +650,5 @@ I18N.zh = {
         </div>
     `,
     col_cat_search: "搜尋分類（{n} 個）", col_cat_sort_order: "順序", col_cat_sort_name: "名稱", col_cat_sort_count: "張數", col_cat_pinned: "置頂", col_cat_all: "全部分類", col_cat_pin: "置頂這個分類", col_cat_unpin: "取消置頂", col_cat_none: "還沒有分類，按 ⚙ 新增",
+    site_update_title: "網站有新版本", site_update_now: "立即更新", site_update_later: "稍後", site_update_more: "看全部 {n} 項更新 →",
 };

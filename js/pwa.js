@@ -59,22 +59,54 @@ function notifySiteUpdateAvailable(registration) {
     // vanish on a timer before the visitor even notices it. This one only
     // goes away when applySiteUpdate() actually runs (see its onclick in
     // index.html) — the visitor decides when, not a timeout.
-    const toast = document.getElementById('site-update-toast');
-    if (toast && typeof t === 'function') {
-        toast.textContent = t('site_update_available');
-        toast.classList.add('show');
-        // what changed: the newest site entry of the new version's update notes
-        // (Discord-bot-only entries don't change the site, so they're skipped)
-        fetch('/changelog.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((list) => {
-            const e = (list || []).find((x) => x.kind !== 'bot');
-            const it = e && e.items && e.items[0];
-            const txt = it && (typeof it === 'string' ? it : (it[siteLang] || it.en || it.zh));
-            if (!txt) return;
-            toast.innerHTML = `${escHtml(t('site_update_available'))}<small class="site-update-what">${escHtml(txt.length > 90 ? `${txt.slice(0, 88)}…` : txt)}</small>`;
-            // the header's ↻ button says it too, on hover
-            if (btn) btn.title = `${t('site_update_btn_title')}\n${txt}`;
-        }).catch(() => {});
-    }
+    // the card: shown once per visit; "later" leaves only the header's ↻
+    fillSiteUpdateCard();
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem('site_update_later') === '1'; } catch {}
+    if (!dismissed) showSiteUpdateCard(true);
+}
+
+/* What changed: the newest site entry of the new version's update notes
+   (Discord-bot-only entries don't change the site, so they're skipped), up
+   to three of its items as one line each — the part before the first
+   "：" / ":" / "；", which is how the notes are written — and a link to them all. */
+function fillSiteUpdateCard() {
+    const card = document.getElementById('site-update-toast');
+    if (!card || typeof t !== 'function') return;
+    fetch('/changelog.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((list) => {
+        const e = (list || []).find((x) => x.kind !== 'bot');
+        if (!e || !e.items) return;
+        const texts = e.items.map((it) => (typeof it === 'string' ? it : (it[siteLang] || it.en || it.zh))).filter(Boolean);
+        const short = (txt) => {
+            const head = txt.split(/[：:；;]/)[0].trim();
+            const s = head.length >= 4 ? head : txt;
+            return s.length > 70 ? `${s.slice(0, 68)}…` : s;
+        };
+        document.getElementById('suc-what').innerHTML = texts.slice(0, 3).map((x) => `<li>${escHtml(short(x))}</li>`).join('');
+        const more = document.getElementById('suc-more');
+        if (more) { more.textContent = t('site_update_more', { n: texts.length }); more.hidden = texts.length <= 1; }
+        // "2026-12-02" as that day wherever the visitor is (not UTC midnight)
+        const ymd = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.date || '');
+        const d = ymd && new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+        if (d && !isNaN(d)) document.getElementById('suc-date').textContent = d.toLocaleDateString(siteLang === 'en' ? 'en-GB' : siteLang, { month: 'numeric', day: 'numeric' });
+        const btn = document.getElementById('site-update-btn');
+        if (btn) btn.title = [t('site_update_btn_title'), ...texts.slice(0, 3).map(short)].join('\n');
+    }).catch(() => {});
+}
+function showSiteUpdateCard(on) {
+    const card = document.getElementById('site-update-toast');
+    if (!card) return;
+    card.hidden = !on;
+    card.classList.toggle('show', on);
+}
+function dismissSiteUpdate() {
+    try { sessionStorage.setItem('site_update_later', '1'); } catch {}
+    showSiteUpdateCard(false);
+}
+// the header's ↻: opens the card again (or closes it)
+function toggleSiteUpdateCard() {
+    const card = document.getElementById('site-update-toast');
+    if (card) showSiteUpdateCard(card.hidden);
 }
 
 function applySiteUpdate() {
@@ -82,7 +114,7 @@ function applySiteUpdate() {
     const btn = document.getElementById('site-update-btn');
     if (btn) btn.disabled = true;
     const toast = document.getElementById('site-update-toast');
-    if (toast) { toast.classList.remove('show'); toast.onclick = null; }
+    if (toast) showSiteUpdateCard(false);
     swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
 }
 
