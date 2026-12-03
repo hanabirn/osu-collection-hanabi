@@ -5473,8 +5473,24 @@ async function loadVisitorProfileById(input, isUsername) {
 
         status.innerText = '';
         document.getElementById('visitor-avatar').src = osuAvatarUrl(u.user_id);
-        // The banner's backdrop is the same avatar, blurred (css/osu.css .lookup-banner-top).
-        document.getElementById('visitor-lookup-banner')?.style.setProperty('--banner-img', `url("${osuAvatarUrl(u.user_id)}")`);
+        /* The banner shows the player's osu! profile cover, as osu!'s own profile does; until it
+           arrives (or if it can't be had) the backdrop is the avatar, blurred (css/osu.css
+           .lookup-banner-top). The cover comes from the v2 user (osu-user-achievements.js). */
+        const lookupBanner = document.getElementById('visitor-lookup-banner');
+        if (lookupBanner) {
+            lookupBanner.style.setProperty('--banner-img', `url("${osuAvatarUrl(u.user_id)}")`);
+            lookupBanner.style.removeProperty('--banner-cover');
+            lookupBanner.classList.remove('has-cover');
+            const coverFor = String(u.user_id);
+            fetch(`/.netlify/functions/osu-user-achievements?id=${encodeURIComponent(coverFor)}`)
+                .then(r => (r.ok ? r.json() : null))
+                .then(d => {
+                    if (!d || !d.cover || !visitorModeData || !visitorModeData[0] || String(visitorModeData[0].user_id) !== coverFor) return;
+                    lookupBanner.style.setProperty('--banner-cover', `url("${String(d.cover).replace(/["\\\s]/g, '')}")`);
+                    lookupBanner.classList.add('has-cover');
+                })
+                .catch(() => {});
+        }
         document.getElementById('visitor-result-name').textContent = u.username;
         document.getElementById('visitor-result-country').textContent = COUNTRY_NAMES[u.country] || u.country;
         const flagEl = document.getElementById('visitor-flag');

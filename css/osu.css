@@ -3497,6 +3497,17 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
     filter: blur(30px) saturate(1.2);
     opacity: 0.6;
 }
+.lookup-banner.has-cover .lookup-banner-top::before {
+    /* the player's osu! profile cover, sharp, as on their osu! profile */
+    inset: 0;
+    background: var(--banner-cover) center / cover no-repeat;
+    filter: none;
+    opacity: 1;
+}
+.lookup-banner.has-cover .lookup-banner-top::after {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.65) 100%);
+}
+.lookup-banner.has-cover .visitor-result-header { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.5); }
 .lookup-banner-top::after {
     content: '';
     position: absolute;

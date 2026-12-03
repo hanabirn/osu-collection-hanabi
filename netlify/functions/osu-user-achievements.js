@@ -34,11 +34,14 @@ exports.handler = async (event) => {
         }
         const data = await res.json();
         const achievements = (data.user_achievements || []).map(a => a.achievement_id);
+        // the profile's cover image (the 玩家 page's banner shows it, as osu!'s own profile does)
+        const coverUrl = (data.cover && data.cover.url) || data.cover_url || null;
+        const cover = typeof coverUrl === 'string' && /^https:\/\/[a-z0-9.-]*ppy\.sh\//i.test(coverUrl) ? coverUrl : null;
 
         return {
             statusCode: 200,
             headers: { ...CORS_HEADERS, 'Cache-Control': 'public, max-age=300' },
-            body: JSON.stringify({ achievements }),
+            body: JSON.stringify({ achievements, cover }),
         };
     } catch (err) {
         return { statusCode: 500, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: err.message }) };
