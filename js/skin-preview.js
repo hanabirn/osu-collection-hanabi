@@ -124,7 +124,7 @@
             const ctx = c.getContext('2d');
             const view = {
                 w: W, h: H, dpr: 1, bg: mapBg || bg, bgDim: mapBg || own ? dimOf() : 0, skin: cfg,
-                judgeScale: 0.6, comboScale: 0.6, cursorScale: 1, errorScale: 1, scroll: 24,
+                cursorScale: 1, errorScale: 1, scroll: 24,
             };
             const t = busiest(mode, prep);
             const st = d.draw(ctx, view, prep, t) || {};
@@ -179,7 +179,7 @@
         };
         // an element at its natural size (stable's scale), centred on (x, y)
         const put = (ctx, im, x, y, k = 1) => { const w = im.bmp.width * im.s * u * k, h = im.bmp.height * im.s * u * k; ctx.drawImage(im.bmp, x - w / 2, y - h / 2, w, h); return h; };
-        const play = (ctx, t) => window.replayStd.drawStd(ctx, { w: W, h: H, dpr: 1, bg, bgDim, skin: cfg, judgeScale: 0.6, cursorScale: 1, errorScale: 1 }, prep, t);
+        const play = (ctx, t) => window.replayStd.drawStd(ctx, { w: W, h: H, dpr: 1, bg, bgDim, skin: cfg, cursorScale: 1, errorScale: 1 }, prep, t);
         const out = [];
 
         // results: the ranking screen, the score and rank from the demo play

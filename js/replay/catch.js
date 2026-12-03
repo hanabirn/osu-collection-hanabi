@@ -298,7 +298,7 @@
        - a catch throws a short beam of light in the object's colour;
        - while hyperdashing the catcher leaves red after-images;
        - the combo rides above the catcher.
-       view: { w, h, bg, bgDim, skin (catch skin config | null), comboScale } */
+       view: { w, h, bg, bgDim, skin (catch skin config | null) } */
     function drawCatch(ctx, view, prep, t) {
         const { w, h } = view;
         const skin = view.skin || prep.defaultSkin || null; // no visitor skin: osu!'s default
@@ -506,7 +506,7 @@
         const last = ei >= 0 ? f[ei] : null;
         const combo = last ? last.comboAfter : 0;
         if (combo > 0) {
-            const cs = view.comboScale || 1;
+            const cs = 0.6; // stable's size (the old ⚙ default, which matched stable's footage)
             const cy = plateY - h * 0.38;
             ctx.save(); // a soft shadow so the number reads on bright backgrounds
             ctx.shadowColor = 'rgba(0,0,0,0.75)';

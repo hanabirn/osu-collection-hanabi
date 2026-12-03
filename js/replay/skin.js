@@ -258,7 +258,12 @@
             };
             const mascot = { idle: await frames('idle'), kiai: await frames('kiai'), fail: await frames('fail'), clear: await frames('clear') };
             const own = await comboFont();
-            return { img, mascot, comboDigits: own || def.comboDigits, comboOverlap: own ? Number((ini.fonts && ini.fonts.ComboOverlap) || 0) : 0 };
+            // the swell's count is in the score font (score-0 ...)
+            const scPrefix = (ini.fonts && ini.fonts.ScorePrefix) || 'score';
+            const sc = await Promise.all(Array.from({ length: 10 }, (_, d) => image(`${scPrefix}-${d}`)));
+            const ownScore = sc.every(Boolean);
+            return { img, mascot, comboDigits: own || def.comboDigits, comboOverlap: own ? Number((ini.fonts && ini.fonts.ComboOverlap) || 0) : 0,
+                swellDigits: ownScore ? sc : def.comboDigits, swellOverlap: ownScore ? Number((ini.fonts && ini.fonts.ScoreOverlap) || 0) : 0 };
         }
 
         /* the results screen: ranking images, judgement images, the score font */
@@ -410,7 +415,7 @@
                 const mascot = {};
                 for (const [state, n] of Object.entries(COUNTS)) mascot[state] = (await Promise.all(Array.from({ length: n }, (_, i) => get(`pippidon${state}${i}`)))).filter(Boolean);
                 const digits = await Promise.all(Array.from({ length: 10 }, (_, d) => get(`score-${d}`)));
-                return { img, mascot, comboDigits: digits.every(Boolean) ? digits : null, comboOverlap: 0 };
+                return { img, mascot, comboDigits: digits.every(Boolean) ? digits : null, comboOverlap: 0, swellDigits: digits.every(Boolean) ? digits : null, swellOverlap: 0 };
             })();
         }
         return defaultTaikoPromise;

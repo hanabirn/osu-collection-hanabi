@@ -51,8 +51,6 @@
         '預設': { 'zh-Hans': '默认', en: 'Default', ja: 'デフォルト', ko: '기본', de: 'Standard', es: 'Predeterminado', fr: 'Par défaut', ru: 'Стандартный' },
         '讀取中…': { 'zh-Hans': '读取中…', en: 'Loading…', ja: '読み込み中…', ko: '불러오는 중…', de: 'Wird geladen…', es: 'Cargando…', fr: 'Chargement…', ru: 'Загрузка…' },
         '讀不到這個皮膚': { 'zh-Hans': '读不到这个皮肤', en: 'Couldn’t read this skin', ja: 'このスキンを読み込めません', ko: '이 스킨을 읽을 수 없어요', de: 'Skin nicht lesbar', es: 'No se pudo leer el skin', fr: 'Skin illisible', ru: 'Не удалось прочитать скин' },
-        '判定大小': { 'zh-Hans': '判定大小', en: 'Judgement size', ja: '判定の大きさ', ko: '판정 크기', de: 'Bewertungsgröße', es: 'Tamaño del juicio', fr: 'Taille des jugements', ru: 'Размер попаданий' },
-        '連擊大小': { 'zh-Hans': '连击大小', en: 'Combo size', ja: 'コンボの大きさ', ko: '콤보 크기', de: 'Combo-Größe', es: 'Tamaño del combo', fr: 'Taille du combo', ru: 'Размер комбо' },
         '背景影片': { 'zh-Hans': '背景视频', en: 'Background video', ja: '背景動画', ko: '배경 영상', de: 'Hintergrundvideo', es: 'Vídeo de fondo', fr: 'Vidéo d’arrière-plan', ru: 'Фоновое видео' },
         '遊戲區邊框': { 'zh-Hans': '游戏区边框', en: 'Playfield border', ja: 'プレイフィールドの枠', ko: '플레이필드 테두리', de: 'Spielfeldrahmen', es: 'Borde del área de juego', fr: 'Bordure de la zone de jeu', ru: 'Рамка игрового поля' },
         '請把手機轉成橫向': { 'zh-Hans': '请把手机转成横向', en: 'Turn your phone sideways', ja: 'スマホを横向きにしてください', ko: '휴대폰을 가로로 돌려 주세요', de: 'Bitte das Handy quer halten', es: 'Gira el móvil en horizontal', fr: 'Tourne ton téléphone à l’horizontale', ru: 'Поверните телефон горизонтально' },

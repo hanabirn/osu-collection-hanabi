@@ -37,7 +37,7 @@
                 return r3 >= 1 ? 'SS' : r3 > 0.9 && r5 <= 0.01 && clean ? 'S' : (r3 > 0.8 && clean) || r3 > 0.9 ? 'A' : (r3 > 0.7 && clean) || r3 > 0.8 ? 'B' : r3 > 0.6 ? 'C' : 'D';
             },
             ur: true,
-            scroll: false, judgeSize: true, hands: false,
+            scroll: false, hands: false,
         },
         3: {
             judges: ['MAX', '300', '200', '100', '50', 'MISS'],
@@ -51,7 +51,7 @@
             stats: (map, prep) => [['Keys', `${prep.keys}K`], ['OD', num1(map.od)], ['HP', num1(map.hp)]],
             rank: (c, acc) => (acc >= 1 ? 'SS' : acc > 0.95 ? 'S' : acc > 0.9 ? 'A' : acc > 0.8 ? 'B' : acc > 0.7 ? 'C' : 'D'),
             ur: true,
-            scroll: true, judgeSize: true, hands: true,
+            scroll: true, hands: true,
         },
         2: {
             judges: ['FRUIT', 'DROP', 'TINY', 'TINYMISS', 'MISS'],
@@ -65,7 +65,7 @@
             stats: (map, prep) => [['CS', num1(prep.diff.cs)], ['AR', num1(prep.diff.ar)], ['OD', num1(prep.diff.od)], ['HP', num1(prep.diff.hp)]],
             rank: (c, acc) => (acc >= 1 ? 'SS' : acc > 0.98 ? 'S' : acc > 0.94 ? 'A' : acc > 0.9 ? 'B' : acc > 0.85 ? 'C' : 'D'),
             ur: false,
-            scroll: false, judgeSize: false, hands: false,
+            scroll: false, hands: false,
         },
         1: {
             judges: ['300', '100', 'MISS'],
@@ -83,7 +83,7 @@
                 return r3 >= 1 ? 'SS' : r3 > 0.9 && clean ? 'S' : (r3 > 0.8 && clean) || r3 > 0.9 ? 'A' : (r3 > 0.7 && clean) || r3 > 0.8 ? 'B' : r3 > 0.6 ? 'C' : 'D';
             },
             ur: true,
-            scroll: false, judgeSize: true, hands: false,
+            scroll: false, hands: false,
         },
     };
     let root = null;
@@ -92,7 +92,7 @@
 
     /* the visitor's choices, kept in this browser */
     const PREFS_KEY = 'osu_replay_prefs_v1';
-    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, errorScale: 1, scroll: 24, dim: 0.75, judgeScale: 0.6, comboScale: 0.6, cmpSound: 'a', hud: 'game' };
+    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'game' };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch { /* defaults */ }
     const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ } };
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -615,18 +615,16 @@
                                 </span>
                                 <select class="rp-skin-pick" id="rp-skin-pick" aria-label="${L('從「我的皮膚」選')}" hidden><option value="">${L('從「我的皮膚」選')}</option></select>
                                 <small class="rp-skin-note">${L('上傳的皮膚也會收進「我的皮膚」')}</small></div>
-                            ${M.judgeSize ? `<label class="rp-opt">${L('判定大小')} <output id="rp-judge-val">${Math.round((prefs.judgeScale || 0.6) * 100)}%</output><input type="range" id="rp-judge-scale" min="0.2" max="1.5" step="0.05" value="${prefs.judgeScale || 0.6}"></label>` : ''}
                             <label class="rp-opt">${L('音樂音量')} <output id="rp-music-val">${Math.round(prefs.music * 100)}%</output><input type="range" id="rp-music" min="0" max="1" step="0.01" value="${prefs.music}"></label>
                             <label class="rp-opt">${L('音效音量')} <output id="rp-fx-val">${Math.round(prefs.fx * 100)}%</output><input type="range" id="rp-fx" min="0" max="1" step="0.01" value="${prefs.fx}"></label>
                             <div class="rp-opt rp-opt-cmp">${L('比較時的打擊音效')}
                                 <span class="rp-seg" id="rp-cmp-sound" role="radiogroup">${[['a', L('左邊玩家')], ['b', L('右邊玩家')], ['both', L('兩邊')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(prefs.cmpSound || 'a') === v}">${lab}</button>`).join('')}</span>
                                 <small class="rp-opt-hint">${L('兩邊：左耳是左邊玩家，右耳是右邊玩家')}</small></div>
                             ${replay.mode === 0 ? `<label class="rp-opt">${L('游標大小')} <output id="rp-cursor-val">${Math.round(prefs.cursorScale * 100)}%</output><input type="range" id="rp-cursor" min="0.5" max="2" step="0.05" value="${prefs.cursorScale}"></label>` : ''}
-                            ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.errorScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.errorScale}"></label>` : ''}
+                            ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.meterScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.meterScale}"></label>` : ''}
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
                             ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
                             <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
-                            <label class="rp-opt">${L('連擊大小')} <output id="rp-combo-val">${Math.round((prefs.comboScale || 0.6) * 100)}%</output><input type="range" id="rp-combo-scale" min="0.2" max="1.5" step="0.05" value="${prefs.comboScale || 0.6}"></label>
                             <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
                                 <tbody>${JUDGES.map((j) => `<tr><th style="color:${R.JUDGE_COLOR[j]}">${jl(j)}</th><td>${prep.counts[j]}</td><td>${record[j]}</td></tr>`).join('')}</tbody>
                                 <tfoot><tr><th>${L('準確率')}</th><td>${(accOf(prep.counts) * 100).toFixed(2)}%</td><td>${(accOf(record) * 100).toFixed(2)}%</td></tr></tfoot></table>
@@ -678,7 +676,7 @@
         const canvas = $('rp-canvas');
         const stage = $('rp-stage');
         let ctx = canvas.getContext('2d');
-        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, judgeScale: Number(prefs.judgeScale) || 0.6, comboScale: Number(prefs.comboScale) || 0.6, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.errorScale) || 1, hud: prefs.hud === 'info' ? 'info' : 'game', hudInset: 40 };
+        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud === 'info' ? 'info' : 'game', hudInset: 40 };
         session = { audio, urls, prep, map, replay, view, raf: 0 };
         // scroll speed as in osu! (1-40, default 24); the value rides above the slider thumb
         function setScroll(v) {
@@ -715,7 +713,7 @@
                 audio.volume = musicVol();
                 if (session && session.mixer) session.mixer.setVolume(fxVol());
                 if (key === 'cursorScale') view.cursorScale = prefs.cursorScale;
-                if (key === 'errorScale') view.errorScale = prefs.errorScale;
+                if (key === 'meterScale') view.errorScale = prefs.meterScale;
             });
         };
         volSlider('rp-music', 'music', 'rp-music-val');
@@ -734,7 +732,7 @@
             for (const x of $('rp-cmp-sound').children) x.setAttribute('aria-checked', String(x === b));
         });
         volSlider('rp-cursor', 'cursorScale', 'rp-cursor-val');
-        volSlider('rp-error', 'errorScale', 'rp-error-val');
+        volSlider('rp-error', 'meterScale', 'rp-error-val'); // (meterScale: 100% is stable's own size; the old errorScale was relative to a smaller bar)
         $('rp-rate').addEventListener('change', (e) => { userRate = Number(e.target.value) || 1; applyRate(); });
         $('rp-fs').addEventListener('click', () => {
             const frame = $('rp-frame');
@@ -951,14 +949,6 @@
         });
         window.replayApplySkinFile = (f, keep = true) => applySkinFile(f, keep);
         window.replayFillSkinPick = fillSkinPick;
-        for (const [id, key, out] of [['rp-judge-scale', 'judgeScale', 'rp-judge-val'], ['rp-combo-scale', 'comboScale', 'rp-combo-val']]) {
-            if (!$(id)) continue;
-            $(id).addEventListener('input', (e) => {
-                view[key] = prefs[key] = Number(e.target.value);
-                $(out).textContent = `${Math.round(view[key] * 100)}%`;
-                savePrefs();
-            });
-        }
         // two steps, so a stray click doesn't throw the visitor's skin away
         let resetArmed = null;
         $('rp-skin-reset').addEventListener('click', async (e) => {
@@ -1065,10 +1055,15 @@
             const an = comboAnim[key] || (comboAnim[key] = { shown: 0, at: 0 });
             if (combo !== an.shown) { if (combo > an.shown) an.at = performance.now(); an.shown = combo; }
             const comboShownAt = an.at;
-            const cs = (view.comboScale || 0.6) / 0.6;
             const bump = 1 + 0.12 * Math.max(0, 1 - (performance.now() - comboShownAt) / 120);
-            const ch = h * 0.065 * cs;
-            const base = h - 16;
+            const cf0 = comboFont();
+            // 遊戲畫面: as stable, the skin's digits at 1.36x (in 768-tall screen pixels), in the
+            // bottom-left corner (measured from stable's footage); 資訊模式 keeps its own size
+            const game = view.hud === 'game';
+            const uu = h / 768;
+            const ch = game ? (cf0 ? cf0.digits[0].bmp.height * cf0.digits[0].s * 1.36 * uu : h * 0.085) : h * 0.065;
+            const base = game ? h - 1.5 * uu : h - 16;
+            const left = game ? 5 * uu : 14;
             ctx.save();
             ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6;
             const cf = comboFont();
@@ -1076,7 +1071,7 @@
                 ctx.globalAlpha = alpha;
                 if (cf) {
                     const kk = size / (cf.digits[0].bmp.height * cf.digits[0].s);
-                    let dx = 14;
+                    let dx = left;
                     for (const ch2 of text) {
                         if (ch2 === 'x') {
                             if (cf.x) { const gw = cf.x.bmp.width * cf.x.s * kk, gh = cf.x.bmp.height * cf.x.s * kk; ctx.drawImage(cf.x.bmp, dx, y - gh, gw, gh); dx += gw; }
@@ -1090,12 +1085,12 @@
                     }
                 } else {
                     ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size)}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-                    ctx.fillText(text, 14, y);
+                    ctx.fillText(text, left, y);
                 }
             };
             if (combo > 0) drawNum(`${combo}x`, ch * bump, base, 1);
-            if (best > combo) {
-                // the best combo so far, smaller, above
+            if (best > combo && !game) {
+                // the best combo so far, smaller, above (stable shows none)
                 ctx.globalAlpha = 0.85;
                 ctx.fillStyle = 'rgba(255,255,255,0.8)';
                 ctx.font = `800 ${Math.round(ch * 0.32)}px system-ui, sans-serif`;

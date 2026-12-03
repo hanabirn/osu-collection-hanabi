@@ -247,7 +247,7 @@
        screen, the drum on its left with the combo in it, the mascot above,
        notes scrolling left to the hit target, each at its own speed; a hit
        note flies up towards the mascot; drum halves light up on each key.
-       view: { w, h, bg, bgDim, skin (taiko skin config), judgeScale, comboScale } */
+       view: { w, h, bg, bgDim, skin (taiko skin config) } */
     function drawTaiko(ctx, view, prep, t) {
         const { w, h } = view;
         const skin = view.skin || prep.defaultSkin || { img: {}, mascot: {} };
@@ -359,28 +359,51 @@
                     else drawNote(x, cy, bigD, SWELL_COLOUR, true, 1);
                 }
                 if (open) {
-                    // the swell: a big circle with the hits still needed, its ring closing in
-                    const left = o.required - o.hits.filter((ht) => ht <= t).length;
-                    const p = (t - o.time) / Math.max(1, o.end - o.time);
-                    const R = bandH * 1.1, sx = hitX + bandH * 1.6, sy = cy;
+                    /* the swell as osu!stable shows it (measured from stable's own footage):
+                       below and to the right of the hit target, fading in; the skin's
+                       spinner-circle turns half a round for every hit, easing out over a
+                       second (so drumming keeps it spinning and it winds down after),
+                       spinner-approachcircle closes in from 1.86x to nothing by the end,
+                       the hits still needed in the hit circle font below, growing as
+                       they run out */
+                    const n = o.hits.filter((ht) => ht <= t).length;
+                    const left = o.required - n;
+                    const p = Math.min(1, (t - o.time) / Math.max(1, o.end - o.time));
+                    const S = bandH * 0.00455; // screen px per skin pixel of the swell
+                    const sx = hitX + bandH * 1.48, sy = cy + bandH * 0.6;
                     const circ = I['spinner-circle'], appr = I['spinner-approachcircle'];
-                    ctx.globalAlpha = 0.92;
-                    // the hand turns with the hits: each one swings it on by an eighth of a turn,
-                    // eased over 150 ms, so faster drumming spins it faster
-                    let turn = 0;
-                    for (const ht of o.hits) { if (ht > t) break; const q = Math.min(1, (t - ht) / 150); turn += (Math.PI / 4) * (1 - (1 - q) * (1 - q)); }
-                    if (circ) { ctx.save(); ctx.translate(sx, sy); ctx.rotate(turn); ctx.drawImage(circ.bmp, -R, -R, R * 2, R * 2); ctx.restore(); }
-                    else { ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2); ctx.fillStyle = 'rgba(30,30,30,0.85)'; ctx.fill(); }
-                    const ar = R * (1 - p * 0.75);
-                    if (appr) ctx.drawImage(appr.bmp, sx - ar, sy - ar, ar * 2, ar * 2);
-                    else { ctx.beginPath(); ctx.arc(sx, sy, ar, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = '#ffd166'; ctx.stroke(); }
+                    ctx.globalAlpha = Math.min(1, (t - o.time) / 200);
+                    if (appr) {
+                        const sc = 1.86 * (1 - p);
+                        const aw = appr.bmp.width * appr.s * S * sc, ah = appr.bmp.height * appr.s * S * sc;
+                        ctx.drawImage(appr.bmp, sx - aw / 2, sy - ah / 2, aw, ah);
+                    }
+                    // the hand: each hit starts a new 1 s ease (out quint) from where it is to 180° × hits
+                    let from = 0, to = 0, at = -Infinity, k2 = 0;
+                    const angleAt = (tt) => { const q = Math.min(1, (tt - at) / 1000); return from + (to - from) * (1 - Math.pow(1 - q, 5)); };
+                    for (const ht of o.hits) { if (ht > t) break; from = angleAt(ht); to = 180 * ++k2; at = ht; }
+                    const turn = (angleAt(t) * Math.PI) / 180;
+                    if (circ) {
+                        const cw = circ.bmp.width * circ.s * S, ch = circ.bmp.height * circ.s * S;
+                        ctx.save(); ctx.translate(sx, sy); ctx.rotate(turn); ctx.drawImage(circ.bmp, -cw / 2, -ch / 2, cw, ch); ctx.restore();
+                    } else { ctx.beginPath(); ctx.arc(sx, sy, bandH * 0.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(30,30,30,0.85)'; ctx.fill(); }
+                    const txt = String(Math.max(0, left));
+                    // 1.28x the skin's digits, growing to 1.6x more as the count runs down (measured from stable's footage)
+                    const grow = 1.28 * (1.6 - 0.6 * Math.max(0, left) / Math.max(1, o.required));
+                    const ny = sy + 155 * S;
+                    if (skin.swellDigits) {
+                        const ds = txt.split('').map((d) => skin.swellDigits[Number(d)]);
+                        const ws = ds.map((d) => d.bmp.width * d.s * S * grow);
+                        const ov = (skin.swellOverlap || 0) * S * grow;
+                        let dx = sx - (ws.reduce((a, b) => a + b, 0) - ov * (ws.length - 1)) / 2;
+                        ds.forEach((d, i) => { const dh = d.bmp.height * d.s * S * grow; ctx.drawImage(d.bmp, dx, ny - dh / 2, ws[i], dh); dx += ws[i] - ov; });
+                    } else {
+                        ctx.fillStyle = '#fff';
+                        ctx.font = `800 ${Math.round(bandH * 0.25 * grow)}px system-ui, sans-serif`;
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText(txt, sx, ny);
+                    }
                     ctx.globalAlpha = 1;
-                    ctx.fillStyle = '#fff';
-                    ctx.font = `800 ${Math.round(bandH * 0.42)}px system-ui, sans-serif`;
-                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
-                    ctx.fillText(String(Math.max(0, left)), sx, sy);
-                    ctx.shadowBlur = 0;
                 }
             }
         }
@@ -388,14 +411,14 @@
         // judgements over the hit target
         const ev = prep.events;
         const ei = eventBefore(ev, t);
-        const js = view.judgeScale || 0.6;
+        const js = 1; // the skin's judgement images at their own size on the lane (as stable; measured from its footage)
         for (let j = ei; j >= 0 && t - ev[j].jt < 380; j--) {
             const e = ev[j];
             const p = (t - e.jt) / 380;
             const name = e.result === 'MISS' ? 'taiko-hit0' : e.result === '100' ? (e.big ? 'taiko-hit100k' : 'taiko-hit100') : (e.big ? 'taiko-hit300k' : 'taiko-hit300');
             const img = I[name] || I[name.replace('k', '')];
             ctx.globalAlpha = Math.max(0, 1 - p * p);
-            const y = cy - bandH * (0.05 + 0.25 * p);
+            const y = cy; // on the hit target, as stable (it doesn't rise)
             if (img) { const [iw, ih] = size(img); ctx.drawImage(img.bmp, hitX - (iw * js) / 2, y - (ih * js) / 2, iw * js, ih * js); }
             else {
                 ctx.fillStyle = e.result === 'MISS' ? '#ff6b6b' : e.result === '100' ? '#7ee787' : '#8bd5ff';
@@ -464,8 +487,8 @@
         const last = ei >= 0 ? ev[ei] : null;
         const combo = last ? last.comboAfter : 0;
         if (combo > 0) {
-            const cs = view.comboScale || 1;
-            const th = bandH * 0.34 * cs;
+            // the combo in the drum, its digits at their own size on the lane (as stable; measured from its footage)
+            const th = skin.comboDigits ? skin.comboDigits[0].bmp.height * skin.comboDigits[0].s * u : bandH * 0.23;
             ctx.save();
             ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
             if (skin.comboDigits) {
@@ -485,25 +508,14 @@
             ctx.restore();
         }
 
-        // hit error bar at the bottom, as in mania and standard: the 300 / 100 windows, a tick per hit
-        {
-            const es = view.errorScale || 1;
+        // the hit error bar, bottom centre, as stable draws it (js/replay/hitmeter.js):
+        // the miss window in orange, then 100 and 300
+        if (window.replayHitMeter) {
             const wnd = prep.windows;
-            const half = Math.min(150, w * 0.14) * es;
-            const sx = half / wnd.ok;
-            const bx = w / 2, by = h - 12 * es;
-            ctx.globalAlpha = 0.85;
-            ctx.fillStyle = 'rgba(87,227,19,1)'; ctx.fillRect(bx - wnd.ok * sx, by - 2 * es, wnd.ok * 2 * sx, 4 * es);
-            ctx.fillStyle = 'rgba(50,188,231,1)'; ctx.fillRect(bx - wnd.great * sx, by - 2 * es, wnd.great * 2 * sx, 4 * es);
-            ctx.fillStyle = '#fff'; ctx.fillRect(bx - es, by - 9 * es, 2 * es, 18 * es);
-            for (let j = ei; j >= 0 && t - ev[j].jt < 3000; j--) {
-                const e = ev[j];
-                if (e.result === 'MISS' || e.offset == null) continue;
-                ctx.globalAlpha = 0.9 * (1 - (t - e.jt) / 3000);
-                ctx.fillStyle = e.result === '300' ? 'rgba(50,188,231,1)' : 'rgba(87,227,19,1)';
-                ctx.fillRect(bx + e.offset * sx - es, by - 8 * es, 2 * es, 16 * es);
-            }
-            ctx.globalAlpha = 1;
+            const COL = { 300: 'rgba(50,188,231,1)', 100: 'rgba(87,227,19,1)', miss: 'rgba(218,174,70,1)' };
+            if (!prep.meterHits) prep.meterHits = ev.filter((e) => e.result !== 'MISS' && e.offset != null).map((e) => ({ t: e.jt, off: e.offset, colour: e.result === '300' ? COL[300] : COL[100] }));
+            window.replayHitMeter.draw(ctx, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
+                windows: [{ ms: wnd.miss || wnd.ok, colour: COL.miss }, { ms: wnd.ok, colour: COL[100] }, { ms: wnd.great, colour: COL[300] }] });
         }
 
         // hit notes (and roll ticks) flying up towards the mascot

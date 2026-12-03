@@ -446,7 +446,7 @@
        circles with their numbers and approach circles, sliders with ball,
        follow circle, ticks and reverse arrows, spinners, judgements, the
        cursor and its trail, the combo at the bottom left.
-       view: { w, h, bg, bgDim, skin (standard skin config), judgeScale, comboScale } */
+       view: { w, h, bg, bgDim, skin (standard skin config) } */
     function drawStd(ctx, view, prep, t) {
         const { w, h } = view;
         const skin = view.skin || prep.defaultSkin || { img: {}, combo: ['rgba(255,192,0,1)'], sliderBorder: 'rgba(255,255,255,1)', sliderb: [] };
@@ -752,7 +752,7 @@
         // judgements where they happened
         const ev = prep.events;
         const ei = eventBefore(ev, t);
-        const js = (view.judgeScale || 0.6) / 0.6;
+        const js = 1; // the skin's own size, as stable
         for (let j = ei; j >= 0 && t - ev[j].jt < 800; j--) {
             const e = ev[j];
             if (!e.count) continue;
@@ -867,37 +867,13 @@
             });
         }
 
-        // the hit error bar, bottom centre: the windows as colour bands, a tick per hit, an arrow at the average
-        {
+        // the hit error bar, bottom centre, as stable draws it (js/replay/hitmeter.js)
+        if (window.replayHitMeter) {
             const wnd = prep.windows;
-            const es = view.errorScale || 1;
-            const half = Math.min(150, w * 0.14) * es;
-            const scaleX = half / wnd[50];
-            const bx = w / 2, by = h - 12 * es; // at the very bottom, as in mania
-            ctx.globalAlpha = 0.85;
-            const band = (win, col, hh) => { ctx.fillStyle = col; ctx.fillRect(bx - win * scaleX, by - (hh * es) / 2, win * 2 * scaleX, hh * es); };
-            band(wnd[50], 'rgba(218,174,70,1)', 4);
-            band(wnd[100], 'rgba(87,227,19,1)', 4);
-            band(wnd[300], 'rgba(50,188,231,1)', 4);
-            ctx.fillStyle = '#fff'; ctx.fillRect(bx - es, by - 9 * es, 2 * es, 18 * es);
-            const list = prep.hitOffsets;
-            let lo = 0, hi = list.length - 1, upto = -1;
-            while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].t <= t) { upto = mid; lo = mid + 1; } else hi = mid - 1; }
-            let avg = 0, nAvg = 0;
-            for (let j = upto; j >= 0 && t - list[j].t < 4000; j--) {
-                const e = list[j];
-                const age = (t - e.t) / 4000;
-                ctx.globalAlpha = 0.9 * (1 - age);
-                ctx.fillStyle = e.r === '300' ? 'rgba(50,188,231,1)' : e.r === '100' ? 'rgba(87,227,19,1)' : 'rgba(218,174,70,1)';
-                ctx.fillRect(bx + e.off * scaleX - es, by - 8 * es, 2 * es, 16 * es);
-                if (nAvg < 20) { avg += e.off; nAvg++; }
-            }
-            if (nAvg) {
-                const ax = bx + (avg / nAvg) * scaleX;
-                ctx.globalAlpha = 0.95; ctx.fillStyle = '#fff';
-                ctx.beginPath(); ctx.moveTo(ax, by - 11 * es); ctx.lineTo(ax - 5 * es, by - 18 * es); ctx.lineTo(ax + 5 * es, by - 18 * es); ctx.closePath(); ctx.fill();
-            }
-            ctx.globalAlpha = 1;
+            const COL = { 300: 'rgba(50,188,231,1)', 100: 'rgba(87,227,19,1)', 50: 'rgba(218,174,70,1)' };
+            if (!prep.meterHits) prep.meterHits = prep.hitOffsets.map((e) => ({ t: e.t, off: e.off, colour: COL[e.r] || COL[50] }));
+            window.replayHitMeter.draw(ctx, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
+                windows: [{ ms: wnd[50], colour: COL[50] }, { ms: wnd[100], colour: COL[100] }, { ms: wnd[300], colour: COL[300] }] });
         }
         ctx.restore();
         return {

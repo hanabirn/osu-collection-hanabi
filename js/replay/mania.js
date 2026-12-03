@@ -407,14 +407,27 @@
         const last = ei >= 0 ? prep.events[ei] : null;
         const cx = x0 + fieldW / 2;
         const judgeY = skin ? skin.scorePosition * (h / 480) : h * 0.42;
-        if (last && t - last.judgedAt < 400) {
-            const a = Math.max(0, 1 - (t - last.judgedAt) / 400);
-            const grow = (1 + 0.12 * (1 - a)) * (view.judgeScale || 1);
+        /* the judgement as stable shows it (osu!lazer's LegacyManiaJudgementPiece, checked
+           against stable's footage): from 0.8x it springs to full size, then shrinks to
+           0.75x and is gone after a quarter second; a miss drops in from 1.6x and falls
+           away over 0.8 s */
+        const miss = last && last.judge === 'MISS';
+        const dt = last ? t - last.judgedAt : Infinity;
+        if (last && dt < (miss ? 800 : 300)) {
+            let grow, a, drop = 0;
+            if (miss) {
+                grow = dt < 100 ? 1.6 - 0.6 * (dt / 100) * (dt / 100) : 1;
+                a = 1 - dt / 800;
+                drop = 100 * Math.pow(dt / 800, 5) * (h / 768);
+            } else {
+                grow = dt < 50 ? 0.8 + 0.2 * (1 - Math.pow(1 - dt / 50, 3)) : 1 - 0.25 * Math.min(1, (dt - 50) / 250);
+                a = dt < 50 ? 1 : Math.max(0, 1 - (dt - 50) / 200);
+            }
             ctx.globalAlpha = a;
             const img = skin && skin.hits[last.judge];
             if (img) {
-                const iw = img.bmp.width * img.s * (h / 480) * grow, ih = img.bmp.height * img.s * (h / 480) * grow;
-                ctx.drawImage(img.bmp, cx - iw / 2, judgeY - ih / 2, iw, ih);
+                const iw = img.bmp.width * img.s * (h / 480) * 0.8 * grow, ih = img.bmp.height * img.s * (h / 480) * 0.8 * grow; // 0.8: stable's size (measured)
+                ctx.drawImage(img.bmp, cx - iw / 2, judgeY - ih / 2 + drop, iw, ih);
             } else {
                 ctx.fillStyle = JUDGE_COLOR[last.judge];
                 ctx.font = `800 ${Math.round(h * 0.045 * grow)}px system-ui, sans-serif`;
@@ -429,7 +442,7 @@
         if (combo > 0 && skin && skin.comboDigits) {
             const k = h / 480;
             const ds = String(combo).split('').map((d) => skin.comboDigits[Number(d)]);
-            const cs = view.comboScale || 1;
+            const cs = 0.8; // stable's size for the mania combo (measured from its footage)
             const widths = ds.map((d) => d.bmp.width * d.s * k * cs);
             const gap = -skin.comboOverlap * k * cs;
             const total = widths.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
@@ -445,31 +458,21 @@
             ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs; drawTinted(ctx, d, dx, cy - dh / 2, widths[i], dh, tint); dx += widths[i] + gap; });
         } else if (combo > 0) {
             ctx.fillStyle = 'rgba(255,255,255,0.92)';
-            ctx.font = `800 ${Math.round(h * 0.055 * (view.comboScale || 1))}px system-ui, sans-serif`;
+            ctx.font = `800 ${Math.round(h * 0.055)}px system-ui, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(String(combo), cx, judgeY - h * 0.075);
         }
 
-        // hit error bar under the stage: coloured windows, recent hits as ticks
-        const span = prep.w[50];
-        const es = view.errorScale || 1;
-        const barW = Math.min(fieldW * 0.9, 300) * es, barY = h - 12 * es;
-        const scale = barW / 2 / span;
-        for (const j of ['50', '100', '200', '300', 'MAX']) {
-            ctx.fillStyle = JUDGE_COLOR[j];
-            ctx.globalAlpha = 0.85;
-            ctx.fillRect(cx - prep.w[j] * scale, barY - 2 * es, prep.w[j] * scale * 2, 4 * es);
+        // the hit error bar at the bottom centre of the screen, as stable draws it
+        // (js/replay/hitmeter.js): 300 (and MAX) blue, 100 (and 200) green, 50 orange
+        if (window.replayHitMeter) {
+            const COL = { blue: 'rgba(50,188,231,1)', green: 'rgba(87,227,19,1)', orange: 'rgba(218,174,70,1)' };
+            const tone = (j2) => (j2 === 'MAX' || j2 === '300' ? COL.blue : j2 === '50' ? COL.orange : COL.green);
+            if (!prep.meterHits) prep.meterHits = prep.events.filter((e) => e.judge !== 'MISS' && e.hitAt != null).sort((a, b) => a.judgedAt - b.judgedAt).map((e) => ({ t: e.judgedAt, off: e.hitAt - e.time, colour: tone(e.judge) }));
+            window.replayHitMeter.draw(ctx, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
+                windows: [{ ms: prep.w[50], colour: COL.orange }, { ms: prep.w[100], colour: COL.green }, { ms: prep.w[300], colour: COL.blue }] });
         }
-        ctx.globalAlpha = 1;
-        for (let i = ei; i >= 0 && t - prep.events[i].judgedAt < 3000; i--) {
-            const e = prep.events[i];
-            if (e.judge === 'MISS' || e.hitAt == null) continue;
-            ctx.globalAlpha = 1 - (t - e.judgedAt) / 3000;
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(cx + (e.hitAt - e.time) * scale - es, barY - 9 * es, 2 * es, 18 * es);
-        }
-        ctx.globalAlpha = 1;
         ctx.restore();
         return {
             stage: { x: x0, w: fieldW },
