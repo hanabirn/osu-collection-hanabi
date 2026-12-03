@@ -1362,11 +1362,18 @@
                     while (name.length > 1 && c.measureText(name).width > rw - 8) name = name.slice(0, -1);
                     if (name !== r.name) name = name.slice(0, -1) + '…';
                     c.fillText(name, 4, y + rh * 0.38);
-                    c.font = `400 ${Math.round(rh * 0.24)}px system-ui, sans-serif`;
-                    c.fillStyle = r.me ? '#fff' : 'rgba(255,255,255,0.8)';
-                    c.fillText(r.score.toLocaleString('en-US'), 4, y + rh * 0.76);
-                    c.textAlign = 'right'; c.fillStyle = '#80c9e8';
-                    c.fillText(`${r.combo.toLocaleString('en-US')}x`, rw, y + rh * 0.76);
+                    // the score white, the combo cyan: in the skin's scoreentry font when it has one
+                    c.shadowBlur = 0;
+                    const u768 = h / 768, e0 = view.rankSkin && view.rankSkin.entry && view.rankSkin.entry['0'];
+                    const top = y + rh * 0.76 - rh * 0.085 - (e0 ? (e0.bmp.height * e0.s * u768) / 2 : 0);
+                    if (drawEntryText(c, r.score.toLocaleString('en-US'), 4, top, u768, 'left') < 0) {
+                        c.shadowBlur = 3;
+                        c.font = `400 ${Math.round(rh * 0.24)}px system-ui, sans-serif`;
+                        c.fillStyle = r.me ? '#fff' : 'rgba(255,255,255,0.8)';
+                        c.fillText(r.score.toLocaleString('en-US'), 4, y + rh * 0.76);
+                        c.textAlign = 'right'; c.fillStyle = '#80c9e8';
+                        c.fillText(`${r.combo.toLocaleString('en-US')}x`, rw, y + rh * 0.76);
+                    } else drawEntryText(c, `${r.combo.toLocaleString('en-US')}x`, rw, top, u768, 'right', 'rgb(128,201,232)');
                     c.shadowBlur = 0;
                     y += rh;
                 }
@@ -1494,6 +1501,39 @@
             glyphSpan.set(bmp, sp);
             return sp;
         }
+        /* a line in the skin's scoreentry font (the leaderboard), its glyphs at their own size
+           in stable's 768-tall space (u768), tinted (multiplied) by colour; its left edge at x
+           ('left') or its right ('right'). Returns the width, or -1 when the skin has no such font. */
+        const entryTint = new WeakMap();
+        function drawEntryText(c, text, x, y, u768, align = 'left', colour = null) {
+            const en = view.rankSkin && view.rankSkin.entry;
+            if (!en) return -1;
+            const parts = [...text].map((ch) => en[ch === '.' ? 'dot' : ch === ',' ? 'comma' : ch === '%' ? 'percent' : ch]).filter(Boolean);
+            const total = parts.reduce((a, g) => a + g.bmp.width * g.s * u768, 0);
+            let dx = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x;
+            for (const g of parts) {
+                let src = g.bmp;
+                if (colour) {
+                    let m = entryTint.get(g.bmp);
+                    if (!m) { m = new Map(); entryTint.set(g.bmp, m); }
+                    src = m.get(colour);
+                    if (!src) {
+                        src = document.createElement('canvas');
+                        src.width = g.bmp.width; src.height = g.bmp.height;
+                        const gc = src.getContext('2d');
+                        gc.drawImage(g.bmp, 0, 0);
+                        gc.globalCompositeOperation = 'multiply'; gc.fillStyle = colour; gc.fillRect(0, 0, src.width, src.height);
+                        gc.globalCompositeOperation = 'destination-in'; gc.drawImage(g.bmp, 0, 0);
+                        m.set(colour, src);
+                    }
+                }
+                const gw = g.bmp.width * g.s * u768, gh = g.bmp.height * g.s * u768;
+                c.drawImage(src, dx, y, gw, gh);
+                dx += gw;
+            }
+            return total;
+        }
+        window.__replayEntryText = drawEntryText;
         // a line of the skin's score font, its right edge at x (align 'right') or its left (align 'left')
         function drawScoreText(c, text, x, y, height, align = 'right') {
             const rs = view.rankSkin;

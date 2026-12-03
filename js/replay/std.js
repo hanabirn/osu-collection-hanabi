@@ -1121,6 +1121,13 @@
                 }
                 else { ctx.fillStyle = on ? (key[0] === 'K' ? 'rgba(255,222,0,0.9)' : 'rgba(248,0,158,0.9)') : 'rgba(20,20,24,0.75)'; ctx.fillRect(x0 - (size * sc) / 2, y - (size * sc) / 2, size * sc, size * sc); }
                 // the numbers in the skin's InputOverlayText colour in the game view (black unless the skin says)
+                // (a count in the skin's scoreentry font when it has one, centred from the top)
+                if (game && n && view.rankSkin && view.rankSkin.entry && window.__replayEntryText) {
+                    const s0 = view.rankSkin.entry['0'];
+                    const gh = s0.bmp.height * s0.s * g768 * (n > 999 ? 0.8 : 1);
+                    window.__replayEntryText(ctx, String(n), x0, y - gh / 2, g768 * (n > 999 ? 0.8 : 1), 'center', skin.inputOverlayText || 'rgb(0,0,0)');
+                    return;
+                }
                 ctx.fillStyle = game ? skin.inputOverlayText || '#000' : '#fff';
                 if (!game) { ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 3; }
                 ctx.font = `700 ${Math.round(size * (n > 999 ? 0.3 : 0.38))}px system-ui, sans-serif`;

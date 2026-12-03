@@ -370,6 +370,10 @@
             SCORE_GLYPHS.forEach((g, i) => { out[`score-${g}`] = (ownFont && digits[i]) || def[`score-${g}`] || null; });
             if (!ownFont) out.scoreOverlap = 0;
             for (const n of RANK_IMAGES) out[n] = (await image(n)) || def[n] || null;
+            // the leaderboard's (and std key overlay's) numbers: scoreentry-0 ... 9, -x, -dot,
+            // -comma, -percent. Only the skin's own set; without it plain text stands in.
+            const entry = await Promise.all(SCORE_GLYPHS.map((g) => image(`scoreentry-${g}`)));
+            out.entry = entry.slice(0, 10).every(Boolean) ? Object.fromEntries(SCORE_GLYPHS.map((g, i) => [g, entry[i]])) : null;
             return out;
         }
 
