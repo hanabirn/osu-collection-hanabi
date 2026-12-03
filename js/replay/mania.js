@@ -426,7 +426,8 @@
             ctx.globalAlpha = a;
             const img = skin && skin.hits[last.judge];
             if (img) {
-                const iw = img.bmp.width * img.s * (h / 480) * 0.8 * grow, ih = img.bmp.height * img.s * (h / 480) * 0.8 * grow; // 0.8: stable's size (measured)
+                // stable draws it at the skin's own size in its 768-tall screen space (measured from its footage)
+                const iw = img.bmp.width * img.s * (h / 768) * grow, ih = img.bmp.height * img.s * (h / 768) * grow;
                 ctx.drawImage(img.bmp, cx - iw / 2, judgeY - ih / 2 + drop, iw, ih);
             } else {
                 ctx.fillStyle = JUDGE_COLOR[last.judge];

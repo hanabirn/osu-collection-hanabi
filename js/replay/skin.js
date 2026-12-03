@@ -93,8 +93,10 @@
             if (cache.has(key)) return cache.get(key);
             const frameOrder = ANIMATABLE.test(key.split('/').pop()) ? ['-0', ''] : ['', '-0'];
             const p = (async () => {
-                for (const [suffix, s] of [['@2x', 0.5], ['', 1]]) {
-                    for (const frame of frameOrder) {
+                // the frame order first: an animation frame at any resolution beats the
+                // still image (as stable: mania-hit300g-0.png wins over mania-hit300g@2x.png)
+                for (const frame of frameOrder) {
+                    for (const [suffix, s] of [['@2x', 0.5], ['', 1]]) {
                         for (const ext of ['.png', '.jpg']) {
                             const e = index.get(`${base}${key}${frame}${suffix}${ext}`.toLowerCase()) || index.get(`${key}${frame}${suffix}${ext}`);
                             if (!e) continue;
