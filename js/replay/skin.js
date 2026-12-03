@@ -293,7 +293,8 @@
             const frames = async (state) => {
                 const out = [];
                 for (let i = 0; i < 30; i++) { const f = await image(`pippidon${state}${i}`); if (!f) break; out.push(f); }
-                return out.length ? out : def.mascot[state];
+                // the skin's own set when it has a first frame at all (a blank one hides the state)
+                return out.length || exists(`pippidon${state}0`) ? out : def.mascot[state];
             };
             const mascot = { idle: await frames('idle'), kiai: await frames('kiai'), fail: await frames('fail'), clear: await frames('clear') };
             const own = await comboFont();

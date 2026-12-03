@@ -539,22 +539,36 @@
             for (const tk of r.ticks) if (tk.hit && tk.hitAt <= t && t - tk.hitAt < FLY_MS) fly(tk.hitAt, smallD * 0.55, ROLL_COLOUR, false);
         }
 
-        // the mascot
+        /* the mascot (osu!lazer's DrawableTaikoMascot / TaikoMascotAnimation, after stable's
+           TaikoMascot): idle, kiai or fail (the last combo note missed) step one frame a beat;
+           "clear" when the combo reaches a multiple of 50 or a swell is finished plays frames
+           0 1 2 3 4 5 6 5 6 5 4 3 2 1 0, 100 ms each (stopping at the first the skin lacks), and
+           a new clear while one plays is ignored. At 0.6x in stable (0.74 measured here). */
         const M = skin.mascot || {};
+        const clears = clearTimes(prep, (M.clear || []).length);
+        let clearNow = null;
+        for (const c of clears) { if (c.t > t) break; if (t < c.t + c.len) clearNow = c; }
         let state = kiai ? 'kiai' : 'idle';
-        let frameP = null;
-        if (last && last.result === 'MISS') state = 'fail';
-        else if (last && last.comboAfter > 0 && last.comboAfter % 50 === 0 && t - last.jt < 700) { state = 'clear'; frameP = (t - last.jt) / 700; }
-        let frames = M[state] && M[state].length ? M[state] : M.idle;
+        if (clearNow) state = 'clear';
+        else if (last && last.result === 'MISS' && !clears.some((c) => c.t >= last.jt && c.t <= t)) state = 'fail';
+        let frames = M[state] && M[state].length ? M[state] : state === 'clear' ? null : M.idle;
+        if (state === 'clear' && !frames) frames = kiai && M.kiai && M.kiai.length ? M.kiai : M.idle;
+        const ms = view.hud === 'game' ? 0.74 : 0.6; // stable's size in the game view
+        const mx = drumW * 0.04, my = bandTop + bandH * 0.09;
+        // (taiko-flower-group is not drawn: only the wiki describes it and the user chose to
+        // wait for stable footage to compare with)
         if (frames && frames.length) {
-            const beat = prep.beatAt(t);
-            const idx = frameP != null ? Math.min(frames.length - 1, Math.floor(frameP * frames.length))
-                : state === 'fail' ? Math.floor(t / 150) % frames.length
-                : ((Math.floor((t - beat.time) / Math.max(50, beat.beatLength)) % frames.length) + frames.length) % frames.length;
+            let idx;
+            if (state === 'clear') {
+                const seq = CLEAR_SEQ.filter((_, i) => CLEAR_SEQ.slice(0, i + 1).every((n) => n < frames.length));
+                idx = seq[Math.min(seq.length - 1, Math.floor((t - clearNow.t) / 100))];
+            } else {
+                const beat = prep.beatAt(t);
+                idx = ((Math.floor((t - beat.time) / Math.max(50, beat.beatLength)) % frames.length) + frames.length) % frames.length;
+            }
             const f = frames[idx];
-            const ms = view.hud === 'game' ? 0.74 : 0.6; // stable's size in the game view
             const mw = f.bmp.width * f.s * u * ms, mh = f.bmp.height * f.s * u * ms;
-            ctx.drawImage(f.bmp, drumW * 0.04, bandTop + bandH * 0.09 - mh, mw, mh);
+            ctx.drawImage(f.bmp, mx, my - mh, mw, mh);
         }
         ctx.restore();
         return {
@@ -566,6 +580,28 @@
             lMiss: 0,
             rMiss: 0,
         };
+    }
+
+    const CLEAR_SEQ = [0, 1, 2, 3, 4, 5, 6, 5, 6, 5, 4, 3, 2, 1, 0];
+    // when the mascot clears: { t, len, n } in time order, overlapping ones dropped
+    const clearCache = new WeakMap();
+    function clearTimes(prep, frameCount) {
+        let byCount = clearCache.get(prep);
+        if (!byCount) { byCount = new Map(); clearCache.set(prep, byCount); }
+        if (byCount.has(frameCount)) return byCount.get(frameCount);
+        let seqLen = 0;
+        while (seqLen < CLEAR_SEQ.length && CLEAR_SEQ[seqLen] < frameCount) seqLen++;
+        // no clear frames: the clear is over as soon as it starts (lazer), so there is none
+        if (!seqLen) { byCount.set(frameCount, []); return []; }
+        const len = seqLen * 100;
+        const at = [];
+        for (const e of prep.events) if (e.result !== 'MISS' && e.comboAfter > 0 && e.comboAfter % 50 === 0) at.push(e.jt);
+        for (const s of prep.swells || []) if (s.done && s.doneAt != null) at.push(s.doneAt);
+        at.sort((a, b) => a - b);
+        const out = [];
+        for (const t of at) if (!out.length || t >= out[out.length - 1].t + out[out.length - 1].len) out.push({ t, len, n: out.length });
+        byCount.set(frameCount, out);
+        return out;
     }
 
     window.replayTaiko = { prepareTaiko, drawTaiko, JUDGE, JUDGE_COLOR, MOD, convert, windows };
