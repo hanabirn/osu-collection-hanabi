@@ -18,6 +18,8 @@
    or a hit sample's own file name, which replaces all its sounds); the rest
    are the visitor's skin's samples, else osu!'s defaults (ppy/osu-resources,
    CC BY-NC 4.0). Missing from all of them: silent.
+   "layered:" marks a hitnormal osu! adds under whistle / finish / clap; a skin
+   with LayeredHitSounds: 0 leaves it out, and mania maps never play it.
    A combo of 20 or more that breaks plays combobreak (osu! wiki, Skinning/Sounds).
    out.loops: sounds held over a stretch [{ t, end, names, vol, pitch? }]:
    a slider's sliderslide (and sliderwhistle) while the cursor follows it,
@@ -52,7 +54,11 @@
         const idx = index || tp.sampleIndex || 0;
         const volume = (vol || tp.volume || 100) / 100;
         if (file) return { names: [`map:${file.replace(/\.(wav|ogg|mp3)$/i, '')}`], vol: volume, set: base, idx };
-        const names = [chain(`${base}-hitnormal`, idx)];
+        // a sound with additions but no Normal bit still plays hitnormal under them, as a
+        // "layered" sound: marked so the skin's LayeredHitSounds: 0 can drop it (osu!lazer's
+        // ConvertHitObjectParser / LegacySkinTransformer, its rewrite of stable)
+        const layered = hitSound > 0 && !(hitSound & 1);
+        const names = [(layered ? 'layered:' : '') + chain(`${base}-hitnormal`, idx)];
         if (hitSound & 2) names.push(chain(`${add}-hitwhistle`, idx));
         if (hitSound & 4) names.push(chain(`${add}-hitfinish`, idx));
         if (hitSound & 8) names.push(chain(`${add}-hitclap`, idx));
@@ -189,7 +195,11 @@
             for (const n of prep.notes) {
                 if (!n.judge || n.judge === 'MISS' || n.hitAt == null) continue;
                 const src = map.objects[n.i] || {};
-                push(n.hitAt, resolve(map, n.time, src.hitSound, src.normalSet, src.additionSet, src.sampleVolume, src.sampleIndex, src.sampleFile));
+                const s = resolve(map, n.time, src.hitSound, src.normalSet, src.additionSet, src.sampleVolume, src.sampleIndex, src.sampleFile);
+                // a mania map's own notes never play the layered hitnormal (osu!lazer's
+                // ManiaLegacySkinTransformer); converted maps do
+                if (map.mode === 3) s.names = s.names.filter((x) => !x.startsWith('layered:'));
+                push(n.hitAt, s);
             }
             comboBreaks(comboTimeline(mode, prep), out);
         }
@@ -215,6 +225,12 @@
     /* Web Audio: one context, a gain for all effects, buffers by name */
     // the data of one sample by its chain: the beatmap's, the skin's, osu!'s default
     async function chainData(skin, mapSamples, name) {
+        if (name.startsWith('layered:')) {
+            // [General] LayeredHitSounds: 0, the hitnormal only where the map asks for it
+            const g = skin && skin.ini && skin.ini.general;
+            if (g && String(g.LayeredHitSounds ?? '').trim() === '0') return null;
+            name = name.slice(8);
+        }
         for (const part of name.split('>')) {
             let data = null;
             if (part.startsWith('map:')) data = mapSamples ? await mapSamples(part.slice(4)).catch(() => null) : null;
