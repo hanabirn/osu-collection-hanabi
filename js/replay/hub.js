@@ -82,19 +82,34 @@
         if (!res.ok) throw new Error(L('osu! 暫時連不上，稍後再試'));
         return res.json();
     }
+    /* 找玩家 is three columns on one screen: the ranking (left), the chosen
+       player's scores (middle), 最近觀看 (right). The list's #1 opens by itself,
+       and follows the mode and country while the visitor hasn't searched for
+       someone (state.fromList); a searched player stays across modes.
+       Each load drops answers that arrive after a newer one was asked for. */
+    let playersReq = 0, userReq = 0;
     async function loadPlayers() {
-        state.players = null; state.busy = 'players'; state.error = ''; render();
-        try { state.players = (await getJson(state.country ? { rankings: 1, mode: state.mode, country: state.country } : { rankings: 1, mode: state.mode })).players || []; }
-        catch (e) { state.error = e.message; }
+        const req = ++playersReq;
+        state.players = null; state.busy = 'players'; state.listError = ''; render();
+        try {
+            const players = (await getJson(state.country ? { rankings: 1, mode: state.mode, country: state.country } : { rankings: 1, mode: state.mode })).players || [];
+            if (req !== playersReq) return;
+            state.players = players;
+        } catch (e) { if (req !== playersReq) return; state.listError = e.message; }
         state.busy = ''; render();
+        if (state.players && state.players.length && (state.fromList || !state.user)) loadUser(state.players[0].id, true);
     }
-    async function loadUser(name) {
-        state.user = { name }; state.scores = null; state.busy = 'user'; state.error = ''; render();
+    async function loadUser(name, fromList) {
+        const req = ++userReq;
+        state.fromList = !!fromList;
+        const known = (state.players || []).find((p) => String(p.id) === String(name));
+        state.user = known ? { ...known } : { name }; state.scores = null; state.userBusy = true; state.error = ''; render();
         try {
             const d = await getJson(state.scoreType === 'recent' ? { user: name, mode: state.mode, type: 'recent' } : { user: name, mode: state.mode });
+            if (req !== userReq) return;
             state.user = d.user; state.scores = d.scores || [];
-        } catch (e) { state.error = e.message; state.user = null; }
-        state.busy = ''; render();
+        } catch (e) { if (req !== userReq) return; state.error = e.message; state.user = null; }
+        state.userBusy = false; render();
     }
     const setError = (msg) => { state.error = msg; render(); };
 
@@ -151,57 +166,58 @@
             `<button type="button" role="radio" aria-checked="${state.mode === k}" data-mode="${k}">${lab}</button>`).join('')}</div>`;
     }
 
+    // the ranking, one line per player, in its own scrolling box
     function playersHtml() {
-        if (state.busy === 'players') return `<div class="rh-grid">${Array.from({ length: PER_PAGE }, () => '<div class="rh-pcard is-skel"></div>').join('')}</div>`;
-        const list = state.players || [];
-        if (!list.length) return `<p class="rh-empty">${esc(state.error || L('沒有資料'))}</p>`;
-        const pages = Math.ceil(list.length / PER_PAGE);
-        state.page = Math.min(state.page, pages - 1);
-        const shown = list.slice(state.page * PER_PAGE, (state.page + 1) * PER_PAGE);
-        return `
-            <div class="rh-sub">
-                <h3>${state.country ? `${flag(state.country)} ${esc(L('頂尖玩家'))}` : `<span aria-hidden="true">🌐</span> ${esc(L('全球頂尖玩家'))}`}</h3>
+        const head = `
+            <div class="rh-rank-head">
+                <span>${state.country ? `${flag(state.country)} ${esc(L('頂尖玩家'))}` : `<span aria-hidden="true">🌐</span> ${esc(L('全球頂尖玩家'))}`}</span>
                 <select class="rh-country" data-country aria-label="${esc(L('國家／地區'))}">
                     <option value="">🌐 ${esc(L('全球'))}</option>
                     ${COUNTRIES.map((cc) => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1])).map(([cc, name]) => `<option value="${cc}"${state.country === cc ? ' selected' : ''}>${esc(name)}</option>`).join('')}
                 </select>
-                <div class="rh-pager">
-                    <button type="button" data-page="-1" aria-label="${esc(L('上一頁'))}" ${state.page ? '' : 'disabled'}>‹</button>
-                    <span>${state.page + 1} / ${pages}</span>
-                    <button type="button" data-page="1" aria-label="${esc(L('下一頁'))}" ${state.page < pages - 1 ? '' : 'disabled'}>›</button>
-                </div>
-            </div>
-            <div class="rh-grid">${shown.map((p, i) => `
-                <button type="button" class="rh-pcard" data-user="${esc(p.id)}" style="${p.cover ? `--cover:url('${esc(p.cover)}')` : ''}">
-                    <img class="rh-av" src="${esc(p.avatar || `https://a.ppy.sh/${p.id}`)}" alt="" loading="lazy">
-                    <span class="rh-pname"><b>${flag(p.country)} ${esc(p.name)}</b><small>#${n(p.rank || state.page * PER_PAGE + i + 1)} · ${n(Math.round(p.pp || 0))}pp</small></span>
-                </button>`).join('')}
             </div>`;
+        if (state.busy === 'players') return head + `<ol class="rh-ranks">${Array.from({ length: 12 }, () => '<li class="rh-rk is-skel"></li>').join('')}</ol>`;
+        const list = state.players || [];
+        if (!list.length) return head + `<p class="rh-empty rh-pad">${esc(state.listError || L('沒有資料'))}</p>`;
+        const on = state.user && state.user.id != null ? String(state.user.id) : '';
+        return head + `<ol class="rh-ranks">${list.map((p, i) => `
+            <li><button type="button" class="rh-rk${String(p.id) === on ? ' is-on' : ''}" data-user="${esc(p.id)}" data-from-list aria-current="${String(p.id) === on}">
+                <span class="rh-rk-no">#${n(i + 1)}</span>
+                <img class="rh-av" src="${esc(p.avatar || `https://a.ppy.sh/${p.id}`)}" alt="" loading="lazy">
+                <span class="rh-rk-name">${flag(p.country)} <b>${esc(p.name)}</b></span>
+                <span class="rh-rk-pp">${n(Math.round(p.pp || 0))}</span>
+            </button></li>`).join('')}</ol>`;
     }
 
+    // the chosen player: their profile cover as a banner, then their scores, each row on its map's cover
     function userHtml() {
         const u = state.user;
-        const head = `
-            <div class="rh-sub">
-                <button type="button" class="rh-back" data-back>‹ ${esc(L('頂尖玩家'))}</button>
-                ${u && u.id ? `<div class="rh-who"><img class="rh-av" src="${esc(u.avatar)}" alt=""><b>${esc(u.name)}</b>${flag(u.country)}<small>${u.rank ? `#${n(u.rank)} · ` : ''}${n(Math.round(u.pp || 0))}pp</small></div>` : `<b>${esc((u && u.name) || '')}</b>`}
+        if (!u) return `<div class="rh-ban"></div><p class="rh-empty rh-pad">${esc(state.error || L('沒有資料'))}</p>`;
+        const all = state.scores || [];
+        const withReplay = all.filter((s) => s.replay).length;
+        const ban = `
+            <div class="rh-ban" style="${u.cover ? `--cover:url('${esc(u.cover)}')` : ''}">
+                ${u.avatar || u.id ? `<img class="rh-ban-av" src="${esc(u.avatar || `https://a.ppy.sh/${u.id}`)}" alt="">` : ''}
+                <div class="rh-ban-txt">
+                    <b class="rh-ban-name">${esc(u.name || '')} ${flag(u.country)}</b>
+                    <small>${[u.rank ? `#${n(u.rank)}` : '', u.pp ? `${n(Math.round(u.pp))}pp` : '', state.scores ? L('有重播 {0} / {1}').replace('{0}', withReplay).replace('{1}', all.length) : ''].filter(Boolean).map(esc).join(' · ')}</small>
+                </div>
+            </div>
+            <div class="rh-bar">
                 <div class="rh-seg" role="tablist">${[['best', L('最佳成績')], ['recent', L('最近成績')]].map(([k, lab]) => `<button type="button" role="tab" aria-selected="${state.scoreType === k}" data-type="${k}">${esc(lab)}</button>`).join('')}</div>
                 <label class="rh-only"><input type="checkbox" data-only ${state.onlyReplays ? 'checked' : ''}> ${esc(L('只顯示有重播的'))}</label>
             </div>`;
-        if (state.busy === 'user') return head + `<div class="rh-scores">${Array.from({ length: 8 }, () => '<div class="rh-row is-skel"></div>').join('')}</div>`;
-        const all = state.scores || [];
+        if (state.userBusy) return ban + `<ol class="rh-scores">${Array.from({ length: 9 }, () => '<li class="rh-row is-skel"></li>').join('')}</ol>`;
         const list = state.onlyReplays ? all.filter((s) => s.replay) : all;
-        if (!list.length) return head + `<p class="rh-empty">${esc(state.scoreType === 'recent' ? (all.length ? L('最近的成績都沒有線上重播') : L('最近 24 小時沒有通過的成績')) : (all.length ? L('這位玩家的最佳成績都沒有線上重播') : L('這個模式還沒有最佳成績')))}</p>`;
-        return head + `<ol class="rh-scores">${list.map((s) => `
-            <li class="rh-row${s.replay ? '' : ' is-off'}">
-                <img class="rh-thumb" src="https://assets.ppy.sh/beatmaps/${esc(s.set && s.set.id)}/covers/list@2x.jpg" alt="" loading="lazy">
-                <span class="rh-map"><b>${esc(s.set ? s.set.title : '')}</b><small>${esc(s.beatmap ? s.beatmap.version : '')}${s.beatmap ? ` · ${Number(s.beatmap.stars || 0).toFixed(2)}★` : ''}</small></span>
-                <span class="rh-mods">${modBadges(s.mods)}</span>
+        if (!list.length) return ban + `<p class="rh-empty rh-pad">${esc(state.scoreType === 'recent' ? (all.length ? L('最近的成績都沒有線上重播') : L('最近 24 小時沒有通過的成績')) : (all.length ? L('這位玩家的最佳成績都沒有線上重播') : L('這個模式還沒有最佳成績')))}</p>`;
+        return ban + `<ol class="rh-scores">${list.map((s) => `
+            <li class="rh-row${s.replay ? '' : ' is-off'}" style="--cover:url('https://assets.ppy.sh/beatmaps/${esc(s.set && s.set.id)}/covers/slimcover@2x.jpg')">
                 <span class="rh-rank is-${esc(String(s.rank || '').toLowerCase())}">${esc(String(s.rank || '').replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</span>
+                <span class="rh-map"><b>${esc(s.set ? s.set.title : '')}</b><small><span class="rh-ver">${esc(s.beatmap ? s.beatmap.version : '')}${s.beatmap ? ` · ${Number(s.beatmap.stars || 0).toFixed(2)}★` : ''}</span><span class="rh-mods">${modBadges(s.mods)}</span></small></span>
                 <span class="rh-acc">${(Number(s.acc || 0) * 100).toFixed(2)}%</span>
                 <span class="rh-pp">${n(Math.round(s.pp || 0))}pp</span>
                 ${s.replay ? `<span class="rh-acts">
-                    <button type="button" class="rh-act" data-play="${esc(s.id)}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶</button>
+                    <button type="button" class="rh-play" data-play="${esc(s.id)}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶</button>
                     <button type="button" class="rh-act" data-vs="${esc(s.id)}" title="${esc(L('雙人比較'))}" aria-label="${esc(L('雙人比較'))}">⚔</button>
                 </span>` : `<span class="rh-acts rh-noreplay">${esc(L('沒有重播'))}</span>`}
             </li>`).join('')}</ol>`;
@@ -210,13 +226,18 @@
     function paneHtml() {
         if (state.pane === 'player') {
             return `
-                <form class="rh-search" data-search>
-                    <input type="search" id="rh-q" placeholder="${esc(L('搜尋玩家，或貼上成績網址'))}" aria-label="${esc(L('搜尋玩家，或貼上成績網址'))}" autocomplete="off">
-                    <button type="submit" class="rh-go">${esc(L('搜尋'))}</button>
-                </form>
-                ${modeChips()}
-                ${state.error && state.pane === 'player' && state.user === null && state.players ? `<p class="rh-err">${esc(state.error)}</p>` : ''}
-                <div class="rh-list">${state.user ? userHtml() : playersHtml()}</div>`;
+                <section class="rh-col rh-col-rank">
+                    <div class="rh-col-top">
+                        <form class="rh-search" data-search>
+                            <input type="search" id="rh-q" placeholder="🔍" aria-label="${esc(L('搜尋玩家，或貼上成績網址'))}" aria-describedby="rh-q-hint" autocomplete="off">
+                            <button type="submit" class="rh-go">${esc(L('搜尋'))}</button>
+                        </form>
+                        <small class="rh-q-hint" id="rh-q-hint">${esc(L('搜尋玩家，或貼上成績網址'))}</small>
+                        ${modeChips()}
+                    </div>
+                    ${playersHtml()}
+                </section>
+                <section class="rh-col rh-col-user">${userHtml()}</section>`;
         }
         if (state.pane === 'compare') {
             const side = (k, label) => `
@@ -270,7 +291,7 @@
                 <h2 class="rh-title"><span aria-hidden="true">▶</span> ${esc(L('重播播放器'))}</h2>
                 <div class="rh-tabs" role="tablist">${tabs.map(([k, lab]) => `<button type="button" role="tab" aria-selected="${state.pane === k}" data-pane="${k}">${esc(lab)}</button>`).join('')}</div>
             </div>
-            <div class="rh-body">
+            <div class="rh-body${state.pane === 'player' ? ' is-cols' : ''}">
                 <div class="rh-main">${paneHtml()}</div>
                 <aside class="rh-side" id="rh-recent">${recentHtml()}</aside>
             </div>`;
@@ -291,12 +312,15 @@
             if ((b = pick('[data-mode]'))) {
                 state.mode = b.dataset.mode; state.page = 0;
                 try { localStorage.setItem('replay-hub-mode', state.mode); } catch { /* fine */ }
-                if (state.user && state.user.id) loadUser(state.user.id); else loadPlayers();
+                // the list follows the mode; a searched player stays (their scores in this mode),
+                // else the new list's #1 opens (loadPlayers)
+                if (state.user && state.user.id && !state.fromList) loadUser(state.user.id);
+                loadPlayers();
                 return;
             }
             if ((b = pick('[data-type]'))) { if (state.scoreType !== b.dataset.type) { state.scoreType = b.dataset.type; if (state.user && state.user.id) loadUser(state.user.id); } return; }
             if ((b = pick('[data-page]'))) { state.page += Number(b.dataset.page); render(); return; }
-            if ((b = pick('[data-user]'))) { loadUser(b.dataset.user); return; }
+            if ((b = pick('[data-user]'))) { loadUser(b.dataset.user, 'fromList' in b.dataset); return; }
             if (pick('[data-back]')) { state.user = null; state.scores = null; state.error = ''; render(); if (!state.players) loadPlayers(); return; }
             if ((b = pick('[data-play]'))) { window.loadReplayFromScore(`https://osu.ppy.sh/scores/${b.dataset.play}`); return; }
             if ((b = pick('[data-vs]'))) { window.loadReplayFromScore(`https://osu.ppy.sh/scores/${b.dataset.vs}`).then(() => { if (window.replayOpenComparePick) window.replayOpenComparePick(); }); return; }
