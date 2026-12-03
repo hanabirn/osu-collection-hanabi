@@ -21,8 +21,8 @@
    a slider's sliderslide (and sliderwhistle) while the cursor follows it,
    a spinner's spinnerspin while it turns (pitch rising with its progress,
    unless the skin sets SpinnerFrequencyModulate: 0); spinnerbonus each
-   bonus spin. breakSections(): the middle of each break, passed or failed
-   by the health there (sectionpass / sectionfail and the section-* sign). */
+   bonus spin. breakSections(): when each break shows section pass or fail
+   (sectionpass / sectionfail and the section-* sign), as stable times it. */
 (function () {
     const SETS = { 1: 'normal', 2: 'soft', 3: 'drum' };
     // osu!'s defaults that are not .wav files
@@ -189,10 +189,16 @@
     }
 
     // the middle of each break: passed when the health there is at least half
+    /* stable's section pass / fail (timings from the 2015 client, as sundeiii/reprise-lazer's
+       SectionPassFailOverlay has them): at a break's middle, or 2.88 s before its end when
+       that is earlier (not before its start); passed with half health or more when the break
+       STARTS; the sound 20 ms (pass) or 130 ms (fail) after. Breaks under 650 ms do nothing. */
     function breakSections(map, hpAt) {
-        return (map.breaks || []).map((b) => {
-            const t = (b.start + b.end) / 2;
-            return { t, pass: hpAt(t) >= 0.5 };
+        return (map.breaks || []).filter((b) => b.end - b.start >= 650).map((b) => {
+            const d = b.end - b.start;
+            const t = d / 2 > 2880 ? b.start + d / 2 : Math.max(b.start, b.end - 2880);
+            const pass = hpAt(b.start) >= 0.5;
+            return { t, pass, sound: t + (pass ? 20 : 130) };
         });
     }
 

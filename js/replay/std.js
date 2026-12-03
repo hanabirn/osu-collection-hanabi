@@ -355,9 +355,38 @@
         const last = objs[objs.length - 1];
         const lastTime = last ? (last.kind === 'circle' ? last.time : last.end) : 0;
         const kiai = map.timing.map((tp) => ({ time: tp.time, kiai: !!tp.kiai }));
+        /* when stable's cursor spews star2 (osu!lazer's LegacyCursorParticles, which redoes
+           it): in breaks (650 ms or longer), and in kiai while a kiai slider is tracked or
+           a kiai spinner is held. [{ from, to }] each, in time order. */
+        const kiaiAt = (t) => { let on = false; for (const tp of kiai) { if (tp.time > t) break; on = tp.kiai; } return on; };
+        const sparkKiai = [];
+        for (const o of objs) {
+            if (!kiaiAt(o.time)) continue;
+            if (o.kind === 'slider') {
+                let from = null;
+                for (const e of o.track) {
+                    const tt = Math.min(Math.max(e.t, o.time), o.end);
+                    if (e.on && from == null) from = tt;
+                    else if (!e.on && from != null) { sparkKiai.push({ from, to: tt }); from = null; }
+                }
+                if (from != null) sparkKiai.push({ from, to: o.end });
+            } else if (o.kind === 'spinner') {
+                let from = null;
+                for (const f of frames) {
+                    if (f.t < o.time) continue;
+                    if (f.t > o.end) break;
+                    const held = (f.keys & 3) !== 0;
+                    if (held && from == null) from = f.t;
+                    else if (!held && from != null) { sparkKiai.push({ from, to: f.t }); from = null; }
+                }
+                if (from != null) sparkKiai.push({ from, to: o.end });
+            }
+        }
+        sparkKiai.sort((a, b) => a.from - b.from);
+        const sparkBreaks = (map.breaks || []).filter((b) => b.end - b.start >= 650).map((b) => ({ from: b.start, to: b.end }));
         // the map's own combo colours come first, as in osu! (unless a player turns them off)
         const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
-        return { mode: 0, mapColours, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
+        return { mode: 0, mapColours, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
     }
 
 
@@ -447,6 +476,66 @@
        follow circle, ticks and reverse arrows, spinners, judgements, the
        cursor and its trail, the combo at the bottom left.
        view: { w, h, bg, bgDim, skin (standard skin config) } */
+    /* star2 spewed from the cursor, as osu!lazer's LegacyCursorParticles redoes stable's:
+       20 a second in breaks (sideways while M1 / M2 is held: left, right or every way),
+       60 a second in kiai while a kiai slider is tracked or a kiai spinner held. Each lives
+       0.3 to 1 s, falls (gravity 240), turns, grows or shrinks to up to 2x, fades out, in
+       StarBreakAdditive, added. Only the skin's own star2. Each spawn is a fixed slot in
+       time with its own seeded randomness, so seeking shows the same stars. */
+    function rand(seed) {
+        let x = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
+        x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
+        return (x >>> 0) / 4294967296;
+    }
+    function inSpans(spans, t) {
+        let lo = 0, hi = spans.length - 1;
+        while (lo <= hi) { const m = (lo + hi) >> 1; if (spans[m].from <= t) lo = m + 1; else hi = m - 1; }
+        for (let i = hi; i >= 0 && i > hi - 4; i--) if (t >= spans[i].from && t < spans[i].to) return true;
+        return false;
+    }
+    function drawSparks(ctx, prep, t, skin, k, X, Y) {
+        const star = skin.star2;
+        if (!star || !prep.sparkKiai) return;
+        const tint = `rgb(${(skin.starBreak || [255, 182, 193]).join(',')})`;
+        const base = (star.bmp.width * star.s) / 1.6 * k;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const [rate, spans, id, sideways] of [[20, prep.sparkBreaks, 1, true], [60, prep.sparkKiai, 2, false]]) {
+            if (!spans.length) continue;
+            const step = 1000 / rate;
+            for (let n = Math.floor((t - 1000) / step) + 1; n <= Math.floor(t / step); n++) {
+                const ts = n * step;
+                if (!inSpans(spans, ts)) continue;
+                const r = (j) => rand(n * 8 + j + id * 0x1000000);
+                const dur = 300 + 700 * r(0);
+                const age = t - ts;
+                if (age < 0 || age >= dur) continue;
+                const p = prep.posAt(ts), q = prep.posAt(ts - 15);
+                let vx = 0, vy = 0;
+                if (sideways) {
+                    const left = (p.keys & 1) !== 0, right = (p.keys & 2) !== 0;
+                    if (left && right) { vx = -460 + 920 * r(1); vy = -160 + 320 * r(2); }
+                    else if (left) { vx = -460 * r(1); vy = -40 + 80 * r(2); }
+                    else if (right) { vx = 460 * r(1); vy = -40 + 80 * r(2); }
+                }
+                vx += ((p.x - q.x) / 15) * 40; vy += ((p.y - q.y) / 15) * 40;
+                const prog = Math.min(1, age / dur);
+                const gy = 240 * (dur / 1000) * prog;
+                const x = p.x + (vx * age) / 1000, y = p.y + ((vy + gy) * age) / 1000;
+                const scale = 1 + (2 * r(3) - 1) * prog;
+                const ang = (-2 + 4 * r(4)) + ((-2 + 4 * r(5)) - (-2 + 4 * r(4))) * prog;
+                const d = base * scale;
+                if (d <= 0) continue;
+                ctx.globalAlpha = 1 - prog;
+                ctx.setTransform(1, 0, 0, 1, X(x), Y(y));
+                ctx.rotate(ang);
+                const dh = d * (star.bmp.height / star.bmp.width);
+                drawTinted(ctx, star, -d / 2, -dh / 2, d, dh, tint);
+            }
+        }
+        ctx.restore();
+    }
+
     function drawStd(ctx, view, prep, t) {
         const { w, h } = view;
         const skin = view.skin || prep.defaultSkin || { img: {}, combo: ['rgba(255,192,0,1)'], sliderBorder: 'rgba(255,255,255,1)', sliderb: [] };
@@ -791,6 +880,8 @@
             ctx.fillStyle = '#000';
             ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(fx, fy, R, 0, Math.PI * 2, true); ctx.fill();
         }
+
+        drawSparks(ctx, prep, t, skin, k, X, Y);
 
         // the cursor and its trail
         const cur = prep.posAt(t);

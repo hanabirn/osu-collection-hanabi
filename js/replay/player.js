@@ -1426,22 +1426,25 @@
             const a = lb[lo], b = lb[Math.min(lo + 1, lb.length - 1)];
             return b.t > a.t ? a.hp + (b.hp - a.hp) * Math.min(1, (t - a.t) / (b.t - a.t)) : a.hp;
         };
-        // the middle of each break: sectionpass / sectionfail by the health there, and the sign
+        // each break: sectionpass / sectionfail by the health as it starts, and the sign
         const sections = window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpAt) : [];
         if (sections.length) {
-            for (const s of sections) sounds.push({ t: s.t, names: [s.pass ? 'sectionpass' : 'sectionfail'], vol: 1 });
+            for (const s of sections) sounds.push({ t: s.sound, names: [s.pass ? 'sectionpass' : 'sectionfail'], vol: 1 });
             sounds.sort((a, b) => a.t - b.t);
         }
-        // section-pass / section-fail in the middle of the screen: it flickers in, stays, fades
+        // section-pass / section-fail in the middle of the screen, blinking in as stable's 2015
+        // client: pass on at 20 ms, off 100, on 160, off 230, on 280; fail on at 130, off 230,
+        // on 280; both fade out from 1280 over 200 ms
         function drawSection(c, v, t, u) {
             const hs = view.hudSkin;
             for (const s of sections) {
-                const dt = (t - s.t) / (prep.rate || 1);
-                if (dt < 0 || dt > 1600) continue;
+                const dt = t - s.t;
+                if (dt < 0 || dt > 1480) continue;
                 const img = hs && hs[s.pass ? 'section-pass' : 'section-fail'];
                 if (!img) return;
-                if ((dt < 100) || (dt >= 200 && dt < 300) || dt >= 400) {
-                    c.globalAlpha = dt > 1300 ? Math.max(0, 1 - (dt - 1300) / 300) : 1;
+                const on = s.pass ? (dt >= 20 && dt < 100) || (dt >= 160 && dt < 230) || dt >= 280 : (dt >= 130 && dt < 230) || dt >= 280;
+                if (on) {
+                    c.globalAlpha = dt > 1280 ? Math.max(0, 1 - (dt - 1280) / 200) : 1;
                     const iw = img.bmp.width * img.s * u, ih = img.bmp.height * img.s * u;
                     c.drawImage(img.bmp, (v.w - iw) / 2, (v.h - ih) / 2, iw, ih);
                     c.globalAlpha = 1;
@@ -1601,6 +1604,60 @@
             }
         }
 
+        /* stable's warning arrows (2015 client, as sundeiii/reprise-lazer's SectionPassFailOverlay):
+           one near each corner, 128 across and 160 down from it in 768-tall space, the right
+           ones flipped; on 100 ms, off 100 ms. Before each break ends: as many blinks as fit (up
+           to 5) ending at its end, then up to 2 more while the next objects come in (as the
+           approach time allows). Also before the first object when it is over 6 s in and the
+           map has no countdown. Not in taiko or mania. Only the skin's own arrow. */
+        function warnWindows() {
+            if (session.warnWins) return session.warnWins;
+            const wins = [];
+            const pre = prep.preempt;
+            if ((replay.mode === 0 || replay.mode === 2) && pre > 0) {
+                const extra = Math.min(2, Math.floor(pre / 200));
+                for (const b of map.breaks || []) {
+                    if (b.end - b.start < 650) continue;
+                    const count = Math.min(5, Math.floor((b.end - b.start + 200) / 200)) + extra;
+                    wins.push({ start: b.end - 200 * (count - extra), count });
+                }
+                const first = map.objects.length ? map.objects[0].time : 0;
+                if (first > 6000 && !countdownTiming(map, replay.mode)) wins.push({ start: first - pre - 900, count: 5 + extra });
+            }
+            session.warnWins = wins;
+            return wins;
+        }
+        const tintedArrow = new Map();
+        function drawWarnArrows(c, v, t, u) {
+            const wa = view.hudSkin && view.hudSkin.warnArrow;
+            if (!wa) return;
+            const on = warnWindows().some((w) => t >= w.start && t < w.start + w.count * 200 && (t - w.start) % 200 < 100);
+            if (!on) return;
+            // play-warningarrow is multiplied by red on skin 2.0+
+            let src = wa.img.bmp;
+            if (wa.red) {
+                src = tintedArrow.get(wa.img.bmp);
+                if (!src) {
+                    src = document.createElement('canvas');
+                    src.width = wa.img.bmp.width; src.height = wa.img.bmp.height;
+                    const g = src.getContext('2d');
+                    g.drawImage(wa.img.bmp, 0, 0);
+                    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f00'; g.fillRect(0, 0, src.width, src.height);
+                    g.globalCompositeOperation = 'destination-in'; g.drawImage(wa.img.bmp, 0, 0);
+                    tintedArrow.set(wa.img.bmp, src);
+                }
+            }
+            const iw = wa.img.bmp.width * wa.img.s * u, ih = wa.img.bmp.height * wa.img.s * u;
+            const ix = 128 * u, iy = 160 * u;
+            for (const [x, y, flip] of [[ix, iy, false], [ix, v.h - iy, false], [v.w - ix, iy, true], [v.w - ix, v.h - iy, true]]) {
+                c.save();
+                c.translate(x, y);
+                if (flip) c.scale(-1, 1);
+                c.drawImage(src, -iw / 2, -ih / 2, iw, ih);
+                c.restore();
+            }
+        }
+
         function drawBurst(c, v, t, st, u) {
             if (!prefs.comboBurst || replay.mode === 1 || !window.replaySounds) return;
             const RS = window.replaySounds;
@@ -1649,6 +1706,7 @@
             const u = h / 768; // a skin's 1x pixel on this screen, as stable scales its HUD
             c.save();
             drawCountdown(c, v, t);
+            drawWarnArrows(c, v, t, u);
             drawBurst(c, v, t, st, u);
             drawSection(c, v, t, u);
             // the health bar

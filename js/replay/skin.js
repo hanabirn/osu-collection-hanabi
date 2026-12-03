@@ -349,6 +349,10 @@
             const cGlyphs = await Promise.all([...Array.from({ length: 10 }, (_, d) => image(`${cPrefix}-${d}`)), image(`${cPrefix}-x`)]);
             const ownCombo = cGlyphs.slice(0, 10).every(Boolean);
             const comboFontStd = ownCombo ? { digits: cGlyphs.slice(0, 10), x: cGlyphs[10], overlap: Number((ini.fonts && ini.fonts.ComboOverlap) || 0) } : def.comboFont;
+            // the stars the cursor spews in breaks and kiai: only the skin's own star2
+            const star2 = await image('star2');
+            const sba = String(ini.colours.StarBreakAdditive || '').split(',').map((v) => Number(v.trim()));
+            const starBreak = sba.length >= 3 && sba.slice(0, 3).every(Number.isFinite) ? sba.slice(0, 3) : null;
             const ownSpinnerOld = !!((await image('spinner-background')) || (await image('spinner-circle'))) && !(await image('spinner-top'));
             return {
                 img,
@@ -368,6 +372,8 @@
                 spinnerOld: ownSpinnerOld,
                 comboFont: comboFontStd,
                 hitAnim,
+                star2,
+                starBreak,
                 followAnim: fpFrames.length > 1 ? { frames: fpFrames, fps: animFps || fpFrames.length } : null,
             };
         }
@@ -418,6 +424,14 @@
                 mania: await burstSet('comboburst-mania'),
             };
             out.burstRandom = String(ini.general.ComboBurstRandom || '').trim() === '1';
+            // the break's warning arrows: arrow-warning as it is, else play-warningarrow (red from
+            // skin 2.0, white before); a blank file hides them. Only the skin's own.
+            const aw = await image('arrow-warning');
+            if (aw) out.warnArrow = { img: aw, red: false };
+            else if (!exists('arrow-warning')) {
+                const pw = await image('play-warningarrow');
+                if (pw) out.warnArrow = { img: pw, red: skinVersion(ini.general.Version) > 1 };
+            }
             // the countdown before the first object: ready, count3, count2, count1, go.
             // null: the skin has none (osu!'s default stands in); a blank file hides it.
             out.countdown = { version: skinVersion(ini.general.Version), own: {} };
