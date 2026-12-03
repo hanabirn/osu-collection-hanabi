@@ -1300,7 +1300,6 @@
             im.src = `assets/discord-emoji/m_${m.toLowerCase()}.png`;
             hudModFallback[m] = im;
         }
-        const tickerText = `REPLAY MODE - Watching ${replay.player} play ${map.metadata.Artist || bm.artist} - ${map.metadata.Title || bm.title} [${map.metadata.Version || bm.version}]`;
         /* A glyph's drawn part, left to right (in its own pixels). Some skins use an
            invisible glyph as a spacer to push the line elsewhere (the user's mania skin:
            score-percent.png is 1120 wide and nowhere more than 1/255 opaque, which in
@@ -1410,18 +1409,8 @@
                 c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = Math.max(1, r * 0.12);
                 c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
             }
-            // REPLAY MODE - Watching ... : runs right to left, over and over
+            // (stable's scrolling "REPLAY MODE - Watching ..." line is left out: the user asked for it gone)
             const tickY = h * 0.138;
-            c.font = `400 ${Math.round(h * 0.024)}px system-ui, sans-serif`;
-            c.textAlign = 'left'; c.textBaseline = 'middle';
-            c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 3;
-            c.fillStyle = 'rgba(255,255,255,0.92)';
-            const tw = c.measureText(tickerText).width;
-            const secs = t / 1000 / (prep.rate || 1);
-            const span = w + tw + h * 0.1;
-            const tx = w - ((secs * h * 0.16) % span);
-            c.fillText(tickerText, tx, tickY);
-            c.shadowBlur = 0;
             // the mod icons, right to left under the line
             if (hudMods.length) {
                 const mh = h * 0.084;
