@@ -213,7 +213,8 @@
         return ban + `<ol class="rh-scores">${list.map((s) => `
             <li class="rh-row${s.replay ? '' : ' is-off'}" style="--cover:url('https://assets.ppy.sh/beatmaps/${esc(s.set && s.set.id)}/covers/slimcover@2x.jpg')">
                 <span class="rh-rank is-${esc(String(s.rank || '').toLowerCase())}">${esc(String(s.rank || '').replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</span>
-                <span class="rh-map"><b>${esc(s.set ? s.set.title : '')}</b><small><span class="rh-ver">${esc(s.beatmap ? s.beatmap.version : '')}${s.beatmap ? ` · ${Number(s.beatmap.stars || 0).toFixed(2)}★` : ''}</span><span class="rh-mods">${modBadges(s.mods)}</span></small></span>
+                <span class="rh-map"><b>${esc(s.set ? s.set.title : '')}</b><small><span class="rh-ver">${esc(s.beatmap ? s.beatmap.version : '')}${s.beatmap ? ` · ${Number(s.beatmap.stars || 0).toFixed(2)}★` : ''}</span></small></span>
+                <span class="rh-mods">${modBadges(s.mods)}</span>
                 <span class="rh-acc">${(Number(s.acc || 0) * 100).toFixed(2)}%</span>
                 <span class="rh-pp">${n(Math.round(s.pp || 0))}pp</span>
                 ${s.replay ? `<span class="rh-acts">

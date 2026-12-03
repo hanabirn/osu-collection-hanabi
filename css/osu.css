@@ -7663,7 +7663,7 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
    the ranking | the chosen player (profile cover, scores on their maps' covers) |
    最近觀看. Each list scrolls inside its own box; phones stack them. ===== */
 .rh-body.is-cols { --rh-h: clamp(520px, calc(100dvh - 290px), 980px); grid-template-columns: minmax(0, 1fr) 270px; align-items: stretch; }
-.rh-body.is-cols .rh-main { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: var(--rh-gap); height: var(--rh-h); }
+.rh-body.is-cols .rh-main { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: var(--rh-gap); height: var(--rh-h); }
 .rh-body.is-cols .rh-side { position: static; height: var(--rh-h); display: flex; flex-direction: column; min-height: 0; }
 .rh-body.is-cols .rh-recent { max-height: none; flex: 1; min-height: 0; }
 .rh-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); overflow: hidden; }
@@ -7695,16 +7695,20 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .rh-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--border); flex: none; }
 .rh-col-user .rh-scores { max-height: none; flex: 1; min-height: 0; padding: 8px; gap: 6px; }
 /* each score on its map's cover, darker on the left where the text is (as the 玩家 page's best scores) */
-.rh-col-user .rh-row { grid-template-columns: 30px minmax(0, 1fr) 64px 72px auto; gap: 12px; min-height: 60px; padding: 6px 10px 6px 12px; border: 1px solid rgba(255, 255, 255, 0.06); background: linear-gradient(90deg, rgba(14, 11, 15, 0.92) 0%, rgba(14, 11, 15, 0.75) 55%, rgba(14, 11, 15, 0.45) 100%), var(--cover, none) center / cover, var(--bg-stat); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.rh-col-user .rh-row { grid-template-columns: 30px minmax(0, 1fr) 82px 64px 72px auto; gap: 12px; min-height: 60px; padding: 6px 10px 6px 12px; border: 1px solid rgba(255, 255, 255, 0.06); background: linear-gradient(90deg, rgba(14, 11, 15, 0.92) 0%, rgba(14, 11, 15, 0.75) 55%, rgba(14, 11, 15, 0.45) 100%), var(--cover, none) center / cover, var(--bg-stat); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 .rh-col-user .rh-row:hover { border-color: rgba(var(--pink-rgb), 0.55); }
 .rh-col-user .rh-row.is-skel { background: var(--bg-input); }
 .rh-col-user .rh-rank { font-size: 1.3rem; font-style: italic; }
 .rh-col-user .rh-map b { font-size: 0.95rem; }
 .rh-col-user .rh-map small { display: flex; align-items: center; gap: 8px; min-width: 0; color: #cfc6d8; }
 .rh-col-user .rh-ver { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rh-col-user .rh-mods { flex: none; }
-.rh-col-user .rh-mods .sc-mod { width: 26px; height: 18px; }
-.rh-col-user .rh-mods .sc-mod b { font-size: 8px; }
+/* mods: their own column, lined up against the accuracy; more than 3 overlap to keep the width */
+.rh-col-user .rh-mods { display: flex; justify-content: flex-end; align-items: center; gap: 2px; min-width: 0; }
+.rh-col-user .rh-mods .sc-mod { flex: none; width: 36px; height: 26px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.rh-col-user .rh-mods .sc-mod b { font-size: 11px; }
+.rh-col-user .rh-mods:has(.sc-mod:nth-child(3)) .sc-mod + .sc-mod { margin-left: -13px; }
+.rh-col-user .rh-mods:has(.sc-mod:nth-child(4)) .sc-mod + .sc-mod { margin-left: -21px; }
+.rh-col-user .rh-mods:has(.sc-mod:nth-child(5)) .sc-mod + .sc-mod { margin-left: -25px; }
 .rh-col-user .rh-pp { font-size: 1rem; }
 .rh-col-user .rh-acts { align-items: center; }
 .rh-col-user .rh-act { border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; }
@@ -7716,7 +7720,8 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 @media (max-width: 1360px) {
     .rh-body.is-cols { grid-template-columns: minmax(0, 1fr) 230px; }
     .rh-body.is-cols .rh-main { grid-template-columns: 250px minmax(0, 1fr); }
-    .rh-col-user .rh-row { grid-template-columns: 26px minmax(0, 1fr) 62px 66px auto; gap: 10px; }
+    .rh-col-user .rh-row { grid-template-columns: 26px minmax(0, 1fr) 72px 62px 66px auto; gap: 10px; }
+    .rh-col-user .rh-mods .sc-mod { width: 32px; height: 23px; }
 }
 @media (max-width: 1100px) {
     .rh-body.is-cols { grid-template-columns: minmax(0, 1fr); }
@@ -7732,7 +7737,17 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
     .rh-ban { min-height: 100px; padding: 12px; }
     .rh-ban-av { width: 56px; height: 56px; border-radius: 12px; }
     .rh-ban-name { font-size: 1.2rem; }
-    .rh-col-user .rh-row { grid-template-columns: 22px minmax(0, 1fr) 60px auto; gap: 8px; padding: 6px 8px; }
+    /* phones: pp on top, mods under it, so the title keeps its width */
+    .rh-col-user .rh-row { grid-template-columns: 22px minmax(0, 1fr) auto auto; grid-template-areas: "rank map pp acts" "rank map mods acts"; column-gap: 8px; row-gap: 2px; padding: 6px 8px; }
+    .rh-col-user .rh-rank { grid-area: rank; }
+    .rh-col-user .rh-map { grid-area: map; }
+    .rh-col-user .rh-pp { grid-area: pp; align-self: end; text-align: right; }
+    .rh-col-user .rh-mods { grid-area: mods; align-self: start; }
+    .rh-col-user .rh-acts { grid-area: acts; }
+    .rh-col-user .rh-mods:empty { display: none; }
+    .rh-col-user .rh-mods .sc-mod { width: 25px; height: 18px; }
+    .rh-col-user .rh-mods .sc-mod b { font-size: 8px; }
+    .rh-col-user .rh-mods:has(.sc-mod:nth-child(3)) .sc-mod + .sc-mod { margin-left: -9px; }
     .rh-col-user .rh-row .rh-acc { display: none; }
     .rh-col-user .rh-act { display: none; }
 }
