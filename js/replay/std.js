@@ -783,12 +783,14 @@
         const ci = I.cursor;
         const pressed = (cur.keys & 3) !== 0;
         if (ci) {
-            const sc = skin.cursorExpand && pressed ? 1.2 : 1;
+            // osu!'s defaults when the skin doesn't say (the built-in default skin has no ini):
+            // centred, expanding on a press, rotating
+            const sc = skin.cursorExpand !== false && pressed ? 1.2 : 1;
             const cz = view.cursorScale || 1;
             const cw = ci.bmp.width * ci.s * u * sc * cz, ch = ci.bmp.height * ci.s * u * sc * cz;
             ctx.save(); ctx.translate(X(cur.x), Y(cur.y));
-            if (skin.cursorRotate) ctx.rotate((t / 10000) * Math.PI * 2);
-            if (skin.cursorCentre) ctx.drawImage(ci.bmp, -cw / 2, -ch / 2, cw, ch); else ctx.drawImage(ci.bmp, 0, 0, cw, ch);
+            if (skin.cursorRotate !== false) ctx.rotate((t / 10000) * Math.PI * 2);
+            if (skin.cursorCentre !== false) ctx.drawImage(ci.bmp, -cw / 2, -ch / 2, cw, ch); else ctx.drawImage(ci.bmp, 0, 0, cw, ch);
             ctx.restore();
         } else { ctx.beginPath(); ctx.arc(X(cur.x), Y(cur.y), 8 * u, 0, Math.PI * 2); ctx.fillStyle = '#ffd166'; ctx.fill(); }
         if (I.cursormiddle) { const m = I.cursormiddle; const mw = m.bmp.width * m.s * u * (view.cursorScale || 1), mh = m.bmp.height * m.s * u * (view.cursorScale || 1); ctx.drawImage(m.bmp, X(cur.x) - mw / 2, Y(cur.y) - mh / 2, mw, mh); }

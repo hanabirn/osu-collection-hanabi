@@ -44,7 +44,7 @@ const SITE_SECTIONS = [
         { tab: 'mappools', label: 'nav_pools', choices: [['mappools', 'nav_pools_wc'], ['cmpool', 'nav_pools_community']] },
         { tab: 'skin-screenshots', label: 'nav_skins', choices: [['skin-screenshots', 'nav_skin_screenshots'], ['skins', 'nav_my_skins']] },
     ] },
-    { id: 'player', label: 'nav_player', tabs: [{ tab: 'lookup', label: 'nav_lookup' }, { tab: 'tournaments', label: 'nav_tournaments' }] },
+    { id: 'player', label: 'nav_player', tabs: [{ tab: 'lookup', label: 'nav_lookup' }, { tab: 'tournaments', label: 'nav_tournaments' }, { tab: 'mp', label: 'nav_mp' }] },
     { id: 'replay', label: 'nav_replay_section', tabs: [{ tab: 'replay', label: 'nav_replay' }] },
     // 私訊 lives inside the chat page's sidebar now (switchTab maps 'dm' to 'chat').
     { id: 'community', label: 'nav_community', tabs: [{ tab: 'chat', label: 'nav_chat' }, { tab: 'servers', label: 'nav_servers' }] },
@@ -147,7 +147,14 @@ function renderHomeIntro(onHome) {
 function showHowtoGroup(group) {
     const manual = document.querySelector('#page-howto .howto-manual');
     if (!manual) return;
-    manual.dataset.group = group;
+    // 影片教學 is its own view (js/howto-video.js); the text groups share the manual
+    const video = group === 'howto-video';
+    const box = document.getElementById('howto-video');
+    manual.hidden = video;
+    if (box) box.hidden = !video;
+    if (video && typeof ensureHowtoVideos === 'function') ensureHowtoVideos();
+    else document.getElementById('hv-video')?.pause();
+    if (!video) manual.dataset.group = group;
     document.querySelectorAll('#page-howto .howto-jumpnav [data-group]').forEach((b) => {
         const on = b.dataset.group === group;
         b.classList.toggle('is-on', on);
@@ -571,6 +578,9 @@ function refreshDynamicContent() {
     document.querySelectorAll('#bm-side .bm-tab').forEach((b) => { b.textContent = t(b.dataset.tab === 'curve' ? 'sc_strain' : 'bm_patterns'); });
     if (typeof renderBmPatterns === 'function') renderBmPatterns();
     if (typeof renderSyncStatus === 'function') renderSyncStatus();
+    if (typeof renderMpMatch === 'function' && document.querySelector('#mp-result .mp-head')) renderMpMatch();
+    // 影片教學: titles and steps in the new language
+    if (typeof renderHowtoVideo === 'function' && document.getElementById('hv-video')) renderHowtoVideo();
     document.querySelectorAll('.fc-sim-btn').forEach((b) => { b.title = t('fc_sim_btn_title'); const sp = b.querySelector('span'); if (sp) sp.textContent = t('fc_sim_btn'); });
 }
 

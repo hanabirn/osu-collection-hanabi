@@ -8,6 +8,22 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-02',
+        items: [
+            {
+                zh: "新增「比賽分析」（玩家 → 比賽分析）：貼上 MP 網址，看每張圖的比分和勝方、兩隊的圖數比分，以及每位選手的平均分數、準確率和 Match cost（MVP）",
+                'zh-Hans': "新增「比赛分析」（玩家 → 比赛分析）：粘贴 MP 网址，看每张图的比分和胜方、两队的图数比分，以及每位选手的平均分数、准确率和 Match cost（MVP）",
+                en: "New Match analysis (Players → Match analysis): paste an MP link to see each map’s scores and winner, the map score between the teams, and every player’s average score, accuracy and match cost (MVP)",
+                ja: "「試合分析」を追加（プレイヤー → 試合分析）：MP のリンクを貼ると、各マップのスコアと勝者、チームのマップ数スコア、選手ごとの平均スコア・精度・Match cost（MVP）を表示",
+                ko: "「경기 분석」 추가(플레이어 → 경기 분석): MP 링크를 붙여 넣으면 맵별 점수와 승자, 팀의 맵 스코어, 선수별 평균 점수・정확도・Match cost(MVP)를 보여 줘요",
+                de: "Neu: Match-Analyse (Spieler → Match-Analyse). MP-Link einfügen: Punkte und Sieger je Map, der Map-Stand der Teams und für jeden Spieler Ø Punkte, Genauigkeit und Match cost (MVP)",
+                es: "Nuevo análisis de partida (Jugadores → Análisis de partida): pega un enlace de MP para ver puntos y ganador de cada mapa, el marcador de mapas y la media, precisión y match cost (MVP) de cada jugador",
+                fr: "Nouvelle analyse de match (Joueurs → Analyse de match) : colle un lien de MP pour voir les scores et le vainqueur de chaque map, le score en maps des équipes et, pour chaque joueur, score moyen, précision et match cost (MVP)",
+                ru: "Новый разбор матча (Игроки → Разбор матча): вставьте ссылку MP — очки и победитель каждой карты, счёт по картам и у каждого игрока средние очки, точность и match cost (MVP)",
+            },
+        ],
+    },
+    {
         date: '2026-11-29',
         items: [
             {

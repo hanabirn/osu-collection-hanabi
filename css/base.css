@@ -1375,6 +1375,8 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 :root[data-section="public-collections"] .site-main,
 :root[data-section="skin-screenshots"] .site-main,
 :root[data-section="lookup"] .site-main,
+:root[data-section="mp"] .site-main,
+:root[data-section="howto"] .site-main,
 :root[data-section="chat"] .site-main,
 :root[data-section="mappools"] .site-main,
 :root[data-section="updates"] .site-main {
@@ -1942,7 +1944,7 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 :root:not([data-section]),
 :root[data-section="home"], :root[data-section="collection"], :root[data-section="catalog"],
 :root[data-section="public-collections"], :root[data-section="skin-screenshots"],
-:root[data-section="lookup"], :root[data-section="chat"], :root[data-section="mappools"], :root[data-section="updates"] { --page-max: 1640px; }
+:root[data-section="lookup"], :root[data-section="mp"], :root[data-section="howto"], :root[data-section="chat"], :root[data-section="mappools"], :root[data-section="updates"] { --page-max: 1640px; }
 /* The header and the band keep one width on every page (--chrome-max), so the
    logo, the links and the page title never shift when moving between pages;
    only the content below is narrower on reading pages. */

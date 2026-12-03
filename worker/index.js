@@ -33,7 +33,7 @@ const {
 } = require('./response-cache');
 const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
-const { matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
+const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { announceChangelog } = require('./changelog-announce');
 
 const FN_PREFIX = '/.netlify/functions/';
@@ -56,6 +56,8 @@ function resolveRoute(url) {
 
     /* Discord 🎬 Render 錄好的重播影片（replay-video.js）。 */
     if (matchVideo(path)) return { direct: serveVideo };
+    /* 使用手冊的影片教學（replay-video.js serveHowto）。 */
+    if (matchHowto(path)) return { direct: serveHowto };
     if (matchVideoPage(path)) return { direct: serveVideoPage };
     if (matchThumb(path)) return { direct: serveThumb };
 
