@@ -27,6 +27,7 @@
     const SETS = { 1: 'normal', 2: 'soft', 3: 'drum' };
     // osu!'s defaults that are not .wav files
     const DEFAULT_EXT = { combobreak: 'mp3', sectionpass: 'mp3', sectionfail: 'mp3' };
+    // (comboburst has no default sound: only a skin's own plays)
 
     function timingAt(map, t) {
         let tp = null;
@@ -62,6 +63,34 @@
             if (e.combo < prev && e.combo === 0 && prev >= 20) out.push({ t: e.t, names: ['combobreak'], vol: 1 });
             prev = e.combo;
         }
+    }
+
+    // the combo after each judgement, [{ t, combo }] in time order (mania: stable's count,
+    // with the long notes' ticks, where the replay has one)
+    function comboTimeline(mode, prep) {
+        if (mode === 2) return (prep.flat || []).filter((o) => o.kind !== 'banana').map((o) => ({ t: o.time, combo: o.comboAfter }));
+        // (stable's mania count steps every 100 ms of a held long note, between judgements)
+        if (mode === 3 && prep.comboSteps) return Array.from(prep.comboSteps.times, (t, i) => ({ t, combo: prep.comboSteps.vals[i] }));
+        if (mode === 3) return (prep.events || []).map((e) => ({ t: e.judgedAt, combo: prep.comboAt && e.comboAfter ? prep.comboAt(e.judgedAt).combo : e.comboAfter }));
+        return (prep.events || []).map((e) => ({ t: e.jt, combo: e.comboAfter }));
+    }
+    // osu!'s combo milestones (osu! wiki, Gameplay/Combo_milestone): osu! and catch 30, 60,
+    // 100 and every 50 after; taiko every 50; mania every 100
+    function isMilestone(mode, c) {
+        if (mode === 3) return c > 0 && c % 100 === 0;
+        if (mode === 1) return c > 0 && c % 50 === 0;
+        return c === 30 || c === 60 || (c >= 100 && c % 50 === 0);
+    }
+    // the times a combo reaches a count that passes the test: [{ t, combo }]
+    function comboReaching(mode, prep, test) {
+        const out = [];
+        let prev = 0;
+        for (const e of comboTimeline(mode, prep)) {
+            if (!Number.isFinite(e.t) || e.combo == null) continue;
+            if (e.combo > prev) for (let c = prev + 1; c <= e.combo; c++) if (test(c)) out.push({ t: e.t, combo: c });
+            prev = e.combo;
+        }
+        return out;
     }
 
     // stretches of [{t, on}] that are on, joined over gaps shorter than `join` ms
@@ -127,7 +156,7 @@
                     }
                 }
             }
-            comboBreaks((prep.events || []).map((e) => ({ t: e.jt, combo: e.comboAfter })), out);
+            comboBreaks(comboTimeline(mode, prep), out);
         } else if (mode === 1) {
             for (const p of prep.presses) {
                 const s = resolve(map, p.t, 0, 0, 0, 0);
@@ -136,7 +165,7 @@
             for (const h of prep.hits) {
                 if (h.big && h.result && h.result !== 'MISS') { const s = resolve(map, h.time, 0, 0, 0, 0); out.push({ t: h.hitAt, names: [chain(`${s.set}-hitfinish`, s.idx, 'taiko-')], vol: s.vol }); }
             }
-            comboBreaks((prep.events || []).map((e) => ({ t: e.jt, combo: e.comboAfter })), out);
+            comboBreaks(comboTimeline(mode, prep), out);
         } else if (mode === 2) {
             for (const o of prep.flat) {
                 if (!o.caught) continue;
@@ -144,15 +173,14 @@
                 if (o.kind === 'fruit') push(o.time, resolve(map, o.time, src.hitSound, src.normalSet, src.additionSet, src.sampleVolume, src.sampleIndex, src.sampleFile));
                 else if (o.kind === 'droplet') { const s = resolve(map, o.time, 0, src.normalSet, 0, src.sampleVolume, src.sampleIndex); push(o.time, { names: [chain(`${s.set}-slidertick`, s.idx)], vol: s.vol }); }
             }
-            comboBreaks((prep.flat || []).filter((o) => o.kind !== 'banana').map((o) => ({ t: o.time, combo: o.comboAfter })), out);
+            comboBreaks(comboTimeline(mode, prep), out);
         } else if (mode === 3) {
             for (const n of prep.notes) {
                 if (!n.judge || n.judge === 'MISS' || n.hitAt == null) continue;
                 const src = map.objects[n.i] || {};
                 push(n.hitAt, resolve(map, n.time, src.hitSound, src.normalSet, src.additionSet, src.sampleVolume, src.sampleIndex, src.sampleFile));
             }
-            // stable's count (with the long notes' ticks) where the replay has one
-            comboBreaks((prep.events || []).map((e) => ({ t: e.judgedAt, combo: prep.comboAt && e.comboAfter ? prep.comboAt(e.judgedAt).combo : e.comboAfter })), out);
+            comboBreaks(comboTimeline(mode, prep), out);
         }
         out.sort((a, b) => a.t - b.t);
         out.loops.sort((a, b) => a.t - b.t);
@@ -175,7 +203,7 @@
             if (part.startsWith('map:')) data = mapSamples ? await mapSamples(part.slice(4)).catch(() => null) : null;
             else {
                 data = skin && skin.sample ? await skin.sample(part).catch(() => null) : null;
-                if (!data) { try { const res = await fetch(`assets/osu-resources/samples/${part}.${DEFAULT_EXT[part] || 'wav'}`); if (res.ok) data = await res.arrayBuffer(); } catch { /* none */ } }
+                if (!data && !/^comboburst/.test(part)) { try { const res = await fetch(`assets/osu-resources/samples/${part}.${DEFAULT_EXT[part] || 'wav'}`); if (res.ok) data = await res.arrayBuffer(); } catch { /* none */ } }
             }
             if (data) return data.byteLength >= 64 ? data : null; // a blank file found first still silences it
         }
@@ -260,5 +288,5 @@
         return chainData(skin, mapSamples, name);
     }
 
-    window.replaySounds = { soundEvents, createMixer, sampleData, breakSections };
+    window.replaySounds = { soundEvents, createMixer, sampleData, breakSections, comboTimeline, comboReaching, isMilestone };
 })();

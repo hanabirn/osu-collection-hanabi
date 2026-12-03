@@ -208,6 +208,40 @@
                 hits[j] = await image(m[f] || `mania-${f.toLowerCase().replace('hit', 'hit')}`);
             }
             cfg.hits = hits;
+            // lights, lines and bar lines (osu! skin.ini [Mania]; sizes and timings as
+            // osu!lazer's legacy mania skin draws them, its rewrite of stable's)
+            const rgbA = (v, d) => {
+                const a = String(v ?? d).split(',').map((x) => Number(x.trim()));
+                return { rgb: `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`, a: Number.isFinite(a[3]) ? a[3] / 255 : 1 };
+            };
+            // the skin's own frames; a blank file hides it; no file at all: osu!'s default
+            const defM = await loadDefaultMania();
+            const frames = async (n, d) => {
+                const a = await animation(n); if (a.length) return a;
+                const one = await image(n); if (one) return [one];
+                return exists(n) ? [] : d;
+            };
+            const v25 = cfg.version >= 2.5;
+            const lnW = list(m.LightingNWidth, keys, 0), llW = list(m.LightingLWidth, keys, 0);
+            const fps = Number(m.LightFramePerSecond);
+            const [stageLight, lightingN, lightingL] = await Promise.all([
+                frames(m.StageLight || 'mania-stage-light', defM.stageLight), frames(m.LightingN || 'lightingN', defM.lightingN), frames(m.LightingL || 'lightingL', defM.lightingL),
+            ]);
+            Object.assign(cfg, {
+                stageLight, lightingN, lightingL,
+                lightPosition: Number(m.LightPosition ?? 413),
+                lightFps: m.LightFramePerSecond == null || !Number.isFinite(fps) ? 60 : fps > 0 ? fps : 24,
+                // the column's key light, default 55,255,255 (osu! wiki)
+                lightColours: Array.from({ length: keys }, (_, i) => rgbA(m[`ColourLight${i + 1}`], '55,255,255')),
+                // a hit's light as wide as LightingNWidth (else the column) from skin 2.5; at its own size before
+                lightingNScale: cfg.columnWidth.map((cw, i) => (v25 ? (lnW[i] || cw) / 30 : 1)),
+                lightingLScale: cfg.columnWidth.map((cw, i) => (v25 ? (llW[i] || cw) / 30 : 1)),
+                columnLineWidth: list(m.ColumnLineWidth, keys + 1, 2),
+                columnLineColour: rgbA(m.ColourColumnLine, '255,255,255,255'),
+                barlineHeight: Number(m.BarlineHeight ?? 1.2),
+                barlineColour: rgbA(m.ColourBarline, '255,255,255,255'),
+                judgementLineColour: rgbA(m.ColourJudgementLine, '255,255,255'),
+            });
             // combo number: the skin's combo font (ComboPrefix, default "score")
             const prefix = (ini.fonts && ini.fonts.ComboPrefix) || 'score';
             cfg.comboDigits = await Promise.all(Array.from({ length: 10 }, (_, d) => image(`${prefix}-${d}`)));
@@ -369,6 +403,28 @@
             if (!skipFrames.length) { const still = await image('play-skip'); if (still) skipFrames.push(still); }
             const fps = Number(ini.general.AnimationFramerate) > 0 ? Number(ini.general.AnimationFramerate) : skipFrames.length;
             out.skip = skipFrames.length ? { frames: skipFrames, fps } : null;
+            // combo bursts (osu! wiki, Skinning): a set name-0, name-1 ... or one name.png.
+            // [] = the skin hides them with a blank file; null = it has none (osu!'s default shows)
+            const burstSet = async (n) => {
+                const a = await animation(n); if (a.length) return a;
+                const one = await image(n); if (one) return [one];
+                return exists(n) ? [] : null;
+            };
+            const std = await burstSet('comboburst');
+            out.bursts = {
+                std,
+                // catch: comboburst-fruits from skin 2.3, comboburst before that (or when it has none)
+                fruits: (skinVersion(ini.general.Version) >= 2.3 ? await burstSet('comboburst-fruits') : null) ?? std,
+                mania: await burstSet('comboburst-mania'),
+            };
+            out.burstRandom = String(ini.general.ComboBurstRandom || '').trim() === '1';
+            // the combos that play comboburst sounds instead of the milestones (comboburst-N for the Nth)
+            out.burstSounds = String(ini.general.CustomComboBurstSounds || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0);
+            // mania: which side of the stage ([Mania] ComboBurstStyle: 0 / Left, 1 / Right (default), 2 / Both)
+            out.maniaBurstStyle = (keys) => {
+                const v = String((ini.mania[keys] || {}).ComboBurstStyle ?? '1').trim().toLowerCase();
+                return v === '0' || v === 'left' ? 'left' : v === '2' || v === 'both' ? 'both' : 'right';
+            };
             return out;
         }
 
@@ -406,6 +462,27 @@
             }))();
         }
         return defaultCatchPromise;
+    }
+
+    /* osu!stable's default mania lights (same source and licence as above) */
+    let defaultManiaPromise = null;
+    function loadDefaultMania() {
+        if (!defaultManiaPromise) {
+            const img = async (n) => {
+                try {
+                    const res = await fetch(`assets/osu-resources/skin-legacy/${n}@2x.png`);
+                    if (!res.ok) return null;
+                    return { bmp: await createImageBitmap(await res.blob()), s: 0.5 };
+                } catch { return null; }
+            };
+            const seq = async (n, k) => (await Promise.all(Array.from({ length: k }, (_, i) => img(`${n}-${i}`)))).filter(Boolean);
+            defaultManiaPromise = (async () => ({
+                stageLight: [await img('mania-stage-light')].filter(Boolean),
+                lightingN: [await img('lightingN')].filter(Boolean),
+                lightingL: await seq('lightingL', 6),
+            }))();
+        }
+        return defaultManiaPromise;
     }
 
     /* osu!stable's default taiko images (same source and licence as above) */

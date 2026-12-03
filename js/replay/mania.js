@@ -135,7 +135,7 @@
         // one for every 100 ms a long note is held (from its head; the tail adds
         // none) and breaks on an early release; osu!lazer (above) counts the head
         // and the tail. Checked against stable replays' max combo (within ~2%).
-        let comboAt = null;
+        let comboAt = null, comboSteps = null;
         if (!replay.lazer && !(replay.version >= 30000000)) {
             const ce = [];
             for (const n of notes) {
@@ -150,6 +150,7 @@
             let c = 0, b = 0;
             ce.forEach((e, i) => { c = e.hit ? c + 1 : 0; b = Math.max(b, c); times[i] = e.t; vals[i] = c; bests[i] = b; });
             best = b;
+            comboSteps = { times, vals };
             comboAt = (t) => {
                 let lo = 0, hi = times.length - 1, ans = -1;
                 while (lo <= hi) { const mid = (lo + hi) >> 1; if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
@@ -172,7 +173,7 @@
 
         const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
         const lastTime = notes.reduce((m, n) => Math.max(m, n.end ?? n.time), 0);
-        return { keys, notes, cols, presses, releases, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
+        return { keys, notes, cols, presses, releases, timing: map.timing, comboSteps, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
     }
 
     function scrollPos(prep, t) {
@@ -189,6 +190,42 @@
         if (!f.length || f[0].t > t) return 0;
         while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (f[mid].t <= t) lo = mid; else hi = mid - 1; }
         return Math.round(f[lo].x) | 0;
+    }
+
+    /* worked out once for the skin's lights: bar lines (every measure of each red
+       line, as osu! draws them), and per column the times a hit lights up
+       (lightingN: a note hit, a long note's tail let go in time) and the spans a
+       long note is held (lightingL) */
+    function lightsFor(prep) {
+        if (prep.lights) return prep.lights;
+        const red = (prep.timing || []).filter((tp) => tp.uninherited && tp.beatLength > 0).sort((a, b) => a.time - b.time);
+        const bars = [];
+        red.forEach((tp, i) => {
+            const next = red[i + 1] ? red[i + 1].time : prep.lastTime + 1;
+            const step = tp.beatLength * (tp.meter || 4);
+            for (let tt = tp.time, first = true; tt < next - 1 && bars.length < 20000; tt += step, first = false) {
+                if (!(first && tp.omitBarline)) bars.push(tt);
+            }
+        });
+        const flashes = Array.from({ length: prep.keys }, () => []);
+        const holds = Array.from({ length: prep.keys }, () => []);
+        for (const n of prep.notes) {
+            if (n.judge === 'MISS' || n.hitAt == null) continue;
+            if (n.end == null) { flashes[n.col].push(n.hitAt); continue; }
+            const until = Math.min(n.releaseAt ?? n.end, n.end);
+            holds[n.col].push([n.hitAt, until]);
+            if (n.releaseAt == null || n.releaseAt >= n.end - prep.w[50]) flashes[n.col].push(until);
+        }
+        flashes.forEach((a) => a.sort((p, q) => p - q));
+        holds.forEach((a) => a.sort((p, q) => p[0] - q[0]));
+        prep.lights = { bars, flashes, holds };
+        return prep.lights;
+    }
+    // the index of the last value <= t in a sorted array (-1 if none); key picks the value
+    function lastAtOrBefore(arr, t, key = (x) => x) {
+        let lo = 0, hi = arr.length - 1, ans = -1;
+        while (lo <= hi) { const mid = (lo + hi) >> 1; if (key(arr[mid]) <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+        return ans;
     }
 
     function lastEventBefore(prep, t) {
@@ -230,8 +267,10 @@
         }
         let fieldW = colW.reduce((a, b) => a + b, 0) + gaps.slice(0, keys - 1).reduce((a, b) => a + b, 0);
         // a narrower view (side-by-side comparison) shrinks the stage to fit
+        let shrink = 1;
         if (view.maxField && fieldW > view.maxField) {
             const f = view.maxField / fieldW;
+            shrink = f;
             colW = colW.map((x) => x * f);
             gaps = gaps.map((x) => x * f);
             fieldW = view.maxField;
@@ -255,7 +294,11 @@
         // background through, so stable's column is a little lighter than its alpha says: × 0.9)
         if (skin) {
             ctx.globalAlpha = 0.9;
-            for (let c = 0; c < keys; c++) { ctx.fillStyle = skin.colours[c] || '#000'; ctx.fillRect(colX[c], 0, colW[c], h); }
+            // (edges on whole pixels: half-pixel edges would leave a lighter seam between columns)
+            for (let c = 0; c < keys; c++) {
+                const l = Math.round(colX[c]), r = c < keys - 1 && !gaps[c] ? Math.round(colX[c + 1]) : Math.round(colX[c] + colW[c]);
+                ctx.fillStyle = skin.colours[c] || '#000'; ctx.fillRect(l, 0, r - l, h);
+            }
             ctx.globalAlpha = 1;
         } else {
             ctx.fillStyle = 'rgba(0,0,0,0.88)';
@@ -295,11 +338,61 @@
                 drawImg(img, colX[c], h - kh, colW[c], kh);
             }
         };
+        // osu!'s own sizes for skin images: 1x pixels in a 768-tall screen
+        const u = (h / 768) * shrink;
+        const lights = skin ? lightsFor(prep) : null;
+        if (skin) {
+            // column lines (ColumnLineWidth, default 2; ColourColumnLine at twice its alpha),
+            // from the top down to the hit position; a column's right line from skin 2.4
+            const lw = skin.columnLineWidth, lc = skin.columnLineColour;
+            ctx.fillStyle = lc.rgb;
+            ctx.globalAlpha = Math.min(1, lc.a * 2);
+            for (let c = 0; c < keys; c++) {
+                if (lw[c] > 0) ctx.fillRect(colX[c], 0, lw[c] * 0.74 * u, hitY);
+                if (lw[c + 1] > 0 && (skin.version >= 2.4 || c === keys - 1)) ctx.fillRect(colX[c] + colW[c], 0, lw[c + 1] * 0.74 * u, hitY);
+            }
+            ctx.globalAlpha = 1;
+            // a held key lights its column (mania-stage-light in ColourLightN, its foot at
+            // LightPosition, as tall as the image); let go, it shrinks down and fades in 250 ms
+            if (skin.stageLight.length) {
+                for (let c = 0; c < keys; c++) {
+                    const pi = lastAtOrBefore(prep.presses[c], t);
+                    if (pi < 0) continue;
+                    const pressT = prep.presses[c][pi];
+                    const ri = lastAtOrBefore(prep.releases[c], t);
+                    const relT = ri >= 0 && prep.releases[c][ri] >= pressT ? prep.releases[c][ri] : null;
+                    const q = relT == null ? 0 : (t - relT) / 250;
+                    if (q >= 1) continue;
+                    const fr = skin.stageLight[Math.floor(((t - pressT) * skin.lightFps) / 1000) % skin.stageLight.length];
+                    const lh = fr.bmp.height * fr.s * (h / 768) * (1 - q);
+                    const foot = skin.lightPosition * (h / 480);
+                    const col = skin.lightColours[c];
+                    ctx.globalAlpha = col.a * (1 - q);
+                    drawTinted(ctx, fr, colX[c], foot - lh, colW[c], lh, col.rgb);
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
         if (skin && skin.keysUnderNotes) drawSkinKeys();
 
         // notes
         const now = scrollPos(prep, t);
         const yOf = (time) => hitY - (scrollPos(prep, time) - now) * speed;
+        // bar lines: one a measure, BarlineHeight thick in ColourBarline, across the stage,
+        // under the notes; each fades out in 150 ms once it reaches the hit position
+        if (lights && lights.bars.length && skin.barlineHeight > 0) {
+            const bc = skin.barlineColour, bh = skin.barlineHeight * (h / 768);
+            ctx.fillStyle = bc.rgb;
+            for (let i = Math.max(0, lastAtOrBefore(lights.bars, t - 150)); i < lights.bars.length; i++) {
+                const bt = lights.bars[i];
+                const y = yOf(bt);
+                if (y < -bh) break;
+                if (bt < t - 150) continue;
+                ctx.globalAlpha = bc.a * (bt < t ? 1 - (t - bt) / 150 : 1);
+                ctx.fillRect(x0, y - bh, fieldW, bh);
+            }
+            ctx.globalAlpha = 1;
+        }
         const defColor = (c) => {
             const ty = window.replaySkin ? window.replaySkin.columnType(keys, c) : '1';
             return ty === 'S' ? '#ffd166' : ty === '1' ? '#eceaf2' : '#f472b6';
@@ -372,8 +465,50 @@
         // judgement line / stage hint, then keys
         if (skin) {
             if (skin.stageHint) { const hh = heightFor(skin.stageHint, fieldW); drawImg(skin.stageHint, x0, hitY - hh / 2, fieldW, hh); }
-            else if (skin.judgementLine) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x0, hitY - 1, fieldW, 2); }
+            // the judgement line on top of the hint (JudgementLine, on unless 0): one pixel
+            // of ColourJudgementLine at 0.9
+            if (skin.judgementLine) {
+                const lh = Math.max(1, h / 768);
+                ctx.globalAlpha = 0.9 * skin.judgementLineColour.a;
+                ctx.fillStyle = skin.judgementLineColour.rgb;
+                ctx.fillRect(x0, hitY - lh / 2, fieldW, lh);
+                ctx.globalAlpha = 1;
+            }
             if (!skin.keysUnderNotes) drawSkinKeys();
+            // over everything in the column, centred where the hit line crosses it (additive):
+            // lightingL while a long note is held (fades in 80 ms, out 120 ms, loops), and
+            // lightingN for each hit (in over 80 ms, out over 120 ms, frames in 170 ms)
+            const glow = (fr, c, scale) => {
+                const iw = fr.bmp.width * fr.s * u * scale, ih = fr.bmp.height * fr.s * u * scale;
+                ctx.drawImage(fr.bmp, colX[c] + colW[c] / 2 - iw / 2, hitY - ih / 2, iw, ih);
+            };
+            ctx.globalCompositeOperation = 'lighter';
+            for (let c = 0; c < keys; c++) {
+                const L = skin.lightingL;
+                if (L.length) {
+                    const hs = lights.holds[c];
+                    const i = lastAtOrBefore(hs, t, (x) => x[0]);
+                    if (i >= 0 && t < hs[i][1] + 120) {
+                        const [from, until] = hs[i];
+                        ctx.globalAlpha = t < until ? Math.min(1, (t - from) / 80) : 1 - (t - until) / 120;
+                        const fl = Math.max(1000 / 60, 170 / L.length);
+                        glow(L[Math.floor((t - from) / fl) % L.length], c, skin.lightingLScale[c]);
+                    }
+                }
+                const N = skin.lightingN;
+                if (N.length) {
+                    const fs = lights.flashes[c];
+                    const i = lastAtOrBefore(fs, t);
+                    const dt = i >= 0 ? t - fs[i] : Infinity;
+                    if (dt < 200) {
+                        ctx.globalAlpha = dt < 80 ? dt / 80 : 1 - (dt - 80) / 120;
+                        const fl = Math.max(1000 / 60, 170 / N.length);
+                        glow(N[Math.min(N.length - 1, Math.floor(dt / fl))], c, skin.lightingNScale[c]);
+                    }
+                }
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
         } else {
             ctx.fillStyle = 'rgba(255,255,255,0.8)';
             ctx.fillRect(x0, hitY - 1, fieldW, 2);

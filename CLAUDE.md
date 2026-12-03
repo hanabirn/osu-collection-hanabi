@@ -21,6 +21,11 @@
   localhost tab) before asking whether to ship. For bigger layout changes,
   offer two or three options with previews.
 - Reply in Traditional Chinese.
+- Keep the notes current as you go: when something is decided, learned or
+  finished, update the memory files (the plan / checklist, the skin and
+  replay references) and, for lasting rules, this file, in the same turn.
+  The user starts new sessions with /clear and should not have to explain
+  again. Start a session from the plan file linked first in MEMORY.md.
 - Ask before every merge / push / deploy, including follow-up fixes.
   Work on a feature branch, fast-forward `main`. Deploy is
   `npm run build` then `npx --yes wrangler@4.162.0 deploy`; pushing does not
@@ -32,3 +37,16 @@
 - ppy/osu-resources (CC BY-NC 4.0) is fine with credit; the site stays
   non-commercial. Credit lives on the 資源 page and in
   `assets/osu-resources/README.md`.
+
+## Replay player (js/replay/*)
+
+- 遊戲畫面 should look and sound like osu!stable. The sources are the osu!
+  wiki skinning pages and osu!lazer's legacy-skin code (ppy/osu,
+  `*/Skinning/Legacy/*`), which rewrites stable. Check them before guessing.
+  Then compare with the user's own stable recordings (Desktop/<Mode> Replay).
+- A blank (1×1) skin file hides that part. Only a missing file falls back to
+  the default in assets/osu-resources/skin-legacy.
+- Testing a skin: `replayApplySkinFile(f, false)` still makes it the mode's
+  current skin. Put the user's skin back afterwards
+  (`replaySkin.saveSkin(file, name, mode)`).
+- Never commit the `DEBUG-LOCAL` line in js/replay/player.js.

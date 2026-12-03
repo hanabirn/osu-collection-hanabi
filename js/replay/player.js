@@ -646,6 +646,7 @@
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
                             ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
                             <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
+                            ${replay.mode !== 1 ? `<label class="rp-opt rp-opt-check" title="${L('連擊到 30、60、100… 時從旁邊跳出皮膚的圖（osu! 預設關閉）')}"><input type="checkbox" id="rp-burst"${prefs.comboBurst ? ' checked' : ''}> ${L('連擊爆發圖')}</label>` : ''}
                             <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
                                 <tbody>${JUDGES.map((j) => `<tr><th style="color:${R.JUDGE_COLOR[j]}">${jl(j)}</th><td>${prep.counts[j]}</td><td>${record[j]}</td></tr>`).join('')}</tbody>
                                 <tfoot><tr><th>${L('準確率')}</th><td>${(accOf(prep.counts) * 100).toFixed(2)}%</td><td>${(accOf(record) * 100).toFixed(2)}%</td></tr></tfoot></table>
@@ -915,6 +916,19 @@
         seek.addEventListener('change', () => { seeking = false; tip.hidden = true; });
         playBtn.addEventListener('click', togglePlay);
         const sounds = window.replaySounds ? window.replaySounds.soundEvents(replay.mode, map, prep) : [];
+        // comboburst sounds, only with combo bursts on (osu!'s option, off by default): the skin's
+        // comboburst(-N) at the milestones, or at the combos its CustomComboBurstSounds lists
+        // (the Nth listed plays comboburst-N); osu! has no default sound. Not for taiko.
+        if (window.replaySounds && replay.mode !== 1) {
+            const RS = window.replaySounds;
+            const g = (savedSkins[replay.mode] && savedSkins[replay.mode].ini && savedSkins[replay.mode].ini.general) || {};
+            const custom = String(g.CustomComboBurstSounds || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0);
+            const hits = custom.length
+                ? RS.comboReaching(replay.mode, prep, (c) => custom.includes(c)).map((e) => ({ t: e.t, names: [`comboburst-${custom.indexOf(e.combo)}>comboburst`] }))
+                : RS.comboReaching(replay.mode, prep, (c) => RS.isMilestone(replay.mode, c)).map((e) => ({ t: e.t, names: ['comboburst>comboburst-0'] }));
+            for (const e of hits) sounds.push({ ...e, vol: 1, burst: true });
+            sounds.sort((a, b) => a.t - b.t);
+        }
         session.mixer = window.replaySounds ? window.replaySounds.createMixer(savedSkins[replay.mode], map.samples) : null;
         if (session.mixer) session.mixer.setVolume(fxVol());
         // one cursor through a list of hit sounds; a comparison has one per player
@@ -938,7 +952,7 @@
             if (!warmed) { warmed = true; session.mixer.warm([...new Set(sounds.concat(loops).flatMap((s2) => s2.names))]); }
             while (soundIdx < sounds.length && sounds[soundIdx].t <= t) {
                 const s2 = sounds[soundIdx++];
-                if (t - s2.t < 120) session.mixer.play(s2.names, s2.vol, pan);
+                if (t - s2.t < 120 && (!s2.burst || prefs.comboBurst)) session.mixer.play(s2.names, s2.vol, pan);
             }
             // held sounds: start those that cover t, stop those that ended
             for (const [lp, x] of held) {
@@ -966,6 +980,7 @@
         if ($('rp-speed')) { $('rp-speed').addEventListener('input', (e) => setScroll(Number(e.target.value))); setScroll(view.scroll); }
         if ($('rp-border')) $('rp-border').addEventListener('change', (e) => { prefs.border = e.target.checked; savePrefs(); });
         $('rp-board').addEventListener('change', (e) => { prefs.board = e.target.checked; savePrefs(); });
+        if ($('rp-burst')) $('rp-burst').addEventListener('change', (e) => { prefs.comboBurst = e.target.checked; savePrefs(); });
         if ($('rp-bgvideo')) $('rp-bgvideo').addEventListener('change', (e) => { prefs.bgVideo = e.target.checked; savePrefs(); });
         $('rp-dim').addEventListener('input', (e) => { view.bgDim = Number(e.target.value); prefs.dim = view.bgDim; savePrefs(); });
         // 我的皮膚 (js/skins.js) is the one place skins are kept: the player picks from it,
@@ -1447,6 +1462,53 @@
             }
             return total;
         }
+        /* combo bursts (osu!'s option, off by default: the user's own game has them off): at each
+           milestone (osu! wiki, Gameplay/Combo_milestone) the skin's comboburst slides in from a
+           side, standing on the bottom edge, at 0.8 alpha, then fades out. Speed and fade as
+           opsu! (a reimplementation of stable): 0.5 px a ms in a 768-tall screen, then 1.2 s.
+           osu! and catch alternate sides; mania stands beside the stage (ComboBurstStyle).
+           Each set restarts at the first image with each new run; ComboBurstRandom picks one.
+           Only a skin's own images: without them nothing shows (the user chose this over osu!'s default). */
+        function drawBurst(c, v, t, st, u) {
+            if (!prefs.comboBurst || replay.mode === 1 || !window.replaySounds) return;
+            const RS = window.replaySounds;
+            if (!session.burstList) session.burstList = RS.comboReaching(replay.mode, prep, (n) => RS.isMilestone(replay.mode, n));
+            const list = session.burstList;
+            let lo = 0, hi = list.length - 1, k = -1;
+            while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].t <= t) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+            if (k < 0 || t - list[k].t > 4000) return;
+            const hs = view.hudSkin;
+            const b = hs && hs.bursts;
+            let set = b ? (replay.mode === 3 ? b.mania : replay.mode === 2 ? b.fruits : b.std) : null;
+            // only the skin's own: a skin without combo bursts shows none (the user's choice, not
+            // stable's default pippi)
+            if (!set || !set.length) return;
+            const first = replay.mode === 3 ? 100 : 30;
+            let run = k;
+            while (run > 0 && list[run].combo !== first) run--;
+            const j = k - run;
+            const rnd = (x) => { const r = Math.sin((x + 1) * 12.9898) * 43758.5453; return r - Math.floor(r); };
+            const img = set[hs && hs.burstRandom ? Math.floor(rnd(k) * set.length) : j % set.length];
+            const iw = img.bmp.width * img.s * u, ih = img.bmp.height * img.s * u;
+            const dt = t - list[k].t;
+            const slide = (img.bmp.width * img.s) / 0.5; // ms to come all the way in
+            const a = dt < slide ? 0.8 : 0.8 * (1 - (dt - slide) / 1200);
+            if (a <= 0) return;
+            const q = Math.min(1, dt / slide);
+            let x;
+            if (replay.mode === 3 && st && st.stage) {
+                const style = hs && hs.maniaBurstStyle ? hs.maniaBurstStyle(prep.keys) : 'right';
+                const right = style === 'right' || (style === 'both' && rnd(k + 7) < 0.5);
+                x = right ? st.stage.x + st.stage.w + iw * (1 - q) : st.stage.x - iw - iw * (1 - q);
+            } else {
+                x = j % 2 === 0 ? v.w - iw * q : -iw + iw * q;
+            }
+            c.save();
+            c.globalAlpha = a;
+            c.drawImage(img.bmp, x, v.h - ih, iw, ih);
+            c.restore();
+        }
+
         function drawGameHud(c, v, t, st) {
             const { w } = v;
             // sized by the screen's height, as in the game; on a phone held upright by its width
@@ -1454,6 +1516,7 @@
             const hs = view.hudSkin;
             const u = h / 768; // a skin's 1x pixel on this screen, as stable scales its HUD
             c.save();
+            drawBurst(c, v, t, st, u);
             drawSection(c, v, t, u);
             // the health bar
             // (a skin may have only the fill: the bar then floats on the play)
