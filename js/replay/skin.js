@@ -356,8 +356,10 @@
             const own = {};
             await Promise.all(HUD_IMAGES.map(async (n) => { own[n] = await image(n); }));
             const out = { mods: {} };
-            // the bar's parts go together: a skin with its own bar keeps its own style
-            const ownBar = !!own['scorebar-bg'] || !!own['scorebar-colour'];
+            // the bar's parts go together: a skin with its own bar keeps its own style. A blank
+            // file counts as its own (osu! then draws nothing: e.g. Motionctb hides the whole bar
+            // with 1×1 transparent scorebar-bg / -colour / -ki files)
+            const ownBar = ['scorebar-bg', 'scorebar-colour'].some((n) => own[n] || exists(n));
             for (const n of HUD_IMAGES) out[n] = ownBar ? own[n] : def[n] || null;
             // the break's pass / fail sign: the skin's, else the default (a blank file hides it)
             for (const n of ['section-pass', 'section-fail']) out[n] = (await image(n)) || (exists(n) ? null : def[n] || null);

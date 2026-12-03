@@ -1456,7 +1456,7 @@
             drawSection(c, v, t, u);
             // the health bar
             // (a skin may have only the fill: the bar then floats on the play)
-            if (hs && hs['scorebar-colour']) {
+            if (hs && (hs['scorebar-colour'] || hs['scorebar-bg'])) {
                 c.save();
                 // mania: standing up at the stage's right edge, filling upwards (as stable)
                 // (osu! wiki, Skinning/Interface: turned a quarter anticlockwise, 0.7×, at the stage's bottom right)
@@ -1466,9 +1466,10 @@
                 const newStyle = !!hs['scorebar-marker'];
                 // the fill at (12, 12) with a marker, (5, 16) without (osu! wiki)
                 const fx = (newStyle ? 12 : 5) * u, fy = (newStyle ? 12 : 16) * u;
-                const fw = fill.bmp.width * fill.s * u, fh = fill.bmp.height * fill.s * u;
                 const hp = Math.max(0, Math.min(1, hpAt(t)));
-                if (hp > 0) c.drawImage(fill.bmp, 0, 0, fill.bmp.width * hp, fill.bmp.height, fx, fy, fw * hp, fh);
+                // (a skin can hide just the fill with a blank file: the frame and marker stay)
+                const fw = fill ? fill.bmp.width * fill.s * u : 0, fh = fill ? fill.bmp.height * fill.s * u : 0;
+                if (fill && hp > 0) c.drawImage(fill.bmp, 0, 0, fill.bmp.width * hp, fill.bmp.height, fx, fy, fw * hp, fh);
                 const mk = newStyle ? hs['scorebar-marker'] : (hp < 0.2 && hs['scorebar-kidanger2']) || (hp < 0.5 && hs['scorebar-kidanger']) || hs['scorebar-ki'];
                 if (mk) {
                     const mw = mk.bmp.width * mk.s * u, mh = mk.bmp.height * mk.s * u;
