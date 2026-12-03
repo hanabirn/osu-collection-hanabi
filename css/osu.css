@@ -8078,7 +8078,19 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .mp-score b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
 .mp-score i { font-style: normal; font-size: 28px; color: var(--text-dim); }
 .mp-score.is-ffa { font-size: var(--fs-16); color: var(--text-dim); font-weight: 700; }
-.mp-side { padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--c) 25%, transparent); border: 2px solid var(--c); font-size: var(--fs-14); }
+.mp-side { display: inline-flex; align-items: center; gap: 8px; max-width: 260px; padding: 4px 12px 4px 6px; border-radius: 999px; background: color-mix(in srgb, var(--c) 25%, transparent); border: 2px solid var(--c); font-size: var(--fs-14); }
+.mp-side > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-side.is-small { max-width: 120px; gap: 5px; padding: 1px 8px 1px 4px; border-width: 1px; font-size: var(--fs-12); background: none; color: var(--c); }
+/* a side's picture: flag, team logo, avatar, or a few of its players' avatars */
+.mp-side-img { flex: 0 0 auto; display: block; height: 18px; border-radius: 3px; object-fit: cover; }
+.mp-side-img.is-big { height: 30px; }
+.mp-side-img.is-flag, .mp-side-img.is-team { aspect-ratio: 2 / 1; width: auto; }
+.mp-side-img.is-avatar { aspect-ratio: 1; border-radius: 50%; }
+.mp-avs { display: inline-flex; flex: 0 0 auto; }
+.mp-avs img { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--bg-card); object-fit: cover; }
+.mp-avs img + img { margin-left: -10px; }
+.mp-th-side { max-width: 130px; }
+.mp-win { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .mp-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .mp-card { padding: 12px 14px; border-radius: 14px; background: var(--bg-card); min-width: 0; }
 .mp-card h4 { margin: 0 0 8px; font-size: var(--fs-14); display: flex; gap: 8px; align-items: baseline; }

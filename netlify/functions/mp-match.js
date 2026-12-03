@@ -2,7 +2,8 @@
    (/matches/{id}), every page of its events, boiled down to what the page
    draws: the match, its players, and each map played with everyone's score.
    GET ?id=<match id or an osu.ppy.sh/community/matches/… link>
-   → { id, name, start, end, live, users: { id: { name, country } },
+   → { id, name, start, end, live,
+       users: { id: { name, country, countryName, avatar, team?: { name, short, flag } } },
        games: [{ id, start, end, mode, mods, scoring, teamType,
                  map: { id, set, title, artist, version, creator, stars },
                  scores: [{ user, score, acc, combo, miss, mods, team, pass }] }] } */
@@ -32,7 +33,7 @@ exports.handler = async (event) => {
         const users = new Map();
         const events = [];
         const take = (p) => {
-            for (const u of p.users || []) users.set(u.id, { name: u.username, country: u.country_code || (u.country && u.country.code) || '' });
+            for (const u of p.users || []) users.set(u.id, { name: u.username, country: u.country_code || (u.country && u.country.code) || '', countryName: (u.country && u.country.name) || '', avatar: u.avatar_url || '' });
             // only events older than what we have (pages overlap at their edges)
             const oldest = events.length ? events[0].id : Infinity;
             events.unshift(...(p.events || []).filter((e) => e.id < oldest));
@@ -44,6 +45,20 @@ exports.handler = async (event) => {
             if (!page || !(page.events || []).length) break;
             take(page);
         }
+        // each player's osu! team (its name and logo): the user lookup has it,
+        // the match doesn't. Only a nicety for the side names, so a failure is fine.
+        try {
+            const ids = [...users.keys()];
+            for (let i = 0; i < ids.length && i < 200; i += 50) {
+                const qs = ids.slice(i, i + 50).map((x) => `ids[]=${x}`).join('&');
+                const r = await fetch(`https://osu.ppy.sh/api/v2/users?${qs}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+                if (!r.ok) break;
+                for (const u of (await r.json()).users || []) {
+                    const tm = u.team;
+                    if (tm && tm.name && users.has(u.id)) users.get(u.id).team = { name: tm.name, short: tm.short_name || '', flag: tm.flag_url || '' };
+                }
+            }
+        } catch { /* side names fall back to the title and avatars */ }
         const seen = new Set();
         const games = [];
         for (const e of events) {
