@@ -92,10 +92,9 @@
 
     /* the visitor's choices, kept in this browser */
     const PREFS_KEY = 'osu_replay_prefs_v1';
-    const prefs = { size: 'm', volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, errorScale: 1, scroll: 24, dim: 0.75, judgeScale: 0.6, comboScale: 0.6, cmpSound: 'a' };
+    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, errorScale: 1, scroll: 24, dim: 0.75, judgeScale: 0.6, comboScale: 0.6, cmpSound: 'a', hud: 'game' };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch { /* defaults */ }
     const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ } };
-    const SIZES = [['s', '小'], ['m', '中'], ['l', '大'], ['full', '填滿畫面']];
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
     const esc = (s) => (typeof escHtml === 'function' ? escHtml(String(s)) : String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
@@ -110,7 +109,7 @@
         root.setAttribute('aria-modal', 'true');
         root.setAttribute('aria-label', L('重播播放器'));
         root.hidden = true;
-        root.innerHTML = `<div class="rp-frame" id="rp-frame" data-size="${esc(prefs.size)}">
+        root.innerHTML = `<div class="rp-frame" id="rp-frame" data-size="full">
                 <div class="rp-body" id="rp-body"></div>
                 <button type="button" class="rp-close" aria-label="${L('關閉')}" onclick="closeReplayViewer()">✕</button>
             </div>`;
@@ -467,6 +466,7 @@
             const q = replay.mode === 3 ? prep.events.map((e) => ({ t: e.judgedAt, q: { MAX: 1, 300: 1, 200: 0.6, 100: 0.3, 50: 0, MISS: -1 }[e.judge] }))
                 : replay.mode === 1 ? prep.events.map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, MISS: -1 }[e.result] }))
                 : replay.mode === 2 ? prep.flat.filter((o) => o.kind !== 'banana').map((o) => ({ t: o.time, q: o.caught ? (o.kind === 'tiny' ? 0.3 : 1) : o.kind === 'tiny' ? -0.3 : -1 }))
+                : replay.mode === 0 ? prep.events.filter((e) => e.count).map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, 50: 0.2, MISS: -1 }[e.result] }))
                 : [];
             let hp = 1;
             lifeBar = [{ t: q.length ? q[0].t : 0, hp }];
@@ -476,6 +476,7 @@
             }
         }
         $('rp-body').dataset.mode = String(replay.mode);
+        $('rp-body').dataset.hud = prefs.hud === 'info' ? 'info' : 'game';
         $('rp-body').innerHTML = `
             <div class="rp-stage" id="rp-stage"><canvas id="rp-canvas"></canvas></div>
             <div class="rp-hud rp-infocard" id="rp-infocard">
@@ -523,6 +524,12 @@
                     <div><small>L MISS</small><b id="rp-lmiss">0</b></div>
                     <div><small>R MISS</small><b id="rp-rmiss">0</b></div>
                 </div>` : ''}
+            </div>
+            <div class="rp-rotate" id="rp-rotate" role="dialog" aria-label="${L('請把手機轉成橫向')}">
+                <span class="rp-rotate-ic" aria-hidden="true">📱</span>
+                <b>${L('請把手機轉成橫向')}</b>
+                <span>${L('重播只能橫向觀看，轉過來就會繼續播放')}</span>
+                <button type="button" class="rp-btn" id="rp-rotate-fs">${L('全螢幕橫向播放')}</button>
             </div>
             <div class="rp-pause" id="rp-pause" hidden>
                 <button type="button" class="rp-pause-btn" data-act="resume"><span class="rp-pause-ic">▶</span>${L('繼續觀看')}</button>
@@ -574,15 +581,15 @@
                     </label>
                     ${M.scroll ? `<label class="rp-ctl rp-scroll" title="${L('捲動速度（Ctrl + ＋／－）')}"><span class="rp-ctl-name">${L('捲動')}</span><span class="rp-scroll-wrap"><output id="rp-scroll-val">${Number(prefs.scroll).toFixed(1)}</output><input type="range" id="rp-speed" min="1" max="40" step="0.1" value="${prefs.scroll}" aria-label="${L('捲動速度')}"></span></label>` : ''}
                     <label class="rp-ctl" title="${L('背景暗度')}"><span class="rp-ctl-name">${L('背景')}</span><input type="range" id="rp-dim" min="0" max="1" step="0.01" value="${prefs.dim}" aria-label="${L('背景暗度')}"></label>
-                    <label class="rp-ctl" title="${L('畫面大小')}"><span class="rp-ctl-name">${L('大小')}</span>
-                        <select id="rp-size">${SIZES.map(([v, n]) => `<option value="${v}"${v === prefs.size ? ' selected' : ''}>${L(n)}</option>`).join('')}</select>
-                    </label>
                     <button type="button" class="rp-icon" id="rp-fs" aria-label="${L('全螢幕')}" title="${L('全螢幕')}">⛶</button>
                     <span class="rp-spacer"></span>
                     <details class="rp-menu">
                         <summary class="rp-btn" title="${L('皮膚・設定')}">⚙<span class="rp-btn-text"> ${L('皮膚・設定')}</span></summary>
                         <div class="rp-menu-panel">
                             <button type="button" class="rp-menu-close" aria-label="${L('關閉')}" onclick="this.closest('details').open = false">✕</button>
+                            <div class="rp-opt rp-opt-hud">${L('畫面')}
+                                <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['info', L('資訊模式')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(prefs.hud === 'info' ? 'info' : 'game') === v}">${lab}</button>`).join('')}</span>
+                                <small class="rp-opt-hint">${L('遊戲畫面和遊戲裡看重播一樣；資訊模式多了譜面資訊、判定數和 PP')}</small></div>
                             <div class="rp-opt">${L('皮膚')} <span class="rp-skin-name" id="rp-skin-name">${esc(savedSkins[replay.mode] ? savedSkins[replay.mode].name : L('預設'))}</span>
                                 <span class="rp-skin-btns">
                                     <label class="rp-btn">${L('上傳皮膚（.osk / .zip）')}<input type="file" accept=".osk,.zip" hidden id="rp-skin-file"></label>
@@ -652,7 +659,7 @@
         const canvas = $('rp-canvas');
         const stage = $('rp-stage');
         let ctx = canvas.getContext('2d');
-        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, judgeScale: Number(prefs.judgeScale) || 0.6, comboScale: Number(prefs.comboScale) || 0.6, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.errorScale) || 1 };
+        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, judgeScale: Number(prefs.judgeScale) || 0.6, comboScale: Number(prefs.comboScale) || 0.6, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.errorScale) || 1, hud: prefs.hud === 'info' ? 'info' : 'game', hudInset: 40 };
         session = { audio, urls, prep, map, replay, view, raf: 0 };
         // scroll speed as in osu! (1-40, default 24); the value rides above the slider thumb
         function setScroll(v) {
@@ -694,6 +701,13 @@
         };
         volSlider('rp-music', 'music', 'rp-music-val');
         volSlider('rp-fx', 'fx', 'rp-fx-val');
+        $('rp-hud-mode').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-v]');
+            if (!b) return;
+            prefs.hud = view.hud = b.dataset.v; savePrefs();
+            $('rp-body').dataset.hud = prefs.hud;
+            for (const x of $('rp-hud-mode').children) x.setAttribute('aria-checked', String(x === b));
+        });
         $('rp-cmp-sound').addEventListener('click', (e) => {
             const b = e.target.closest('[data-v]');
             if (!b) return;
@@ -703,18 +717,32 @@
         volSlider('rp-cursor', 'cursorScale', 'rp-cursor-val');
         volSlider('rp-error', 'errorScale', 'rp-error-val');
         $('rp-rate').addEventListener('change', (e) => { userRate = Number(e.target.value) || 1; applyRate(); });
-        $('rp-size').addEventListener('change', (e) => {
-            prefs.size = e.target.value;
-            savePrefs();
-            $('rp-frame').dataset.size = prefs.size;
-            // picking a size means leaving true full screen (⛶)
-            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        });
         $('rp-fs').addEventListener('click', () => {
             const frame = $('rp-frame');
             if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-            else if (frame.requestFullscreen) frame.requestFullscreen().catch(() => {});
+            else if (frame.requestFullscreen) frame.requestFullscreen().then(lockLandscape).catch(() => {});
         });
+        /* Phones watch in landscape only: held upright, the replay pauses under a
+           note asking to turn the phone (CSS shows .rp-rotate); where the browser
+           allows it (Android, in full screen) the button turns it for them. */
+        const lockLandscape = () => {
+            if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return;
+            try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch { /* not allowed here */ }
+        };
+        $('rp-rotate-fs').addEventListener('click', () => {
+            const frame = $('rp-frame');
+            if (!document.fullscreenElement && frame.requestFullscreen) frame.requestFullscreen().then(lockLandscape).catch(() => {});
+            else lockLandscape();
+        });
+        const uprightPhone = window.matchMedia ? matchMedia('(orientation: portrait) and (max-width: 760px)') : null;
+        let pausedUpright = false;
+        // (the pausing is in the frame loop, so a replay opened upright waits too;
+        // onchange rather than a listener, so the next replay's player replaces it)
+        if (uprightPhone) uprightPhone.onchange = () => {
+            if (uprightPhone.matches || !pausedUpright) return;
+            pausedUpright = false;
+            if (!clock.running()) clock.toggle();
+        };
 
         const resize = () => {
             const r = stage.getBoundingClientRect();
@@ -1122,6 +1150,41 @@
             let rows;
             if (pos < nRows) rows = [...board.slice(0, pos), me, ...board.slice(pos)].slice(0, nRows).map((e, i) => ({ ...e, rank: i + 1 }));
             else rows = [{ ...board[0], rank: 1 }, ...board.slice(pos - (nRows - 2), pos).map((e, i) => ({ ...e, rank: pos - (nRows - 2) + i + 1 })), { ...me, rank: pos + 1 }];
+            if (v.hud === 'game') {
+                // (a phone held upright has no room beside the play for it)
+                if (w < h) return;
+                // as stable: no boxes, a dark fade behind each entry, its place large and faint
+                const rh = h * 0.074, rw = h * 0.2;
+                let y = replay.mode === 1 ? h * 0.575 : h * 0.42;
+                c.save();
+                c.textBaseline = 'alphabetic';
+                for (const r of rows) {
+                    const g = c.createLinearGradient(0, 0, rw * 1.15, 0);
+                    g.addColorStop(0, r.me ? 'rgba(40,40,60,0.55)' : 'rgba(0,0,0,0.42)');
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.fillStyle = g; c.fillRect(0, y, rw * 1.15, rh * 0.92);
+                    c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,0.13)';
+                    c.font = `700 ${Math.round(rh * 0.8)}px system-ui, sans-serif`;
+                    const rankText = r.me && pos >= board.length && board.length >= 50 ? '' : String(r.rank);
+                    c.fillText(rankText, rw * 1.1, y + rh * 0.78);
+                    c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 3;
+                    c.textAlign = 'left'; c.fillStyle = r.me ? '#fff' : 'rgba(255,255,255,0.85)';
+                    c.font = `400 ${Math.round(rh * 0.34)}px system-ui, sans-serif`;
+                    let name = r.name || '';
+                    while (name.length > 1 && c.measureText(name).width > rw - 8) name = name.slice(0, -1);
+                    if (name !== r.name) name = name.slice(0, -1) + '…';
+                    c.fillText(name, 4, y + rh * 0.38);
+                    c.font = `400 ${Math.round(rh * 0.24)}px system-ui, sans-serif`;
+                    c.fillStyle = r.me ? '#fff' : 'rgba(255,255,255,0.8)';
+                    c.fillText(r.score.toLocaleString('en-US'), 4, y + rh * 0.76);
+                    c.textAlign = 'right'; c.fillStyle = '#80c9e8';
+                    c.fillText(`${r.combo.toLocaleString('en-US')}x`, rw, y + rh * 0.76);
+                    c.shadowBlur = 0;
+                    y += rh;
+                }
+                c.restore();
+                return;
+            }
             const fb = fieldBounds(v);
             // left of the field's border (standard / catch), so the two frames don't overlap
             const rw = Math.max(96, Math.min(230, w * 0.15, fb ? fb.x0 - 16 : 230)), rh = Math.max(24, Math.min(h * 0.05, rw * 0.26));
@@ -1156,6 +1219,141 @@
                 c.font = `800 ${Math.round(rh * 0.32)}px system-ui, sans-serif`;
                 c.fillText(`${r.combo.toLocaleString()}x`, x + rw - pad, y + rh * 0.86);
                 y += rh + 3;
+            }
+            c.restore();
+        }
+
+        /* 遊戲畫面 (the default view): the HUD as osu!stable draws it when
+           watching a replay, in the visitor's skin where it has the parts:
+           the health bar top left, the score and accuracy top right in the
+           skin's score font, the "REPLAY MODE - Watching ..." line running
+           across under them, the mod icons below. Drawn on the canvas, so a
+           recorded video has it too. */
+        const hpAt = (t) => {
+            const lb = lifeBar;
+            if (!lb.length) return 1;
+            if (t <= lb[0].t) return lb[0].hp;
+            let lo = 0, hi = lb.length - 1;
+            while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lb[mid].t <= t) lo = mid; else hi = mid - 1; }
+            const a = lb[lo], b = lb[Math.min(lo + 1, lb.length - 1)];
+            return b.t > a.t ? a.hp + (b.hp - a.hp) * Math.min(1, (t - a.t) / (b.t - a.t)) : a.hp;
+        };
+        const hudMods = (() => {
+            const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods) : [];
+            return list.filter((m) => m !== 'NM' && !(m === 'DT' && list.includes('NC')) && !(m === 'SD' && list.includes('PF')));
+        })();
+        // the mods the skin has no icon for: the site's own badges
+        const hudModFallback = {};
+        for (const m of hudMods) {
+            const im = new Image();
+            im.src = `assets/discord-emoji/m_${m.toLowerCase()}.png`;
+            hudModFallback[m] = im;
+        }
+        const tickerText = `REPLAY MODE - Watching ${replay.player} play ${map.metadata.Artist || bm.artist} - ${map.metadata.Title || bm.title} [${map.metadata.Version || bm.version}]`;
+        // a line of the skin's score font, its right edge at x (align 'right') or its left (align 'left')
+        function drawScoreText(c, text, x, y, height, align = 'right') {
+            const rs = view.rankSkin;
+            const glyph = (ch) => rs && rs[`score-${ch === '.' ? 'dot' : ch === '%' ? 'percent' : ch === ',' ? 'comma' : ch}`];
+            const g0 = glyph('0');
+            if (!g0) {
+                c.save();
+                c.font = `300 ${Math.round(height * 1.05)}px system-ui, sans-serif`;
+                c.fillStyle = '#fff'; c.textAlign = align; c.textBaseline = 'top';
+                c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 4;
+                c.fillText(text, x, y);
+                const fw = c.measureText(text).width;
+                c.restore();
+                return fw;
+            }
+            const k = height / (g0.bmp.height * g0.s);
+            const ov = (rs.scoreOverlap || 0) * k;
+            const parts = [...text].map((ch) => glyph(ch)).filter(Boolean);
+            const total = parts.reduce((a, g) => a + g.bmp.width * g.s * k - ov, ov);
+            let dx = align === 'right' ? x - total : x;
+            for (const g of parts) {
+                const gw = g.bmp.width * g.s * k, gh = g.bmp.height * g.s * k;
+                c.drawImage(g.bmp, dx, y, gw, gh);
+                dx += gw - ov;
+            }
+            return total;
+        }
+        function drawGameHud(c, v, t, st) {
+            const { w } = v;
+            // sized by the screen's height, as in the game; on a phone held upright by its width
+            const h = Math.min(v.h, w * 0.9);
+            const hs = view.hudSkin;
+            const u = h / 768; // a skin's 1x pixel on this screen, as stable scales its HUD
+            c.save();
+            // the health bar
+            // (a skin may have only the fill: the bar then floats on the play)
+            if (hs && hs['scorebar-colour']) {
+                const bgI = hs['scorebar-bg'], fill = hs['scorebar-colour'];
+                if (bgI) c.drawImage(bgI.bmp, 0, 0, bgI.bmp.width * bgI.s * u, bgI.bmp.height * bgI.s * u);
+                const newStyle = !!hs['scorebar-marker'];
+                const fx = (newStyle ? 12 : 4.8) * u, fy = (newStyle ? 12.5 : 16) * u;
+                const fw = fill.bmp.width * fill.s * u, fh = fill.bmp.height * fill.s * u;
+                const hp = Math.max(0, Math.min(1, hpAt(t)));
+                if (hp > 0) c.drawImage(fill.bmp, 0, 0, fill.bmp.width * hp, fill.bmp.height, fx, fy, fw * hp, fh);
+                const mk = newStyle ? hs['scorebar-marker'] : (hp < 0.2 && hs['scorebar-kidanger2']) || (hp < 0.5 && hs['scorebar-kidanger']) || hs['scorebar-ki'];
+                if (mk) {
+                    const mw = mk.bmp.width * mk.s * u, mh = mk.bmp.height * mk.s * u;
+                    c.drawImage(mk.bmp, fx + fw * hp - mw / 2, fy + fh / 2 - mh / 2, mw, mh);
+                }
+            }
+            // the score, top right, and the accuracy under it with the time pie at its left
+            // (on the page, clear of the player's ✕ in the corner)
+            const right = w - h * 0.012 - (v.hudInset || 0);
+            const scoreH = h * 0.062, accH = h * 0.036;
+            drawScoreText(c, String(liveScore(t)).padStart(8, '0'), right, h * 0.006, scoreH);
+            const accY = h * 0.006 + scoreH + h * 0.008;
+            const accText = `${(st.acc * 100).toFixed(2)}%`;
+            const accW = drawScoreText(c, accText, right, accY, accH);
+            {
+                const f = Math.max(0, Math.min(1, (t - pieFrom) / (pieTo - pieFrom)));
+                const r = accH * 0.42;
+                const cx = right - accW - r - h * 0.016, cy = accY + accH / 2;
+                c.fillStyle = 'rgba(0,0,0,0.35)';
+                c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+                if (f > 0) {
+                    c.fillStyle = 'rgba(255,255,255,0.75)';
+                    c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.closePath(); c.fill();
+                }
+                c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = Math.max(1, r * 0.12);
+                c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+            }
+            // REPLAY MODE - Watching ... : runs right to left, over and over
+            const tickY = h * 0.138;
+            c.font = `400 ${Math.round(h * 0.024)}px system-ui, sans-serif`;
+            c.textAlign = 'left'; c.textBaseline = 'middle';
+            c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 3;
+            c.fillStyle = 'rgba(255,255,255,0.92)';
+            const tw = c.measureText(tickerText).width;
+            const secs = t / 1000 / (prep.rate || 1);
+            const span = w + tw + h * 0.1;
+            const tx = w - ((secs * h * 0.16) % span);
+            c.fillText(tickerText, tx, tickY);
+            c.shadowBlur = 0;
+            // the mod icons, right to left under the line
+            if (hudMods.length) {
+                const mh = h * 0.084;
+                let mx = right;
+                for (let i = hudMods.length - 1; i >= 0; i--) {
+                    const m = hudMods[i];
+                    const file = window.replaySkin.HUD_MOD_FILE[m];
+                    const own = hs && hs.mods && file && hs.mods[file];
+                    if (own) {
+                        const iw = (own.bmp.width / own.bmp.height) * mh;
+                        c.drawImage(own.bmp, mx - iw, tickY + h * 0.02, iw, mh);
+                        mx -= iw * 0.62;
+                    } else {
+                        const im = hudModFallback[m];
+                        if (im && im.complete && im.naturalWidth) {
+                            const ih = mh * 0.62, iw = (im.naturalWidth / im.naturalHeight) * ih;
+                            c.drawImage(im, mx - iw, tickY + h * 0.02 + (mh - ih) / 2, iw, ih);
+                            mx -= iw + h * 0.006;
+                        }
+                    }
+                }
             }
             c.restore();
         }
@@ -1753,9 +1951,16 @@
             ctx.fillRect(half - 1, 0, 2, view.h);
             blackOver(1 - fadeIn);
         }
-        const loadRankSkin = (sk) => { view.rankSkin = null; (sk ? sk.forRanking() : window.replaySkin.loadDefaultRanking()).then((v) => { view.rankSkin = v; }).catch(() => { window.replaySkin.loadDefaultRanking().then((v) => { view.rankSkin = v; }); }); };
+        const loadRankSkin = (sk) => {
+            view.rankSkin = null;
+            (sk ? sk.forRanking() : window.replaySkin.loadDefaultRanking()).then((v) => { view.rankSkin = v; }).catch(() => { window.replaySkin.loadDefaultRanking().then((v) => { view.rankSkin = v; }); });
+            // the game view's health bar and mod icons
+            view.hudSkin = null;
+            (sk ? sk.forHud() : window.replaySkin.loadDefaultHud()).then((v) => { view.hudSkin = v; }).catch(() => { window.replaySkin.loadDefaultHud().then((v) => { view.hudSkin = v; }); });
+        };
         loadRankSkin(savedSkins[replay.mode]);
         const tick = () => {
+            if (uprightPhone && uprightPhone.matches && clock.running()) { clock.toggle(); pausedUpright = true; }
             const t = clock.now();
             playSounds(t, clock.running());
             // the way out follows the clock, so it pauses, seeks and ends with the timeline
@@ -1839,8 +2044,10 @@
                 } else {
                     s = M.draw(ctx, view, prep, t);
                     if (prefs.border !== false) drawFieldBorder(ctx, view);
+                    if (view.hud === 'game') drawGameHud(ctx, view, t, s);
                     if (prefs.board !== false) drawBoard(ctx, view, t, s);
-                    drawCombo(s);
+                    // (stable has the bottom-left combo in standard only: the other modes show theirs on the play)
+                    if (view.hud !== 'game' || replay.mode === 0) drawCombo(s);
                 }
                 if (el >= 0) {
                     bgOnly(Math.min(1, el / OUTRO.fade)); // the play fades out, the background comes up
@@ -1978,7 +2185,7 @@
             const cv = document.createElement('canvas');
             cv.width = W; cv.height = H;
             const c2 = cv.getContext('2d');
-            const vview = { ...view, w: W, h: H, dpr: 1, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            const vview = { ...view, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
             try { await introIcon.decode(); } catch { /* the drawn ring instead */ }
             // the flag needs the profile: wait a little for it, not forever
             await Promise.race([profileP, new Promise((r) => setTimeout(r, 4000))]);
@@ -2026,30 +2233,33 @@
                         const t = t0 + sec * 1000 * rate;
                         st = M.draw(c2, vview, prep, t);
                         drawFieldBorder(c2, vview);
+                        if (vview.hud === 'game') drawGameHud(c2, vview, t, st);
                         drawBoard(c2, vview, t, st);
-                        drawCombo(st, H, 'video');
-                        drawSideCounts(st, 0, 0, W, H);
+                        if (vview.hud !== 'game' || replay.mode === 0) drawCombo(st, H, 'video');
+                        if (vview.hud !== 'game') drawSideCounts(st, 0, 0, W, H);
                         // top right: accuracy and pp; top left: the map, the player and mods
-                        c2.save();
-                        c2.shadowColor = 'rgba(0,0,0,0.8)'; c2.shadowBlur = 4; c2.fillStyle = '#fff';
-                        c2.textAlign = 'right'; c2.textBaseline = 'top';
-                        c2.font = `800 ${Math.round(H * 0.05)}px system-ui, sans-serif`;
-                        c2.fillText(`${(st.acc * 100).toFixed(2)}%`, W - 14, 12);
-                        const ppNow = ppAt(t);
-                        c2.font = `700 ${Math.round(H * 0.032)}px system-ui, sans-serif`; c2.fillStyle = '#ffcf5a';
-                        if (ppNow != null) c2.fillText(`${Math.round(ppNow).toLocaleString()}pp`, W - 14, 14 + H * 0.055);
-                        if (modImgs.length) {
-                            const ms = Math.round(H * 0.06), my = 18 + H * 0.055 + H * 0.04;
-                            c2.shadowBlur = 0;
-                            modImgs.forEach((im, k) => c2.drawImage(im, W - 14 - ms * (modImgs.length - k) - 4 * (modImgs.length - 1 - k), my, ms, ms));
-                            c2.shadowBlur = 4;
+                        if (vview.hud !== 'game') {
+                            c2.save();
+                            c2.shadowColor = 'rgba(0,0,0,0.8)'; c2.shadowBlur = 4; c2.fillStyle = '#fff';
+                            c2.textAlign = 'right'; c2.textBaseline = 'top';
+                            c2.font = `800 ${Math.round(H * 0.05)}px system-ui, sans-serif`;
+                            c2.fillText(`${(st.acc * 100).toFixed(2)}%`, W - 14, 12);
+                            const ppNow = ppAt(t);
+                            c2.font = `700 ${Math.round(H * 0.032)}px system-ui, sans-serif`; c2.fillStyle = '#ffcf5a';
+                            if (ppNow != null) c2.fillText(`${Math.round(ppNow).toLocaleString()}pp`, W - 14, 14 + H * 0.055);
+                            if (modImgs.length) {
+                                const ms = Math.round(H * 0.06), my = 18 + H * 0.055 + H * 0.04;
+                                c2.shadowBlur = 0;
+                                modImgs.forEach((im, k) => c2.drawImage(im, W - 14 - ms * (modImgs.length - k) - 4 * (modImgs.length - 1 - k), my, ms, ms));
+                                c2.shadowBlur = 4;
+                            }
+                            c2.textAlign = 'left'; c2.fillStyle = '#fff';
+                            c2.font = `800 ${Math.round(H * 0.028)}px system-ui, sans-serif`;
+                            c2.fillText(head.length > 60 ? `${head.slice(0, 58)}…` : head, 14, 12);
+                            c2.font = `700 ${Math.round(H * 0.024)}px system-ui, sans-serif`; c2.fillStyle = 'rgba(255,255,255,0.8)';
+                            c2.fillText(`${replay.player}${mods.length ? `  +${mods.join('')}` : ''}`, 14, 14 + H * 0.034);
+                            c2.restore();
                         }
-                        c2.textAlign = 'left'; c2.fillStyle = '#fff';
-                        c2.font = `800 ${Math.round(H * 0.028)}px system-ui, sans-serif`;
-                        c2.fillText(head.length > 60 ? `${head.slice(0, 58)}…` : head, 14, 12);
-                        c2.font = `700 ${Math.round(H * 0.024)}px system-ui, sans-serif`; c2.fillStyle = 'rgba(255,255,255,0.8)';
-                        c2.fillText(`${replay.player}${mods.length ? `  +${mods.join('')}` : ''}`, 14, 14 + H * 0.034);
-                        c2.restore();
                         // the play fades out over its last second
                         const left = playSecs - sec;
                         if (left < 1) { c2.fillStyle = `rgba(0,0,0,${1 - left})`; c2.fillRect(0, 0, W, H); }

@@ -805,7 +805,7 @@
             const keyI = I['inputoverlay-key'];
             const size = h * 0.062;
             // below the right-hand column (accuracy, pp, mods, counts)
-            const x0 = w - size * 0.5 - 10, yMid = h * 0.72;
+            const x0 = w - size * 0.5 - 10, yMid = view.hud === 'game' ? h * 0.545 : h * 0.72; // game view: at the middle of the right side, as in stable
             const keys = prep.keyList || ['K1', 'K2', 'M1', 'M2'];
             keys.forEach((key, i) => {
                 const list = prep.keyPress[key];

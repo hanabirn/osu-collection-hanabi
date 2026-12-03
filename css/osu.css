@@ -7142,14 +7142,10 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
     .rp-hud-l { display: none; }
     .rp-menu-panel { left: 10px; right: 10px; width: auto; bottom: 74px; }
 }
-/* window sizes (js/replay/player.js prefs.size): the player is a window the
-   visitor sizes; 填滿畫面 fills the browser, ⛶ goes truly full screen */
+/* the player fills the browser window; ⛶ goes truly full screen */
 .rp-overlay { background: rgba(4, 3, 6, 0.82); display: flex; align-items: center; justify-content: center; padding: 12px; }
 .rp-frame { position: relative; overflow: hidden; background: #000; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     width: min(var(--rp-w), 100%); height: min(var(--rp-h), 100%); --rp-w: 1280px; --rp-h: 780px; }
-.rp-frame[data-size="s"] { --rp-w: 960px; --rp-h: 600px; }
-.rp-frame[data-size="m"] { --rp-w: 1280px; --rp-h: 780px; }
-.rp-frame[data-size="l"] { --rp-w: 1640px; --rp-h: 980px; }
 .rp-frame[data-size="full"] { --rp-w: 100vw; --rp-h: 100dvh; }
 .rp-overlay:has(.rp-frame[data-size="full"]) { padding: 0; }
 .rp-frame[data-size="full"], .rp-frame:fullscreen { border-radius: 0; border: 0; width: 100%; height: 100%; }
@@ -8345,3 +8341,21 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
     #cmpool-list .cmpool-card-meta { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 640px) { .cp-cats .cp-row { grid-template-columns: minmax(0, 1fr) 54px 54px 54px; gap: 8px; padding: 8px 10px; } }
+
+/* replay player, 遊戲畫面 (the default view): the HUD is drawn on the canvas as in
+   the game, so the info card, the top-right block and the counts stay hidden */
+#rp-body[data-hud="game"] .rp-infocard,
+#rp-body[data-hud="game"] .rp-hud-top,
+#rp-body[data-hud="game"] .rp-hud-tr { display: none; }
+/* phones watch replays in landscape: held upright, a note covers the player */
+.rp-rotate { display: none; }
+@media (orientation: portrait) and (max-width: 760px) {
+    .rp-rotate { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(8, 6, 12, 0.94); color: #fff; font-size: var(--fs-14); line-height: 1.5; }
+    .rp-rotate b { font-size: var(--fs-18); }
+    .rp-rotate span:not(.rp-rotate-ic) { color: rgba(255, 255, 255, 0.75); max-width: 300px; }
+    .rp-rotate-ic { font-size: 56px; line-height: 1; animation: rp-rotate-turn 2.4s ease-in-out infinite; }
+    .rp-rotate .rp-btn { margin-top: 6px; }
+    .rp-frame .rp-close { z-index: 41; } /* the way out stays on top */
+}
+@keyframes rp-rotate-turn { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .rp-rotate-ic { animation: none; transform: rotate(-90deg); } }

@@ -292,7 +292,22 @@
         }
 
         // image: also for js/skin-preview.js (the skin's own menu-background)
-        return { name: name || ini.general.Name || 'skin', ini, forKeys, forCatch, forTaiko, forRanking, forStd, sample, image };
+        /* the in-game HUD: the health bar (new style with a marker, or old style
+           with the ki icons) and the mod icons; what the skin lacks comes from
+           the default */
+        async function forHud() {
+            const def = await loadDefaultHud();
+            const own = {};
+            await Promise.all(HUD_IMAGES.map(async (n) => { own[n] = await image(n); }));
+            const out = { mods: {} };
+            // the bar's parts go together: a skin with its own bar keeps its own style
+            const ownBar = !!own['scorebar-bg'] || !!own['scorebar-colour'];
+            for (const n of HUD_IMAGES) out[n] = ownBar ? own[n] : def[n] || null;
+            await Promise.all(Object.values(HUD_MOD_FILE).map(async (f) => { out.mods[f] = await image(`selection-mod-${f}`); }));
+            return out;
+        }
+
+        return { name: name || ini.general.Name || 'skin', ini, forKeys, forCatch, forTaiko, forRanking, forStd, forHud, sample, image };
     }
 
     /* osu!stable's default catch images (ppy/osu-resources Skins/Legacy,
@@ -416,6 +431,32 @@
         return defaultStdPromise;
     }
 
+    const HUD_IMAGES = ['scorebar-bg', 'scorebar-colour', 'scorebar-marker', 'scorebar-ki', 'scorebar-kidanger', 'scorebar-kidanger2'];
+    // mod -> the name in selection-mod-*.png
+    const HUD_MOD_FILE = { NF: 'nofail', EZ: 'easy', TD: 'touchdevice', HD: 'hidden', HR: 'hardrock', SD: 'suddendeath', DT: 'doubletime', RX: 'relax', HT: 'halftime',
+        NC: 'nightcore', FL: 'flashlight', AT: 'autoplay', SO: 'spunout', AP: 'relax2', PF: 'perfect', FI: 'fadein', RD: 'random', CN: 'cinema', TP: 'target',
+        V2: 'scorev2', MR: 'mirror', '1K': 'key1', '2K': 'key2', '3K': 'key3', '4K': 'key4', '5K': 'key5', '6K': 'key6', '7K': 'key7', '8K': 'key8', '9K': 'key9', CP: 'keycoop' };
+    let defaultHudPromise = null;
+    function loadDefaultHud() {
+        if (!defaultHudPromise) {
+            const get = async (n) => {
+                for (const [file, s] of [[`${n}@2x`, 0.5], [n, 1]]) {
+                    try {
+                        const res = await fetch(`assets/osu-resources/skin-legacy/${file}.png`);
+                        if (res.ok) return { bmp: await createImageBitmap(await res.blob()), s };
+                    } catch { /* next */ }
+                }
+                return null;
+            };
+            defaultHudPromise = (async () => {
+                const out = { mods: {} };
+                await Promise.all(['scorebar-bg', 'scorebar-colour', 'scorebar-marker'].map(async (n) => { out[n] = await get(n); }));
+                return out;
+            })();
+        }
+        return defaultHudPromise;
+    }
+
     async function saveSkin(blob, name, mode) { await idb('readwrite', (s) => s.put({ blob, name }, mode == null ? 'current' : `mode-${mode}`)); }
     async function loadSavedSkin(mode) {
         try {
@@ -432,5 +473,5 @@
         } catch { /* nothing saved */ }
     }
 
-    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, clearSkin, columnType, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd };
+    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, clearSkin, columnType, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
 })();
