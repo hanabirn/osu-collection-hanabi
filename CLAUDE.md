@@ -35,7 +35,8 @@
 
 - Do not reuse osu-web artwork (AGPL; this repo is public with no licence).
 - ppy/osu-resources (CC BY-NC 4.0) is fine with credit; the site stays
-  non-commercial. Credit lives on the 資源 page and in
+  non-commercial. So are images from ppy/osu-wiki (same licence), e.g. stable's
+  default mod icons in assets/osu-resources/mods-stable/. Credit lives on the 資源 page and in
   `assets/osu-resources/README.md`.
 
 ## Replay player (js/replay/*)

@@ -1456,11 +1456,15 @@
             const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods) : [];
             return list.filter((m) => m !== 'NM' && !(m === 'DT' && list.includes('NC')) && !(m === 'SD' && list.includes('PF')));
         })();
-        // the mods the skin has no icon for: the site's own badges
+        // the mods the skin has no icon for: osu!stable's default icon (from the osu! wiki,
+        // assets/osu-resources/mods-stable), else the site's own badge
         const hudModFallback = {};
         for (const m of hudMods) {
             const im = new Image();
-            im.src = `assets/discord-emoji/m_${m.toLowerCase()}.png`;
+            const file = window.replaySkin && window.replaySkin.HUD_MOD_FILE[m];
+            im.onerror = () => { im.onerror = null; im.dataset.badge = '1'; im.src = `assets/discord-emoji/m_${m.toLowerCase()}.png`; };
+            if (file) im.src = `assets/osu-resources/mods-stable/selection-mod-${file}.png`;
+            else im.onerror();
             hudModFallback[m] = im;
         }
         /* A glyph's drawn part, left to right (in its own pixels). Some skins use an
@@ -1761,8 +1765,7 @@
             // the mod icons, right to left under the line: the visitor's skin's selection-mod-*
             // at the skin's own size, as stable draws them (its 768-high screen; measured from the
             // user's stable footage: a 1x 66-px icon is 66 there). A blank file hides that icon.
-            // Without one: the site's own badge in the box of a normal icon (osu!'s default icons
-            // are not in osu-resources, so they can't be used)
+            // Without one: osu!stable's default icon (osu! wiki, CC BY-NC 4.0), else the site's badge
             if (hudMods.length) {
                 const u768 = h / 768;
                 const boxH = 66 * u768, top = tickY + h * 0.02;
@@ -1779,8 +1782,10 @@
                     } else {
                         const im = hudModFallback[m];
                         if (im && im.complete && im.naturalWidth) {
-                            const iw = 68 * u768, ih = Math.min(boxH, (im.naturalHeight / im.naturalWidth) * iw);
-                            c.drawImage(im, mx - iw, top + (boxH - ih) / 2, iw, ih);
+                            // stable's default icon at its own (1x) size; the badge in the same box
+                            const iw = im.dataset.badge ? 68 * u768 : im.naturalWidth * u768;
+                            const ih = im.dataset.badge ? Math.min(boxH, (im.naturalHeight / im.naturalWidth) * iw) : im.naturalHeight * u768;
+                            c.drawImage(im, mx - iw, top + (im.dataset.badge ? (boxH - ih) / 2 : 0), iw, ih);
                             mx -= iw * 0.62;
                         }
                     }

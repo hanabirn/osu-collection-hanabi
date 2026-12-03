@@ -33,3 +33,13 @@ unchanged from `osu.Game.Resources/Skins/Legacy` and `.../Samples/Gameplay`
 in the same repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The
 replay player (js/replay/sounds.js) plays them for any sound the beatmap
 and the visitor's skin don't have.
+
+## mods-stable/
+
+osu!stable's default mod icons (selection-mod-*.png, 68 × 66, the size the
+game draws them in its 768-high screen), copied unchanged from
+[ppy/osu-wiki](https://github.com/ppy/osu-wiki) (`wiki/Skinning/Interface/img/`),
+© ppy Pty Ltd, licensed under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (the wiki's
+licence). The replay player's game view (js/replay/player.js) shows them for
+any mod whose icon the visitor's skin doesn't have, as the game does.
