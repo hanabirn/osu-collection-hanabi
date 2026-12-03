@@ -144,11 +144,17 @@ function mpSideLabel(info, color, short) {
 }
 function mpSideImg(info, big) {
     const cls = big ? 'mp-side-img is-big' : 'mp-side-img';
-    if (info.kind === 'country') return typeof flagUrl === 'function' ? `<img class="${cls} is-flag" src="${flagUrl(info.cc)}" alt="" onerror="this.remove()">` : '';
+    if (info.kind === 'country') return `<img class="${cls} is-flag" src="https://flagcdn.com/${escHtml(info.cc.toLowerCase())}.svg" alt="" onerror="this.remove()">`;
     if (info.kind === 'team' && info.img) return `<img class="${cls} is-team" src="${escHtml(info.img)}" alt="" onerror="this.remove()">`;
     if (info.kind === 'player' && info.img) return `<img class="${cls} is-avatar" src="${escHtml(info.img)}" alt="" onerror="this.remove()">`;
     if (info.kind === 'players' && big && info.avatars.length) return `<span class="mp-avs">${info.avatars.map((a) => `<img src="${escHtml(a)}" alt="" onerror="this.remove()">`).join('')}</span>`;
     return '';
+}
+
+// the pick's mods as the site's hexagon badges (js/score-card.js scModBadge); FM / NM too
+function mpModBadges(pick) {
+    const list = pick === 'FM' || pick === 'NM' ? [pick] : (String(pick).match(/[A-Z0-9]{2}/g) || [pick]);
+    return typeof scModBadge === 'function' ? list.map((m) => scModBadge(m)).join('') : escHtml(pick);
 }
 
 function renderMpMatch() {
@@ -169,9 +175,11 @@ function renderMpMatch() {
         const sideCell = s.team
             ? `<td class="mp-num" style="color:${MP_TEAM.red}">${fmt(r.sides.red)}</td><td class="mp-num" style="color:${MP_TEAM.blue}">${fmt(r.sides.blue)}</td><td><span class="mp-win" style="--c:${MP_TEAM[r.winner] || '#888'}">${escHtml(r.winner ? mpSideLabel(sides[r.winner], r.winner, true) : '—')}</span></td>`
             : `<td colspan="2">${r.top ? `${flag((d.users[r.top.user] || {}).country)}${escHtml((d.users[r.top.user] || {}).name || '')}` : '—'}</td><td class="mp-num">${r.top ? fmt(r.top.score) : '—'}</td>`;
-        return `<tr><td class="mp-idx">${r.i}</td>
-            <td class="mp-map"><span class="mp-cover" style="background-image:url('https://assets.ppy.sh/beatmaps/${r.g.map.set}/covers/list@2x.jpg')"></span><span class="mp-map-text"><a href="https://osu.ppy.sh/b/${r.g.map.id}" target="_blank" rel="noopener">${escHtml(r.g.map.title)}</a><small>${escHtml(r.g.map.version)}${r.g.map.stars ? ` · ${r.g.map.stars.toFixed(2)}★` : ''}</small></span></td>
-            <td><span class="mp-pick">${escHtml(r.pick)}</span></td>${sideCell}</tr>`;
+        // the row: the map's wide cover behind it, fading into the card under the numbers
+        const cover = r.g.map.set ? ` style="--cover:url('https://assets.ppy.sh/beatmaps/${encodeURIComponent(r.g.map.set)}/covers/slimcover@2x.jpg')"` : '';
+        return `<tr class="mp-maprow"${cover}><td class="mp-idx">${r.i}</td>
+            <td class="mp-map"><span class="mp-map-text"><a href="https://osu.ppy.sh/b/${r.g.map.id}" target="_blank" rel="noopener">${escHtml(r.g.map.title)}</a><small>${escHtml(r.g.map.version)}${r.g.map.stars ? ` · ${r.g.map.stars.toFixed(2)}★` : ''}</small></span></td>
+            <td><span class="mp-mods" title="${escHtml(r.pick)}">${mpModBadges(r.pick)}</span></td>${sideCell}</tr>`;
     }).join('');
     const playerRows = s.list.map((p, i) => `<tr${p.team ? ` style="--c:${MP_TEAM[p.team]}"` : ''}>
         <td class="mp-player${p.team ? ' has-team' : ''}">${i === 0 ? '<span class="mp-mvp" title="MVP">👑</span>' : ''}${flag(p.country)}<a href="https://osu.ppy.sh/users/${p.id}" target="_blank" rel="noopener">${escHtml(p.name)}</a></td>

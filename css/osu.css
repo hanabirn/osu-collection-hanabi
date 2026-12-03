@@ -1301,8 +1301,9 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 #osu-collection.osu-collection:not(.osu-collection--wall) { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 /* Gallery and skin plaza pages hold 20 (server page size), the catalog 12:
    on a wide page, column counts that divide those so the last row is full. */
-@media (min-width: 1300px) {
-    /* #page-catalog in front: the base 3-column rule comes later in this file */
+@media (min-width: 1000px) {
+    /* #page-catalog in front: the base 3-column rule comes later in this file.
+       4 × 4 = CATALOG_PAGE_SIZE (16) */
     #page-catalog #catalog-list.osu-collection { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* Gallery / skin cards carry tags and three stats: 4 across (~340px each)
@@ -8205,3 +8206,32 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .col-side .col-modes .osu-tab[data-mode="all"] { grid-column: span 2; flex-direction: row; gap: 6px; padding: 7px 8px; }
 .col-side .col-modes .osu-tab[data-mode="favorites"] .col-mode-n,
 .col-side .col-modes .osu-tab[data-mode="all"] .col-mode-n { margin-left: auto; }
+/* 比賽分析, round 2: side names without the red/blue frames, flags at their own
+   shape; each map row a banner of its cover fading into the card; the mods
+   as the hexagon badges */
+.mp-side { border: 0; background: none; padding: 0; gap: 10px; font-size: var(--fs-16); }
+.mp-side.is-small { border: 0; padding: 0; gap: 6px; color: var(--text); font-size: var(--fs-12); }
+.mp-side-img.is-flag { aspect-ratio: auto; width: auto; height: 32px; object-fit: contain; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.mp-side.is-small .mp-side-img.is-flag { height: 16px; border-radius: 2px; }
+.mp-side-img.is-team.is-big { height: 32px; }
+.mp-table.mp-table { border-collapse: separate; border-spacing: 0 4px; }
+.mp-table .mp-maprow td { border-top: 0; }
+.mp-maprow {
+    background:
+        linear-gradient(90deg, rgba(14, 11, 15, 0.55) 0%, rgba(14, 11, 15, 0.82) 38%, var(--bg-card) 66%),
+        var(--cover, none) center 40% / cover no-repeat;
+}
+.mp-maprow td:first-child { border-radius: 10px 0 0 10px; }
+.mp-maprow td:last-child { border-radius: 0 10px 10px 0; }
+.mp-maprow td { padding-top: 8px; padding-bottom: 8px; }
+.mp-maprow .mp-idx { color: rgba(255, 255, 255, 0.75); font-weight: 700; text-align: center; }
+.mp-table td.mp-map { display: table-cell; max-width: 0; width: 44%; }
+.mp-map-text a { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); font-size: var(--fs-14); }
+.mp-map-text small { color: rgba(255, 255, 255, 0.72); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.mp-mods { display: inline-flex; gap: 2px; align-items: center; }
+.mp-mods .sc-mod { width: 40px; height: 30px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+.mp-mods .sc-mod b { font-size: 11px; }
+.mp-mods .sc-mod path { stroke-width: 5; }
+.sc-mod-none { --c: #a59cb3; }
+.sc-mod-free { --c: #ffd166; }
+.mp-maprow { clip-path: inset(0 round 10px); }

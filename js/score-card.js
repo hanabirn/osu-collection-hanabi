@@ -22,6 +22,7 @@ const SC_MOD_GROUP = {
     HR: 'up', SD: 'up', PF: 'up', DT: 'up', NC: 'up', HD: 'up', FL: 'up',
     RX: 'auto', AP: 'auto', SO: 'auto',
     TD: 'system', V2: 'system',
+    NM: 'none', FM: 'free', // a tournament pick's no-mod / free-mod
 };
 
 /* "6.23" -> 6<small>.23</small>, the way score panels set big numbers. */
@@ -136,7 +137,7 @@ function scStatRow(key, label, value, base, max, digits = 1, unit = '') {
 const SC_MOD_FILE = {
     NF: 'no-fail', EZ: 'easy', HD: 'hidden', HR: 'hard-rock', SD: 'sudden-death', PF: 'perfect',
     DT: 'double-time', NC: 'nightcore', HT: 'half-time', FL: 'flashlight', RX: 'relax', AP: 'autopilot',
-    SO: 'spun-out', TD: 'touch-device', V2: 'score-v2',
+    SO: 'spun-out', TD: 'touch-device', V2: 'score-v2', NM: 'no-mod',
 };
 function scModBadge(m) {
     const file = SC_MOD_FILE[m];

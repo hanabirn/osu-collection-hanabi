@@ -18,9 +18,9 @@
    applyImportedCollections. Frontend mode keys ('standard'/…) bridge to the
    API's ruleset ints via CATALOG_MODE_INT. */
 const CATALOG_MODE_INT = { standard: 0, taiko: 1, catch: 2, mania: 3 };
-// 3-column grid, 4 rows per page (see #catalog-list in css/osu.css). Passed
-// to catalogQueryLocal() as the `pageSize` override.
-const CATALOG_PAGE_SIZE = 12;
+// 4 × 4 per page (see #catalog-list in css/osu.css). Passed to
+// catalogQueryLocal() as the `pageSize` override.
+const CATALOG_PAGE_SIZE = 16;
 
 let catalogLoaded = false;
 let catalogPage = 0;
