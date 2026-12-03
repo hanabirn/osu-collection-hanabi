@@ -67,15 +67,38 @@
         }
         ctx.restore();
     }
+    /* osu!catch has no timing to show, so stable draws its colour meter instead
+       (measured from the user's footage, in 768-tall screen pixels): 26 slots, each a
+       21.8-wide square 23.68 apart, standing on the bottom edge, centred; each catch
+       fills the next slot in its judgement's colour, wrapping round to the left end;
+       every newer catch dims the older ones a step (gone after 13).
+       hits: [{ t, colour: [r, g, b] }] in time order */
+    const SLOTS = 26, PITCH = 23.68, BOX = 21.8, STEPS = 13;
+    function drawColour(ctx, { cx, h, t, size = 1, hits }) {
+        if (!hits || !hits.length) return;
+        const upto = lastBefore(hits, t);
+        if (upto < 0) return;
+        const u = (h / 768) * size;
+        const left = cx - (SLOTS * PITCH - (PITCH - BOX)) / 2 * u;
+        ctx.save();
+        for (let j = upto; j >= 0 && upto - j < Math.min(SLOTS, STEPS); j--) {
+            const f = 1 - (upto - j) / STEPS;
+            const [r, g, b] = hits[j].colour;
+            ctx.globalAlpha = 0.85;
+            ctx.fillStyle = `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`;
+            ctx.fillRect(left + (j % SLOTS) * PITCH * u, h - BOX * u, BOX * u, BOX * u);
+        }
+        ctx.restore();
+    }
     /* a mode's drawer calls queue(): when the player has set view.deferMeter, the
        meter waits for flush() so it lands on top of the skin's HUD (as in stable,
        where the health bar and the stage never cover it); else it is drawn now */
     function queue(ctx, view, args) {
         if (view && view.deferMeter) view.meterQueued = args;
-        else draw(ctx, args);
+        else (args.kind === 'colour' ? drawColour : draw)(ctx, args);
     }
     function flush(ctx, view) {
-        if (view && view.meterQueued) { draw(ctx, view.meterQueued); view.meterQueued = null; }
+        if (view && view.meterQueued) { const a = view.meterQueued; view.meterQueued = null; (a.kind === 'colour' ? drawColour : draw)(ctx, a); }
     }
-    window.replayHitMeter = { draw, queue, flush };
+    window.replayHitMeter = { draw, drawColour, queue, flush };
 })();

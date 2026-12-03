@@ -393,11 +393,12 @@
             const o = f[j];
             if (o.kind === 'tiny' || o.kind === 'banana') continue;
             if (!o.caught) { // a miss: what was on the plate fell off
-                if (t - o.time < 600) { gone = { kind: 'drop', at: o.time, items: collectBefore(f, j) }; }
+                if (t - o.time < 750) { gone = { kind: 'drop', at: o.time, items: collectBefore(f, j) }; }
                 break;
             }
             if (o.lastInCombo) { // the combo ended here: the pile exploded at that moment
-                if (pile.length === 0 && t - o.time < 600) gone = { kind: 'explode', at: o.time, items: collectBefore(f, j + 1) };
+                // (it keeps flying for its whole second even once the next combo is landing)
+                if (t - o.time < 1000) gone = { kind: 'explode', at: o.time, items: collectBefore(f, j + 1) };
                 break;
             }
             pile.push(o);
@@ -471,20 +472,29 @@
             const p = place(pile[n], n, cx);
             drawObject(pile[n], p.x, p.y, 1, tiltOf(pile[n]), 0.5);
         }
+        /* the pile leaving the plate, as osu! animates it (lazer's Catcher, matching stable):
+           explode (the combo's last object caught): each piece flies out sideways to 6x
+           its distance from the plate's middle over 1 s, rising 50 then falling to 50 below
+           where it sat (250 ms out-sine, then 500 ms in-sine), fading out over 750 ms;
+           drop (a miss): falls 75 over 750 ms (in-sine) and fades. They stay where it
+           happened; the catcher moves on without them. */
         if (gone) {
-            const p = Math.min(1, (t - gone.at) / 600);
+            const dt = t - gone.at;
             const atX = ox + prep.catcherAt(gone.at).x * k;
+            const cu = k * Math.abs(prep.scale || 1); // the catcher's own units on screen
             gone.items.forEach((o, n) => {
                 const base = place(o, n, atX);
-                let x = base.x, y = base.y;
+                let x = base.x, y = base.y, a;
                 if (gone.kind === 'explode') {
-                    const dir = ((n * 53) % 13) / 13 - 0.5;
-                    x += dir * 260 * k * p;
-                    y -= (220 * p - 260 * p * p) * k;
+                    x += (base.x - atX) * 6 * Math.min(1, dt / 1000);
+                    if (dt < 250) y -= 50 * cu * Math.sin((dt / 250) * Math.PI / 2);
+                    else y += (-50 + 100 * (1 - Math.cos((Math.min(1, (dt - 250) / 500) * Math.PI) / 2))) * cu;
+                    a = 1 - dt / 750;
                 } else {
-                    y += 300 * k * p * p;
+                    y += 75 * cu * (1 - Math.cos((Math.min(1, dt / 750) * Math.PI) / 2));
+                    a = 1 - dt / 750;
                 }
-                drawObject(o, x, y, 1 - p, tiltOf(o) + (gone.kind === 'explode' ? p * 6 * (n % 2 ? 1 : -1) : 0), 0.5);
+                if (a > 0) drawObject(o, x, y, a, tiltOf(o), 0.5);
             });
         }
 
@@ -500,6 +510,17 @@
             ctx.fillRect(0, 0, w, h);
             ctx.fillStyle = '#000';
             ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(cx, plateY, R, 0, Math.PI * 2, true); ctx.fill();
+        }
+
+        // stable's colour meter at the bottom (js/replay/hitmeter.js): fruit blue, droplets
+        // green, tiny droplets orange, a missed fruit or droplet red; bananas don't count
+        if (window.replayHitMeter) {
+            if (!prep.meterHits) {
+                const COL = { fruit: [50, 188, 231], droplet: [87, 227, 19], tiny: [218, 174, 70] };
+                prep.meterHits = f.filter((o) => (o.kind === 'fruit' || o.kind === 'droplet' || o.kind === 'tiny') && (o.caught || o.kind !== 'tiny'))
+                    .map((o) => ({ t: o.time, colour: o.caught ? COL[o.kind] : [255, 40, 40] }));
+            }
+            window.replayHitMeter.queue(ctx, view, { kind: 'colour', cx: w / 2, h, t, size: 1, hits: prep.meterHits });
         }
 
         // combo above the catcher

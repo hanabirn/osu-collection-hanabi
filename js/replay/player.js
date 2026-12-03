@@ -496,7 +496,7 @@
         $('rp-body').dataset.mode = String(replay.mode);
         $('rp-body').dataset.hud = prefs.hud === 'info' ? 'info' : 'game';
         $('rp-body').innerHTML = `
-            <div class="rp-stage" id="rp-stage"><canvas id="rp-canvas"></canvas></div>
+            <div class="rp-stage" id="rp-stage"><canvas id="rp-canvas"></canvas><button type="button" class="rp-skip" id="rp-skip" hidden>${L('跳過前奏')} ▸▸</button></div>
             <div class="rp-hud rp-infocard" id="rp-infocard">
                 <div class="rp-ic-cover" style="--cover:url('https://assets.ppy.sh/beatmaps/${encodeURIComponent(bm.beatmapset_id)}/covers/card@2x.jpg')">
                     <b class="rp-ic-title">${esc(map.metadata.Title || bm.title)}</b>
@@ -819,7 +819,7 @@
                 const tl = this.tail;
                 if (tl) {
                     if (tl.running) { tl.base = this.now(); tl.running = false; setPlayIcon(false); }
-                    else if (this.now() >= endMs() - 1) { this.tail = null; audio.currentTime = Math.max(0, first - 1500) / 1000; audio.play().catch(() => {}); }
+                    else if (this.now() >= endMs() - 1) { this.tail = null; audio.currentTime = START / 1000; audio.play().catch(() => {}); }
                     else { tl.start = performance.now(); tl.running = true; setPlayIcon(true); }
                     return;
                 }
@@ -972,7 +972,15 @@
         audio.addEventListener('pause', () => { if (!clock.tail) setPlayIcon(false); });
         audio.addEventListener('loadedmetadata', () => { durEl.textContent = fmtReal(endMs()); $('rp-seek-end').textContent = fmtReal(endMs()); });
         const first = prep.notes.length ? prep.notes[0].time : 0;
-        audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.max(0, first - 1500) / 1000; }, { once: true });
+        /* The replay starts at the start of the song, as stable plays it, so the intro is
+           heard (the user: skipping straight to the notes felt too fast); a long intro gets
+           a skip button, as in the game, that jumps to 1.5 s before the first note. */
+        const START = 0;
+        const skipTo = Math.max(0, first - 1500);
+        const canSkip = first - START > 5000;
+        const skipBtn = $('rp-skip');
+        skipBtn.addEventListener('click', () => { clock.seekTo(skipTo); skipBtn.hidden = true; });
+        audio.addEventListener('loadedmetadata', () => { audio.currentTime = START / 1000; }, { once: true });
 
         // the results: after the last object (as the game does); going back before it hides them
         const resultsEl = $('rp-results');
@@ -1010,7 +1018,7 @@
             resultsDismissed = false;
             resultsEl.hidden = true;
             clock.tail = null;
-            audio.currentTime = Math.max(0, first - 1500) / 1000;
+            audio.currentTime = START / 1000;
             audio.play().catch(() => {});
         });
         // the combo at the bottom left, in the skin's font where it has one;
@@ -1608,7 +1616,7 @@
             if (!b) { showPause(false); if (!clock.running()) clock.toggle(); return; }
             showPause(false);
             if (b.dataset.act === 'resume') { if (!clock.running()) clock.toggle(); }
-            else if (b.dataset.act === 'restart') { clock.tail = null; audio.currentTime = Math.max(0, first - 1500) / 1000; audio.play().catch(() => {}); }
+            else if (b.dataset.act === 'restart') { clock.tail = null; audio.currentTime = START / 1000; audio.play().catch(() => {}); }
             else if (b.dataset.act === 'change') openReplayViewer();
         });
         audio.addEventListener('play', () => showPause(false));
@@ -1716,7 +1724,7 @@
             wrap.insertAdjacentHTML('beforeend', compareResultsHtml());
             body2.appendChild(wrap);
             $('rp-cmp-close').addEventListener('click', closeCompare);
-            wrap.querySelector('[data-act="again"]').addEventListener('click', () => { clock.tail = null; audio.currentTime = Math.max(0, first - 1500) / 1000; audio.play().catch(() => {}); });
+            wrap.querySelector('[data-act="again"]').addEventListener('click', () => { clock.tail = null; audio.currentTime = START / 1000; audio.play().catch(() => {}); });
             wrap.querySelector('[data-act="end"]').addEventListener('click', closeCompare);
             // each player's flag and standing in this mode
             for (const [side, r2] of [['a', replay], ['b', c.replay]]) {
@@ -2183,6 +2191,7 @@
             drawPie(t);
             const ppNow = ppAt(t);
             if (ppNow !== lastPp) { lastPp = ppNow; ppEl.textContent = ppNow == null ? '–' : Math.round(ppNow).toLocaleString(); }
+            { const showSkip = canSkip && t < first - 2500; if (skipBtn.hidden === showSkip) skipBtn.hidden = !showSkip; }
             timeEl.textContent = fmtReal(t);
             seekNow.textContent = timeEl.textContent;
             if (!seeking) seek.value = String(Math.round((t / endMs()) * 1000));
