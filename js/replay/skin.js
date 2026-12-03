@@ -244,6 +244,9 @@
                 hyperFruit: hf,
                 comboDigits: await comboFont(),
                 comboOverlap: Number((ini.fonts && ini.fonts.ComboOverlap) || 0),
+                // the hit lighting: the skin's, else osu!'s default; a blank file in the skin hides it
+                explosion1: (await image('scoreboard-explosion-1')) || (exists('scoreboard-explosion-1') ? null : def.explosion1),
+                explosion2: (await image('scoreboard-explosion-2')) || (exists('scoreboard-explosion-2') ? null : def.explosion2),
             };
         }
 
@@ -391,6 +394,8 @@
                 hyperFruit: null,
                 comboDigits: null,
                 comboOverlap: 0,
+                explosion1: await img('scoreboard-explosion-1'),
+                explosion2: await img('scoreboard-explosion-2'),
             }))();
         }
         return defaultCatchPromise;

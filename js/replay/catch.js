@@ -403,20 +403,63 @@
             }
             pile.push(o);
         }
-        // light beams for fresh catches
-        ctx.globalCompositeOperation = 'lighter';
-        for (let j = ei; j >= 0 && t - f[j].time < 260; j--) {
-            const o = f[j];
-            if (!o.caught || o.kind === 'banana') continue;
-            const a = 1 - (t - o.time) / 260;
-            const x = ox + o.ex * k;
-            const bw = radiusOf(o) * (o.kind === 'tiny' ? 1.6 : 1.2);
-            const g = ctx.createLinearGradient(0, plateY - h * 0.35, 0, plateY);
-            g.addColorStop(0, 'rgba(255,255,255,0)');
-            g.addColorStop(1, colourOf(o));
-            ctx.globalAlpha = a * (o.kind === 'tiny' ? 0.35 : view.hud === 'game' ? 0.9 : 0.6); // brighter in the game view, as stable
-            ctx.fillStyle = g;
-            ctx.fillRect(x - bw / 2, plateY - h * 0.35, bw, h * 0.35);
+        /* the hit lighting, as osu! draws it (lazer's LegacyHitExplosion, after stable): two
+           additive glows in the object's colour, turned upright, standing on the plate where
+           the object landed, at half size in the catcher's units:
+           - scoreboard-explosion-2 (fruit only): shoots up to 16x its width times
+             clamp(combo / 200, 0.35, 1.125) in 160 ms (out), 0.9 -> 1.1 wide, fading over 300 ms;
+           - scoreboard-explosion-1: 0.9 tall, 1 -> 1.3 wide over 500 ms (out), fading over 700 ms */
+        const ex1 = skin && skin.explosion2, ex2 = skin && skin.explosion1;
+        const cu0 = k * Math.abs(prep.scale || 1) * 0.5;
+        const plateAt = (o) => {
+            const cxAt = ox + prep.catcherAt(o.time).x * k;
+            const half = (BASE_SIZE / 2) * Math.abs(prep.scale || 1) * k;
+            return [cxAt + Math.max(-half, Math.min(half, (o.ex - prep.catcherAt(o.time).x) * k)), cxAt];
+        };
+        const glow = (img, x, y, len, wid, a, colour) => {
+            if (!img || a <= 0) return;
+            // the image's left edge (its bright side) on the plate, its width pointing up
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.translate(x, y);
+            ctx.rotate(-Math.PI / 2);
+            const iw = img.bmp.width * img.s * len, ih = img.bmp.height * img.s * wid;
+            drawTinted(ctx, img, 0, -ih / 2, iw, ih, colour);
+            ctx.restore();
+        };
+        if (view.hud === 'game' && (ex1 || ex2)) {
+            ctx.globalCompositeOperation = 'lighter';
+            for (let j = ei; j >= 0 && t - f[j].time < 700; j--) {
+                const o = f[j];
+                if (!o.caught || o.kind === 'banana' || o.kind === 'tiny') continue;
+                const dt = t - o.time;
+                const [x] = plateAt(o);
+                const y = plateY; // the catcher's top edge, where osu! stands the lighting
+                const colour = colourOf(o);
+                if (o.kind === 'fruit' && dt < 300) {
+                    const sc = Math.max(0.35, Math.min(1.125, (o.comboAfter || 0) / 200));
+                    const q = 1 - Math.pow(1 - Math.min(1, dt / 160), 3);
+                    glow(ex1, x, y, (1 + (16 * sc - 1) * q) * cu0, (0.9 + 0.2 * q) * cu0, 1 - dt / 300, colour);
+                }
+                const q2 = 1 - Math.pow(1 - Math.min(1, dt / 500), 3);
+                glow(ex2, x, y, 0.9 * cu0, (1 + 0.3 * q2) * cu0, 1 - dt / 700, colour);
+            }
+        } else {
+            // 資訊模式 (or a skin that hides both): the plain light beams
+            ctx.globalCompositeOperation = 'lighter';
+            for (let j = ei; j >= 0 && t - f[j].time < 260; j--) {
+                const o = f[j];
+                if (!o.caught || o.kind === 'banana') continue;
+                const a = 1 - (t - o.time) / 260;
+                const x = ox + o.ex * k;
+                const bw = radiusOf(o) * (o.kind === 'tiny' ? 1.6 : 1.2);
+                const g = ctx.createLinearGradient(0, plateY - h * 0.35, 0, plateY);
+                g.addColorStop(0, 'rgba(255,255,255,0)');
+                g.addColorStop(1, colourOf(o));
+                ctx.globalAlpha = a * (o.kind === 'tiny' ? 0.35 : 0.6);
+                ctx.fillStyle = g;
+                ctx.fillRect(x - bw / 2, plateY - h * 0.35, bw, h * 0.35);
+            }
         }
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';

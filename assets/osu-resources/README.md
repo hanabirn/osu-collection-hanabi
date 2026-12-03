@@ -14,7 +14,8 @@ The licence does not cover the "osu!" or "ppy" branding.
 osu!stable's default osu!catch and osu!taiko images (fruit, droplet,
 bananas, catcher; notes, drum, lane, mascot frames; score digits; the
 health bar: scorebar-bg, scorebar-colour, scorebar-marker; the break signs:
-section-pass, section-fail),
+section-pass, section-fail; catch's hit lighting: scoreboard-explosion-1,
+scoreboard-explosion-2),
 copied unchanged from `osu.Game.Resources/Skins/Legacy` in the same
 repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The replay player
 (js/replay/skin.js) uses them for any catch image a visitor's skin doesn't
