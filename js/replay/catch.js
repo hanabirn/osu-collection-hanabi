@@ -210,6 +210,37 @@
         return { lastPosition: pos, lastStartTime: start };
     }
 
+    /* each hyperdash: from the caught hyper fruit until the catcher passes the next
+       object's x (lazer's Catcher corrects the overshoot there) or the next fruit is judged
+       (droplets don't end it). [{ start, end }] in time order */
+    const hyperCache = new WeakMap();
+    function hyperSpans(prep) {
+        if (hyperCache.has(prep)) return hyperCache.get(prep);
+        const out = [];
+        const f = prep.flat;
+        for (let i = 0; i < f.length; i++) {
+            const o = f[i];
+            if (!o.hyper || !o.caught || (o.kind !== 'fruit' && o.kind !== 'droplet')) continue;
+            let target = null, end = prep.lastTime + 1000;
+            for (let j = i + 1; j < f.length; j++) {
+                const n = f[j];
+                if (target == null && (n.kind === 'fruit' || n.kind === 'droplet')) target = n.ex;
+                if (n.kind === 'fruit' && n.time > o.time) { end = n.time; break; }
+            }
+            if (target != null) {
+                const dir = Math.sign(target - prep.catcherAt(o.time).x);
+                for (let tt = o.time + 4; tt < end; tt += 4) {
+                    const x = prep.catcherAt(tt).x;
+                    if ((dir > 0 && x >= target) || (dir < 0 && x <= target) || dir === 0) { end = tt; break; }
+                }
+            }
+            if (out.length && out[out.length - 1].end > o.time) out[out.length - 1].end = o.time;
+            out.push({ start: o.time, end });
+        }
+        hyperCache.set(prep, out);
+        return out;
+    }
+
     function markHyperdash(flat, cs) {
         const palpable = flat.filter((h) => h.kind === 'fruit' || h.kind === 'droplet');
         const half = (BASE_SIZE * Math.abs(catcherScale(cs)) * CATCH_RANGE) / 2 / CATCH_RANGE;
@@ -471,15 +502,43 @@
         const catcherImg = skin && (lastPalpable && !lastPalpable.caught && t - lastPalpable.time < 600 ? skin.catcherFail : kiaiAt(prep, t) ? skin.catcherKiai : skin.catcherIdle);
         // the catcher sprite is as wide as the catcher (106.75 × its scale), height in proportion
         const catcherSize = (img) => { const iw = BASE_SIZE * Math.abs(prep.scale) * k; return [iw, (iw * img.bmp.height) / img.bmp.width]; };
-        // red after-images while dash is held, and while hyperdashing
-        if (hyperActive || c.dash) {
-            for (let n = 6; n >= 1; n--) {
-                const p = prep.catcherAt(t - n * 22);
-                if (!hyperActive && !p.dash) continue;
-                const gx = ox + p.x * k;
-                ctx.globalAlpha = 0.45 * (1 - n / 7);
-                if (catcherImg) { const [iw, ih] = catcherSize(catcherImg); ctx.save(); ctx.translate(gx, plateY); ctx.scale(facingAt(prep, t - n * 22), 1); drawTinted(ctx, catcherImg, -iw / 2, 0, iw, ih, 'rgb(255,40,40)'); ctx.restore(); }
-                else { ctx.fillStyle = '#ff3b3b'; ctx.fillRect(gx - plateHalf, plateY, plateHalf * 2, 14 * k); }
+        /* trails and after-images (osu!lazer's CatcherArea / CatcherTrail, after stable):
+           while dash is held or hyperdashing, a copy of the catcher every 16 ms at 0.4, fading
+           out over 800 ms (OutQuint); a dash's copies as they are, a hyperdash's in HyperDash.
+           As a hyperdash starts, one after-image rising 10 and growing 0.95 -> 1.2 as it fades
+           over 1200 ms, in HyperDashAfterImage. The catcher itself turns HyperDash while it
+           hyperdashes (180 ms in and out). */
+        const hyper = hyperSpans(prep);
+        const hyperAt = (tt) => hyper.find((sp) => tt >= sp.start && tt < sp.end) || null;
+        const hdRgb = (skin && skin.hyperDash) || [255, 0, 0];
+        const afterRgb = (skin && skin.hyperAfter) || hdRgb;
+        const hdA = skin && skin.hyperDashA != null ? skin.hyperDashA : 1;
+        const afterA = skin && skin.hyperAfterA != null ? skin.hyperAfterA : 1;
+        const drawCopy = (img, gx, face, sc, dy, tint) => {
+            const [iw, ih] = catcherSize(img);
+            ctx.save(); ctx.translate(gx, plateY + dy); ctx.scale(face * sc, sc);
+            drawTinted(ctx, img, -iw / 2, 0, iw, ih, tint);
+            ctx.restore();
+        };
+        if (catcherImg) {
+            for (let n = 50; n >= 1; n--) {
+                const ts = Math.floor(t / 16) * 16 - (n - 1) * 16;
+                const age = t - ts;
+                if (age >= 800 || age < 0) continue;
+                const hs = hyperAt(ts);
+                if (!hs && !prep.catcherAt(ts).dash) continue;
+                const a = 0.4 * Math.pow(1 - age / 800, 5);
+                if (a < 0.004) continue;
+                ctx.globalAlpha = a * (hs ? hdA : 1);
+                drawCopy(catcherImg, ox + prep.catcherAt(ts).x * k, facingAt(prep, ts), 1, 0, hs ? `rgb(${hdRgb.join(',')})` : null);
+            }
+            for (const sp of hyper) {
+                const age = t - sp.start;
+                if (age < 0 || age >= 1200) continue;
+                const q = age / 1200, ein = q * q;
+                ctx.globalAlpha = (1 - q) * afterA;
+                if (ctx.globalAlpha <= 0) continue;
+                drawCopy(catcherImg, ox + prep.catcherAt(sp.start).x * k, facingAt(prep, sp.start), 0.95 + (1.2 - 0.95) * ein, -10 * k * ein, `rgb(${afterRgb.join(',')})`);
             }
             ctx.globalAlpha = 1;
         }
@@ -487,13 +546,20 @@
         // the catcher
         if (catcherImg) {
             const [iw, ih] = catcherSize(catcherImg);
-            if (hyperActive) { ctx.save(); ctx.filter = 'drop-shadow(0 0 8px rgba(255,40,40,0.95))'; }
+            // how far into HyperDash colour: in over 180 ms from a start, out over 180 from an end
+            let mix = 0;
+            for (const sp of hyper) {
+                if (t < sp.start) break;
+                const qin = 1 - Math.pow(1 - Math.min(1, (t - sp.start) / 180), 5);
+                mix = t < sp.end ? qin : Math.min(qin, Math.pow(1 - Math.min(1, (t - sp.end) / 180), 5));
+            }
+            mix = Math.round(mix * 10) / 10; // ten steps (each tint is a cached canvas)
+            const tint = mix > 0 ? `rgb(${hdRgb.map((v) => Math.round(255 + (v - 255) * mix)).join(',')})` : null;
             ctx.save();
             ctx.translate(cx, plateY);
             ctx.scale(facingAt(prep, t), 1);
-            ctx.drawImage(catcherImg.bmp, -iw / 2, 0, iw, ih);
+            drawTinted(ctx, catcherImg, -iw / 2, 0, iw, ih, tint);
             ctx.restore();
-            if (hyperActive) ctx.restore();
         } else {
             ctx.fillStyle = hyperActive ? '#ff5050' : c.dash ? '#ffd166' : '#f472b6';
             ctx.beginPath();

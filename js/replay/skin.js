@@ -266,7 +266,18 @@
             const idle = (await image('fruit-catcher-idle')) || (await image('fruit-ryuuta')) || def.catcherIdle;
             const combo = [];
             for (let i = 1; i <= 8; i++) { const c = colour(ini.colours[`Combo${i}`]); if (c) combo.push(c); }
-            const hf = ini.ctb.HyperDashFruit && colour(ini.ctb.HyperDashFruit.split(',').slice(0, 3).join(',') + ',230');
+            // [CatchTheBeat] HyperDash (the catcher and its trail, default red), HyperDashFruit
+            // and HyperDashAfterImage (both default to HyperDash), as osu!lazer reads them
+            const rgb3 = (v) => { const a = String(v || '').split(',').map((x) => Number(x.trim())); return a.length >= 3 && a.slice(0, 3).every(Number.isFinite) ? a.slice(0, 3) : null; };
+            const hyperDash = rgb3(ini.ctb.HyperDash) || [255, 0, 0];
+            const hyperAfter = rgb3(ini.ctb.HyperDashAfterImage) || hyperDash;
+            // a fourth number is the alpha, as osu!lazer reads it (0,0,0,0 hides the after-image;
+            // the user's catch skin does this, and its footage shows none)
+            const alphaOf = (v) => { const a = String(v || '').split(',').map((x) => Number(x.trim())); return a.length >= 4 && Number.isFinite(a[3]) ? Math.max(0, Math.min(1, a[3] / 255)) : 1; };
+            const hyperDashA = alphaOf(ini.ctb.HyperDash);
+            const hyperAfterA = rgb3(ini.ctb.HyperDashAfterImage) ? alphaOf(ini.ctb.HyperDashAfterImage) : hyperDashA;
+            const hfRgb = rgb3(ini.ctb.HyperDashFruit) || (rgb3(ini.ctb.HyperDash) ? hyperDash : null);
+            const hf = hfRgb && colour(hfRgb.join(',') + ',230');
             return {
                 fruits,
                 drop: await pair('fruit-drop', def.drop),
@@ -276,6 +287,10 @@
                 catcherKiai: (await image('fruit-catcher-kiai')) || def.catcherKiai || idle,
                 combo: combo.length ? combo : def.combo,
                 hyperFruit: hf,
+                hyperDash,
+                hyperAfter,
+                hyperDashA,
+                hyperAfterA,
                 comboDigits: await comboFont(),
                 comboOverlap: Number((ini.fonts && ini.fonts.ComboOverlap) || 0),
                 // the hit lighting: the skin's, else osu!'s default; a blank file in the skin hides it
