@@ -803,15 +803,26 @@
         {
             const down = prep.keyDown(cur.keys);
             const keyI = I['inputoverlay-key'];
-            const size = h * 0.062;
-            // below the right-hand column (accuracy, pp, mods, counts)
-            const x0 = w - size * 0.5 - 10, yMid = view.hud === 'game' ? h * 0.545 : h * 0.72; // game view: at the middle of the right side, as in stable
             const keys = prep.keyList || ['K1', 'K2', 'M1', 'M2'];
+            // 遊戲畫面: where stable puts it (osu! wiki, Skinning/Interface: on a 768-tall
+            // screen, 24 px in from the right, the keys at heights 350 / 398 / 446 / 492,
+            // the background turned a quarter clockwise from height 320, 1.05×)
+            const game = view.hud === 'game';
+            const g768 = h / 768;
+            const size = game ? 46 * g768 : h * 0.062;
+            const x0 = game ? w - 24 * g768 : w - size * 0.5 - 10, yMid = h * 0.72;
+            const bgI = I['inputoverlay-background'];
+            if (game && bgI) {
+                ctx.save();
+                ctx.translate(w, 320 * g768); ctx.rotate(Math.PI / 2);
+                ctx.drawImage(bgI.bmp, 0, 0, bgI.bmp.width * bgI.s * g768 * 1.05, bgI.bmp.height * bgI.s * g768 * 1.05);
+                ctx.restore();
+            }
             keys.forEach((key, i) => {
                 const list = prep.keyPress[key];
                 let lo = 0, hi = list.length - 1, n = 0;
                 while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid] <= t) { n = mid + 1; lo = mid + 1; } else hi = mid - 1; }
-                const y = yMid + (i - (keys.length - 1) / 2) * size * 1.12;
+                const y = game ? [350, 398, 446, 492][i] * g768 : yMid + (i - (keys.length - 1) / 2) * size * 1.12;
                 const on = down[key];
                 const sc = on ? 0.92 : 1;
                 const col = on ? (key[0] === 'K' ? 'rgba(255,222,0,1)' : 'rgba(248,0,158,1)') : null;
@@ -821,8 +832,9 @@
                     if (on) { ctx.globalAlpha = 0.55; ctx.fillStyle = col; ctx.fillRect(x0 - (size * sc) / 2, y - (size * sc) / 2, size * sc, size * sc); ctx.globalAlpha = 1; }
                 }
                 else { ctx.fillStyle = on ? (key[0] === 'K' ? 'rgba(255,222,0,0.9)' : 'rgba(248,0,158,0.9)') : 'rgba(20,20,24,0.75)'; ctx.fillRect(x0 - (size * sc) / 2, y - (size * sc) / 2, size * sc, size * sc); }
-                ctx.fillStyle = '#fff';
-                ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 3;
+                // the numbers in the skin's InputOverlayText colour in the game view (black unless the skin says)
+                ctx.fillStyle = game ? skin.inputOverlayText || '#000' : '#fff';
+                if (!game) { ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 3; }
                 ctx.font = `700 ${Math.round(size * (n > 999 ? 0.3 : 0.38))}px system-ui, sans-serif`;
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(n ? String(n) : key, x0, y + 1);

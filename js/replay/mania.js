@@ -131,6 +131,32 @@
             n.rMissAfter = rMiss;
         }
 
+        // The combo on screen as the game that played it showed it. osu!stable adds
+        // one for every 100 ms a long note is held (from its head; the tail adds
+        // none) and breaks on an early release; osu!lazer (above) counts the head
+        // and the tail. Checked against stable replays' max combo (within ~2%).
+        let comboAt = null;
+        if (!replay.lazer && !(replay.version >= 30000000)) {
+            const ce = [];
+            for (const n of notes) {
+                ce.push({ t: n.end == null ? n.judgedAt : n.hitAt ?? n.judgedAt, hit: n.judge !== 'MISS' });
+                if (n.end == null || n.judge === 'MISS') continue;
+                const ticks = Math.floor((n.end - n.time) / 100);
+                for (let i = 1; i <= ticks; i++) { const tt = n.time + 100 * i; if (n.releaseAt >= tt) ce.push({ t: tt, hit: true }); }
+                if (n.releaseAt < n.end - w[50]) ce.push({ t: n.releaseAt, hit: false });
+            }
+            ce.sort((a, b) => a.t - b.t);
+            const times = new Float64Array(ce.length), vals = new Int32Array(ce.length), bests = new Int32Array(ce.length);
+            let c = 0, b = 0;
+            ce.forEach((e, i) => { c = e.hit ? c + 1 : 0; b = Math.max(b, c); times[i] = e.t; vals[i] = c; bests[i] = b; });
+            best = b;
+            comboAt = (t) => {
+                let lo = 0, hi = times.length - 1, ans = -1;
+                while (lo <= hi) { const mid = (lo + hi) >> 1; if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+                return ans < 0 ? { combo: 0, best: 0 } : { combo: vals[ans], best: bests[ans] };
+            };
+        }
+
         // scroll position from slider velocity (inherited timing points)
         // sv[i] holds from sv[i].time until sv[i+1].time; pos is the scroll
         // distance at sv[i].time. Before the first point: speed 1.
@@ -146,7 +172,7 @@
 
         const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
         const lastTime = notes.reduce((m, n) => Math.max(m, n.end ?? n.time), 0);
-        return { keys, notes, cols, presses, releases, frames: replay.frames, w, counts, bestCombo: best, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
+        return { keys, notes, cols, presses, releases, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
     }
 
     function scrollPos(prep, t) {
@@ -210,7 +236,12 @@
             gaps = gaps.map((x) => x * f);
             fieldW = view.maxField;
         }
-        const x0 = Math.round((w - fieldW) / 2);
+        // 遊戲畫面: where the skin puts the stage (ColumnStart, in osu!'s 640 × 480
+        // space with the 4:3 area centred on a wide screen), as stable does
+        const placed = view.hud === 'game' && !view.maxField && skin && skin.ownColumnStart;
+        const x0 = placed
+            ? Math.round(Math.max(0, Math.min(w - fieldW, (w - 640 * (h / 480)) / 2 + skin.columnStart * (h / 480))))
+            : Math.round((w - fieldW) / 2);
         const colX = [];
         for (let c = 0, x = x0; c < keys; c++) { colX.push(x); x += colW[c] + (gaps[c] || 0); }
         // osu! scroll speed (1-40): a note takes 11485 / speed ms to fall to
@@ -357,7 +388,7 @@
         if (prep.flashlight) {
             const eFl = lastEventBefore(prep, t);
             const flScale = (combo) => (combo >= 200 ? 0.75 : combo >= 100 ? 0.875 : 1);
-            const band = h * 0.1 * flScale(eFl >= 0 ? prep.events[eFl].comboAfter || 0 : 0);
+            const band = h * 0.1 * flScale(prep.comboAt ? prep.comboAt(t).combo : eFl >= 0 ? prep.events[eFl].comboAfter || 0 : 0);
             const mid = h * 0.5, soft = band * 0.6;
             const g = ctx.createLinearGradient(0, mid - band / 2 - soft, 0, mid + band / 2 + soft);
             g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -393,7 +424,8 @@
             }
             ctx.globalAlpha = 1;
         }
-        const combo = last ? last.comboAfter : 0;
+        const shownCombo = prep.comboAt ? prep.comboAt(t) : null; // stable's count, with the long notes' ticks
+        const combo = shownCombo ? shownCombo.combo : last ? last.comboAfter : 0;
         if (combo > 0 && skin && skin.comboDigits) {
             const k = h / 480;
             const ds = String(combo).split('').map((d) => skin.comboDigits[Number(d)]);
@@ -403,7 +435,14 @@
             const total = widths.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
             let dx = cx - total / 2;
             const cy = skin.comboPosition * k;
-            ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs; ctx.drawImage(d.bmp, dx, cy - dh / 2, widths[i], dh); dx += widths[i] + gap; });
+            // while a long note is held the counter takes the skin's ColourHold (osu! wiki, skin.ini [Mania])
+            let holding = false;
+            for (const n of prep.notes) {
+                if (n.time > t) break;
+                if (n.end != null && n.judge !== 'MISS' && n.hitAt != null && n.hitAt <= t && t < Math.min(n.releaseAt ?? n.end, n.end)) { holding = true; break; }
+            }
+            const tint = holding ? skin.colourHold : null;
+            ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs; drawTinted(ctx, d, dx, cy - dh / 2, widths[i], dh, tint); dx += widths[i] + gap; });
         } else if (combo > 0) {
             ctx.fillStyle = 'rgba(255,255,255,0.92)';
             ctx.font = `800 ${Math.round(h * 0.055 * (view.comboScale || 1))}px system-ui, sans-serif`;
@@ -433,8 +472,9 @@
         ctx.globalAlpha = 1;
         ctx.restore();
         return {
+            stage: { x: x0, w: fieldW },
             combo,
-            best: last ? last.bestAfter || 0 : 0,
+            best: shownCombo ? shownCombo.best : last ? last.bestAfter || 0 : 0,
             acc: last ? last.accAfter : 1,
             counts: last ? last.countsAfter : { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 },
             ur: last ? last.urAfter : 0,
@@ -474,6 +514,28 @@
         if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
         else ctx.rect(x, y, w, h);
         ctx.fill();
+    }
+
+    // an image tinted with a colour (multiplied, keeping its own alpha)
+    const tintCache = new Map();
+    function drawTinted(ctx, img, x, y, w, h, colour) {
+        if (!colour) { ctx.drawImage(img.bmp, x, y, w, h); return; }
+        let byColour = tintCache.get(img.bmp);
+        if (!byColour) { byColour = new Map(); tintCache.set(img.bmp, byColour); }
+        let c = byColour.get(colour);
+        if (!c) {
+            c = document.createElement('canvas');
+            c.width = img.bmp.width; c.height = img.bmp.height;
+            const g = c.getContext('2d');
+            g.drawImage(img.bmp, 0, 0);
+            g.globalCompositeOperation = 'multiply';
+            g.fillStyle = colour;
+            g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = 'destination-in';
+            g.drawImage(img.bmp, 0, 0);
+            byColour.set(colour, c);
+        }
+        ctx.drawImage(c, x, y, w, h);
     }
 
     window.replayMania = { prepareMania, drawMania, JUDGE, JUDGE_COLOR, MOD };

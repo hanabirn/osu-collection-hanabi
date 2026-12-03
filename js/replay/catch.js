@@ -413,7 +413,7 @@
             const g = ctx.createLinearGradient(0, plateY - h * 0.35, 0, plateY);
             g.addColorStop(0, 'rgba(255,255,255,0)');
             g.addColorStop(1, colourOf(o));
-            ctx.globalAlpha = a * (o.kind === 'tiny' ? 0.35 : 0.6);
+            ctx.globalAlpha = a * (o.kind === 'tiny' ? 0.35 : view.hud === 'game' ? 0.9 : 0.6); // brighter in the game view, as stable
             ctx.fillStyle = g;
             ctx.fillRect(x - bw / 2, plateY - h * 0.35, bw, h * 0.35);
         }
@@ -513,12 +513,27 @@
             ctx.shadowBlur = 6;
             if (skin && skin.comboDigits) {
                 const ds = String(combo).split('').map((d) => skin.comboDigits[Number(d)]);
-                const dk = (h / 480) * cs * 0.8;
+                // 遊戲畫面: stable's size (about 7% of the screen's height at the default size)
+                const dk = view.hud === 'game' ? (h * 0.09 * (cs / 0.6)) / (ds[0].bmp.height * ds[0].s) : (h / 480) * cs * 0.8;
                 const widths = ds.map((d) => d.bmp.width * d.s * dk);
                 const gap = -(skin.comboOverlap || 0) * dk;
                 const total = widths.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
-                let dx = cx - total / 2;
-                ds.forEach((d, n) => { const dh = d.bmp.height * d.s * dk; ctx.drawImage(d.bmp, dx, cy - dh / 2, widths[n], dh); dx += widths[n] + gap; });
+                const drawDigits = (sc, colour) => {
+                    let dx = cx - (total * sc) / 2;
+                    ds.forEach((d, n) => { const dh = d.bmp.height * d.s * dk * sc; drawTinted(ctx, d, dx, cy - dh / 2, widths[n] * sc, dh, colour); dx += (widths[n] + gap) * sc; });
+                };
+                drawDigits(1);
+                // and as stable, a glowing copy that swells and fades on each catch
+                const sinceCatch = last ? t - last.time : 1e9;
+                if (view.hud === 'game' && last && last.caught && sinceCatch >= 0 && sinceCatch < 400) {
+                    const p = sinceCatch / 400;
+                    ctx.shadowBlur = 0;
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = 0.7 * (1 - p);
+                    drawDigits(1 + 0.6 * p, colourOf(last)); // tinted with the caught fruit's combo colour (osu! wiki)
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.globalAlpha = 1;
+                }
             } else {
                 ctx.fillStyle = 'rgba(255,255,255,0.9)';
                 ctx.font = `800 ${Math.round(h * 0.045 * cs)}px system-ui, sans-serif`;

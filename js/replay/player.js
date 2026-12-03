@@ -1155,7 +1155,8 @@
                 if (w < h) return;
                 // as stable: no boxes, a dark fade behind each entry, its place large and faint
                 const rh = h * 0.074, rw = h * 0.2;
-                let y = replay.mode === 1 ? h * 0.575 : h * 0.42;
+                // stable's height for each mode (taiko: under the lane)
+                let y = h * [0.42, 0.575, 0.22, 0.29][replay.mode];
                 c.save();
                 c.textBaseline = 'alphabetic';
                 for (const r of rows) {
@@ -1287,18 +1288,27 @@
             // the health bar
             // (a skin may have only the fill: the bar then floats on the play)
             if (hs && hs['scorebar-colour']) {
+                c.save();
+                // mania: standing up at the stage's right edge, filling upwards (as stable)
+                // (osu! wiki, Skinning/Interface: turned a quarter anticlockwise, 0.7×, at the stage's bottom right)
+                if (replay.mode === 3 && st.stage) { c.translate(st.stage.x + st.stage.w, v.h); c.rotate(-Math.PI / 2); c.scale(0.7, 0.7); }
                 const bgI = hs['scorebar-bg'], fill = hs['scorebar-colour'];
                 if (bgI) c.drawImage(bgI.bmp, 0, 0, bgI.bmp.width * bgI.s * u, bgI.bmp.height * bgI.s * u);
                 const newStyle = !!hs['scorebar-marker'];
-                const fx = (newStyle ? 12 : 4.8) * u, fy = (newStyle ? 12.5 : 16) * u;
+                // the fill at (12, 12) with a marker, (5, 16) without (osu! wiki)
+                const fx = (newStyle ? 12 : 5) * u, fy = (newStyle ? 12 : 16) * u;
                 const fw = fill.bmp.width * fill.s * u, fh = fill.bmp.height * fill.s * u;
                 const hp = Math.max(0, Math.min(1, hpAt(t)));
                 if (hp > 0) c.drawImage(fill.bmp, 0, 0, fill.bmp.width * hp, fill.bmp.height, fx, fy, fw * hp, fh);
                 const mk = newStyle ? hs['scorebar-marker'] : (hp < 0.2 && hs['scorebar-kidanger2']) || (hp < 0.5 && hs['scorebar-kidanger']) || hs['scorebar-ki'];
                 if (mk) {
                     const mw = mk.bmp.width * mk.s * u, mh = mk.bmp.height * mk.s * u;
-                    c.drawImage(mk.bmp, fx + fw * hp - mw / 2, fy + fh / 2 - mh / 2, mw, mh);
+                    // centred at y 16, at the end of the fill; the marker is drawn additive
+                    if (newStyle) c.globalCompositeOperation = 'lighter';
+                    c.drawImage(mk.bmp, fx + fw * hp - mw / 2, 16 * u - mh / 2, mw, mh);
+                    c.globalCompositeOperation = 'source-over';
                 }
+                c.restore();
             }
             // the score, top right, and the accuracy under it with the time pie at its left
             // (on the page, clear of the player's ✕ in the corner)

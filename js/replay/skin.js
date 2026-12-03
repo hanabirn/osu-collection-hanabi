@@ -125,9 +125,12 @@
                 columnWidth: list(m.ColumnWidth, keys, 30),
                 columnSpacing: list(m.ColumnSpacing, Math.max(1, keys - 1), 0),
                 columnStart: Number(m.ColumnStart ?? 136),
+                ownColumnStart: m.ColumnStart != null, // the skin places its stage (else it's centred)
                 hitPosition: Number(m.HitPosition ?? 402),
                 scorePosition: Number(m.ScorePosition ?? 325),
                 comboPosition: Number(m.ComboPosition ?? 111),
+                // the combo counter's colour while a long note is held ([Mania] ColourHold)
+                colourHold: colour(m.ColourHold) || 'rgba(255,191,51,1)',
                 judgementLine: m.JudgementLine !== '0',
                 // notes are as tall as they'd be in a column this wide (osu! skin.ini)
                 noteHeightWidth: Number(m.WidthForNoteHeightScale) > 0 ? Number(m.WidthForNoteHeightScale) : 0,
@@ -277,6 +280,8 @@
                 cursorRotate: yes(g.CursorRotate, true),
                 cursorExpand: yes(g.CursorExpand, true),
                 cursorCentre: yes(g.CursorCentre, true),
+                // the input overlay's numbers ([Colours] InputOverlayText, black by default)
+                inputOverlayText: colour(ini.colours.InputOverlayText) || 'rgba(0,0,0,1)',
                 spinnerOld: ownSpinnerOld,
                 comboFont: comboFontStd,
             };

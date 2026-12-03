@@ -288,6 +288,8 @@
             ctx.globalAlpha = 1;
         }
 
+        // 遊戲畫面: as in stable, black from the top of the screen down past the lane
+        if (view.hud === 'game') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, bandTop + bandH * 1.1); }
         // the lane
         const barRight = I['taiko-bar-right'];
         if (barRight) ctx.drawImage(barRight.bmp, drumW * 0.5, bandTop, w - drumW * 0.5, bandH);
@@ -505,7 +507,8 @@
         }
 
         // hit notes (and roll ticks) flying up towards the mascot
-        const flyTo = { x: drumW * 0.7, y: bandTop - bandH * 1.25 };
+        // (遊戲畫面: up towards the health bar, as in stable)
+        const flyTo = view.hud === 'game' ? { x: hitX - bandH * 0.15, y: h * 0.08 } : { x: drumW * 0.7, y: bandTop - bandH * 1.25 };
         const fly = (time, d, colour, big) => {
             const p = (t - time) / FLY_MS;
             if (p < 0 || p > 1) return;
@@ -537,7 +540,8 @@
                 : state === 'fail' ? Math.floor(t / 150) % frames.length
                 : ((Math.floor((t - beat.time) / Math.max(50, beat.beatLength)) % frames.length) + frames.length) % frames.length;
             const f = frames[idx];
-            const mw = f.bmp.width * f.s * u * 0.6, mh = f.bmp.height * f.s * u * 0.6;
+            const ms = view.hud === 'game' ? 0.74 : 0.6; // stable's size in the game view
+            const mw = f.bmp.width * f.s * u * ms, mh = f.bmp.height * f.s * u * ms;
             ctx.drawImage(f.bmp, drumW * 0.04, bandTop + bandH * 0.09 - mh, mw, mh);
         }
         ctx.restore();
