@@ -67,5 +67,15 @@
         }
         ctx.restore();
     }
-    window.replayHitMeter = { draw };
+    /* a mode's drawer calls queue(): when the player has set view.deferMeter, the
+       meter waits for flush() so it lands on top of the skin's HUD (as in stable,
+       where the health bar and the stage never cover it); else it is drawn now */
+    function queue(ctx, view, args) {
+        if (view && view.deferMeter) view.meterQueued = args;
+        else draw(ctx, args);
+    }
+    function flush(ctx, view) {
+        if (view && view.meterQueued) { draw(ctx, view.meterQueued); view.meterQueued = null; }
+    }
+    window.replayHitMeter = { draw, queue, flush };
 })();

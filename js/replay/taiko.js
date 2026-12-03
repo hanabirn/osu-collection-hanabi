@@ -514,7 +514,7 @@
             const wnd = prep.windows;
             const COL = { 300: 'rgba(50,188,231,1)', 100: 'rgba(87,227,19,1)', miss: 'rgba(218,174,70,1)' };
             if (!prep.meterHits) prep.meterHits = ev.filter((e) => e.result !== 'MISS' && e.offset != null).map((e) => ({ t: e.jt, off: e.offset, colour: e.result === '300' ? COL[300] : COL[100] }));
-            window.replayHitMeter.draw(ctx, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
+            window.replayHitMeter.queue(ctx, view, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
                 windows: [{ ms: wnd.miss || wnd.ok, colour: COL.miss }, { ms: wnd.ok, colour: COL[100] }, { ms: wnd.great, colour: COL[300] }] });
         }
 

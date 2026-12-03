@@ -1342,7 +1342,7 @@
                 c.save();
                 // mania: standing up at the stage's right edge, filling upwards (as stable)
                 // (osu! wiki, Skinning/Interface: turned a quarter anticlockwise, 0.7×, at the stage's bottom right)
-                if (replay.mode === 3 && st.stage) { c.translate(st.stage.x + st.stage.w, v.h); c.rotate(-Math.PI / 2); c.scale(0.7, 0.7); }
+                if (replay.mode === 3 && st.stage) { c.translate(st.stage.x + st.stage.w + 1.3 * u, v.h); c.rotate(-Math.PI / 2); c.scale(0.7, 0.7); }
                 const bgI = hs['scorebar-bg'], fill = hs['scorebar-colour'];
                 if (bgI) c.drawImage(bgI.bmp, 0, 0, bgI.bmp.width * bgI.s * u, bgI.bmp.height * bgI.s * u);
                 const newStyle = !!hs['scorebar-marker'];
@@ -1554,7 +1554,7 @@
                     c.save();
                     c.beginPath(); c.rect(0, ys[i], w, band); c.clip();
                     c.translate(0, ys[i] - hv * 0.3);
-                    const s2 = M.draw(c, { ...v, h: hv }, pp2, t);
+                    const s2 = M.draw(c, { ...v, h: hv, deferMeter: false }, pp2, t);
                     c.restore();
                     if (i) stB = s2; else stA = s2;
                     c.fillStyle = col; c.fillRect(0, ys[i] - 3, w, 3);
@@ -1568,7 +1568,7 @@
                     c.save();
                     c.beginPath(); c.rect(i * half, 0, half, barTop); c.clip();
                     c.translate(i * half, 0);
-                    const s2 = M.draw(c, { ...v, w: half, h: barTop, maxField: half * 0.8, fieldW: 0.76 }, pp2, t);
+                    const s2 = M.draw(c, { ...v, deferMeter: false, w: half, h: barTop, maxField: half * 0.8, fieldW: 0.76 }, pp2, t);
                     c.restore();
                     if (i) stB = s2; else stA = s2;
                 });
@@ -2101,7 +2101,7 @@
                     // the backdrop: the map's background, dim
                     ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W2, H2);
                     if (bg) { const sc = Math.max(W2 / bg.width, H2 / bg.height); ctx.globalAlpha = 0.28; ctx.drawImage(bg, (W2 - bg.width * sc) / 2, (H2 - bg.height * sc) / 2, bg.width * sc, bg.height * sc); ctx.globalAlpha = 1; }
-                    const side = { ...view, w: vw, h: vh, maxField: vw * 0.72 };
+                    const side = { ...view, deferMeter: false, w: vw, h: vh, maxField: vw * 0.72 };
                     const sides = [[prep, replay, xs[0], '#f472b6'], [session.cmp.prep, session.cmp.replay, xs[1], '#5fb4ff']];
                     const st = sides.map(([pp2, rr, x]) => {
                         ctx.save(); ctx.translate(x, top); ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.clip();
@@ -2137,12 +2137,14 @@
                     updateBroadcast(scores, { top, vh, below, rightA: W2 - (xs[0] + vw), rightB: W2 - (xs[1] + vw) });
                     updateCompareHud(s, sB, t);
                 } else {
+                    view.deferMeter = true; // the UR bar goes on top of everything (as stable)
                     s = M.draw(ctx, view, prep, t);
                     if (prefs.border !== false) drawFieldBorder(ctx, view);
                     if (view.hud === 'game') drawGameHud(ctx, view, t, s);
                     if (prefs.board !== false) drawBoard(ctx, view, t, s);
                     // (stable has the bottom-left combo in standard only: the other modes show theirs on the play)
                     if (view.hud !== 'game' || replay.mode === 0) drawCombo(s);
+                    if (window.replayHitMeter) window.replayHitMeter.flush(ctx, view);
                 }
                 if (el >= 0) {
                     bgOnly(Math.min(1, el / OUTRO.fade)); // the play fades out, the background comes up
@@ -2340,11 +2342,13 @@
                         if (inP < 1) { c2.fillStyle = `rgba(0,0,0,${1 - inP})`; c2.fillRect(0, 0, W, H); }
                     } else if (sec < playSecs) {
                         const t = t0 + sec * 1000 * rate;
+                        vview.deferMeter = true;
                         st = M.draw(c2, vview, prep, t);
                         drawFieldBorder(c2, vview);
                         if (vview.hud === 'game') drawGameHud(c2, vview, t, st);
                         drawBoard(c2, vview, t, st);
                         if (vview.hud !== 'game' || replay.mode === 0) drawCombo(st, H, 'video');
+                        if (window.replayHitMeter) window.replayHitMeter.flush(c2, vview);
                         if (vview.hud !== 'game') drawSideCounts(st, 0, 0, W, H);
                         // top right: accuracy and pp; top left: the map, the player and mods
                         if (vview.hud !== 'game') {

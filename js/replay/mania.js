@@ -249,11 +249,17 @@
         const speed = hitY / (11485 / Math.max(1, view.scroll || 24));
 
         // stage
-        ctx.fillStyle = 'rgba(0,0,0,0.88)';
-        ctx.fillRect(x0, 0, fieldW, h);
-        for (let c = 0; c < keys; c++) {
-            const col = skin && skin.colours[c];
-            if (col) { ctx.fillStyle = col; ctx.fillRect(colX[c], 0, colW[c], h); }
+        // with a skin, each column in its [Mania] ColourN alone (default opaque black; a
+        // skin with an alpha below 255 lets the background show through, as in stable)
+        // (measured from the user's footage: Colour 0,0,0,230 lets about a fifth of the
+        // background through, so stable's column is a little lighter than its alpha says: × 0.9)
+        if (skin) {
+            ctx.globalAlpha = 0.9;
+            for (let c = 0; c < keys; c++) { ctx.fillStyle = skin.colours[c] || '#000'; ctx.fillRect(colX[c], 0, colW[c], h); }
+            ctx.globalAlpha = 1;
+        } else {
+            ctx.fillStyle = 'rgba(0,0,0,0.88)';
+            ctx.fillRect(x0, 0, fieldW, h);
         }
         const drawImg = (img, x, y, wd, ht) => { if (img) ctx.drawImage(img.bmp, x, y, wd, ht); };
         const heightFor = (img, wd) => (img ? img.bmp.height * (wd / img.bmp.width) : 0);
@@ -471,7 +477,7 @@
             const COL = { blue: 'rgba(50,188,231,1)', green: 'rgba(87,227,19,1)', orange: 'rgba(218,174,70,1)' };
             const tone = (j2) => (j2 === 'MAX' || j2 === '300' ? COL.blue : j2 === '50' ? COL.orange : COL.green);
             if (!prep.meterHits) prep.meterHits = prep.events.filter((e) => e.judge !== 'MISS' && e.hitAt != null).sort((a, b) => a.judgedAt - b.judgedAt).map((e) => ({ t: e.judgedAt, off: e.hitAt - e.time, colour: tone(e.judge) }));
-            window.replayHitMeter.draw(ctx, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
+            window.replayHitMeter.queue(ctx, view, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
                 windows: [{ ms: prep.w[50], colour: COL.orange }, { ms: prep.w[100], colour: COL.green }, { ms: prep.w[300], colour: COL.blue }] });
         }
         ctx.restore();

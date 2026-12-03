@@ -872,7 +872,7 @@
             const wnd = prep.windows;
             const COL = { 300: 'rgba(50,188,231,1)', 100: 'rgba(87,227,19,1)', 50: 'rgba(218,174,70,1)' };
             if (!prep.meterHits) prep.meterHits = prep.hitOffsets.map((e) => ({ t: e.t, off: e.off, colour: COL[e.r] || COL[50] }));
-            window.replayHitMeter.draw(ctx, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
+            window.replayHitMeter.queue(ctx, view, { cx: w / 2, h, t, size: view.errorScale || 1, hits: prep.meterHits,
                 windows: [{ ms: wnd[50], colour: COL[50] }, { ms: wnd[100], colour: COL[100] }, { ms: wnd[300], colour: COL[300] }] });
         }
         ctx.restore();
