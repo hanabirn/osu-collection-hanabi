@@ -400,11 +400,40 @@
             } catch (e) {}
         })();
         </script>
-        <!-- Proposal A (osu-web's beatmap listing): every control for the list
-             sits in one panel directly above it, the list takes the full
-             width, and the pager is repeated above the grid. Element ids are
+        <!-- Layout A2: the mode and the categories in a column on the left, as
+             tall as the list; the search, add, tools and the list's own
+             controls (filters behind one button, sort, view, group) above the
+             cards on the right, the pages under them. Element ids are
              unchanged, so js/osu.js finds everything where it did. -->
         <div class="collection-layout">
+            <div class="col-side-col" data-needs-sets>
+            <aside class="col-side">
+                <div class="col-side-sec">
+                    <h4 class="col-side-h" data-i18n="col_panel_mode">模式</h4>
+                    <div class="osu-mode-tabs col-modes" id="osu-collection-tabs">
+                        <button class="osu-tab" data-mode="favorites" onclick="switchOsuTab('favorites', this)" data-icon="heart" data-icon-gap><span data-i18n="osu_fav">最愛</span><small class="col-mode-n" data-count-mode="favorites"></small></button>
+                        <button class="osu-tab" data-mode="all" onclick="switchOsuTab('all', this)" data-icon="package" data-icon-gap><span data-i18n="osu_all_songs">全部歌曲</span><small class="col-mode-n" data-count-mode="all"></small></button>
+                        <button class="osu-tab active" data-mode="standard" onclick="switchOsuTab('standard', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="22" fill="currentColor" stroke="none"/></svg> Standard<small class="col-mode-n" data-count-mode="standard"></small></button>
+                        <button class="osu-tab" data-mode="taiko" onclick="switchOsuTab('taiko', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="29"/><line x1="50" y1="21" x2="50" y2="79"/></svg> Taiko<small class="col-mode-n" data-count-mode="taiko"></small></button>
+                        <button class="osu-tab" data-mode="catch" onclick="switchOsuTab('catch', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="38" r="7" fill="currentColor" stroke="none"/><circle cx="38" cy="60" r="5.5" fill="currentColor" stroke="none"/><circle cx="62" cy="60" r="5.5" fill="currentColor" stroke="none"/></svg> Catch<small class="col-mode-n" data-count-mode="catch"></small></button>
+                        <button class="osu-tab" data-mode="mania" onclick="switchOsuTab('mania', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41"/><rect x="31" y="39" width="8" height="22" rx="4" fill="currentColor" stroke="none"/><rect x="42" y="31" width="8" height="38" rx="4" fill="currentColor" stroke="none"/><rect x="53" y="31" width="8" height="38" rx="4" fill="currentColor" stroke="none"/><rect x="64" y="39" width="8" height="22" rx="4" fill="currentColor" stroke="none"/></svg> Mania<small class="col-mode-n" data-count-mode="mania"></small></button>
+                    </div>
+                </div>
+                <div class="col-side-sec col-side-cats">
+                    <h4 class="col-side-h"><span data-i18n="col_panel_cats">分類</span>
+                        <span class="col-cat-sort" id="col-cat-sort">
+                            <button type="button" data-sort="order" onclick="setCategorySort('order')" data-i18n="col_cat_sort_order">順序</button>
+                            <button type="button" data-sort="name" onclick="setCategorySort('name')" data-i18n="col_cat_sort_name">名稱</button>
+                            <button type="button" data-sort="count" onclick="setCategorySort('count')" data-i18n="col_cat_sort_count">張數</button>
+                        </span>
+                        <button type="button" class="col-cat-manage" onclick="openCategoryManageModal()" title="管理分類" data-i18n-title="osu_category_manage_title" data-icon="settings"></button>
+                    </h4>
+                    <input type="search" class="col-cat-search" id="col-cat-search" autocomplete="off" placeholder="搜尋分類" data-i18n-placeholder="col_cat_search" oninput="renderOsuCategoryTabsRow()">
+                    <div class="osu-category-tabs-row col-cats" id="osu-category-tabs-row"></div>
+                </div>
+            </aside>
+            </div>
+            <div class="col-main">
             <div class="collection-panel">
                 <div class="collection-panel-top">
                     <div class="osu-search-row collection-search" data-needs-sets>
@@ -454,25 +483,8 @@
                 </div>
                 <p id="osu-status" class="status"></p>
                 <p id="osu-sync-status" class="osu-sync-status"></p>
-                <div class="collection-panel-rows">
-                    <div class="collection-panel-row" data-needs-sets>
-                        <span class="collection-panel-label" data-i18n="col_panel_mode">模式</span>
-                        <div class="osu-mode-tabs" id="osu-collection-tabs" data-needs-sets>
-                            <button class="osu-tab" data-mode="favorites" onclick="switchOsuTab('favorites', this)" data-icon="heart" data-icon-gap><span data-i18n="osu_fav">最愛</span></button>
-                            <button class="osu-tab" data-mode="all" onclick="switchOsuTab('all', this)" data-icon="package" data-icon-gap><span data-i18n="osu_all_songs">全部歌曲</span></button>
-                            <button class="osu-tab active" data-mode="standard" onclick="switchOsuTab('standard', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="22" fill="currentColor" stroke="none"/></svg> Standard</button>
-                            <button class="osu-tab" data-mode="taiko" onclick="switchOsuTab('taiko', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="29"/><line x1="50" y1="21" x2="50" y2="79"/></svg> Taiko</button>
-                            <button class="osu-tab" data-mode="catch" onclick="switchOsuTab('catch', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="38" r="7" fill="currentColor" stroke="none"/><circle cx="38" cy="60" r="5.5" fill="currentColor" stroke="none"/><circle cx="62" cy="60" r="5.5" fill="currentColor" stroke="none"/></svg> Catch</button>
-                            <button class="osu-tab" data-mode="mania" onclick="switchOsuTab('mania', this)"><svg class="mode-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41"/><rect x="31" y="39" width="8" height="22" rx="4" fill="currentColor" stroke="none"/><rect x="42" y="31" width="8" height="38" rx="4" fill="currentColor" stroke="none"/><rect x="53" y="31" width="8" height="38" rx="4" fill="currentColor" stroke="none"/><rect x="64" y="39" width="8" height="22" rx="4" fill="currentColor" stroke="none"/></svg> Mania</button>
-                            <button class="osu-tab osu-category-manage-btn" onclick="openCategoryManageModal()" title="管理分類" data-i18n-title="osu_category_manage_title" data-icon="settings"></button>
-                        </div>
-                    </div>
-                    <div class="collection-panel-row collection-panel-row--cats" data-needs-sets>
-                        <span class="collection-panel-label" data-i18n="col_panel_cats">分類</span>
-                        <div class="osu-category-tabs-row" id="osu-category-tabs-row"></div>
-                    </div>
-                    <div class="collection-panel-row collection-panel-row--filters" data-needs-sets>
-                        <span class="collection-panel-label" data-i18n="col_panel_filters">篩選</span>
+                <div class="collection-panel-row collection-panel-row--filters col-toolbar" data-needs-sets>
+                    <div class="col-filter-wrap">
                         <button type="button" class="col-filter-toggle" aria-expanded="false" aria-controls="collection-filters" onclick="toggleCollectionFilters(this)"><span data-i18n="col_panel_filters">篩選</span><b class="col-filter-count" id="col-filter-count" hidden></b><span aria-hidden="true">▾</span></button>
                         <div class="osu-search-row collection-filters" id="collection-filters">
                             <select id="osu-lang-filter" onchange="switchOsuLangFilter(this.value)">
@@ -488,32 +500,32 @@
                                 <option value="all" data-i18n="osu_artist_filter_all">全部歌手</option>
                             </select>
                             <select id="osu-rating-filter" onchange="switchOsuRatingFilter(this.value)" style="display:none;" data-i18n-aria="osu_rating_filter_all" aria-label="全部評分"></select>
-                            <select id="osu-sort-select" onchange="switchOsuSort(this.value)">
+                        </div>
+                    </div>
+                    <div class="col-filter-chips" id="col-filter-chips"></div>
+                    <div class="col-view-selects">
+                        <select id="osu-sort-select" onchange="switchOsuSort(this.value)">
                                 <option value="default" data-i18n="osu_sort_default">預設排序</option>
                                 <option value="rating-desc" data-i18n="osu_sort_rating_desc">星數（高到低）</option>
                                 <option value="rating-asc" data-i18n="osu_sort_rating_asc">星數（低到高）</option>
                                 <option value="my-rating-desc" data-i18n="osu_sort_my_rating">我的評分（高到低）</option>
                             </select>
-                            <select id="osu-view-select" onchange="switchOsuView(this.value)" data-i18n-title="osu_view_label" title="顯示方式">
+                        <select id="osu-view-select" onchange="switchOsuView(this.value)" data-i18n-title="osu_view_label" title="顯示方式">
                                 <option value="cards" data-i18n="osu_view_cards">卡片</option>
                                 <option value="wall" data-i18n="osu_view_wall">封面牆</option>
                             </select>
-                            <select id="osu-group-select" onchange="switchOsuGroup(this.value)" data-i18n-title="osu_group_label" title="分組">
+                        <select id="osu-group-select" onchange="switchOsuGroup(this.value)" data-i18n-title="osu_group_label" title="分組">
                                 <option value="none" data-i18n="osu_group_none">不分組</option>
                                 <option value="artist" data-i18n="osu_group_artist">依歌手分組</option>
                             </select>
-                        </div>
                     </div>
+                    <span class="collection-list-count" id="osu-list-count"></span>
+                    <div id="osu-pagination-top" class="osu-pagination osu-pagination--top" hidden></div>
                 </div>
-            </div>
-
-            <div class="collection-list-head" data-needs-sets>
-                <span class="collection-list-count" id="osu-list-count"></span>
-                <div id="osu-pagination-top" class="osu-pagination osu-pagination--top"></div>
             </div>
             <div id="osu-collection" class="osu-collection"></div>
             <div id="osu-pagination" class="osu-pagination"></div>
-
+            </div>
         </div>
 
 

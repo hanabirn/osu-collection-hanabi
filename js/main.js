@@ -321,6 +321,7 @@ function updateCollectionFilterCount() {
     const n = ids.filter((id) => { const s = document.getElementById(id); return s && s.style.display !== 'none' && s.value && s.value !== 'all'; }).length;
     el.textContent = String(n);
     el.hidden = !n;
+    if (typeof renderCollectionFilterChips === 'function') renderCollectionFilterChips();
 }
 document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#collection-filters')) updateCollectionFilterCount(); });
 

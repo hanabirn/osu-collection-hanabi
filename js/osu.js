@@ -1310,35 +1310,101 @@ async function refreshSmartCategory(catId) {
     }
 }
 
-/* ===== Category tabs row (between the mode-tabs row and the search bar) =====
-   A second .osu-mode-tabs-style row, one plain clickable .osu-tab per
-   category — clicking reuses switchOsuTab() directly (it doesn't care
-   whether "mode" is a real mode key or a category id, it just toggles
-   .active and re-renders). Doesn't wrap; overflow scrolls horizontally,
-   including via a plain vertical mouse wheel (initCategoryTabsWheelScroll)
-   since most mice don't have a horizontal scroll axis. Add/rename/delete
-   live in the ⚙ manage modal (openCategoryManageModal below), not here —
-   this row is pure navigation. */
+/* ===== The left column (layout A2): modes and categories =====
+   Each mode shows how many sets it has. The categories are a list with a
+   colour, a name and the number of sets; a search box narrows it, it sorts
+   by the visitor's own order, name or size, and 📌 pins a category to the
+   top (osu_category_pins, synced with the collection). Clicking one reuses
+   switchOsuTab(), which toggles .active and re-renders. Add, rename and
+   delete live in the ⚙ manage modal. */
+const OSU_CAT_PINS_KEY = 'osu_category_pins';
+const OSU_CAT_SORT_KEY = 'osu_category_sort';
+function getCategoryPins() {
+    try { const v = JSON.parse(localStorage.getItem(OSU_CAT_PINS_KEY)); return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
+}
+function saveCategoryPins(ids) { localStorage.setItem(OSU_CAT_PINS_KEY, JSON.stringify([...new Set(ids.map(String))])); }
+function toggleCategoryPin(catId, event) {
+    if (event) { event.stopPropagation(); event.preventDefault(); }
+    const pins = getCategoryPins();
+    saveCategoryPins(pins.includes(catId) ? pins.filter((x) => x !== catId) : [...pins, catId]);
+    renderOsuCategoryTabsRow();
+}
+function setCategorySort(sort) {
+    try { localStorage.setItem(OSU_CAT_SORT_KEY, sort); } catch {}
+    renderOsuCategoryTabsRow();
+}
+// a steady colour per category, from its id
+function categoryHue(id) {
+    let h = 0;
+    for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    return h;
+}
 function renderOsuCategoryTabsRow() {
     const row = document.getElementById('osu-category-tabs-row');
     if (!row) return;
-    const cats = getOsuCategories();
-    row.innerHTML = cats.map(c =>
-        `<button class="osu-tab ${c.id === osuCurrentTab ? 'active' : ''}" data-mode="${escHtml(c.id)}" onclick="switchOsuTab(this.dataset.mode, this)">${icon('tag', { extraClass: 'icon-label-gap' })}${escHtml(c.name)}</button>`
-    ).join('');
-    initCategoryTabsWheelScroll();
+    if (typeof updateCollectionFilterCount === 'function') updateCollectionFilterCount();
+    const col = getOsuCollection();
+    const inMode = {};
+    const all = new Set();
+    for (const m of OSU_MODES) { inMode[m] = (col[m] || []).length; for (const x of col[m] || []) all.add(x.beatmapset_id); }
+    // the counts on the mode buttons
+    const favs = new Set(getOsuFavorites().map(Number));
+    const modeN = { ...inMode, all: all.size, favorites: [...all].filter((id) => favs.has(Number(id))).length };
+    document.querySelectorAll('#osu-collection-tabs .col-mode-n').forEach((el) => { el.textContent = (modeN[el.dataset.countMode] || 0).toLocaleString(); });
+
+    const members = getOsuCategoryMembers();
+    const sort = (() => { try { return localStorage.getItem(OSU_CAT_SORT_KEY) || 'order'; } catch { return 'order'; } })();
+    document.querySelectorAll('#col-cat-sort button').forEach((x) => x.classList.toggle('is-on', x.dataset.sort === sort));
+    const q = (document.getElementById('col-cat-search')?.value || '').trim().toLowerCase();
+    const cats = getOsuCategories().map((c, i) => ({ ...c, i, n: (members[c.id] || []).filter((id) => all.has(Number(id)) || all.has(id)).length }));
+    const search = document.getElementById('col-cat-search');
+    if (search) search.placeholder = t('col_cat_search', { n: cats.length });
+    const list = cats.filter((c) => !q || c.name.toLowerCase().includes(q));
+    const by = sort === 'name' ? (x, y) => x.name.localeCompare(y.name, siteLang)
+        : sort === 'count' ? (x, y) => y.n - x.n || x.i - y.i
+            : (x, y) => x.i - y.i;
+    const pins = new Set(getCategoryPins());
+    const item = (c) => {
+        const pinned = pins.has(String(c.id));
+        return `<button class="osu-tab col-cat${c.id === osuCurrentTab ? ' active' : ''}${pinned ? ' is-pinned' : ''}" data-mode="${escHtml(c.id)}" title="${escHtml(c.name)}" onclick="switchOsuTab(this.dataset.mode, this)">
+            <i class="col-cat-dot" style="--h:${categoryHue(c.id)}"></i><span class="col-cat-name">${escHtml(c.name)}</span><span class="col-cat-n">${c.n.toLocaleString()}</span>
+            <span class="col-cat-pin" role="button" tabindex="0" title="${escHtml(t(pinned ? 'col_cat_unpin' : 'col_cat_pin'))}" aria-label="${escHtml(t(pinned ? 'col_cat_unpin' : 'col_cat_pin'))}" data-cat="${escHtml(c.id)}" onclick="toggleCategoryPin(this.dataset.cat, event)" onkeydown="if(event.key==='Enter'||event.key===' ')toggleCategoryPin(this.dataset.cat, event)">📌</span></button>`;
+    };
+    const top = list.filter((c) => pins.has(String(c.id))).sort(by);
+    const rest = list.filter((c) => !pins.has(String(c.id))).sort(by);
+    if (!cats.length) { row.innerHTML = `<p class="col-cat-empty">${escHtml(t('col_cat_none'))}</p>`; return; }
+    row.innerHTML = (top.length ? `<div class="col-cat-sub">📌 ${escHtml(t('col_cat_pinned'))}</div>${top.map(item).join('')}<div class="col-cat-sub">${escHtml(t('col_cat_all'))}</div>` : '')
+        + (rest.length || top.length ? rest.map(item).join('') : `<p class="col-cat-empty">—</p>`);
 }
 
-function initCategoryTabsWheelScroll() {
-    const row = document.getElementById('osu-category-tabs-row');
-    if (!row || row.dataset.wheelBound) return;
-    row.dataset.wheelBound = '1';
-    row.addEventListener('wheel', e => {
-        if (e.deltaY === 0) return;
-        e.preventDefault();
-        row.scrollLeft += e.deltaY;
-    }, { passive: false });
+/* The filters behind 篩選 ▾ : the ones in use as chips beside it, each
+   with ✕ to clear it; the popover closes on a click outside or Escape. */
+function renderCollectionFilterChips() {
+    const box = document.getElementById('col-filter-chips');
+    if (!box) return;
+    const ids = ['osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter'];
+    box.innerHTML = ids.map((id) => {
+        const el = document.getElementById(id);
+        if (!el || el.style.display === 'none' || !el.value || el.value === 'all') return '';
+        const label = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : el.value;
+        return `<button type="button" class="col-filter-chip" data-for="${id}" onclick="clearCollectionFilter(this.dataset.for)" title="✕">${escHtml(label)} <span aria-hidden="true">✕</span></button>`;
+    }).join('');
 }
+function clearCollectionFilter(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = 'all';
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+document.addEventListener('click', (e) => {
+    const row = document.querySelector('.collection-panel-row--filters.is-open');
+    if (row && !e.target.closest('.col-filter-wrap')) { row.classList.remove('is-open'); row.querySelector('.col-filter-toggle')?.setAttribute('aria-expanded', 'false'); }
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const row = document.querySelector('.collection-panel-row--filters.is-open');
+    if (row) { row.classList.remove('is-open'); row.querySelector('.col-filter-toggle')?.setAttribute('aria-expanded', 'false'); }
+});
 
 /* ===== Category manage modal (⚙ button next to the select dropdown) =====
    Add/rename/delete all live here — reuses the .pp-calc-modal-* shell
@@ -3926,6 +3992,8 @@ function renderOsuCollection() {
     renderOsuSourceFilterOptions(sets);
     renderOsuArtistFilterOptions(sets);
     renderOsuRatingFilterOptions(sets, notes);
+    // the chips beside 篩選 use these options' text (now in the current language)
+    if (typeof updateCollectionFilterCount === 'function') updateCollectionFilterCount();
     if (osuLangFilter === 'unknown') {
         sets = sets.filter(s => !s.language);
     } else if (osuLangFilter !== 'all') {

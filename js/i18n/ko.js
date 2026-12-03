@@ -496,7 +496,7 @@ I18N.ko = {
                 <div class="howto-feat"><b>이 목록 전체 다운로드</b><span>현재 탭/검색/필터 결과(모든 페이지 포함)의 맵을 .osz로 하나씩 순서대로 다운로드합니다. 로그인 불필요한 미러 경유라 앱 설치도 필요 없습니다. 같은 버튼으로 다운로드 중 일시정지/재개할 수 있고, 진행 중인 파일은 중단되지 않습니다. 완료되면 파일을 전부 선택해서 osu!에 한꺼번에 드래그하면 가져올 수 있습니다.</span></div>
                 <div class="howto-feat"><b>아직 없는 비트맵 다운로드</b><span>osu!.db를 선택하면 나타나며, 현재 목록 중 osu!에 아직 없는 비트맵 수가 버튼에 표시됩니다. 그 비트맵만 다운로드하고 이미 있는 것은 건너뛰며, 일시정지/재개도 똑같이 됩니다. osu!에 가져온 뒤 osu!.db를 다시 선택하면 숫자가 갱신됩니다.</span></div>
                 <div class="howto-feat"><b>!mp map 복사</b><span>모든 카드에 ⚔ 버튼이 있어 해당 맵의 <code>!mp map</code> 줄을 복사합니다 — osu! 멀티 로비에서 호스트가 되어 붙여넣으면 맵이 설정됩니다. Discord 봇의 <code>/map</code> 에도 같은 줄이 표시됩니다.</span></div>
-                <div class="howto-feat"><b>분류 탭</b><span>즐겨찾기/전체 곡/Standard/Taiko/Catch/Mania 고정 탭 외에, 톱니바퀴 아이콘으로 "분류 관리"에서 직접 탭을 추가할 수 있습니다.</span></div>
+                <div class="howto-feat"><b>분류 탭</b><span>즐겨찾기/전체 곡/Standard/Taiko/Catch/Mania 고정 탭 외에, 왼쪽 열 "분류" 옆 톱니바퀴로 "분류 관리"에서 직접 분류를 추가할 수 있습니다. 분류 목록은 검색·이름/개수 정렬이 되고 📌로 맨 위에 고정할 수 있어요.</span></div>
                 <div class="howto-feat"><b>더 둘러보기</b><span>페이지 맨 아래 4개의 바로가기 카드로 다른 자주 쓰는 탭으로 이동합니다.</span></div>
                 <div class="howto-feat"><b>보기 방식 / 그룹</b><span>정렬 메뉴 옆에서 「카드」와 「커버 월」(커버만, 한 페이지 40개, 마우스를 올리면 곡명 표시)을 바꾸고 「아티스트별」로 묶을 수 있습니다. 2곡 이상인 아티스트마다 한 그룹이 되고 나머지는 「기타 아티스트」로 들어갑니다. 선택은 이 기기에 저장됩니다.</span></div>
                 <div class="howto-feat"><b>★ 메모와 평점</b><span>카드의 ★ 버튼으로 곡에 별 1~5개를 주고 메모(모은 이유 등)를 쓸 수 있습니다. 평점이나 메모가 있는 카드는 오른쪽 아래에 ★가 표시되고, 평점으로 필터링·「내 평점」으로 정렬할 수 있으며 검색도 메모 내용을 찾습니다. 메모는 브라우저에만 저장되어 컬렉션 광장에 공개해도 포함되지 않습니다(로그인 시 클라우드 동기화에는 포함).</span></div>
@@ -619,4 +619,5 @@ I18N.ko = {
             </div>
         </div>
     `,
+    col_cat_search: "분류 검색 ({n}개)", col_cat_sort_order: "순서", col_cat_sort_name: "이름", col_cat_sort_count: "개수", col_cat_pinned: "고정", col_cat_all: "모든 분류", col_cat_pin: "맨 위에 고정", col_cat_unpin: "고정 해제", col_cat_none: "아직 분류가 없어요. ⚙로 추가하세요",
 };

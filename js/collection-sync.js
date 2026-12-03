@@ -1,6 +1,6 @@
 /* ===== 收藏雲端同步 =====
    Signed in with osu!, the collection — every mode's maps, favourites,
-   categories and their maps, notes, 動態分類 — is kept against the account
+   categories and their maps, notes, 動態分類, pinned categories — is kept against the account
    (netlify/functions/collection-sync.js), so another device or browser gets
    it by signing in, no JSON backup needed.
 
@@ -33,6 +33,7 @@ function syncSnapshot() {
         collection: getOsuCollection(), favorites: getOsuFavorites(),
         categories: getOsuCategories(), categoryMembers: getOsuCategoryMembers(),
         notes: getOsuSetNotes(), smartCategories: getSmartCategories(),
+        pins: typeof getCategoryPins === 'function' ? getCategoryPins() : [],
     };
 }
 const syncCount = (d) => OSU_MODES.reduce((n, m) => n + ((d && d.collection && d.collection[m]) || []).length, 0);
@@ -46,6 +47,7 @@ function syncApply(d) {
         saveOsuCategoryMembers(d.categoryMembers || {});
         saveOsuSetNotes(d.notes || {});
         saveSmartCategories(d.smartCategories || {});
+        if (typeof saveCategoryPins === 'function') saveCategoryPins(d.pins || []);
     } finally { syncApplying = false; }
     if (typeof renderOsuCollection === 'function') renderOsuCollection();
 }
@@ -53,7 +55,7 @@ function syncApply(d) {
 // both sides kept: union of maps per mode (this device's copy of a set wins),
 // favourites, categories (by id) and each category's maps; this device's notes win
 function syncMerge(a, b) {
-    const out = { collection: {}, favorites: [], categories: [], categoryMembers: {}, notes: {}, smartCategories: {} };
+    const out = { collection: {}, favorites: [], categories: [], categoryMembers: {}, notes: {}, smartCategories: {}, pins: [] };
     for (const m of OSU_MODES) {
         const seen = new Set();
         out.collection[m] = [];
@@ -73,6 +75,7 @@ function syncMerge(a, b) {
     }
     out.notes = { ...(b.notes || {}), ...(a.notes || {}) };
     out.smartCategories = { ...(b.smartCategories || {}), ...(a.smartCategories || {}) };
+    out.pins = [...new Set([...(a.pins || []), ...(b.pins || [])].map(String))].filter((id) => cats.has(id));
     return out;
 }
 
@@ -227,7 +230,7 @@ function renderSyncStatus(state) {
 
 // every save of the collection's parts marks a change and schedules an upload
 (function wrapCollectionSaves() {
-    for (const name of ['saveOsuCollection', 'saveOsuFavorites', 'saveOsuCategories', 'saveOsuCategoryMembers', 'saveOsuSetNotes', 'saveSmartCategories']) {
+    for (const name of ['saveOsuCollection', 'saveOsuFavorites', 'saveOsuCategories', 'saveOsuCategoryMembers', 'saveOsuSetNotes', 'saveSmartCategories', 'saveCategoryPins']) {
         const orig = window[name];
         if (typeof orig !== 'function') continue;
         window[name] = function (...args) { const r = orig.apply(this, args); syncSoon(); return r; };

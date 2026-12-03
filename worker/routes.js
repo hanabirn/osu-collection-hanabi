@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 71
+ * 端點數: 72
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -38,6 +38,7 @@ const ROUTES = {
     "gallery-comments-list": adapt(require('../netlify/functions/gallery-comments-list').handler),
     "gallery-comments-post": adapt(require('../netlify/functions/gallery-comments-post').handler),
     "gallery-feed": adapt(require('../netlify/functions/gallery-feed').handler),
+    "mp-match": adapt(require('../netlify/functions/mp-match').handler),
     "og-collection": adapt(require('../netlify/functions/og-collection').handler),
     "osekai-medals": adapt(require('../netlify/functions/osekai-medals').handler),
     "osu": adapt(require('../netlify/functions/osu').handler),

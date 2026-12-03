@@ -57,7 +57,9 @@ function clean(raw) {
     const smart = {};
     const rs = raw.smartCategories;
     if (rs && typeof rs === 'object' && !Array.isArray(rs) && JSON.stringify(rs).length < 200000) for (const [k, v] of Object.entries(rs)) if (catIds.has(k) && v && typeof v === 'object') smart[k] = v;
-    return { collection, favorites: ids(raw.favorites), categories, categoryMembers, notes, smartCategories: smart };
+    // pinned categories (the collection page's left column)
+    const pins = [...new Set((Array.isArray(raw.pins) ? raw.pins : []).map(String))].filter((id) => catIds.has(id)).slice(0, 500);
+    return { collection, favorites: ids(raw.favorites), categories, categoryMembers, notes, smartCategories: smart, pins };
 }
 
 exports.handler = async (event) => {
