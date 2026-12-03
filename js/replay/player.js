@@ -1758,24 +1758,30 @@
             }
             // (stable's scrolling "REPLAY MODE - Watching ..." line is left out: the user asked for it gone)
             const tickY = h * 0.138;
-            // the mod icons, right to left under the line
+            // the mod icons, right to left under the line: the visitor's skin's selection-mod-*
+            // at the skin's own size, as stable draws them (its 768-high screen; measured from the
+            // user's stable footage: a 1x 66-px icon is 66 there). A blank file hides that icon.
+            // Without one: the site's own badge in the box of a normal icon (osu!'s default icons
+            // are not in osu-resources, so they can't be used)
             if (hudMods.length) {
-                const mh = h * 0.084;
+                const u768 = h / 768;
+                const boxH = 66 * u768, top = tickY + h * 0.02;
                 let mx = right;
                 for (let i = hudMods.length - 1; i >= 0; i--) {
                     const m = hudMods[i];
                     const file = window.replaySkin.HUD_MOD_FILE[m];
                     const own = hs && hs.mods && file && hs.mods[file];
+                    if (own && own.blank) continue;
                     if (own) {
-                        const iw = (own.bmp.width / own.bmp.height) * mh;
-                        c.drawImage(own.bmp, mx - iw, tickY + h * 0.02, iw, mh);
+                        const iw = own.bmp.width * own.s * u768, ih = own.bmp.height * own.s * u768;
+                        c.drawImage(own.bmp, mx - iw, top, iw, ih);
                         mx -= iw * 0.62;
                     } else {
                         const im = hudModFallback[m];
                         if (im && im.complete && im.naturalWidth) {
-                            const ih = mh * 0.62, iw = (im.naturalWidth / im.naturalHeight) * ih;
-                            c.drawImage(im, mx - iw, tickY + h * 0.02 + (mh - ih) / 2, iw, ih);
-                            mx -= iw + h * 0.006;
+                            const iw = 68 * u768, ih = Math.min(boxH, (im.naturalHeight / im.naturalWidth) * iw);
+                            c.drawImage(im, mx - iw, top + (boxH - ih) / 2, iw, ih);
+                            mx -= iw * 0.62;
                         }
                     }
                 }
