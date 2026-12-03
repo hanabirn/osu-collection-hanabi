@@ -302,6 +302,17 @@
         // the hit line (osu!lazer's mania time range), whatever the screen size
         const speed = hitY / (11485 / Math.max(1, view.scroll || 24));
 
+        /* UpsideDown: 1 (the skin's [Mania] setting): the whole stage drawn mirrored, notes
+           rising to keys at the top. A part the skin says not to flip (KeyFlipWhenUpsideDown /
+           NoteFlipWhenUpsideDown 0) is turned back the right way up where it stands. */
+        const upside = !!(skin && skin.upsideDown);
+        if (upside) { ctx.save(); ctx.translate(0, h); ctx.scale(1, -1); }
+        const upright = (keep, y0, y1, fn) => {
+            if (!upside || !keep) { fn(); return; }
+            const m = (y0 + y1) / 2;
+            ctx.save(); ctx.translate(0, m); ctx.scale(1, -1); ctx.translate(0, -m); fn(); ctx.restore();
+        };
+
         // stage
         // with a skin, each column in its [Mania] ColourN alone (default opaque black; a
         // skin with an alpha below 255 lets the background show through, as in stable)
@@ -348,10 +359,11 @@
 
         const drawSkinKeys = () => {
             for (let c = 0; c < keys; c++) {
-                const img = held & (1 << c) ? skin.keysDown[c] : skin.keys[c];
+                const down = held & (1 << c);
+                const img = down ? skin.keysDown[c] : skin.keys[c];
                 if (!img) continue;
                 const kh = heightFor(img, colW[c]);
-                drawImg(img, colX[c], h - kh, colW[c], kh);
+                upright(!(down ? skin.upFlip.keyD[c] : skin.upFlip.key[c]), h - kh, h, () => drawImg(img, colX[c], h - kh, colW[c], kh));
             }
         };
         // osu!'s own sizes for skin images: 1x pixels in a 768-tall screen
@@ -434,7 +446,7 @@
                     const bottom = hit ? hitY : yHead;
                     const top = Math.max(-nh, yTail);
                     if (skin && (bodyImg || headImg)) {
-                        if (bodyImg) drawBody(ctx, bodyImg, x, cw, yTail, bottom, skin.bodyStyle[c]);
+                        if (bodyImg) upright(!skin.upFlip.body[c], yTail, bottom, () => drawBody(ctx, bodyImg, x, cw, yTail, bottom, skin.bodyStyle[c]));
                         if (tailImg) {
                             const th = tailImg.bmp.height * (nhW / tailImg.bmp.width);
                             if (skin.flipTail[c]) {
@@ -448,7 +460,7 @@
                             }
                         }
                         const hh = headImg ? headImg.bmp.height * (nhW / headImg.bmp.width) : 0;
-                        drawImg(headImg, x, bottom - hh, cw, hh);
+                        upright(!skin.upFlip.head[c], bottom - hh, bottom, () => drawImg(headImg, x, bottom - hh, cw, hh));
                     } else {
                         ctx.fillStyle = defColor(c);
                         ctx.globalAlpha *= 0.55;
@@ -459,7 +471,7 @@
                 } else {
                     if (hit) { ctx.globalAlpha = 1; continue; }
                     if (yHead > h + nh) { ctx.globalAlpha = 1; continue; }
-                    if (skin && noteImg) drawImg(noteImg, x, yHead - nh, cw, nh);
+                    if (skin && noteImg) upright(!skin.upFlip.note[c], yHead - nh, yHead, () => drawImg(noteImg, x, yHead - nh, cw, nh));
                     else { ctx.fillStyle = defColor(c); roundRect(ctx, x + 2, yHead - nh, cw - 4, nh, nh * 0.35); }
                 }
                 ctx.globalAlpha = 1;
@@ -596,6 +608,8 @@
             across(mid - band / 2 - soft, band + soft * 2);
         }
 
+        if (upside) ctx.restore();
+
         // judgement + combo
         const ei = lastEventBefore(prep, t);
         const last = ei >= 0 ? prep.events[ei] : null;
@@ -603,7 +617,8 @@
         // only on the stage it was scored on unless the skin says SeparateScore: 0
         const centres = stages.map((st) => st.x + st.w / 2);
         const judgeXs = !last ? [] : split && (!skin || skin.separateScore) ? [centres[last.col < half ? 0 : 1]] : centres;
-        const judgeY = skin ? skin.scorePosition * (h / 480) : h * 0.42;
+        // (upside down: the judgement and combo mirrored with the stage, the text still upright)
+        const judgeY = skin ? (upside ? h - skin.scorePosition * (h / 480) : skin.scorePosition * (h / 480)) : h * 0.42;
         /* the judgement as stable shows it (osu!lazer's LegacyManiaJudgementPiece, checked
            against stable's footage): from 0.8x it springs to full size, then shrinks to
            0.75x and is gone after a quarter second; a miss drops in from 1.6x and falls
@@ -672,7 +687,7 @@
             const widths = ds.map((d) => d.bmp.width * d.s * k * cs * sc.x);
             const gap = -skin.comboOverlap * k * cs * sc.x;
             const total = widths.reduce((q, b) => q + b, 0) + gap * (ds.length - 1);
-            const cy = skin.comboPosition * k;
+            const cy = upside ? h - skin.comboPosition * k : skin.comboPosition * k;
             ctx.globalAlpha = a;
             if (add) ctx.globalCompositeOperation = 'lighter';
             let dx = cx - total / 2;

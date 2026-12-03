@@ -215,6 +215,20 @@
                     return skinVersion(ini.general.Version) >= 2.5 && v !== '0';
                 }),
                 upsideDown: m.UpsideDown === '1',
+                /* upside down, each part turns over with the stage unless the skin says 0 (skin
+                   2.5+): KeyFlipWhenUpsideDown / NoteFlipWhenUpsideDown, by column (#), pressed
+                   key (#D), long note head (#H) and body (#L) */
+                upFlip: (() => {
+                    const v25 = skinVersion(ini.general.Version) >= 2.5;
+                    const on = (...vals) => !v25 || String(vals.find((x) => x != null && x !== '') ?? '1').trim() !== '0';
+                    return {
+                        key: Array.from({ length: keys }, (_, i) => on(m[`KeyFlipWhenUpsideDown${i}`], m.KeyFlipWhenUpsideDown)),
+                        keyD: Array.from({ length: keys }, (_, i) => on(m[`KeyFlipWhenUpsideDown${i}D`], m[`KeyFlipWhenUpsideDown${i}`], m.KeyFlipWhenUpsideDown)),
+                        note: Array.from({ length: keys }, (_, i) => on(m[`NoteFlipWhenUpsideDown${i}`], m.NoteFlipWhenUpsideDown)),
+                        head: Array.from({ length: keys }, (_, i) => on(m[`NoteFlipWhenUpsideDown${i}H`], m[`NoteFlipWhenUpsideDown${i}`], m.NoteFlipWhenUpsideDown)),
+                        body: Array.from({ length: keys }, (_, i) => on(m[`NoteFlipWhenUpsideDown${i}L`], m[`NoteFlipWhenUpsideDown${i}`], m.NoteFlipWhenUpsideDown)),
+                    };
+                })(),
                 colours: Array.from({ length: keys }, (_, i) => colour(m[`Colour${i + 1}`])),
                 notes: [], heads: [], bodies: [], tails: [], keys: [], keysDown: [],
                 specialStyle: Number(m.SpecialStyle) || 0,
