@@ -753,17 +753,40 @@
                         else { ctx.beginPath(); ctx.arc(bx, by, d / 2, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.stroke(); }
                         ctx.globalAlpha = 1;
                     }
-                    const frames = skin.sliderb;
+                    /* the ball (osu!lazer's LegacySliderBall / DrawableSliderBall): turned along
+                       the path where it is (the way the path runs, not the way it moves); on the
+                       way back mirrored, unless SliderBallFlip: 0 (then it moonwalks). Frames at
+                       max(0.15 / velocity, 1) x 1/60 s; sliderb-nd under it in (5,5,5), unturned;
+                       sliderb-spec over it, added, unturned. At most 2.4 circles wide. */
+                    const ball = skin.ball || { frames: skin.sliderb || [], colour: [255, 255, 255], tint: skin.allowBallTint };
+                    const frames = ball.frames;
+                    const fit = (im) => Math.min(R * 2 * ((im.bmp.width * im.s) / 128), R * 2 * 2.4);
                     if (frames && frames.length) {
-                        const dist = (t - o.time) / o.spanDuration * o.path.distance;
-                        const f = frames[Math.floor(dist / 8) % frames.length];
-                        const d = R * 2 * ((f.bmp.width * f.s) / 128);
-                        const p2 = o.path.positionAt(Math.min(1, Math.max(0, (local - span) * (span % 2 ? -1 : 1) + (span % 2 ? 1 : 0)) + 0.01));
-                        const ang = Math.atan2(Y(p2.y + o.off) - by, X(p2.x + o.off) - bx) + (span % 2 ? Math.PI : 0);
-                        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
-                        drawTinted(ctx, f, -d / 2, -d / 2, d, d, skin.allowBallTint ? col : null);
+                        const vel = o.path.distance / Math.max(1, o.spanDuration);
+                        const frameMs = Math.max((0.15 / Math.max(1e-6, vel)) * (1000 / 60), 1000 / 60);
+                        const f = frames[Math.floor(Math.max(0, t - o.time) / frameMs) % frames.length];
+                        const local = Math.max(0, Math.min(o.spans, (t - o.time) / o.spanDuration));
+                        const span = Math.min(o.spans - 1, Math.floor(local));
+                        let pp = local - span;
+                        if (span % 2 === 1) pp = 1 - pp;
+                        const dp = Math.min(0.5, 0.1 / Math.max(1, o.path.distance));
+                        const pa = o.path.positionAt(Math.max(0, Math.min(1 - dp, pp))), pb = o.path.positionAt(Math.min(1, pp + dp));
+                        if (Math.hypot(pb.x - pa.x, pb.y - pa.y) > 0.001) o.ballAngle = Math.atan2(Y(pb.y) - Y(pa.y), X(pb.x) - X(pa.x));
+                        const ang = o.ballAngle || 0;
+                        const back = span % 2 === 1 && skin.ballFlip !== false;
+                        if (ball.nd) { const d = fit(ball.nd); drawTinted(ctx, ball.nd, bx - d / 2, by - d / 2, d, d, 'rgb(5,5,5)'); }
+                        const d = fit(f);
+                        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang); if (back) ctx.scale(-1, 1);
+                        const bc = ball.tint ? col : `rgb(${(ball.colour || [255, 255, 255]).join(',')})`;
+                        drawTinted(ctx, f, -d / 2, -d / 2, d, d, bc === 'rgb(255,255,255)' ? null : bc);
                         ctx.restore();
-                    } else { ctx.beginPath(); ctx.arc(bx, by, R * 0.9, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
+                        if (ball.spec) {
+                            const ds = fit(ball.spec);
+                            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+                            ctx.drawImage(ball.spec.bmp, bx - ds / 2, by - ds / 2, ds, ds);
+                            ctx.restore();
+                        }
+                    } else if (!skin.ball) { ctx.beginPath(); ctx.arc(bx, by, R * 0.9, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
                 }
             } else {
                 drawSpinner(o);

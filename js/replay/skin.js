@@ -335,9 +335,19 @@
             // (default: all the frames in one second), from when each point appears
             const fpFrames = await animation('followpoint');
             const animFps = Number(ini.general.AnimationFramerate) > 0 ? Number(ini.general.AnimationFramerate) : 0;
+            /* the slider ball, as osu!lazer's LegacySliderBall: sliderb0, 1, ... (else sliderb),
+               a blank file hides it. With the skin's own ball: its own sliderb-nd / -spec if it
+               has them, tinted SliderBall (else white), AllowSliderBallTint as it says. Without:
+               osu!'s default ball, its nd / spec, (2,170,255), tinted by the combo colour (as
+               lazer's DefaultLegacySkin). SliderBallFlip (default 1): mirrored on the way back. */
             const sliderb = [];
             for (let i = 0; i < 10; i++) { const f = await image(`sliderb${i}`); if (!f) break; sliderb.push(f); }
             if (!sliderb.length) { const one = await image('sliderb'); if (one) sliderb.push(one); }
+            const ownBall = sliderb.length > 0 || exists('sliderb0') || exists('sliderb');
+            const rgbOf = (v) => { const a = String(v || '').split(',').map((x) => Number(x.trim())); return a.length >= 3 && a.slice(0, 3).every(Number.isFinite) ? a.slice(0, 3) : null; };
+            const ball = ownBall
+                ? { frames: sliderb, nd: await image('sliderb-nd'), spec: await image('sliderb-spec'), colour: rgbOf(ini.colours.SliderBall) || [255, 255, 255], tint: String((ini.general || {}).AllowSliderBallTint || '').trim() === '1' }
+                : { frames: def.sliderb, nd: def.ballNd, spec: def.ballSpec, colour: [2, 170, 255], tint: true };
             const prefix = (ini.fonts && ini.fonts.HitCirclePrefix) || 'default';
             const digits = await Promise.all(Array.from({ length: 10 }, (_, d) => image(`${prefix}-${d}`)));
             const combo = [];
@@ -367,7 +377,9 @@
             const scoreFont = sGlyphs.every(Boolean) ? { digits: sGlyphs, overlap: Number((ini.fonts && ini.fonts.ScoreOverlap) || 0) } : def.comboFont;
             return {
                 img,
-                sliderb: sliderb.length ? sliderb : def.sliderb,
+                sliderb: ball.frames,
+                ball,
+                ballFlip: yes(g.SliderBallFlip, true),
                 digits: digits.every(Boolean) ? digits : def.digits,
                 overlap: digits.every(Boolean) ? Number((ini.fonts && ini.fonts.HitCircleOverlap) || -2) : -2,
                 combo: combo.length ? combo : def.combo,
@@ -603,10 +615,12 @@
                 const img = {};
                 await Promise.all(STD_IMAGES.map(async (n) => { img[n] = await get(n); }));
                 const digits = await Promise.all(Array.from({ length: 10 }, (_, d) => get(`default-${d}`)));
-                const b = await get('sliderb0');
+                const balls = [];
+                for (let i = 0; i < 10; i++) { const f = await get(`sliderb${i}`); if (!f) break; balls.push(f); }
+                const ballNd = await get('sliderb-nd'), ballSpec = await get('sliderb-spec');
                 const sd = await Promise.all([...Array.from({ length: 10 }, (_, d) => get(`score-${d}`)), get('score-x')]);
                 const comboFont = sd.slice(0, 10).every(Boolean) ? { digits: sd.slice(0, 10), x: sd[10], overlap: 0 } : null;
-                return { img, comboFont, digits: digits.every(Boolean) ? digits : null, sliderb: b ? [b] : [], combo: ['rgba(255,192,0,1)', 'rgba(0,202,0,1)', 'rgba(18,124,255,1)', 'rgba(242,24,57,1)'] };
+                return { img, comboFont, digits: digits.every(Boolean) ? digits : null, sliderb: balls, ballNd, ballSpec, ball: { frames: balls, nd: ballNd, spec: ballSpec, colour: [2, 170, 255], tint: true }, combo: ['rgba(255,192,0,1)', 'rgba(0,202,0,1)', 'rgba(18,124,255,1)', 'rgba(242,24,57,1)'] };
             })();
         }
         return defaultStdPromise;
