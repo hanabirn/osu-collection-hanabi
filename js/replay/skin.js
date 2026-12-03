@@ -195,6 +195,8 @@
                 comboPosition: Number(m.ComboPosition ?? 111),
                 // the combo counter's colour while a long note is held ([Mania] ColourHold)
                 colourHold: colour(m.ColourHold) || 'rgba(255,191,51,1)',
+                // the lost combo's colour as it bursts out on a break ([Mania] ColourBreak)
+                colourBreak: colour(m.ColourBreak) || 'rgba(255,0,0,1)',
                 judgementLine: m.JudgementLine !== '0',
                 // notes are as tall as they'd be in a column this wide (osu! skin.ini)
                 noteHeightWidth: Number(m.WidthForNoteHeightScale) > 0 ? Number(m.WidthForNoteHeightScale) : 0,
@@ -283,6 +285,10 @@
             cfg.comboDigits = await Promise.all(Array.from({ length: 10 }, (_, d) => image(`${prefix}-${d}`)));
             if (cfg.comboDigits.some((d) => !d)) cfg.comboDigits = null;
             cfg.comboOverlap = Number((ini.fonts && ini.fonts.ComboOverlap) || 0);
+            // the arrow that falls down the stage before the first note ([Mania] WarningArrow, else
+            // mania-warningarrow): the skin's own; a blank file hides it; null = stable's plain one
+            const waName = m.WarningArrow || 'mania-warningarrow';
+            cfg.warnArrow = (await image(waName)) || (exists(waName) ? BLANK : null);
             return cfg;
         }
 

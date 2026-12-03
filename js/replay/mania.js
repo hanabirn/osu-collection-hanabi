@@ -173,7 +173,9 @@
 
         const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
         const lastTime = notes.reduce((m, n) => Math.max(m, n.end ?? n.time), 0);
-        return { keys, notes, cols, presses, releases, timing: map.timing, comboSteps, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
+        // every change of the shown combo, for the counter's bounce and break (stable's own count, else lazer's)
+        const comboMarks = comboSteps || { times: Float64Array.from(events, (n) => n.judgedAt), vals: Int32Array.from(events, (n) => n.comboAfter) };
+        return { keys, notes, cols, presses, releases, timing: map.timing, comboSteps, comboMarks, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
     }
 
     function scrollPos(prep, t) {
@@ -539,6 +541,43 @@
             }
         }
 
+        /* the warning arrow before the map starts, as stable (measured from the user's stable
+           recording): one arrow pointing down, centred on each stage, falling at a steady 2.05
+           screen heights a second; its middle crosses the judgement line just after the barline
+           before the first note. The skin's own image at its size, else a plain white one */
+        if (prep.notes.length && !(skin && skin.warnArrow && skin.warnArrow.blank)) {
+            if (prep.warnAt === undefined) {
+                const first = prep.notes.reduce((a, n) => Math.min(a, n.time), Infinity);
+                const tps = (prep.timing || []).filter((x) => x.uninherited !== false && x.beatLength > 0);
+                const tp = tps.filter((x) => x.time <= first).pop() || tps[0];
+                const bar = tp ? tp.beatLength * (tp.meter || 4) : 0;
+                let at = null;
+                if (bar > 0) { at = tp.time + Math.floor((first - tp.time) / bar) * bar; if (at >= first - 1) at -= bar; }
+                // (in the recording its middle met the line 80 ms after that barline)
+                prep.warnAt = at == null ? null : at + 80;
+            }
+            if (prep.warnAt != null) {
+                const k = h / 480;
+                const wa = skin && skin.warnArrow;
+                const aw = wa ? wa.bmp.width * wa.s * k : 54 * k, ah = wa ? wa.bmp.height * wa.s * k : 76 * k;
+                const cy = hitY + ((t - prep.warnAt) / (prep.rate || 1)) * 2.05 * h / 1000;
+                if (cy > -ah && cy - ah / 2 < h) {
+                    for (const st of stages) {
+                        const cx = st.x + st.w / 2;
+                        if (wa) ctx.drawImage(wa.bmp, cx - aw / 2, cy - ah / 2, aw, ah);
+                        else {
+                            const top = cy - ah / 2, sw = aw * 0.44, shaft = ah * 0.5;
+                            ctx.fillStyle = '#fff';
+                            ctx.beginPath();
+                            ctx.moveTo(cx - sw / 2, top); ctx.lineTo(cx + sw / 2, top); ctx.lineTo(cx + sw / 2, top + shaft);
+                            ctx.lineTo(cx + aw / 2, top + shaft); ctx.lineTo(cx, top + ah); ctx.lineTo(cx - aw / 2, top + shaft);
+                            ctx.lineTo(cx - sw / 2, top + shaft); ctx.closePath(); ctx.fill();
+                        }
+                    }
+                }
+            }
+        }
+
         // FL: the stage dark but for one band across its middle, narrower with combo
         if (prep.flashlight) {
             const eFl = lastEventBefore(prep, t);
@@ -598,14 +637,60 @@
         }
         const shownCombo = prep.comboAt ? prep.comboAt(t) : null; // stable's count, with the long notes' ticks
         const combo = shownCombo ? shownCombo.combo : last ? last.comboAfter : 0;
-        if (combo > 0 && skin && skin.comboDigits) {
+        /* the counter as osu!lazer's LegacyManiaComboCounter (stable's): each new hit stretches
+           it 1.4x tall, back over 300 ms; on a break the lost combo bursts out in the skin's
+           ColourBreak (additive, 0.8 -> 0 and 1x -> 4x over 200 ms) while the number, at half
+           strength, counts down to nothing one step every 20 ms */
+        let bounce = 1, roll = null;
+        const cm = prep.comboMarks;
+        if (cm && cm.times.length) {
+            let lo = 0, hi = cm.times.length - 1, ci = -1;
+            while (lo <= hi) { const mid = (lo + hi) >> 1; if (cm.times[mid] <= t) { ci = mid; lo = mid + 1; } else hi = mid - 1; }
+            const prev = ci > 0 ? cm.vals[ci - 1] : 0;
+            if (ci >= 0) {
+                const since = t - cm.times[ci];
+                if (combo > 0 && cm.vals[ci] > prev && since < 300) bounce = 1 + 0.4 * (1 - since / 300) * (1 - since / 300);
+                else if (combo === 0 && prev > 0) {
+                    const left = prev - Math.floor(since / 20);
+                    roll = { from: prev, left, since, alpha: 1 - 0.5 * Math.min(1, since / 300) };
+                }
+            }
+        }
+        const comboText = (n, cx, a, sc, tint, add) => {
+            if (!skin || !skin.comboDigits) {
+                ctx.globalAlpha = a;
+                ctx.fillStyle = tint || 'rgba(255,255,255,0.92)';
+                ctx.font = `800 ${Math.round(h * 0.055 * sc)}px system-ui, sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(String(n), cx, judgeY - h * 0.075);
+                ctx.globalAlpha = 1;
+                return;
+            }
             const k = h / 480;
-            const ds = String(combo).split('').map((d) => skin.comboDigits[Number(d)]);
+            const ds = String(n).split('').map((d) => skin.comboDigits[Number(d)]);
             const cs = 0.8; // stable's size for the mania combo (measured from its footage)
-            const widths = ds.map((d) => d.bmp.width * d.s * k * cs);
-            const gap = -skin.comboOverlap * k * cs;
-            const total = widths.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
+            const widths = ds.map((d) => d.bmp.width * d.s * k * cs * sc.x);
+            const gap = -skin.comboOverlap * k * cs * sc.x;
+            const total = widths.reduce((q, b) => q + b, 0) + gap * (ds.length - 1);
             const cy = skin.comboPosition * k;
+            ctx.globalAlpha = a;
+            if (add) ctx.globalCompositeOperation = 'lighter';
+            let dx = cx - total / 2;
+            ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs * sc.y; drawTinted(ctx, d, dx, cy - dh / 2, widths[i], dh, tint); dx += widths[i] + gap; });
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+        };
+        if (roll) {
+            const brk = (skin && skin.colourBreak) || 'rgba(255,0,0,1)';
+            for (const ccx of centres) {
+                if (roll.left > 0) comboText(roll.left, ccx, roll.alpha, skin && skin.comboDigits ? { x: 1, y: 1 } : 1, null, false);
+                if (roll.since < 200) {
+                    const g = 1 + 3 * (roll.since / 200);
+                    comboText(roll.from, ccx, 0.8 * (1 - roll.since / 200), skin && skin.comboDigits ? { x: g, y: g } : g, brk, true);
+                }
+            }
+        }
+        if (combo > 0 && skin && skin.comboDigits) {
             // while a long note is held the counter takes the skin's ColourHold (osu! wiki, skin.ini [Mania])
             let holding = false;
             for (const n of prep.notes) {
@@ -613,10 +698,7 @@
                 if (n.end != null && n.judge !== 'MISS' && n.hitAt != null && n.hitAt <= t && t < Math.min(n.releaseAt ?? n.end, n.end)) { holding = true; break; }
             }
             const tint = holding ? skin.colourHold : null;
-            for (const ccx of centres) {
-                let dx = ccx - total / 2;
-                ds.forEach((d, i) => { const dh = d.bmp.height * d.s * k * cs; drawTinted(ctx, d, dx, cy - dh / 2, widths[i], dh, tint); dx += widths[i] + gap; });
-            }
+            for (const ccx of centres) comboText(combo, ccx, 1, { x: 1, y: bounce }, tint, false);
         } else if (combo > 0) {
             ctx.fillStyle = 'rgba(255,255,255,0.92)';
             ctx.font = `800 ${Math.round(h * 0.055)}px system-ui, sans-serif`;
