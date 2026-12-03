@@ -1005,7 +1005,7 @@
             if (!warmed) { warmed = true; session.mixer.warm([...new Set(sounds.concat(loops).flatMap((s2) => s2.names))]); }
             while (soundIdx < sounds.length && sounds[soundIdx].t <= t) {
                 const s2 = sounds[soundIdx++];
-                if (t - s2.t < 120 && (!s2.burst || prefs.comboBurst)) session.mixer.play(s2.names, s2.vol, pan);
+                if (t - s2.t < 120 && (!s2.burst || prefs.comboBurst)) session.mixer.play(s2.names, s2.vol, pan, s2.rate);
             }
             // held sounds: start those that cover t, stop those that ended
             for (const [lp, x] of held) {
@@ -2612,6 +2612,7 @@
                     for (const n of ev.names) {
                         const b = bufs.get(n); if (!b) continue;
                         const sn = actx.createBufferSource(); sn.buffer = b;
+                        if (ev.rate && ev.rate !== 1) sn.playbackRate.value = ev.rate;
                         const gv = actx.createGain(); gv.gain.value = Math.max(0, Math.min(1, ev.vol));
                         sn.connect(gv); gv.connect(fx); sn.start(at);
                     }

@@ -27,7 +27,8 @@ have, as the game does (and the whole set when a visitor has no skin).
 
 osu!'s default hit sounds and gameplay sounds (hitnormal, whistle, finish,
 clap, slider ticks, slides and whistles, spinnerspin, spinnerbonus,
-combobreak, sectionpass, sectionfail; taiko's drum sounds), copied
+combobreak, sectionpass, sectionfail; taiko's drum sounds; catch-banana,
+played for caught bananas), copied
 unchanged from `osu.Game.Resources/Skins/Legacy` and `.../Samples/Gameplay`
 in the same repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The
 replay player (js/replay/sounds.js) plays them for any sound the beatmap

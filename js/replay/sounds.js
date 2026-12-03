@@ -7,7 +7,9 @@
    - standard: a circle or slider head when hit, slider repeats and ends
      with their own node sounds, ticks, a spinner at its end;
    - taiko: every key press (centre: hitnormal, rim: hitclap), a finish
-     for big notes; catch: caught fruit and droplets (as ticks);
+     for big notes; catch: caught fruit and droplets (as ticks), and caught
+     bananas (the skin's metronomelow, else catch-banana, each a step higher:
+     osu!lazer's 0.77 + 0.006 per banana; ev.rate is the playback speed);
    - mania: each note when hit.
    A name may be a chain "map:normal-hitclap2>normal-hitclap": the first
    that exists plays. "map:" is a sample in the beatmap's own folder (osu!
@@ -168,9 +170,17 @@
             }
             comboBreaks(comboTimeline(mode, prep), out);
         } else if (mode === 2) {
+            const bananaNo = new Map(); // a shower's bananas so far
             for (const o of prep.flat) {
+                const no = o.kind === 'banana' ? bananaNo.get(o.parent) || 0 : 0;
+                if (o.kind === 'banana') bananaNo.set(o.parent, no + 1);
                 if (!o.caught) continue;
                 const src = map.objects[o.parent] || {};
+                if (o.kind === 'banana') {
+                    const s = resolve(map, o.time, 0, src.normalSet, 0, src.sampleVolume, src.sampleIndex);
+                    if (Number.isFinite(o.time)) out.push({ t: o.time, names: ['metronomelow>catch-banana'], vol: s.vol, rate: 0.77 + no * 0.006 });
+                    continue;
+                }
                 if (o.kind === 'fruit') push(o.time, resolve(map, o.time, src.hitSound, src.normalSet, src.additionSet, src.sampleVolume, src.sampleIndex, src.sampleFile));
                 else if (o.kind === 'droplet') { const s = resolve(map, o.time, 0, src.normalSet, 0, src.sampleVolume, src.sampleIndex); push(o.time, { names: [chain(`${s.set}-slidertick`, s.idx)], vol: s.vol }); }
             }
@@ -248,13 +258,14 @@
             setVolume(v) { mixer.volume = v; if (gain) gain.gain.value = v; },
             warm(names) { ensure(); for (const n of names) load(n); },
             // pan: -1 left ear … 1 right ear (a comparison plays each player on one side)
-            play(names, vol, pan) {
+            play(names, vol, pan, rate) {
                 if (!ensure() || mixer.volume <= 0) return;
                 for (const n of names) {
                     load(n).then((buf) => {
                         if (!buf) return;
                         const src = ctx.createBufferSource();
                         src.buffer = buf;
+                        if (rate && rate !== 1) src.playbackRate.value = rate;
                         const g = ctx.createGain();
                         g.gain.value = Math.max(0, Math.min(1, vol));
                         src.connect(g);

@@ -145,10 +145,14 @@
         }
         applyOffsets(objects, mods);
         // the last fruit/droplet of each combo: the plate's pile explodes when it's caught
+        // (as osu!lazer: a banana shower's last banana always ends a combo, and a shower does
+        // not end the combo before it, so the pile rides through the shower and explodes with it)
         for (let i = 0; i < objects.length; i++) {
-            const nextNew = i === objects.length - 1 || map.objects[i + 1].newCombo;
-            if (!nextNew) continue;
             const o = objects[i];
+            if (o.kind === 'shower') { if (o.nested.length) o.nested[o.nested.length - 1].lastInCombo = true; continue; }
+            const next = map.objects[i + 1];
+            const nextNew = i === objects.length - 1 || (next.newCombo && !(next.type & 8));
+            if (!nextNew) continue;
             const list = o.nested ? o.nested.filter((n) => n.kind === 'fruit' || n.kind === 'droplet') : [o];
             if (list.length) list[list.length - 1].lastInCombo = true;
         }
@@ -353,7 +357,7 @@
         const hyperColour = (skin && skin.hyperFruit) || 'rgba(255,40,40,0.9)';
         const yOf = (time) => plateY - ((time - t) / prep.preempt) * plateY;
         const radiusOf = (o) => fruitR * (o.kind === 'droplet' ? 0.8 : o.kind === 'tiny' ? 0.4 : 1);
-        const colourOf = (o) => colours[o.combo % colours.length];
+        const colourOf = (o) => (o.kind === 'banana' ? bananaLook(o).colour : colours[o.combo % colours.length]);
         const f = prep.flat;
         const ei = eventBefore(prep, t);
         const c = prep.catcherAt(t);
@@ -386,7 +390,7 @@
                 ctx.save();
                 ctx.translate(x, y);
                 if (rot) ctx.rotate(rot);
-                drawTinted(ctx, img.base, -size / 2, -size / 2, size, size, o.kind === 'banana' ? BANANA_COLOURS[Math.abs(Math.round(o.time)) % 3] : colourOf(o));
+                drawTinted(ctx, img.base, -size / 2, -size / 2, size, size, o.kind === 'banana' ? bananaLook(o).colour : colourOf(o));
                 if (img.overlay) ctx.drawImage(img.overlay.bmp, -size / 2, -size / 2, size, size);
                 ctx.restore();
             } else {
@@ -413,7 +417,15 @@
             // full until 40% of the fall, fading out by 60%, nothing near the plate
             if (prep.hidden) { const done = 1 - (o.time - t) / prep.preempt; alpha = done < 0.4 ? 1 : Math.max(0, 1 - (done - 0.4) / 0.2); }
             if (o.time < t) alpha *= Math.max(0, 1 - (t - o.time) / 400); // a miss keeps falling, fading
-            const spin = o.kind === 'droplet' || o.kind === 'tiny' ? (o.time - t) / 300 : o.kind === 'banana' ? (o.time - t) / 500 : tiltOf(o);
+            if (o.kind === 'banana') {
+                // osu!lazer's DrawableBanana: from a random size (0.6 to 2.2) and angle down to
+                // 0.6 and another angle as it falls; a missed one keeps going
+                const L = bananaLook(o);
+                const q = 1 - (o.time - t) / prep.preempt;
+                drawObject(o, ox + o.ex * k, y, alpha, ((L.a0 + (L.a1 - L.a0) * q) * Math.PI) / 180, Math.abs(L.s0 + (0.6 - L.s0) * q));
+                continue;
+            }
+            const spin = o.kind === 'droplet' || o.kind === 'tiny' ? (o.time - t) / 300 : tiltOf(o);
             drawObject(o, ox + o.ex * k, y, alpha, spin);
         }
 
@@ -422,7 +434,12 @@
         let gone = null; // { kind: 'explode' | 'drop', at, items }
         for (let j = ei; j >= 0 && pile.length < 40; j--) {
             const o = f[j];
-            if (o.kind === 'tiny' || o.kind === 'banana') continue;
+            if (o.kind === 'tiny') continue;
+            if (o.kind === 'banana') {
+                if (o.lastInCombo) { if (t - o.time < 1000) gone = { kind: 'explode', at: o.time, items: collectBefore(f, j + 1) }; break; }
+                if (o.caught) pile.push(o);
+                continue;
+            }
             if (!o.caught) { // a miss: what was on the plate fell off
                 if (t - o.time < 750) { gone = { kind: 'drop', at: o.time, items: collectBefore(f, j) }; }
                 break;
@@ -462,12 +479,12 @@
             ctx.globalCompositeOperation = 'lighter';
             for (let j = ei; j >= 0 && t - f[j].time < 700; j--) {
                 const o = f[j];
-                if (!o.caught || o.kind === 'banana' || o.kind === 'tiny') continue;
+                if (!o.caught || o.kind === 'tiny') continue;
                 const dt = t - o.time;
                 const [x] = plateAt(o);
                 const y = plateY; // the catcher's top edge, where osu! stands the lighting
                 const colour = colourOf(o);
-                if (o.kind === 'fruit' && dt < 300) {
+                if ((o.kind === 'fruit' || o.kind === 'banana') && dt < 300) {
                     const sc = Math.max(0.35, Math.min(1.125, (o.comboAfter || 0) / 200));
                     const q = 1 - Math.pow(1 - Math.min(1, dt / 160), 3);
                     glow(ex1, x, y, (1 + (16 * sc - 1) * q) * cu0, (0.9 + 0.2 * q) * cu0, 1 - dt / 300, colour);
@@ -573,13 +590,14 @@
         const plateTop = catcherImg ? plateY + topPadding(catcherImg.bmp) * catcherSize(catcherImg)[1] : plateY;
         const place = (o, idx, catcherX) => {
             const off = Math.max(-plateHalf, Math.min(plateHalf, (o.ex - prep.catcherAt(o.time).x) * k));
-            const r = radiusOf(o) * 0.5;
+            const r = radiusOf(o) * pileLook(o).scale;
             const lift = ((idx * 37) % 7) / 7;
             return { x: catcherX + off, y: plateTop - r * (0.8 + lift * 0.35) };
         };
         for (let n = pile.length - 1; n >= 0; n--) {
             const p = place(pile[n], n, cx);
-            drawObject(pile[n], p.x, p.y, 1, tiltOf(pile[n]), 0.5);
+            const pl = pileLook(pile[n]);
+            drawObject(pile[n], p.x, p.y, 1, pl.rot, pl.scale);
         }
         /* the pile leaving the plate, as osu! animates it (lazer's Catcher, matching stable):
            explode (the combo's last object caught): each piece flies out sideways to 6x
@@ -603,7 +621,7 @@
                     y += 75 * cu * (1 - Math.cos((Math.min(1, dt / 750) * Math.PI) / 2));
                     a = 1 - dt / 750;
                 }
-                if (a > 0) drawObject(o, x, y, a, tiltOf(o), 0.5);
+                if (a > 0) { const pl = pileLook(o); drawObject(o, x, y, a, pl.rot, pl.scale); }
             });
         }
 
@@ -721,6 +739,37 @@
         return pad;
     }
 
+    /* osu!'s StatelessRNG (osu!lazer, MIT): a number from a seed and a series, the same every
+       time. A banana's seed is its start time, whole milliseconds. */
+    const M64 = (1n << 64n) - 1n;
+    function rngULong(seed, series) {
+        let x = ((BigInt(series >>> 0) << 32n) | BigInt(seed >>> 0)) ^ 0x12345678n;
+        x ^= x >> 33n; x = (x * 0xff51afd7ed558ccdn) & M64;
+        x ^= x >> 33n; x = (x * 0xc4ceb9fe1a85ec53n) & M64;
+        x ^= x >> 33n;
+        return x;
+    }
+    const rngSingle = (seed, series) => Number(rngULong(seed, series) & 0xffffffn) / 16777216;
+    // a banana's colour, starting size and angles (lazer's Banana and DrawableBanana)
+    function bananaLook(o) {
+        if (!o.look) {
+            const seed = Math.trunc(o.time);
+            o.look = {
+                colour: BANANA_COLOURS[Number(rngULong(seed, 0) % 3n)],
+                s0: 0.6 + 1.6 * rngSingle(seed, 3),
+                a0: 180 * (rngSingle(seed, 1) * 2 - 1),
+                a1: 180 * (rngSingle(seed, 2) * 2 - 1),
+            };
+        }
+        return o.look;
+    }
+    // how a caught object sits on the plate: half size; a banana keeps the size (0.6) and
+    // angle it was caught at
+    function pileLook(o) {
+        if (o.kind === 'banana') return { rot: (bananaLook(o).a1 * Math.PI) / 180, scale: 0.3 };
+        return { rot: tiltOf(o), scale: 0.5 };
+    }
+
     // a fruit's fixed tilt, ±12°, the same every time it is drawn
     function tiltOf(o) {
         const x = Math.sin(o.time * 12.9898 + o.ex * 78.233) * 43758.5453;
@@ -732,9 +781,10 @@
         const out = [];
         for (let j = end - 1; j >= 0 && out.length < 40; j--) {
             const o = f[j];
-            if (o.kind === 'tiny' || o.kind === 'banana') continue;
-            if (!o.caught) break;
+            if (o.kind === 'tiny') continue;
             if (o.lastInCombo && j !== end - 1) break;
+            if (o.kind === 'banana') { if (o.caught) out.push(o); continue; }
+            if (!o.caught) break;
             out.push(o);
         }
         return out;
