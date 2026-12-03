@@ -382,6 +382,8 @@
             // a skin's own circle stands in for its slider start; osu!'s default only when it has neither
             if (!img.sliderstartcircle) { img.sliderstartcircle = img.hitcircle; img.sliderstartcircleoverlay = img.hitcircleoverlay; }
             for (const n of STD_IMAGES) if (!img[n] && def.img[n] && !STD_NO_DEFAULT.has(n) && !exists(n)) img[n] = def.img[n];
+            // a blank particle file still makes the new-style judgement (osu!lazer), only without particles
+            for (const n of ['particle50', 'particle100', 'particle300']) if (!img[n] && exists(n)) img[n] = BLANK;
             // judgements drawn as an animation (hit100-0, hit100-1, ...): osu! plays the frames
             // at 60 per second and holds the last, without the bounce of a still image
             const hitAnim = {};
@@ -443,6 +445,9 @@
                 allowBallTint: yes(g.AllowSliderBallTint, false),
                 overlayAbove: yes(g.HitCircleOverlayAboveNumber ?? g.HitCircleOverlayAboveNumer, true),
                 cursorRotate: yes(g.CursorRotate, true),
+                // the trail turns with the cursor (CursorTrailRotate, default on; osu!lazer's LegacyCursorTrail)
+                cursorTrailRotate: yes(g.CursorTrailRotate, true),
+                version: skinVersion(g.Version),
                 cursorExpand: yes(g.CursorExpand, true),
                 cursorCentre: yes(g.CursorCentre, true),
                 // the input overlay's numbers ([Colours] InputOverlayText, black by default)
@@ -651,9 +656,10 @@
         'approachcircle', 'sliderfollowcircle', 'sliderscorepoint', 'reversearrow', 'followpoint', 'cursor', 'cursormiddle', 'cursortrail',
         'hit0', 'hit50', 'hit100', 'hit300', 'spinner-background', 'spinner-circle', 'spinner-approachcircle', 'spinner-metre',
         'spinner-glow', 'spinner-bottom', 'spinner-top', 'spinner-middle', 'spinner-middle2', 'spinner-clear', 'spinner-spin', 'spinner-rpm',
-        'inputoverlay-key', 'inputoverlay-background'];
+        'inputoverlay-key', 'inputoverlay-background', 'particle50', 'particle100', 'particle300'];
     // parts that are simply absent when a skin doesn't draw them (no default stands in)
-    const STD_NO_DEFAULT = new Set(['sliderendcircle', 'sliderendcircleoverlay', 'sliderstartcircle', 'sliderstartcircleoverlay', 'cursormiddle',
+    // (particle50/100/300: only a skin's own turn its judgements into the new style, as osu!lazer)
+    const STD_NO_DEFAULT = new Set(['particle50', 'particle100', 'particle300', 'sliderendcircle', 'sliderendcircleoverlay', 'sliderstartcircle', 'sliderstartcircleoverlay', 'cursormiddle',
         'spinner-background', 'spinner-circle', 'spinner-metre']);
     let defaultStdPromise = null;
     function loadDefaultStd() {

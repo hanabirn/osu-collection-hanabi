@@ -955,29 +955,81 @@
             }
         }
 
-        // judgements where they happened
+        /* judgements where they happened, as osu!lazer's LegacyJudgementPieceOld / New (its
+           rewrite of stable). Old style: in over 120 ms, out from 500 over 600; a hit springs
+           0.6 -> 1.1 -> 0.9 -> 1; a miss drops from 1.6x, sinks 80 (skin 2.0+) and tilts. A skin
+           with particle50/100/300 shows that result in the new style instead: 150 of its particles
+           burst out (additive, up to 70 skin px, each fading over 1/3 to all of 1.6 s), the image
+           grows 0.9 -> 1.05, and the old style flashes over it at half strength for a moment.
+           An animated judgement (hit100-0, -1 ...) only fades, as stable. */
         const ev = prep.events;
         const ei = eventBefore(ev, t);
-        const js = 1; // the skin's own size, as stable
-        for (let j = ei; j >= 0 && t - ev[j].jt < 800; j--) {
+        const inQ = (q) => q * q, outQ = (q) => 1 - (1 - q) * (1 - q);
+        const oldScale = (dt, fin) => (dt < 96 ? 0.6 + 0.5 * (dt / 96) : dt < 120 ? 1.1 : dt < 144 ? 1.1 - 0.2 * ((dt - 120) / 24) : dt < 168 ? 0.95 + (fin - 0.95) * ((dt - 144) / 24) : fin);
+        for (let j = ei; j >= 0 && t - ev[j].jt < 1100; j--) {
             const e = ev[j];
             if (!e.count) continue;
-            const p = (t - e.jt) / 800;
+            const dt = t - e.jt;
             const name = e.result === 'MISS' ? 'hit0' : `hit${e.result}`;
             const frames = skin.hitAnim && skin.hitAnim[name];
             const animated = !!frames;
-            const img = animated ? frames[Math.min(frames.length - 1, Math.floor((t - e.jt) / (1000 / 60)))] : I[name];
+            const img = animated ? frames[Math.min(frames.length - 1, Math.floor(dt / (1000 / 60)))] : I[name];
             const o = e.o;
             const px = X(o.kind === 'slider' ? o.endX + o.off : o.sx), py = Y(o.kind === 'slider' ? o.endY + o.off : o.sy);
-            ctx.globalAlpha = p < 0.7 ? 1 : (1 - p) / 0.3;
-            const pop = animated ? 1 : p < 0.1 ? 0.8 + 2 * p * 1.5 : 1.1;
-            const drop = e.result === 'MISS' ? p * R * 0.8 : 0;
-            if (img) { const iw = img.bmp.width * img.s * u * pop * js, ih = img.bmp.height * img.s * u * pop * js; ctx.drawImage(img.bmp, px - iw / 2, py - ih / 2 + drop, iw, ih); }
-            else if (e.result !== '300') {
+            const fade = dt < 120 ? dt / 120 : dt < 500 ? 1 : Math.max(0, 1 - (dt - 500) / 600);
+            const miss = e.result === 'MISS';
+            const part = !miss && I[`particle${e.result}`];
+            if (part && !part.blank) {
+                // the burst (started 100 ms in, so it breaks away from the middle at once)
+                if (!e.spray) {
+                    let seed = (Math.imul(Math.round(e.jt), 0x9e3779b1) + j) >>> 0;
+                    const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let x = seed; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+                    e.spray = Array.from({ length: 150 }, () => ({ dist: rnd() * 0.5, dur: 1600 / 3 + rnd() * (1600 - 1600 / 3), dir: rnd() * Math.PI * 2 }));
+                }
+                const pt = dt + 100, boom = Math.max(0, 1 - pt / 1600);
+                const pw = part.bmp.width * part.s * u, ph = part.bmp.height * part.s * u;
+                ctx.globalCompositeOperation = 'lighter';
+                for (const sp of e.spray) {
+                    const q = Math.min(1, pt / sp.dur);
+                    const a = fade * boom * (1 - q);
+                    if (a <= 0) continue;
+                    const d = sp.dist * q * 140 * u;
+                    ctx.globalAlpha = a;
+                    ctx.drawImage(part.bmp, px + Math.sin(sp.dir) * d - pw / 2, py + Math.cos(sp.dir) * d - ph / 2, pw, ph);
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+            if (!img) {
+                if (part || e.result === '300') continue;
+                ctx.globalAlpha = fade;
                 ctx.fillStyle = JUDGE_COLOR[e.result];
-                ctx.font = `800 ${Math.round(R * 0.7 * js)}px system-ui, sans-serif`;
+                ctx.font = `800 ${Math.round(R * 0.7)}px system-ui, sans-serif`;
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(e.result === 'MISS' ? '×' : e.result, px, py + drop);
+                ctx.fillText(miss ? '×' : e.result, px, py + (miss ? inQ(Math.min(1, dt / 1100)) * 80 * k : 0));
+                continue;
+            }
+            const draw = (sc, a, dy = 0, rot = 0) => {
+                if (a <= 0) return;
+                const iw = img.bmp.width * img.s * u * sc, ih = img.bmp.height * img.s * u * sc;
+                ctx.globalAlpha = Math.min(1, a);
+                if (rot) { ctx.save(); ctx.translate(px, py + dy); ctx.rotate(rot); ctx.drawImage(img.bmp, -iw / 2, -ih / 2, iw, ih); ctx.restore(); }
+                else ctx.drawImage(img.bmp, px - iw / 2, py + dy - ih / 2, iw, ih);
+            };
+            if (part) {
+                draw(animated ? 1 : 0.9 + 0.15 * Math.min(1, dt / 1100), fade);
+                // the old style over it, additive: to half strength by 40 ms, gone by 340
+                const ta = dt < 40 ? 0.5 * outQ(Math.max(0, (dt + 16) / 56)) : Math.max(0, 0.5 * (1 - (dt - 40) / 300));
+                if (ta > 0) { ctx.globalCompositeOperation = 'lighter'; draw(oldScale(dt, 1.05), fade * ta); ctx.globalCompositeOperation = 'source-over'; }
+            } else if (animated) {
+                draw(1, fade);
+            } else if (miss) {
+                // a fixed tilt per miss, up to 8.6°: reached in 120 ms, then doubled by the end
+                const r0 = (((Math.imul(Math.round(e.jt), 0x9e3779b1) >>> 0) / 4294967296) * 2 - 1) * 8.6 * (Math.PI / 180);
+                const rot = dt < 120 ? r0 * (dt / 120) : r0 + r0 * inQ(Math.min(1, (dt - 120) / 980));
+                const dy = skin.version > 1 ? (-5 + 80 * inQ(Math.min(1, dt / 1100))) * k : 0;
+                draw(dt < 100 ? 1.6 - 0.6 * inQ(dt / 100) : 1, fade, dy, rot);
+            } else {
+                draw(oldScale(dt, 1), fade);
             }
         }
         ctx.globalAlpha = 1;
@@ -1006,10 +1058,13 @@
         if (trail) {
             const tw = trail.bmp.width * trail.s * u * (view.cursorScale || 1), th = trail.bmp.height * trail.s * u * (view.cursorScale || 1);
             const steps = I.cursormiddle ? 24 : 8;
+            // each part turned as the cursor is now (CursorTrailRotate, when the cursor rotates)
+            const tr = skin.cursorRotate !== false && skin.cursorTrailRotate !== false ? (t / 10000) * Math.PI * 2 : 0;
             for (let n = steps; n >= 1; n--) {
                 const p = prep.posAt(t - n * (I.cursormiddle ? 4 : 16));
                 ctx.globalAlpha = (1 - n / (steps + 1)) * 0.8;
-                ctx.drawImage(trail.bmp, X(p.x) - tw / 2, Y(p.y) - th / 2, tw, th);
+                if (tr) { ctx.save(); ctx.translate(X(p.x), Y(p.y)); ctx.rotate(tr); ctx.drawImage(trail.bmp, -tw / 2, -th / 2, tw, th); ctx.restore(); }
+                else ctx.drawImage(trail.bmp, X(p.x) - tw / 2, Y(p.y) - th / 2, tw, th);
             }
             ctx.globalAlpha = 1;
         }
