@@ -390,6 +390,8 @@
             SCORE_GLYPHS.forEach((g, i) => { out[`score-${g}`] = (ownFont && digits[i]) || def[`score-${g}`] || null; });
             if (!ownFont) out.scoreOverlap = 0;
             for (const n of RANK_IMAGES) out[n] = (await image(n)) || def[n] || null;
+            // the leaderboard's glow: a blank file in the skin hides it
+            for (const n of ['scoreboard-explosion-1', 'scoreboard-explosion-2']) if (!(await image(n)) && exists(n)) out[n] = BLANK;
             // the leaderboard's (and std key overlay's) numbers: scoreentry-0 ... 9, -x, -dot,
             // -comma, -percent. Only the skin's own set; without it plain text stands in.
             const entry = await Promise.all(SCORE_GLYPHS.map((g) => image(`scoreentry-${g}`)));
@@ -654,7 +656,8 @@
     const RANK_IMAGES = ['ranking-panel', 'ranking-title', 'ranking-accuracy', 'ranking-maxcombo', 'ranking-graph', 'ranking-perfect',
         'ranking-X', 'ranking-XH', 'ranking-S', 'ranking-SH', 'ranking-A', 'ranking-B', 'ranking-C', 'ranking-D',
         'hit0', 'hit50', 'hit100', 'hit300', 'hit300g', 'hit100k', 'mania-hit0', 'mania-hit50', 'mania-hit100', 'mania-hit200', 'mania-hit300', 'mania-hit300g',
-        'taiko-hit0', 'taiko-hit100', 'taiko-hit300', 'taiko-hit300g', 'taiko-hit100k', 'fruit-pear', 'fruit-pear-overlay', 'fruit-drop'];
+        'taiko-hit0', 'taiko-hit100', 'taiko-hit300', 'taiko-hit300g', 'taiko-hit100k', 'fruit-pear', 'fruit-pear-overlay', 'fruit-drop',
+        'scoreboard-explosion-1', 'scoreboard-explosion-2'];
     let defaultRankingPromise = null;
     function loadDefaultRanking() {
         if (!defaultRankingPromise) {

@@ -477,13 +477,33 @@
             const v = { MAX: 320, 300: 300, 200: 200, 100: 100, 50: 50, MISS: 0 };
             for (const e of prep.events || []) { sum += v[e.judge] || 0; times.push(e.judgedAt); vals.push(sum); }
         } else if (mode === 0) {
-            // standard: each object's result with the combo multiplier (stable: × (1 + combo / 25))
+            /* standard, as stable's score v1 (osu!lazer's LegacyScoreSimulator): an object's result
+               plus result × combo before it × the difficulty and mod multiplier / 25; a slider's
+               head, repeats and end 30 each and its ticks 10; a spinner 100 a spin and 1000 more a
+               spin from the required spins + 3 on */
+            const mult = prep.scoreMult || 1;
+            const adds = [];
             for (const e of prep.events || []) {
-                if (!e.count) continue;
-                const v = { 300: 300, 100: 100, 50: 50, MISS: 0 }[e.result] || 0;
-                sum += v * (1 + Math.max(0, (e.comboAfter || 1) - 1) / 25);
-                times.push(e.jt); vals.push(sum);
+                let v = 0;
+                if (e.count) {
+                    const base = { 300: 300, 100: 100, 50: 50 }[e.result] || 0;
+                    v = base + Math.trunc(Math.max(0, (e.comboAfter || 1) - 1) * (base / 25) * mult);
+                } else if (e.part === 'end') v = e.hit ? 30 : 0;
+                else if (e.part === 'tick') v = e.hit ? (e.pt === 'tick' ? 10 : 30) : 0;
+                else if (e.combo === 1) v = 30; // a slider's head
+                adds.push({ t: e.jt, v });
             }
+            const gap = (window.replayStd && window.replayStd.SPIN_BONUS_GAP) || 3;
+            for (const o of prep.objs || []) {
+                if (o.kind !== 'spinner' || !o.turns) continue;
+                let n = 1;
+                for (const e of o.turns) {
+                    while (Math.abs(e.total) >= n * 2 * Math.PI) { adds.push({ t: e.t, v: 100 + (n >= o.required + gap ? 1000 : 0) }); n++; }
+                }
+            }
+            adds.sort((x, y) => x.t - y.t);
+            for (const a of adds) { sum += a.v; times.push(a.t); vals.push(sum); }
+            prep.scoreModel = sum; // (unscaled, for checking against the replay's own score)
         } else if (mode === 1) {
             // taiko: a hit's value with the combo bonus (up to +100% from 100 combo on, as in stable)
             for (const e of prep.events || []) {
@@ -499,11 +519,18 @@
             }
         }
         const k = sum > 0 ? (Number(finalScore) || 0) / sum : 0;
-        return (t) => {
+        const at = (t) => {
             let lo = 0, hi = times.length - 1, ans = -1;
             while (lo <= hi) { const mid = (lo + hi) >> 1; if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
             return ans < 0 ? 0 : Math.round(vals[ans] * k);
         };
+        // when the running score first goes above s (Infinity if it never does)
+        at.firstAbove = (s) => {
+            let lo = 0, hi = times.length - 1, ans = -1;
+            while (lo <= hi) { const mid = (lo + hi) >> 1; if (Math.round(vals[mid] * k) > s) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
+            return ans < 0 ? Infinity : times[ans];
+        };
+        return at;
     }
 
     /* early / late hits so far and their mean offset (mania): one pass, looked up by time */
@@ -1334,6 +1361,51 @@
                 .filter((e) => e.score > 0)
                 .sort((a, b) => b.score - a.score);
         }).catch(() => { board = []; });
+        /* the leaderboard's rows at time t, sliding as in osu!stable when the player passes
+           someone: each row eases toward its new place (the user's footage: 63% of the way in
+           260 ms, settled after about a second), the player's row drawn last. Rows: the top
+           ones, or the first plus the ones just above the player once it is further down. */
+        let boardCross = null, boardCrossFor = null;
+        function boardRows(t, pos, nRows, me) {
+            if (boardCrossFor !== board) {
+                boardCrossFor = board;
+                // when the player goes past each entry, and the list of passes in time order
+                boardCross = board.map((e) => liveScore.firstAbove(e.score)).map((tc, j) => ({ tc, j })).filter((x) => Number.isFinite(x.tc)).sort((a, b) => a.tc - b.tc);
+            }
+            const n = board.length;
+            const posAt = (k) => n - k; // places above after the first k passes
+            const slotOf = (j, p) => {
+                if (p < nRows) return j < 0 ? p : j < p ? j : j + 1;
+                const s0 = p - (nRows - 2);
+                if (j < 0) return nRows - 1;
+                if (j === 0) return 0;
+                return j < p ? j - s0 + 1 : j - s0 + 2;
+            };
+            const TAU = 260, SPAN = 2500;
+            // passes up to t; the recent ones still move the rows
+            let k = 0;
+            while (k < boardCross.length && boardCross[k].tc <= t) k++;
+            let k0 = k;
+            while (k0 > 0 && t - boardCross[k0 - 1].tc < SPAN) k0--;
+            const slotAt = (j) => {
+                let s = slotOf(j, posAt(k0));
+                for (let i = k0; i < k; i++) s += (slotOf(j, posAt(i + 1)) - slotOf(j, posAt(i))) * (1 - Math.exp(-(t - boardCross[i].tc) / TAU));
+                return s;
+            };
+            const windowed = pos >= nRows;
+            const out = [];
+            // (the first entry last, so rows coming in from under it, once the board shows only
+            // the first and those just above the player, stay behind it as they fade in)
+            for (let j = n - 1; j >= 0; j--) {
+                const slot = slotAt(j);
+                const lo = windowed && j !== 0 ? (slot - 0.5) * 2 : slot + 1;
+                const alpha = Math.max(0, Math.min(1, lo, nRows - slot));
+                if (alpha > 0.01) out.push({ ...board[j], rank: j < pos ? j + 1 : j + 2, slot, alpha });
+            }
+            out.push({ ...me, rank: pos + 1, slot: slotAt(-1), alpha: 1, passedAt: k > 0 ? boardCross[k - 1].tc : null });
+            return out;
+        }
+
         function drawBoard(c, v, t, st2 = {}) {
             if (!board) return;
             const { w, h } = v;
@@ -1341,19 +1413,19 @@
             const score = liveScore(t);
             const pos = board.filter((e) => e.score > score).length; // places above the player
             const me = { name: replay.player, score, combo: st2.best || st2.combo || 0, me: true };
-            let rows;
-            if (pos < nRows) rows = [...board.slice(0, pos), me, ...board.slice(pos)].slice(0, nRows).map((e, i) => ({ ...e, rank: i + 1 }));
-            else rows = [{ ...board[0], rank: 1 }, ...board.slice(pos - (nRows - 2), pos).map((e, i) => ({ ...e, rank: pos - (nRows - 2) + i + 1 })), { ...me, rank: pos + 1 }];
+            const rows = boardRows(t, pos, nRows, me);
             if (v.hud === 'game') {
                 // (a phone held upright has no room beside the play for it)
                 if (w < h) return;
                 // as stable: no boxes, a dark fade behind each entry, its place large and faint
                 const rh = h * 0.074, rw = h * 0.2;
                 // stable's height for each mode (taiko: under the lane)
-                let y = h * [0.42, 0.575, 0.22, 0.29][replay.mode];
+                const y0 = h * [0.42, 0.575, 0.22, 0.29][replay.mode];
                 c.save();
                 c.textBaseline = 'alphabetic';
                 for (const r of rows) {
+                    const y = y0 + r.slot * rh;
+                    c.globalAlpha = r.alpha;
                     const g = c.createLinearGradient(0, 0, rw * 1.15, 0);
                     g.addColorStop(0, r.me ? 'rgba(40,40,60,0.55)' : 'rgba(0,0,0,0.42)');
                     g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1382,7 +1454,29 @@
                         c.fillText(`${r.combo.toLocaleString('en-US')}x`, rw, y + rh * 0.76);
                     } else drawEntryText(c, `${r.combo.toLocaleString('en-US')}x`, rw, top, u768, 'right', 'rgb(128,201,232)');
                     c.shadowBlur = 0;
-                    y += rh;
+                    // passing someone: the skin's scoreboard-explosion-2 shoots out to the right from
+                    // the entry's left edge and -1 swells behind it, both additive (the user's stable
+                    // footage: out to ~5x in 200 ms, gone after ~350 ms)
+                    if (r.me && r.passedAt != null && view.rankSkin) {
+                        const dt = t - r.passedAt;
+                        const ex2 = view.rankSkin['scoreboard-explosion-2'], ex1 = view.rankSkin['scoreboard-explosion-1'];
+                        const cy = y + rh * 0.7;
+                        const glow = (im, len, wid, a) => {
+                            if (!im || im.blank || a <= 0) return;
+                            const iw = im.bmp.width * im.s * u768 * len, ih = im.bmp.height * im.s * u768 * wid;
+                            c.globalAlpha = a;
+                            c.drawImage(im.bmp, 0, cy - ih / 2, iw, ih);
+                        };
+                        if (dt >= 0 && dt < 500) {
+                            c.save();
+                            c.globalCompositeOperation = 'lighter';
+                            const q = 1 - Math.pow(1 - Math.min(1, dt / 200), 3);
+                            glow(ex2, 1 + 4 * q, 0.9 + 0.2 * q, 1 - dt / 350);
+                            const q1 = 1 - Math.pow(1 - Math.min(1, dt / 500), 3);
+                            glow(ex1, 0.9, 1 + 0.3 * q1, 0.8 * (1 - dt / 450));
+                            c.restore();
+                        }
+                    }
                 }
                 c.restore();
                 return;
@@ -1392,10 +1486,13 @@
             const rw = Math.max(96, Math.min(230, w * 0.15, fb ? fb.x0 - 16 : 230)), rh = Math.max(24, Math.min(h * 0.05, rw * 0.26));
             const x = 8;
             // below the info card's corner (the player) and the lane (taiko)
-            let y = replay.mode === 1 ? h * 0.575 : Math.max(h * 0.42, (h - rows.length * (rh + 3)) / 2);
+            const shown = Math.min(nRows, board.length + 1);
+            const y0 = replay.mode === 1 ? h * 0.575 : Math.max(h * 0.42, (h - shown * (rh + 3)) / 2);
             c.save();
             c.textBaseline = 'alphabetic';
             for (const r of rows) {
+                const y = y0 + r.slot * (rh + 3);
+                c.globalAlpha = r.alpha;
                 c.fillStyle = r.me ? 'rgba(244,114,182,0.38)' : 'rgba(0,0,0,0.42)';
                 c.beginPath(); c.roundRect ? c.roundRect(x, y, rw, rh, rh * 0.18) : c.rect(x, y, rw, rh); c.fill();
                 if (r.me) { c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1; c.stroke(); }
@@ -1420,7 +1517,6 @@
                 c.textAlign = 'right'; c.fillStyle = '#7fd3ff';
                 c.font = `800 ${Math.round(rh * 0.32)}px system-ui, sans-serif`;
                 c.fillText(`${r.combo.toLocaleString()}x`, x + rw - pad, y + rh * 0.86);
-                y += rh + 3;
             }
             c.restore();
         }

@@ -322,7 +322,7 @@
                 for (const p of o.parts) {
                     if (p.type === 'head') events.push({ o, jt: p.hit ? p.at : o.time + w[50], combo: p.hit ? 1 : 'break' });
                     else if (p.type === 'legacylast') events.push({ o, jt: p.time, combo: p.hit ? 1 : 0, part: 'end', hit: p.hit });
-                    else events.push({ o, jt: p.time, combo: p.hit ? 1 : 'break', part: 'tick', hit: p.hit });
+                    else events.push({ o, jt: p.time, combo: p.hit ? 1 : 'break', part: 'tick', pt: p.type, hit: p.hit });
                 }
                 // lazer (no CL) judges a slider by its head's timing; stable by all its parts
                 events.push({ o, jt: o.end, result: lazerAcc ? o.headResult : o.result, combo: 0, count: true });
@@ -393,14 +393,36 @@
         }
         sparkKiai.sort((a, b) => a.from - b.from);
         const sparkBreaks = (map.breaks || []).filter((b) => b.end - b.start >= 650).map((b) => ({ from: b.start, to: b.end }));
+        /* stable's score multiplier (score v1): difficulty points from HP, CS, OD and the note density
+           over the drain time (osu!lazer's LegacyScoreSimulator), times the mods' multipliers */
+        let scoreMult = 1;
+        if (objs.length) {
+            const brk = (map.breaks || []).reduce((a, b) => a + (b.end - b.start), 0);
+            const drain = Math.round((objs[objs.length - 1].time - objs[0].time - brk) / 1000);
+            const dens = drain > 0 ? Math.min(16, Math.max(0, (objs.length / drain) * 8)) : 16;
+            const peppy = Math.round(((map.hp || 0) + (map.od || 0) + (map.cs || 0) + dens) / 38 * 5);
+            let modMult = 1;
+            if (mods & MOD.HD) modMult *= 1.06;
+            if (mods & MOD.HR) modMult *= 1.06;
+            if (mods & (MOD.DT | MOD.NC)) modMult *= 1.12;
+            if (mods & MOD.FL) modMult *= 1.12;
+            if (mods & MOD.EZ) modMult *= 0.5;
+            if (mods & 1) modMult *= 0.5; // NF
+            if (mods & MOD.HT) modMult *= 0.3;
+            if (mods & 4096) modMult *= 0.9; // SO
+            scoreMult = peppy * modMult;
+        }
         // the map's own combo colours come first, as in osu! (unless the visitor ticks 忽略譜面皮膚,
         // stable's "Ignore all beatmap skins")
         const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
-        return { mode: 0, mapColours, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, smoke, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
+        return { mode: 0, mapColours, scoreMult, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, smoke, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
     }
 
 
     const FADE_OUT = 240; // a hit circle's burst / a slider's fade after its end
+    // stable's spinner bonus (1000 a spin) starts at the required spins + 3 (the user's footage:
+    // Souzetsu Gekkou, 11 required, 19.7 spun, 6000 shown)
+    const SPIN_BONUS_GAP = 3;
     const tintCache = new WeakMap();
     function drawTinted(ctx, img, x, y, w, h, colour) {
         if (!colour) { ctx.drawImage(img.bmp, x, y, w, h); return; }
@@ -924,10 +946,11 @@
                 }
                 ctx.restore();
             };
-            // the bonus: from the second spin past the required ones, 1000 each, under the
-            // middle; each new one flashes in at 2x and shrinks to 1.28x as it fades (800 ms)
+            // the bonus: from the third spin past the required ones, 1000 each (stable; lazer
+            // starts one spin sooner), under the middle; each new one flashes in at 2x and
+            // shrinks to 1.28x as it fades (800 ms)
             {
-                const bonusFrom = req + 2;
+                const bonusFrom = req + SPIN_BONUS_GAP;
                 if (spins >= bonusFrom && t <= o.end + FADE_OUT) {
                     const count = Math.floor(spins) - bonusFrom + 1;
                     let since = 0;
@@ -1238,5 +1261,5 @@
         };
     }
 
-    window.replayStd = { prepareStd, drawStd, JUDGE, JUDGE_COLOR, MOD, windows };
+    window.replayStd = { SPIN_BONUS_GAP, prepareStd, drawStd, JUDGE, JUDGE_COLOR, MOD, windows };
 })();
