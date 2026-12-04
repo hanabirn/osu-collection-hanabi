@@ -1275,7 +1275,9 @@
                     for (const ch2 of text) {
                         if (ch2 === 'x') {
                             if (cf.x) { const gw = cf.x.bmp.width * cf.x.s * kk, gh = cf.x.bmp.height * cf.x.s * kk; ctx.drawImage(cf.x.bmp, dx, y - gh, gw, gh); dx += gw; }
-                            else { ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.7)}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('x', dx + 2, y); }
+                            // no "x" in the skin's combo font: stable / lazer draw none (a missing glyph is
+                            // skipped). 資訊模式 keeps a plain x
+                            else if (!game) { ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.7)}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('x', dx + 2, y); }
                             continue;
                         }
                         const g = cf.digits[Number(ch2)];

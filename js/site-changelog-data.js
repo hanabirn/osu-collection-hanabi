@@ -67,6 +67,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "重播的遊戲畫面：皮膚沒有連擊的「x」圖時，連擊數後面不再多畫一個大大的 x（和 osu! 一樣不畫）。",
+                'zh-Hans': "重播的游戏画面：皮肤没有连击的“x”图时，连击数后面不再多画一个大大的 x（和 osu! 一样不画）。",
+                en: "Replay game view: when a skin has no combo \"x\" image, no big x is drawn after the combo any more (osu! draws none either).",
+                ja: "リプレイのゲーム画面：スキンにコンボの「x」画像がないとき、コンボ数の後ろに大きな x を描かなくなりました（osu! と同じ）。",
+                ko: "리플레이 게임 화면: 스킨에 콤보 \"x\" 이미지가 없으면 콤보 뒤에 큰 x를 더 이상 그리지 않아요(osu!도 그리지 않아요).",
+                de: "Replay-Spielansicht: Hat ein Skin kein Combo-„x“-Bild, wird hinter der Combo kein großes x mehr gezeichnet (osu! zeichnet auch keins).",
+                es: "Vista de juego de la repetición: si una skin no tiene imagen de la «x» del combo, ya no se dibuja una x grande tras el combo (osu! tampoco la dibuja).",
+                fr: "Vue de jeu du replay : quand un skin n'a pas d'image pour le « x » du combo, plus de grand x après le combo (osu! n'en dessine pas non plus).",
+                ru: "Игровой вид повтора: если в скине нет картинки «x» для комбо, после комбо больше не рисуется большой x (osu! его тоже не рисует).",
+            },
+            {
                 zh: "Discord 🎬 錄影會放譜面的背景影片（mp4 / webm 的影片；重播設定裡「背景影片」關掉就用背景圖）。",
                 'zh-Hans': "Discord 🎬 录像会放谱面的背景视频（mp4 / webm 的视频；重播设置里关掉“背景视频”就用背景图）。",
                 en: "Discord 🎬 videos now show the map's background video (mp4 / webm ones; turn off Background video in the replay settings to keep the picture).",
