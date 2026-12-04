@@ -67,6 +67,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "重播的自訂畫面：太鼓也會顯示「FC 時」的 pp；圖譜卡片照模式顯示數值（太鼓 OD / HP、mania 鍵數 / OD / HP，不再出現 CS / AR）；mania 不再顯示空的 FC 欄。",
+                'zh-Hans': "重播的自定画面：太鼓也会显示「FC 时」的 pp；谱面卡片按模式显示数值（太鼓 OD / HP、mania 键数 / OD / HP，不再出现 CS / AR）；mania 不再显示空的 FC 栏。",
+                en: "Replay custom view: taiko now shows the FC pp too; the map card shows each mode's own numbers (taiko OD / HP, mania keys / OD / HP, no more CS / AR); mania no longer shows an empty FC line.",
+                ja: "リプレイのカスタム画面：太鼓でも FC 時の pp を表示。譜面カードはモードごとの数値に（太鼓は OD / HP、mania はキー数 / OD / HP、CS / AR は出ません）。mania の空の FC 欄はなくなりました。",
+                ko: "리플레이 사용자 화면: 태고에서도 FC pp를 보여 줘요. 비트맵 카드는 모드별 수치로(태고 OD / HP, mania 키 수 / OD / HP, CS / AR 없음). mania의 빈 FC 줄은 없앴어요.",
+                de: "Replay-Eigene Ansicht: Taiko zeigt jetzt auch die FC-pp; die Map-Karte zeigt die Werte des Modus (Taiko OD / HP, mania Tasten / OD / HP, kein CS / AR mehr); in mania keine leere FC-Zeile mehr.",
+                es: "Vista personalizada de la repetición: taiko muestra ahora también los pp de FC; la tarjeta del mapa muestra los valores de cada modo (taiko OD / HP, mania teclas / OD / HP, sin CS / AR); mania ya no muestra una línea de FC vacía.",
+                fr: "Vue personnalisée du replay : taiko affiche aussi les pp FC ; la carte de la map montre les valeurs propres au mode (taiko OD / HP, mania touches / OD / HP, plus de CS / AR) ; mania n'affiche plus de ligne FC vide.",
+                ru: "Своя раскладка повтора: в taiko теперь тоже есть pp за FC; карточка карты показывает параметры своего режима (taiko OD / HP, mania клавиши / OD / HP, без CS / AR); в mania больше нет пустой строки FC.",
+            },
+            {
                 zh: "重播的遊戲畫面：皮膚沒有連擊的「x」圖時，連擊數後面不再多畫一個大大的 x（和 osu! 一樣不畫）。",
                 'zh-Hans': "重播的游戏画面：皮肤没有连击的“x”图时，连击数后面不再多画一个大大的 x（和 osu! 一样不画）。",
                 en: "Replay game view: when a skin has no combo \"x\" image, no big x is drawn after the combo any more (osu! draws none either).",

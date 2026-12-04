@@ -388,8 +388,14 @@
     // pp: the player's live number, and "if no misses so far" from the same server
     const fcPp = { times: null, vals: null };
     (function loadFcPp() {
-        const bm = ctx.bm; if (!bm || !bm.beatmap_id || (MODE !== 0 && MODE !== 2)) return;
+        const bm = ctx.bm; if (!bm || !bm.beatmap_id || MODE === 3) return;
         let comboMax = 0; const states = [];
+        // osu!taiko: every note so far hit (a miss counted as a GREAT), the combo unbroken; drumrolls
+        // and swells don't count, as in the live pp (player.js ppStatesFor)
+        if (MODE === 1) for (const e of prep.events || []) {
+            const c = e.countsAfter || {};
+            states.push({ t: e.jt, n: states.length + 1, combo: states.length + 1, n300: (c[300] || 0) + (c.MISS || 0), n100: c[100] || 0, miss: 0 });
+        }
         // osu!catch: every fruit and droplet so far caught (a missed one counted as caught, the combo
         // unbroken); tiny droplets as they were (missing them never breaks a combo)
         if (MODE === 2) for (const o of prep.flat || []) {
@@ -635,7 +641,7 @@
         }
         el.classList.add('card', 'mapc'); const sid = 'm' + Math.random().toString(36).slice(2, 7);
         el.innerHTML = `<div class="cov" style="background-image:${coverVar}"><div class="t"><b>${meta.Title || ''}</b><span>${meta.Version || ''} · mapped by ${meta.Creator || ''}</span></div></div>
-            <div class="row"><span>CS <b>${map.cs ?? ''}</b></span><span>AR <b>${map.ar ?? ''}</b></span><span>OD <b>${map.od ?? ''}</b></span><span class="bpm">BPM <b class="bv">0</b></span><span style="margin-left:auto;color:#fbbf24;font-weight:800">${modsText.replace(/[^A-Z ]/g, '').trim()}</span></div>
+            <div class="row">${statChips().slice(0, 3).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span class="bpm">BPM <b class="bv">0</b></span><span style="margin-left:auto;color:#fbbf24;font-weight:800">${modsText.replace(/[^A-Z ]/g, '').trim()}</span></div>
             <svg viewBox="0 0 400 60" preserveAspectRatio="none"><defs><clipPath id="hdd${sid}"><rect class="dr" x="0" y="0" width="0" height="60"/></clipPath><linearGradient id="hdg${sid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cc)"/><stop offset="1" style="stop-color:var(--cc);stop-opacity:.12"/></linearGradient></defs>
             <path d="${curve}" fill="rgba(255,255,255,.13)"/><path d="${curve}" fill="url(#hdg${sid})" clip-path="url(#hdd${sid})"/><rect class="hd" y="0" width="2" height="60" fill="#fff"/></svg><div class="time tn"><span class="tn0"></span><span>${fmt(t1 - t0)}</span></div>`;
         requestAnimationFrame(() => { const b = el.querySelector('.t b'); if (b && b.scrollWidth > b.parentElement.clientWidth) b.classList.add('mq'); });
@@ -648,8 +654,10 @@
             return (S) => { if (S.pp != null) shown = ease(shown, S.pp, S.dt, 200, S.jumped); v.textContent = Math.round(shown); }; }
         el.classList.add('card'); el.style.cssText += ';padding:.5cqw 1cqw;min-width:10cqw';
         el.innerHTML = `<div class="lbl">Performance</div><div class="tn" style="font-size:2cqw;font-weight:800;line-height:1.05"><span class="v">0</span><span class="dim" style="font-size:.9cqw"> pp</span></div>
-            <div class="dim" style="font-size:.72cqw;margin-top:.2cqw">${L('FC 時')} <b class="tn f" style="color:#fde68a">–</b> pp</div><div style="height:.3cqw;border-radius:.2cqw;background:rgba(255,255,255,.12);margin-top:.35cqw;overflow:hidden"><i class="bar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#fde68a);transition:width .3s"></i></div>`;
+            <div class="dim fcl" style="font-size:.72cqw;margin-top:.2cqw">${L('FC 時')} <b class="tn f" style="color:#fde68a">–</b> pp</div><div class="fcl" style="height:.3cqw;border-radius:.2cqw;background:rgba(255,255,255,.12);margin-top:.35cqw;overflow:hidden"><i class="bar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#fde68a);transition:width .3s"></i></div>`;
         const v = el.querySelector('.v'), f = el.querySelector('.f'), bar = el.querySelector('.bar');
+        // mania has no FC pp (loadFcPp): no "FC 時" line or bar there
+        if (MODE === 3) el.querySelectorAll('.fcl').forEach((n) => n.remove());
         return (S) => { if (S.pp != null) shown = ease(shown, S.pp, S.dt, 200, S.jumped); v.textContent = Math.round(shown); if (S.fcPp != null) { fcShown = ease(fcShown, S.fcPp, S.dt, 200, S.jumped); f.textContent = Math.round(fcShown); bar.style.width = `${Math.min(100, (shown / Math.max(1, fcShown)) * 100)}%`; } };
     };
     B.hp = (el, st) => {
@@ -962,7 +970,11 @@
             return (S) => { q('.pp').textContent = S.pp == null ? '–' : `${Math.round(S.pp)}pp`; q('.ur').textContent = S.ur.toFixed(2); q('.ra').textContent = S.counts[100] ? `${(S.counts[300] / S.counts[100]).toFixed(1)}:1` : '–'; q('.mc').textContent = S.best; el.querySelectorAll('[data-k]').forEach((b) => { b.textContent = S.raw[b.dataset.k] ?? 0; }); };
         },
     };
-    const statChips = () => [['CS', map.cs], ['AR', map.ar], ['OD', map.od], ['HP', map.hp]].filter(([, v]) => v != null);
+    // the map's numbers that matter in this mode: taiko has no CS / AR; mania's CS is its key count
+    function statChips() {
+        const all = MODE === 1 ? [['OD', map.od], ['HP', map.hp]] : MODE === 3 ? [['', map.cs != null ? `${map.cs}K` : null], ['OD', map.od], ['HP', map.hp]] : [['CS', map.cs], ['AR', map.ar], ['OD', map.od], ['HP', map.hp]];
+        return all.filter(([, v]) => v != null);
+    }
     TB.map = {
         banner: (el) => {
             el.innerHTML = `<div class="tban" style="background:linear-gradient(90deg,rgba(10,10,14,.78),rgba(10,10,14,.3)),${BG} center/cover"><div class="tt"><div><b class="mqx">${title}</b></div><div><span class="mqx">[${meta.Version || ''}]</span></div></div><div class="chips">${statChips().map(([k, v]) => `<div class="chip2" style="--c:${SC[k]}"><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>`;
@@ -2192,7 +2204,7 @@
     // ---------- the catalogue: every part, every style, with live pictures and what moves ----------
     const PDESC = {
         player: L('玩家頭像、名字、國旗、pp 與排名（資料來自玩家頁）。'), score: L('目前分數。每一種樣式都可以在設定裡選要不要顯示 PP（這頁的預覽都打開了）。'), acc: L('準確率與評級。'), combo: L('目前的 combo。'), judg: L('每一種判定的次數（各模式用自己的判定名稱）。'),
-        he: L('每一下打得太早或太晚（打擊誤差）與 UR。'), keys: L('按鍵：按下狀態、按了幾次、每秒按幾下。'), lb: L('排行榜與你目前的名次。'), map: L('歌名、難度、圖譜數值與歌曲進度。有難度曲線的樣式，曲線顏色可以自己選。'), pp: L('即時 pp（std 另有「如果目前都沒 miss」的 FC pp）。'),
+        he: L('每一下打得太早或太晚（打擊誤差）與 UR。'), keys: L('按鍵：按下狀態、按了幾次、每秒按幾下。'), lb: L('排行榜與你目前的名次。'), map: L('歌名、難度、圖譜數值與歌曲進度。有難度曲線的樣式，曲線顏色可以自己選。'), pp: L('即時 pp（mania 以外另有「如果目前都沒 miss」的 FC pp）。'),
         hp: L('血條（我們自己的簡化算法，不是 osu! 的）。'), acccurve: L('準確率隨時間的變化。'), pop: L('打到不是最高判定時跳出的判定字。'), el: L('打得太早 / 太晚時的大字提示。'), tbpm: L('你敲擊的速度（換算成 BPM）和譜面本身的速度。'),
         diff: L('和前一名 / 第一名的分數差。'), fc: L('目前還是不是 Full Combo。'), mile: L('每 100 combo 在畫面中央出現的大數字。'), mods: L('這次用的 Mod。圖示用訪客皮膚的 selection-mod 圖（皮膚沒有就用 stable 預設圖）。這頁示範用 HD HR DT FL。'), time: L('歌曲剩下的時間。「時間＋曲線＋休息」把剩餘時間、難度曲線和休息倒數合在一起。'), text: L('訪客自己輸入的文字。可以調大小、顏色、字型、粗體 / 斜體和動態效果（下面示範各種效果）。'),
         spec: L('跟著音樂動的頻譜。'), vinyl: L('旋轉的唱片（中間是譜面封面）。'), brk: L('休息時間（break）出現的倒數。卡片樣式附整首歌的難度曲線（顏色可選）。'), prog: L('歌曲進度，並標出 miss 和 100 發生的位置。有難度曲線的樣式，曲線顏色可選。'), cgraph: L('整首歌的 combo 變化圖。'),
