@@ -23,16 +23,16 @@ async function idOf(entry) {
 // the languages the 🌐 menu offers (the site's nine)
 const LANGS = [['zh', '繁體中文', '🇹🇼'], ['zh-Hans', '简体中文', '🇨🇳'], ['en', 'English', '🇬🇧'], ['ja', '日本語', '🇯🇵'], ['ko', '한국어', '🇰🇷'], ['de', 'Deutsch', '🇩🇪'], ['es', 'Español', '🇪🇸'], ['fr', 'Français', '🇫🇷'], ['ru', 'Русский', '🇷🇺']];
 
-// lang given: that language alone (the 🌐 menu's answer); none: Chinese with English under it
+// the notes in one language, a blank line between points (easier to read than one block)
+function listIn(entry, lang) {
+    let d = (entry.items || []).map((it) => `• ${text(it, lang)}`).join('\n\n');
+    if (d.length > 3900) d = `${d.slice(0, 3890)}…`;
+    return d;
+}
+// lang given: that language alone (the 🌐 menu's answer); none: Chinese (embedsFor adds English after it)
 function embedFor(entry, lang) {
     const bot = entry.kind === 'bot';
-    const lines = (entry.items || []).map((it) => {
-        if (lang) return `• ${text(it, lang)}`;
-        const zh = text(it, 'zh'), en = text(it, 'en');
-        return en && en !== zh ? `• ${zh}\n  ${en}` : `• ${zh}`;
-    });
-    let description = lines.join('\n');
-    if (description.length > 3900) description = `${description.slice(0, 3890)}…`;
+    const description = listIn(entry, lang || 'zh');
     const T = {
         zh: ['網站更新', 'Discord bot 更新'], 'zh-Hans': ['网站更新', 'Discord bot 更新'], en: ['Site update', 'Discord bot update'],
         ja: ['サイト更新', 'Discord ボット更新'], ko: ['사이트 업데이트', '디스코드 봇 업데이트'], de: ['Seiten-Update', 'Discord-Bot-Update'],
@@ -45,6 +45,14 @@ function embedFor(entry, lang) {
         color: bot ? 0x5865f2 : 0xf472b6,
         footer: { text: bot ? 'osu! Collection · Discord bot' : 'osu! Collection · 重新整理網頁就能看到 / reload the page to see it' },
     };
+}
+
+// the announcement: the Chinese notes, then the English ones in a second box under them
+function embedsFor(entry) {
+    const zh = embedFor(entry), en = listIn(entry, 'en');
+    if (!en || en === zh.description) return [zh];
+    const { footer, ...top } = zh;
+    return [top, { title: `🇬🇧 ${entry.kind === 'bot' ? 'Discord bot update' : 'Site update'}`, description: en, color: zh.color, footer }];
 }
 
 async function announceChangelog(env) {
@@ -71,7 +79,7 @@ async function announceChangelog(env) {
             method: 'POST',
             headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                embeds: [embedFor(e)],
+                embeds: embedsFor(e),
                 // 🌐: anyone picks a language and gets the notes in it, seen only by them
                 components: [{ type: 1, components: [{ type: 3, custom_id: `cltr|${id}`, placeholder: '🌐 翻譯 · Translate · 翻訳 · 번역', options: LANGS.map(([value, label, emoji]) => ({ value, label, emoji: { name: emoji } })) }] }],
                 allowed_mentions: { parse: [] },
@@ -97,4 +105,4 @@ async function changelogInLanguage(origin, id, lang) {
     return null;
 }
 
-module.exports = { announceChangelog, changelogInLanguage };
+module.exports = { announceChangelog, changelogInLanguage, embedsFor };

@@ -7182,6 +7182,8 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 .rp-frame[data-size="full"] { --rp-w: 100vw; --rp-h: 100dvh; }
 .rp-overlay:has(.rp-frame[data-size="full"]) { padding: 0; }
 .rp-frame[data-size="full"], .rp-frame:fullscreen { border-radius: 0; border: 0; width: 100%; height: 100%; }
+/* editing a custom HUD layout (js/replay/hud.js): the player's control bar stays out of the way */
+.hd-editing .rp-bottom { display: none !important; }
 .rp-body { position: absolute; inset: 0; }
 /* top info strip */
 .rp-hud-top { top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 120px); display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); font-size: var(--fs-13); white-space: nowrap; overflow: hidden; }

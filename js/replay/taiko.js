@@ -553,7 +553,7 @@
         else if (last && last.result === 'MISS' && !clears.some((c) => c.t >= last.jt && c.t <= t)) state = 'fail';
         let frames = M[state] && M[state].length ? M[state] : state === 'clear' ? null : M.idle;
         if (state === 'clear' && !frames) frames = kiai && M.kiai && M.kiai.length ? M.kiai : M.idle;
-        const ms = view.hud === 'game' ? 0.74 : 0.6; // stable's size in the game view
+        const ms = (view.hud === 'game' || view.hud === 'custom') ? 0.74 : 0.6; // stable's size in the game view
         const mx = drumW * 0.04, my = bandTop + bandH * 0.09;
         // (taiko-flower-group is not drawn: only the wiki describes it and the user chose to
         // wait for stable footage to compare with)

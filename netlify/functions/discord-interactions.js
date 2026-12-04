@@ -25,6 +25,7 @@ const { getCtx, getEnv } = require('./_cf-env');
 const { buildOsdb, MODE_INT } = require('./_osdb');
 const { messageWithFile } = require('./_discord-attach');
 const L = require('./_discord-lib');
+const BtnExpire = require('./_discord-expire');
 
 const { PINK } = L;
 
@@ -489,7 +490,12 @@ function deferInto(interaction, work) {
         try {
             const out = await work();
             if (typeof out === 'string') await patch({ content: out });
-            else await patch({ content: '', embeds: [out.embed], components: out.components || [] });
+            else {
+                await patch({ content: '', embeds: [out.embed], components: out.components || [] });
+                // the score's buttons go grey after a while (_discord-expire.js)
+                const env = getEnv();
+                await BtnExpire.remember(env && env.KV_RESP_CACHE, interaction, out.components);
+            }
         } catch (err) {
             console.error('deferred command failed:', err && (err.stack || err));
             await patch({ content: t('export_fail') });
@@ -1432,6 +1438,10 @@ function osdbResponse(collections, baseName) {
 
 async function handleComponent(interaction, origin) {
     const id = (interaction.data && interaction.data.custom_id) || '';
+    // a score's buttons on an old message: grey them out instead (_discord-expire.js)
+    if (BtnExpire.isExpired(interaction.message, id)) {
+        return L.json({ type: L.R.UPDATE_MESSAGE, data: { components: BtnExpire.disabledRows(interaction.message.components) } });
+    }
 
     // 🖼 score card: card|<ruleset or ''>|<scoreId>, or a pick from a
     // /top or /leaderboard menu (value <ruleset or ''>|<scoreId>).

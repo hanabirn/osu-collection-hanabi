@@ -35,6 +35,7 @@ const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { announceChangelog } = require('./changelog-announce');
+const { expireDue } = require('../netlify/functions/_discord-expire');
 
 const FN_PREFIX = '/.netlify/functions/';
 
@@ -96,6 +97,11 @@ const CRON_SCHEDULE = {
 
 export default {
     async scheduled(event, env, ctx) {
+        /* 每 5 分鐘：Discord 成績訊息下的按鈕，發出 10 分鐘後變灰色不能按（_discord-expire.js）。 */
+        if (event.cron === '*/5 * * * *') {
+            ctx.waitUntil(expireDue(env).then((r) => console.log('按鈕過期:', r)).catch((err) => console.error('按鈕過期失敗:', err?.stack || err)));
+            return;
+        }
         /* 每 30 分鐘順便把新的「網站更新紀錄」貼到 Discord 頻道（changelog-announce.js）。 */
         if (event.cron === '20,50 * * * *') {
             ctx.waitUntil(announceChangelog(env)

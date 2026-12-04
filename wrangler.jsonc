@@ -48,7 +48,7 @@
     // .github/workflows/catalog-crawl.yml 與 scripts/catalog-crawl.mjs。
     // 別加回來：兩邊同時跑會讀到同一份曲庫，後上傳的那邊會蓋掉另一邊的新資料。
     "triggers": {
-        "crons": ["20,50 * * * *", "0 */6 * * *", "0 6 * * 1"],
+        "crons": ["*/5 * * * *", "20,50 * * * *", "0 */6 * * *", "0 6 * * 1"],
     },
 
     "alias": {

@@ -479,7 +479,7 @@
             drawTinted(ctx, img, 0, -ih / 2, iw, ih, colour);
             ctx.restore();
         };
-        if (view.hud === 'game' && (ex1 || ex2)) {
+        if ((view.hud === 'game' || view.hud === 'custom') && (ex1 || ex2)) {
             ctx.globalCompositeOperation = 'lighter';
             for (let j = ei; j >= 0 && t - f[j].time < 700; j--) {
                 const o = f[j];
@@ -669,7 +669,7 @@
             if (skin && skin.comboDigits) {
                 const ds = String(combo).split('').map((d) => skin.comboDigits[Number(d)]);
                 // 遊戲畫面: stable's size (about 7% of the screen's height at the default size)
-                const dk = view.hud === 'game' ? (h * 0.09 * (cs / 0.6)) / (ds[0].bmp.height * ds[0].s) : (h / 480) * cs * 0.8;
+                const dk = (view.hud === 'game' || view.hud === 'custom') ? (h * 0.09 * (cs / 0.6)) / (ds[0].bmp.height * ds[0].s) : (h / 480) * cs * 0.8;
                 const widths = ds.map((d) => d.bmp.width * d.s * dk);
                 const gap = -(skin.comboOverlap || 0) * dk;
                 const total = widths.reduce((a, b) => a + b, 0) + gap * (ds.length - 1);
@@ -683,7 +683,7 @@
                 // 1.5x out to 1.9x over 400 ms (ease out) as it fades, so it rings the white number
                 // rather than colouring it
                 const sinceCatch = last ? t - last.time : 1e9;
-                if (view.hud === 'game' && last && last.caught && sinceCatch >= 0 && sinceCatch < 400) {
+                if ((view.hud === 'game' || view.hud === 'custom') && last && last.caught && sinceCatch >= 0 && sinceCatch < 400) {
                     const p = sinceCatch / 400;
                     ctx.shadowBlur = 0;
                     ctx.globalCompositeOperation = 'lighter';

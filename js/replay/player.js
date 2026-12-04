@@ -1158,7 +1158,7 @@
         skipBtn.addEventListener('click', (e) => { e.stopPropagation(); clock.seekTo(skipTo); skipBtn.hidden = true; });
         // the skin's skip image, bottom right, fading in and out over 200 ms; returns whether it drew
         const drawSkip = (c, v, t) => {
-            const sk = v.hud === 'game' && v.hudSkin && v.hudSkin.skip;
+            const sk = (v.hud === 'game' || v.hud === 'custom') && v.hudSkin && v.hudSkin.skip;
             if (!sk || t >= skipUntil) return false;
             const a = Math.min(1, (t - START) / 200, (skipUntil - t) / 200);
             const fr = sk.frames[Math.floor((((t - START) / 1000) * sk.fps)) % sk.frames.length];
@@ -1886,6 +1886,15 @@
             c.restore();
         }
 
+        // what the skin shows on the play itself, in the game view and under a custom layout too:
+        // the countdown, the break's warning arrows, combo bursts, section pass / fail
+        function drawPlayEvents(c, v, t, st, who = hudA) {
+            const u = Math.min(v.h, v.w * 0.9) / 768;
+            drawCountdown(c, v, t);
+            drawWarnArrows(c, v, t, u);
+            drawBurst(c, v, t, st, u, who);
+            drawSection(c, v, t, u, who.sections);
+        }
         function drawGameHud(c, v, t, st, who = hudA) {
             const { w } = v;
             // sized by the screen's height, as in the game; on a phone held upright by its width
@@ -1893,10 +1902,7 @@
             const hs = view.hudSkin;
             const u = h / 768; // a skin's 1x pixel on this screen, as stable scales its HUD
             c.save();
-            drawCountdown(c, v, t);
-            drawWarnArrows(c, v, t, u);
-            drawBurst(c, v, t, st, u, who);
-            drawSection(c, v, t, u, who.sections);
+            drawPlayEvents(c, v, t, st, who);
             // the health bar
             // (a skin may have only the fill: the bar then floats on the play)
             if (hs && (hs['scorebar-colour'] || hs['scorebar-bg'])) {
@@ -2723,6 +2729,7 @@
                     s = M.draw(ctx, view, prep, t);
                     if (prefs.border !== false) drawFieldBorder(ctx, view);
                     if (view.hud === 'game') drawGameHud(ctx, view, t, s);
+                    else if (view.hud === 'custom') drawPlayEvents(ctx, view, t, s);
                     // a custom layout draws its own parts over the canvas (no canvas HUD then)
                     const ownHud = view.hud === 'custom';
                     if (!ownHud && prefs.board !== false) drawBoard(ctx, view, t, s);
@@ -2776,7 +2783,7 @@
            opts: { width, height, fps, bitrate, onProgress(0..1), signal } → Blob */
         const yieldNow = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
         session.renderVideo = async function renderVideo(opts = {}) {
-            const W = opts.width || 1280, H = opts.height || 720, FPS = opts.fps || 60;
+            const W = opts.width || 1920, H = opts.height || 1080, FPS = opts.fps || 60; // 1080p60 (videos play from our own storage: no Discord size limit)
             const rate = prep.rate || 1;
             const INTRO_S = 3; // the opening card, in real seconds, over the song's own lead-in
             const t0 = Math.max(0, first - 2000) - INTRO_S * 1000 * rate;
@@ -2792,7 +2799,7 @@
                 await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/vendor/mp4-muxer.js'; sc.onload = res; sc.onerror = () => rej(new Error('mp4-muxer')); document.head.appendChild(sc); });
             }
             const vCodec = 'avc1.64002A';
-            const vCfg = { codec: vCodec, width: W, height: H, bitrate: opts.bitrate || (playSecs > 300 ? 2_000_000 : 3_500_000) /* long maps a little lighter */, framerate: FPS, latencyMode: 'quality' };
+            const vCfg = { codec: vCodec, width: W, height: H, bitrate: opts.bitrate || (playSecs > 300 ? 5_000_000 : 8_000_000) /* long maps a little lighter */, framerate: FPS, latencyMode: 'quality' };
             if (!(await VideoEncoder.isConfigSupported(vCfg)).supported) throw new Error(L('這個瀏覽器不支援錄製影片，請用最新版的 Chrome 或 Edge'));
             const SR = 48000;
             const aCfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160_000 };
@@ -2968,6 +2975,7 @@
                         st = M.draw(c2, vview, prep, t);
                         drawFieldBorder(c2, vview);
                         if (vview.hud === 'game') drawGameHud(c2, vview, t, st);
+                        else if (vview.hud === 'custom') drawPlayEvents(c2, vview, t, st);
                         if (hv) {
                             // the visitor's own layout over the play (it has its own board, combo, meter)
                             vview.meterQueued = null;

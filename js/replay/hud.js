@@ -41,10 +41,16 @@
     const stage = ctx.stage || document.getElementById('rp-stage');
     const root = document.createElement('div');
     root.id = VIDEO ? 'hd-vroot' : 'hd-root';
-    // sizes follow the play area's HEIGHT, as in osu!: this box is 16:9 at the play area's height and the parts'
-    // cqw are of it; positions are of the whole play area (#parts, as wide as the stage: --sw)
-    root.style.cssText = 'position:absolute;left:0;top:0;height:100%;aspect-ratio:16/9;pointer-events:none;container-type:inline-size;z-index:5';
-    const syncSw = () => { const w = stage.clientWidth; if (w && w !== syncSw.w) { syncSw.w = w; root.style.setProperty('--sw', `${w}px`); } };
+    // the layout lives in a 16:9 box in the middle of the play area (the largest that fits), as the video and a
+    // 16:9 full screen are: sizes (cqw) and places (%) are of the box, so a part keeps the same size and the same
+    // distance from the play field (which is in the middle too) in the editor, any window, full screen and the video
+    root.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;container-type:inline-size;z-index:5';
+    const syncSw = () => {
+        const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === syncSw.w && h === syncSw.h)) return;
+        syncSw.w = w; syncSw.h = h;
+        const bh = Math.min(h, (w * 9) / 16), bw = (bh * 16) / 9;
+        Object.assign(root.style, { left: `${(w - bw) / 2}px`, top: `${(h - bh) / 2}px`, width: `${bw}px`, height: `${bh}px` });
+    };
     syncSw();
     stage.appendChild(root);
     const sh = root.attachShadow({ mode: 'open' });
@@ -158,8 +164,9 @@
     :host(.brk) .w.side { opacity: calc(var(--op, 1) * .35); }
     :host(.editing) .w { opacity: var(--op, 1) !important; translate: none !important; transition: none !important; pointer-events: auto; cursor: move; }
     :host(.editing) .w:hover { outline: 1px dashed rgba(255,255,255,.6); outline-offset: 2px; }
-    #parts { position: absolute; left: 0; top: 0; height: 100%; width: var(--sw, 100%); }
-    :host(.editing) #catch { position: absolute; left: 0; top: 0; height: 100%; width: var(--sw, 100%); pointer-events: auto; }
+    #parts { position: absolute; inset: 0; }
+    /* editing: what lies outside the 16:9 box (a window wider than the video) is dimmed */
+    :host(.editing) #catch { position: absolute; inset: 0; pointer-events: auto; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); outline: 1px dashed rgba(255,255,255,.35); }
     .card { background: var(--cardbg); border: var(--cardline); border-radius: .8cqw; backdrop-filter: var(--blur); box-shadow: var(--cardshadow); }
     .card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
         border: 1px solid var(--acc); box-shadow: 0 0 1.4cqw rgba(var(--acc-a), .55), inset 0 0 .8cqw rgba(var(--acc-a), .18);
@@ -380,16 +387,25 @@
     // pp: the player's live number, and "if no misses so far" from the same server
     const fcPp = { times: null, vals: null };
     (function loadFcPp() {
-        const bm = ctx.bm; if (!bm || !bm.beatmap_id || MODE !== 0) return;
+        const bm = ctx.bm; if (!bm || !bm.beatmap_id || (MODE !== 0 && MODE !== 2)) return;
         let comboMax = 0; const states = [];
-        for (const e of ev) {
+        // osu!catch: every fruit and droplet so far caught (a missed one counted as caught, the combo
+        // unbroken); tiny droplets as they were (missing them never breaks a combo)
+        if (MODE === 2) for (const o of prep.flat || []) {
+            if (o.kind !== 'fruit' && o.kind !== 'droplet') continue;
+            const c = o.countsAfter || {};
+            const nf = states.length ? states[states.length - 1] : { n300: 0, n100: 0 };
+            const fruit = nf.n300 + (o.kind === 'fruit' ? 1 : 0), drop = nf.n100 + (o.kind === 'droplet' ? 1 : 0);
+            states.push({ t: o.time, n: states.length + 1, combo: fruit + drop, n300: fruit, n100: drop, n50: c.TINY || 0, katu: c.TINYMISS || 0, miss: 0 });
+        }
+        if (MODE === 0) for (const e of ev) {
             if (typeof e.combo === 'number') comboMax += e.combo; else if (e.combo === 'break') comboMax += 1;
             if (!e.count) continue;
             const c = e.countsAfter;
             states.push({ t: e.jt, n: states.length + 1, combo: comboMax, n300: c[300] + c.MISS, n100: c[100], n50: c[50], miss: 0, lt: e.ltAfter || 0, se: e.seAfter || 0 });
         }
         fetch(window.REPLAY_PP_ENDPOINT || '/.netlify/functions/replay-pp', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: Number(bm.beatmap_id), mods: session.replay.mods >>> 0, mode: 0, states: states.map(({ t: _t, ...r }) => r) }) })
+            body: JSON.stringify({ id: Number(bm.beatmap_id), mods: session.replay.mods >>> 0, mode: MODE, states: states.map(({ t: _t, ...r }) => r) }) })
             .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && Array.isArray(d.pp) && d.pp.length === states.length) { fcPp.times = states.map((s) => s.t); fcPp.vals = d.pp; } }).catch(() => {});
     })();
     const fcPpAt = (t) => { if (!fcPp.times) return null; let lo = 0, hi = fcPp.times.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (fcPp.times[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? 0 : fcPp.vals[r]; };
@@ -524,6 +540,19 @@
             j.r.style.setProperty('--f', on ? ((1 - a) * (k === '300' ? .18 : .55)).toFixed(3) : '0'); j.b.style.setProperty('--s', on ? (1 + (1 - a) * (k === '300' ? .12 : .35)).toFixed(3) : '1'); } };
     };
     B.he = (el, st) => {
+        // osu!catch has no timing: stable's colour meter instead (js/replay/hitmeter.js), one square per catch
+        if (MODE === 2) {
+            // 26 squares 21.8 apart 23.68 on a 768-tall screen: in cqw of this 16:9 box (56.25 cqw tall)
+            const k = 56.25 / 768, wq = (26 * 23.68 - 1.88) * k, hq = 21.8 * k;
+            el.innerHTML = `<canvas style="width:${wq.toFixed(2)}cqw;height:${hq.toFixed(2)}cqw;display:block"></canvas>`;
+            const cv = el.querySelector('canvas');
+            return (S) => {
+                const [x, W, H] = fitCanvas(cv); x.clearRect(0, 0, W, H);
+                const hits = prep.meterHits; if (!hits || !window.replayHitMeter) return;
+                const h = (H * 768) / 21.8; // the meter stands on the bottom of an h-tall screen: lift it onto this canvas
+                x.save(); x.translate(0, H - h); window.replayHitMeter.drawColour(x, { cx: W / 2, h, t: S.t, hits }); x.restore();
+            };
+        }
         let urShown = 0;
         const urTxt = (S) => { urShown = ease(urShown, S.ur, S.dt, 140, S.jumped); return urShown.toFixed(1); };
         if (st === 'ur') { el.innerHTML = `<div class="tn" style="font-size:1.6cqw;font-weight:700;text-align:center;text-shadow:0 0 .5cqw rgba(0,0,0,.6)"><span class="dim" style="font-size:.8cqw">UR </span><b></b></div>`; const b = el.querySelector('b'); return (S) => { b.textContent = urTxt(S); }; }
@@ -595,7 +624,7 @@
     };
     B.map = (el, st) => {
         if (st === 'top') {
-            el.innerHTML = '<div class="topbar" style="position:relative;width:var(--sw, 100cqw)"><i></i></div>'; const i = el.querySelector('i');
+            el.innerHTML = '<div class="topbar" style="position:relative;width:100cqw"><i></i></div>'; const i = el.querySelector('i');
             return (S) => { i.style.width = `${S.prog * 100}%`; };
         }
         if (st === 'pie') {
@@ -1442,6 +1471,8 @@
     PARTS.find((p) => p.id === 'el').styles.push(['ms', L('字＋毫秒')]);
     PARTS.splice(PARTS.findIndex((p) => p.id === 'text'), 0, { id: 'time', name: L('剩餘時間'), styles: [['big', L('大字倒數')], ['ring', L('圓圈')]] });
     PARTS.find((p) => p.id === 'time').styles.push(['all', L('時間＋曲線＋休息')]);
+    // osu!catch: no hit timing, so no UR; stable's colour meter in its place (B.he)
+    if (MODE === 2) Object.assign(PARTS.find((p) => p.id === 'he'), { name: L('接取顏色條'), styles: [['colour', L('stable 的顏色方塊')]] });
     POS.time = { r: 1.2, b: 12 };
     PRESETS['tosu 風'] = { on: { map: 'strain', pp: 'strip', acc: 'mono', judg: 'xunit', he: 'visual', keys: 'bpm', combo: 'mono', player: 'banner', lb: 'cards', el: 'ms' },
         pos: { map: { l: 1.2, b: 2.4 }, pp: { cx: 50, t: 1.5 }, acc: { r: 1.2, t: 2 }, judg: { r: 1.2, t: 17 }, keys: { r: 1.2, t: 30 }, combo: { r: 1.2, b: 2.4 }, player: { l: 1.2, t: 2 }, lb: { l: 1.2, t: 26 }, el: { cx: 50, b: 14 }, he: { cx: 50, b: 2 } } };
@@ -1484,7 +1515,7 @@
     // don't cover each other: pushed down past what they touch, or made smaller when the screen runs out
     function settleTaiko() {
         if (MODE !== 1) return;
-        const st = stage.getBoundingClientRect(); if (!st.height) return;
+        const st = partsEl.getBoundingClientRect(); if (!st.height) return;
         const gap = st.height * .008, laneBottom = st.top + st.height * .52;
         const vis = mounted.filter((m) => !m.it.hide);
         const isMov = (m) => m.it.ay === 0 && m.el.getBoundingClientRect().top >= laneBottom - 2;
@@ -1743,12 +1774,12 @@
         stage.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
     }
     addEventListener('resize', fitStage);
-    const toPct = (cx, cy) => { const r = stage.getBoundingClientRect(); return [((cx - r.left) / r.width) * 100, ((cy - r.top) / r.height) * 100]; };
-    const toScreen = (x, y) => { const r = stage.getBoundingClientRect(); return [r.left + (x / 100) * r.width, r.top + (y / 100) * r.height]; };
+    const toPct = (cx, cy) => { const r = partsEl.getBoundingClientRect(); return [((cx - r.left) / r.width) * 100, ((cy - r.top) / r.height) * 100]; };
+    const toScreen = (x, y) => { const r = partsEl.getBoundingClientRect(); return [r.left + (x / 100) * r.width, r.top + (y / 100) * r.height]; };
 
     const mirrorVars = () => { for (const k of VARS) edHost.style.setProperty(k, root.style.getPropertyValue(k)); };
     function setEditing(on) {
-        editing = on; edHost.classList.toggle('on', on); root.classList.toggle('editing', on); mirrorVars();
+        editing = on; edHost.classList.toggle('on', on); root.classList.toggle('editing', on); mirrorVars(); document.documentElement.classList.toggle('hd-editing', on); // (css/osu.css: the player's bar hides)
         if (!on) { sel = null; drag = null; }
         const pm = document.getElementById('rp-pause'); if (pm) { pm.style.visibility = on ? 'hidden' : ''; if (on) pm.hidden = true; } // the pause menu would cover the parts
         layoutEd(); drawAll();
@@ -1860,7 +1891,7 @@
         applyItem(m); return [gx, gy];
     }
     function showGuides(gx, gy) {
-        const r = stage.getBoundingClientRect();
+        const r = partsEl.getBoundingClientRect();
         gv.hidden = gx == null; gh.hidden = gy == null;
         if (gx != null) Object.assign(gv.style, { left: `${r.left + (gx / 100) * r.width - 0.5}px`, top: `${r.top}px`, width: '1px', height: `${r.height}px` });
         if (gy != null) Object.assign(gh.style, { left: `${r.left}px`, top: `${r.top + (gy / 100) * r.height - 0.5}px`, width: `${r.width}px`, height: '1px' });
@@ -2086,6 +2117,7 @@
         slider: L('滑條頭、滑條點、滑條尾各自的成功率。'), cursor: L('游標（catch 是接盤）的移動速度和移動總距離。'), info: L('遊玩日期、Mod 和分數倍率。'), mcols: L('每一軌的判定比例與準確率，加上長條（LN）成功率。'),
         tkat: L('咚（紅）、咔（藍）各自的準確率，以及連打和氣球打了幾下。'), cfruit: L('水果、水滴、小水滴各自接到的比例。'),
     };
+    if (MODE === 2) PDESC.he = L('每接到一個就亮一格：水果藍色、水滴綠色、小水滴橘色，沒接到是紅色（跟 stable 一樣）。');
     const MDESC = {
         'player|card': L('不會動。'), 'player|name': L('不會動。'), 'player|banner': L('背景是譜面圖；右上的名次（#）會跟著現在的名次變。'), 'player|stats': L('大字名次跟著現在的名次變，其他不動。'),
         'score|odo': L('每一位數字像里程表一樣往上滾。下面 4 個小點跟拍子輪流亮（每小節第一拍比較大）。kiai 時數字的光暈跟拍子閃。'),
@@ -2399,7 +2431,7 @@
         const fc = await fontCss();
         const wrap = document.createElement('div');
         wrap.className = 'hdhost ' + root.className;
-        wrap.setAttribute('style', `${root.getAttribute('style')};position:relative;inset:auto;width:${W}px;height:${H}px;overflow:hidden`);
+        wrap.setAttribute('style', `${root.getAttribute('style')};position:relative;inset:auto;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden`);
         const live = [...sh.children].filter((c) => c.tagName !== 'STYLE');
         for (const c of live) wrap.appendChild(c.cloneNode(true));
         // the same elements in the copy, in the same order
@@ -2442,7 +2474,7 @@
         await img.decode();
         return img;
     }
-    const stopAll = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); edHost.remove(); stage.style.transform = ''; const pm = document.getElementById('rp-pause'); if (pm) pm.style.visibility = '';
+    const stopAll = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); edHost.remove(); stage.style.transform = ''; if (!VIDEO) document.documentElement.classList.remove('hd-editing'); const pm = document.getElementById('rp-pause'); if (pm) pm.style.visibility = '';
         removeEventListener('pointermove', onMove, true); removeEventListener('pointerup', onUp, true); removeEventListener('keydown', onKey, true); removeEventListener('resize', fitStage); };
     return { stop: stopAll, catalog: (on = true) => openCatalog(on), step: vStep, picture: vPicture };
     }
