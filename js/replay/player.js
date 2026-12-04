@@ -1038,7 +1038,9 @@
             if (!warmed) { warmed = true; session.mixer.warm([...new Set(sounds.concat(loops).flatMap((s2) => s2.names))]); }
             while (soundIdx < sounds.length && sounds[soundIdx].t <= t) {
                 const s2 = sounds[soundIdx++];
-                if (t - s2.t < 120 && (!s2.burst || prefs.comboBurst)) session.mixer.play(s2.names, s2.vol, pan, s2.rate);
+                // at its moment plus stable's lag, less however late this frame found it
+                const lag = ((window.replaySounds && window.replaySounds.STABLE_LAG_MS) || 0) / 1000;
+                if (t - s2.t < 120 && (!s2.burst || prefs.comboBurst)) session.mixer.play(s2.names, s2.vol, pan, s2.rate, lag - (t - s2.t) / 1000 / ((prep.rate || 1) * userRate));
             }
             // held sounds: start those that cover t, stop those that ended
             for (const [lp, x] of held) {
@@ -2806,9 +2808,12 @@
                     if (data) { try { bufs.set(name, await actx.decodeAudioData(data)); } catch { /* skip */ } }
                 }
                 const fx = actx.createGain(); fx.gain.value = Math.max(0.05, prefs.fx) * 0.8; fx.connect(master);
+                // in seconds of the video (ev.t is in the song's ms), plus stable's lag
+                const lag = (window.replaySounds.STABLE_LAG_MS || 0) / 1000;
+                const secOf = (ms) => (ms - t0) / rate / 1000 + lag;
                 for (const ev of sounds) {
                     if (ev.t < t0 || ev.t > tPlayEnd) continue;
-                    const at = (ev.t - t0) / rate;
+                    const at = secOf(ev.t);
                     for (const n of ev.names) {
                         const b = bufs.get(n); if (!b) continue;
                         const sn = actx.createBufferSource(); sn.buffer = b;
@@ -2825,9 +2830,9 @@
                     for (const n of lp.names) {
                         const b = bufs.get(n); if (!b) continue;
                         const sn = actx.createBufferSource(); sn.buffer = b; sn.loop = true;
-                        if (lp.pitch && modulate) for (let st = from; st < to; st += 50) sn.playbackRate.setValueAtTime(lp.pitch(st), (st - t0) / rate);
+                        if (lp.pitch && modulate) for (let st = from; st < to; st += 50) sn.playbackRate.setValueAtTime(lp.pitch(st), secOf(st));
                         const gv = actx.createGain(); gv.gain.value = Math.max(0, Math.min(1, lp.vol));
-                        sn.connect(gv); gv.connect(fx); sn.start((from - t0) / rate); sn.stop((to - t0) / rate);
+                        sn.connect(gv); gv.connect(fx); sn.start(secOf(from)); sn.stop(secOf(to));
                     }
                 }
             }

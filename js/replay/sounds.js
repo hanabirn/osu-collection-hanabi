@@ -273,8 +273,10 @@
             volume: 1,
             setVolume(v) { mixer.volume = v; if (gain) gain.gain.value = v; },
             warm(names) { ensure(); for (const n of names) load(n); },
-            // pan: -1 left ear … 1 right ear (a comparison plays each player on one side)
-            play(names, vol, pan, rate) {
+            // pan: -1 left ear … 1 right ear (a comparison plays each player on one side);
+            // delay: seconds from now (the hit sounds come STABLE_LAG_MS after their moment)
+            play(names, vol, pan, rate, delay) {
+                const when = ctx ? ctx.currentTime + Math.max(0, delay || 0) : 0;
                 if (!ensure() || mixer.volume <= 0) return;
                 for (const n of names) {
                     load(n).then((buf) => {
@@ -286,7 +288,7 @@
                         g.gain.value = Math.max(0, Math.min(1, vol));
                         src.connect(g);
                         if (pan && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(pn); pn.connect(gain); } else g.connect(gain);
-                        src.start();
+                        src.start(Math.max(when, ctx.currentTime));
                     });
                 }
             },
@@ -322,5 +324,10 @@
         return chainData(skin, mapSamples, name);
     }
 
-    window.replaySounds = { soundEvents, createMixer, sampleData, breakSections, comboTimeline, comboReaching, isMilestone };
+    /* osu!stable's hit sounds come about 24 ms after the moment they belong to, against the
+       music (the user's stable recordings, song taken out, onsets against the replay's
+       presses / Auto's object times: std +24.4, taiko +26.4, mania ~+24, catch ~+22 ms) */
+    const STABLE_LAG_MS = 24;
+
+    window.replaySounds = { STABLE_LAG_MS, soundEvents, createMixer, sampleData, breakSections, comboTimeline, comboReaching, isMilestone };
 })();
