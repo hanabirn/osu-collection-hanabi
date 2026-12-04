@@ -90,13 +90,16 @@
         '比賽風': { on: { player: 'card', score: 'odo', diff: 'first', lb: 'near', acc: 'ring', map: 'top', pop: 'bounce', el: 'big', fc: 'tag', tbpm: 'chart', keys: 'v', hp: 'ecg' },
             pos: { diff: { l: 1.2, t: 12 }, lb: { l: 1.2, t: 21 }, keys: { r: 1.2, t: 22 }, tbpm: { r: 1.2, t: 58 }, fc: { cx: 50, t: 17 }, el: { cx: 50, b: 23 } } },
     };
+    const TAIKO_BELOW = { keys: 54, lb: 54, diff: 54, judg: 54, tbpm: 72 };
     let uidN = Math.floor(Math.random() * 1e6);
     const uidGen = () => 'u' + (uidN++).toString(36);
     const presetItems = (name) => {
-        const pre = PRESETS[name]; let z = 0;
+        const pre = PRESETS[name] || PRESETS['直播風']; let z = 0;
         return Object.entries(pre.on).map(([id, style]) => {
             if (id === 'map' && style === 'top') return { uid: uidGen(), id, style, x: 0, y: 0, ax: 0, ay: 0, scale: 1, rot: 0, fx: false, fy: false, op: 1, z: z++ };
-            const p = (pre.pos && pre.pos[id]) || POS[id] || { cx: 50, t: 50 };
+            let p = (pre.pos && pre.pos[id]) || POS[id] || { cx: 50, t: 50 };
+            // taiko: the drum lane runs across the screen at about 30-52 %; parts there move below it
+            if ((session.replay.mode | 0) === 1 && p.t != null && p.t >= 18 && p.t < 53) p = { ...p, t: TAIKO_BELOW[id] ?? 54 };
             const ax = p.cx != null ? .5 : p.r != null ? 1 : 0, ay = p.b != null ? 1 : 0;
             const x = p.cx != null ? p.cx : p.r != null ? 100 - p.r : p.l, y = p.b != null ? 100 - p.b : p.t;
             return { uid: uidGen(), id, style, x, y, ax, ay, scale: 1, rot: 0, fx: false, fy: false, op: 1, z: z++ };
@@ -106,7 +109,8 @@
     const LS = 'hd-layouts-v1-mode' + (session.replay.mode | 0);
     let store;
     try { store = JSON.parse(localStorage.getItem(LS)); } catch { store = null; }
-    if (!store || !Array.isArray(store.layouts) || !store.layouts.length) store = { cur: 0, layouts: [{ name: L('我的版面 1'), ...LOOK(), items: presetItems(L('直播風')) }] };
+    const freshStore = !store || !Array.isArray(store.layouts) || !store.layouts.length;
+    if (freshStore) store = { cur: 0, layouts: [{ name: L('我的版面 1'), ...LOOK(), items: presetItems('直播風') }] }; // the preset's key (its shown name is translated)
     let state = store.layouts[store.cur] || store.layouts[0];
     const save = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch {} };
     const undo = [];
@@ -1442,6 +1446,31 @@
         }
         lastW = 0;
     }
+    // taiko: the parts a preset moved below the drum lane (TAIKO_BELOW) are measured and spread so they
+    // don't cover each other: pushed down past what they touch, or made smaller when the screen runs out
+    function settleTaiko() {
+        if (MODE !== 1) return;
+        const st = stage.getBoundingClientRect(); if (!st.height) return;
+        const gap = st.height * .008, laneBottom = st.top + st.height * .52;
+        const vis = mounted.filter((m) => !m.it.hide);
+        const isMov = (m) => m.it.ay === 0 && m.el.getBoundingClientRect().top >= laneBottom - 2;
+        const placed = vis.filter((m) => !isMov(m)).map((m) => m.el.getBoundingClientRect());
+        const hitOf = (r) => placed.find((p) => Math.min(p.right, r.right) - Math.max(p.left, r.left) > 4 && Math.min(p.bottom, r.bottom) - Math.max(p.top, r.top) > 4);
+        for (const m of vis.filter(isMov).sort((a, b) => a.el.getBoundingClientRect().top - b.el.getBoundingClientRect().top)) {
+            let r = m.el.getBoundingClientRect();
+            for (let n = 0; n < 8; n++) {
+                const hit = hitOf(r); if (!hit) break;
+                if (hit.top > r.top + 4) { // something below it: smaller, to end above it
+                    const k = (hit.top - gap - r.top) / r.height;
+                    if (k < .55) { m.it.y += ((hit.bottom + gap - r.top) / st.height) * 100; applyItem(m); r = m.el.getBoundingClientRect(); if (r.bottom > st.bottom) { m.it.y -= ((hit.bottom + gap - hit.top) / st.height) * 100; m.it.scale = Math.max(.55, m.it.scale * k); applyItem(m); break; } continue; }
+                    m.it.scale *= k; applyItem(m); r = m.el.getBoundingClientRect(); continue;
+                }
+                m.it.y += ((hit.bottom + gap - r.top) / st.height) * 100; applyItem(m); r = m.el.getBoundingClientRect();
+                if (r.bottom > st.bottom - gap) { const k = (st.bottom - gap - r.top) / r.height; m.it.scale = Math.max(.55, m.it.scale * k); applyItem(m); r = m.el.getBoundingClientRect(); }
+            }
+            placed.push(r);
+        }
+    }
     function applyGlobals() {
         const a = state.accent === 'site' ? siteAccent() : state.accent === 'custom' ? (hex2rgb(state.custom) || fromBg) : fromBg;
         root.style.setProperty('--acc', `rgb(${a.join(',')})`); root.style.setProperty('--acc-a', a.join(','));
@@ -2157,7 +2186,7 @@
         }
         if (!b) return;
         if (b.id !== 'ldel') delArm = 0;
-        if (b.dataset.preset) { pushUndo(); state.items = presetItems(b.dataset.preset); sel = null; mount(); save(); drawAll(); }
+        if (b.dataset.preset) { pushUndo(); state.items = presetItems(b.dataset.preset); sel = null; mount(); settleTaiko(); save(); drawAll(); }
         else if (b.dataset.g) { state[b.dataset.g] = b.dataset.v; save(); applyGlobals(); mirrorVars(); drawLeft(); }
         else if (b.id === 'lnew') { store.layouts.push({ name: L('我的版面 {0}', store.layouts.length + 1), ...LOOK(), items: [] }); switchLayout(store.layouts.length - 1); }
         else if (b.id === 'ldup') { const c = JSON.parse(JSON.stringify(state)); c.name = L('{0} 的副本', c.name); c.items.forEach((i) => { i.uid = uidGen(); }); store.layouts.push(c); switchLayout(store.layouts.length - 1); }
@@ -2212,6 +2241,7 @@
 
     let raf = 0, stopped = false, prevT = null, lastCombo = 0, comboAt = -1e9, breakAt = -1e9, hpShown = 1, lastEi = -1, lastW = 0;
     applyGlobals(); mount();
+    if (freshStore && MODE === 1) { settleTaiko(); save(); } // a new taiko layout: spread below the drum lane
     root.classList.add('intro');
     requestAnimationFrame(() => requestAnimationFrame(() => { sh.querySelectorAll('.w').forEach((el, i) => { el.style.transitionDelay = `${i * 60}ms`; }); root.classList.remove('intro'); setTimeout(() => sh.querySelectorAll('.w').forEach((el) => { el.style.transitionDelay = ''; }), 1600); }));
 
