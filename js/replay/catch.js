@@ -678,14 +678,17 @@
                     ds.forEach((d, n) => { const dh = d.bmp.height * d.s * dk * sc; drawTinted(ctx, d, dx, cy - dh / 2, widths[n] * sc, dh, colour); dx += (widths[n] + gap) * sc; });
                 };
                 drawDigits(1);
-                // and as stable, a glowing copy that swells and fades on each catch
+                // and as stable, a glowing copy on each catch (osu!lazer's LegacyCatchComboCounter
+                // "explosion"): additive at 0.65, tinted with the caught fruit's combo colour, from
+                // 1.5x out to 1.9x over 400 ms (ease out) as it fades, so it rings the white number
+                // rather than colouring it
                 const sinceCatch = last ? t - last.time : 1e9;
                 if (view.hud === 'game' && last && last.caught && sinceCatch >= 0 && sinceCatch < 400) {
                     const p = sinceCatch / 400;
                     ctx.shadowBlur = 0;
                     ctx.globalCompositeOperation = 'lighter';
-                    ctx.globalAlpha = 0.7 * (1 - p);
-                    drawDigits(1 + 0.6 * p, colourOf(last)); // tinted with the caught fruit's combo colour (osu! wiki)
+                    ctx.globalAlpha = 0.65 * (1 - p);
+                    drawDigits(1.5 + 0.4 * (1 - Math.pow(1 - p, 3)), colourOf(last));
                     ctx.globalCompositeOperation = 'source-over';
                     ctx.globalAlpha = 1;
                 }
