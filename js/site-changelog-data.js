@@ -8,6 +8,33 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-04',
+        items: [
+            {
+                zh: "重播新增「自訂」畫面：自己排 HUD。從 30 多個元件（分數、準確率、combo、判定、排行榜、按鍵、譜面卡片、即時 pp、血條等）挑想要的，每個有多種樣式，直接在畫面上拖曳、縮放、旋轉；osu!、taiko、catch、mania 各存自己的版面，也有 6 種預設版面和一頁「元件清單」可以先看每種樣式",
+                'zh-Hans': "回放新增“自定义”画面：自己排 HUD。从 30 多个组件（分数、准确率、combo、判定、排行榜、按键、谱面卡片、实时 pp、血条等）挑想要的，每个有多种样式，直接在画面上拖动、缩放、旋转；osu!、taiko、catch、mania 各存自己的布局，也有 6 种预设布局和一页“组件清单”可以先看每种样式",
+                en: "Replays have a new Custom view: build your own HUD. Pick from 30+ parts (score, accuracy, combo, judgements, leaderboard, keys, map card, live pp, health bar and more), each in several styles, and drag, scale and rotate them right on the screen. osu!, taiko, catch and mania each keep their own layout; there are 6 ready-made layouts and a parts list showing every style",
+                ja: "リプレイに「カスタム」画面を追加：HUD を自分で配置できます。30 以上のパーツ（スコア、精度、コンボ、判定、ランキング、キー、譜面カード、リアルタイム pp、体力バーなど）から選び、それぞれ複数のスタイルがあり、画面上でそのままドラッグ・拡大・回転できます。osu!・taiko・catch・mania はそれぞれ別のレイアウトを保存。6 種類のプリセットと、全スタイルを見られるパーツ一覧もあります",
+                ko: "리플레이에 ‘사용자 지정’ 화면 추가: HUD를 직접 배치해요. 30개가 넘는 요소(점수, 정확도, 콤보, 판정, 순위표, 키, 비트맵 카드, 실시간 pp, 체력 바 등) 중에서 고르고, 요소마다 여러 스타일이 있으며 화면에서 바로 끌어서 크기·회전을 바꿀 수 있어요. osu!, taiko, catch, mania는 각자 레이아웃을 저장하고, 기본 레이아웃 6개와 모든 스타일을 볼 수 있는 요소 목록도 있어요",
+                de: "Replays haben eine neue Ansicht „Eigenes“: Bau dein eigenes HUD. Wähle aus über 30 Elementen (Punkte, Genauigkeit, Combo, Bewertungen, Rangliste, Tasten, Beatmap-Karte, Live-pp, Lebensleiste u. v. m.), jedes in mehreren Stilen, und zieh, skaliere und dreh sie direkt auf dem Bildschirm. osu!, Taiko, Catch und Mania speichern je ein eigenes Layout; dazu 6 fertige Layouts und eine Elementliste mit allen Stilen",
+                es: "Las repeticiones tienen una nueva vista Propia: arma tu propio HUD. Elige entre más de 30 elementos (puntuación, precisión, combo, juicios, clasificación, teclas, tarjeta del mapa, pp en vivo, barra de vida y más), cada uno con varios estilos, y arrástralos, escálalos y gíralos sobre la pantalla. osu!, taiko, catch y mania guardan cada uno su diseño; hay 6 diseños listos y una lista de elementos con todos los estilos",
+                fr: "Les replays ont une nouvelle vue Perso : compose ton propre HUD. Choisis parmi plus de 30 éléments (score, précision, combo, jugements, classement, touches, carte de la beatmap, pp en direct, barre de vie, etc.), chacun en plusieurs styles, et déplace-les, redimensionne-les et fais-les pivoter directement à l’écran. osu!, taiko, catch et mania gardent chacun leur disposition ; 6 dispositions prêtes et une liste des éléments montrant tous les styles",
+                ru: "В реплеях новый вид «Своё»: собери свой HUD. Выбирай из 30+ элементов (очки, точность, комбо, оценки, таблица лидеров, клавиши, карточка карты, pp в реальном времени, полоска здоровья и другие), у каждого несколько стилей, и перетаскивай, масштабируй и поворачивай их прямо на экране. У osu!, taiko, catch и mania свои раскладки; есть 6 готовых раскладок и список элементов со всеми стилями",
+            },
+            {
+                zh: "編輯版面時可以像 lazer 一樣在元件上按右鍵：設定錨點、重設位置／旋轉／大小、翻轉、複製、調整圖層、刪除（Shift＋右鍵或中鍵直接刪除），也能復原。版面存在你這個瀏覽器裡；編輯要用電腦，手機螢幕太小。雙人比較和 Discord 影片目前仍用「遊戲畫面」",
+                'zh-Hans': "编辑布局时可以像 lazer 一样在组件上按右键：设置锚点、重置位置／旋转／大小、翻转、复制、调整图层、删除（Shift＋右键或中键直接删除），也能撤销。布局存在你这个浏览器里；编辑要用电脑，手机屏幕太小。双人比较和 Discord 视频目前仍用“游戏画面”",
+                en: "While editing, right-click a part like in lazer: set its anchor, reset position/rotation/size, flip, duplicate, change layers or delete (Shift+right click or middle click deletes at once), all undoable. Layouts are saved in this browser; editing needs a computer, as a phone screen is too small. Comparisons and Discord videos still use Game screen for now",
+                ja: "編集中は lazer のようにパーツを右クリック：アンカー設定、位置・回転・サイズのリセット、反転、複製、重なり順の変更、削除（Shift＋右クリックか中クリックで即削除）ができ、元に戻すこともできます。レイアウトはこのブラウザに保存。編集はパソコンで（スマホの画面では小さすぎます）。比較と Discord 動画は今のところ「ゲーム画面」のままです",
+                ko: "편집 중에는 lazer처럼 요소를 우클릭: 앵커 설정, 위치·회전·크기 초기화, 반전, 복제, 레이어 순서 변경, 삭제(Shift+우클릭이나 휠 클릭은 바로 삭제)를 할 수 있고 되돌리기도 돼요. 레이아웃은 이 브라우저에 저장돼요. 편집은 컴퓨터에서 해 주세요(휴대폰 화면은 너무 작아요). 비교와 Discord 영상은 아직 ‘게임 화면’을 써요",
+                de: "Beim Bearbeiten wie in lazer ein Element rechtsklicken: Anker setzen, Position/Drehung/Größe zurücksetzen, spiegeln, duplizieren, Ebenen ändern oder löschen (Umschalt+Rechtsklick oder Mittelklick löscht sofort), alles rückgängig machbar. Layouts werden in diesem Browser gespeichert; zum Bearbeiten braucht es einen Computer, ein Handybildschirm ist zu klein. Vergleiche und Discord-Videos nutzen vorerst weiter „Spielbild“",
+                es: "Al editar, haz clic derecho en un elemento como en lazer: fijar el ancla, restablecer posición/giro/tamaño, voltear, duplicar, cambiar capas o borrar (Mayús+clic derecho o clic central borra al instante), todo se puede deshacer. Los diseños se guardan en este navegador; para editar hace falta un ordenador, la pantalla del móvil es demasiado pequeña. Las comparaciones y los vídeos de Discord siguen usando «Modo juego» por ahora",
+                fr: "En édition, fais un clic droit sur un élément comme dans lazer : régler l’ancre, réinitialiser position/rotation/taille, miroir, dupliquer, changer de calque ou supprimer (Maj+clic droit ou clic milieu supprime directement), le tout annulable. Les dispositions sont enregistrées dans ce navigateur ; l’édition se fait sur ordinateur, l’écran d’un téléphone est trop petit. Les comparaisons et les vidéos Discord utilisent encore « Écran de jeu » pour l’instant",
+                ru: "При редактировании, как в lazer, щёлкни по элементу правой кнопкой: якорь, сброс положения/поворота/размера, отражение, копия, порядок слоёв или удаление (Shift+ПКМ или СКМ удаляет сразу), всё можно отменить. Раскладки хранятся в этом браузере; редактировать нужно на компьютере, экран телефона слишком мал. Сравнения и видео для Discord пока используют вид «Как в игре»",
+            },
+        ],
+    },
+    {
         date: '2026-12-03',
         items: [
             {

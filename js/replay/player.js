@@ -236,6 +236,7 @@
 
     function stop() {
         if (!session) return;
+        if (window.replayHud) window.replayHud.stop();
         cancelAnimationFrame(session.raf);
         if (session.audio) { session.audio.pause(); session.audio.src = ''; }
         if (session.bgVideo) { session.bgVideo.pause(); session.bgVideo.removeAttribute('src'); session.bgVideo.load(); }
@@ -590,7 +591,7 @@
         }
         const lifeBar = buildLifeBar(replay, prep);
         $('rp-body').dataset.mode = String(replay.mode);
-        $('rp-body').dataset.hud = prefs.hud === 'info' ? 'info' : 'game';
+        $('rp-body').dataset.hud = ['game', 'info', 'custom'].includes(prefs.hud) ? prefs.hud : 'game';
         $('rp-body').innerHTML = `
             <div class="rp-stage" id="rp-stage"><canvas id="rp-canvas"></canvas><button type="button" class="rp-skip" id="rp-skip" hidden>${L('跳過前奏')} ▸▸</button></div>
             <div class="rp-hud rp-infocard" id="rp-infocard">
@@ -702,7 +703,7 @@
                         <div class="rp-menu-panel">
                             <button type="button" class="rp-menu-close" aria-label="${L('關閉')}" onclick="this.closest('details').open = false">✕</button>
                             <div class="rp-opt rp-opt-hud">${L('畫面')}
-                                <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['info', L('資訊模式')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(prefs.hud === 'info' ? 'info' : 'game') === v}">${lab}</button>`).join('')}</span>
+                                <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['info', L('資訊模式')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(['game', 'info', 'custom'].includes(prefs.hud) ? prefs.hud : 'game') === v}">${lab}</button>`).join('')}</span>
                                 <small class="rp-opt-hint">${L('遊戲畫面和遊戲裡看重播一樣；資訊模式多了譜面資訊、判定數和 PP')}</small></div>
                             <div class="rp-opt">${L('皮膚')} <span class="rp-skin-name" id="rp-skin-name">${esc(savedSkins[replay.mode] ? savedSkins[replay.mode].name : L('預設'))}</span>
                                 <span class="rp-skin-btns">
@@ -774,7 +775,7 @@
         const canvas = $('rp-canvas');
         const stage = $('rp-stage');
         let ctx = canvas.getContext('2d');
-        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud === 'info' ? 'info' : 'game', hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin };
+        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: ['game', 'info', 'custom'].includes(prefs.hud) ? prefs.hud : 'game', hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin };
         session = { audio, urls, prep, map, replay, view, raf: 0 };
         // scroll speed as in osu! (1-40, default 24); the value rides above the slider thumb
         function setScroll(v) {
@@ -821,6 +822,8 @@
             if (!b) return;
             prefs.hud = view.hud = b.dataset.v; savePrefs();
             $('rp-body').dataset.hud = prefs.hud;
+            if (session && session.cmp) view.hud = prefs.hud === 'custom' ? 'game' : prefs.hud; // a comparison has no custom layout yet
+            else if (prefs.hud === 'custom') startOwnHud(); else if (window.replayHud) window.replayHud.stop();
             for (const x of $('rp-hud-mode').children) x.setAttribute('aria-checked', String(x === b));
         });
         $('rp-cmp-sound').addEventListener('click', (e) => {
@@ -860,10 +863,11 @@
         };
 
         const resize = () => {
+            // the layout size, not the size on screen: the layout editor shrinks the stage with a transform
             const r = stage.getBoundingClientRect();
             view.dpr = Math.min(2, window.devicePixelRatio || 1);
-            view.w = Math.max(200, r.width);
-            view.h = Math.max(200, r.height);
+            view.w = Math.max(200, stage.clientWidth || r.width);
+            view.h = Math.max(200, stage.clientHeight || r.height);
             canvas.width = Math.round(view.w * view.dpr);
             canvas.height = Math.round(view.h * view.dpr);
             canvas.style.width = `${view.w}px`;
@@ -1348,7 +1352,7 @@
         }
         let board = null; // [{ name, score, combo }], best first
         const liveScore = scoreTimeline(replay.mode, prep, replay.score);
-        mapScores().then((d) => {
+        const boardP = mapScores().then((d) => {
             const me = String(replay.player || '').toLowerCase();
             // the board in the replay's own kind of score: stable's (millions, combo-
             // weighted) or lazer's standardised (up to ~1M); scores without that kind
@@ -1363,6 +1367,20 @@
                 .filter((e) => e.score > 0)
                 .sort((a, b) => b.score - a.score);
         }).catch(() => { board = []; });
+        /* 自訂 (the visitor's own layout, js/replay/hud.js, loaded the first time it is needed). It
+           starts once the leaderboard is in (or after 3 s without it), since its parts read it once. */
+        const mySession = session;
+        let hudScriptP = null;
+        function startOwnHud() {
+            if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
+            const load = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src)); document.head.appendChild(sc); });
+            hudScriptP = hudScriptP || (window.replayHud ? Promise.resolve() : load('js/replay/hud-strings.js').then(() => load('js/replay/hud.js')).catch((err) => { hudScriptP = null; throw err; }));
+            Promise.all([hudScriptP, Promise.race([boardP, new Promise((r) => setTimeout(r, 3000))])]).then(() => {
+                if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
+                window.replayHud.start({ prep, map, clock, session, bm, audioUrl, stage: $('rp-stage'), live: (t) => liveScore(t), board: () => board });
+            }).catch((err) => console.warn('replay hud', err));
+        }
+        startOwnHud();
         /* the leaderboard's rows at time t, sliding as in osu!stable when the player passes
            someone: each row eases toward its new place (the user's footage: 63% of the way in
            260 ms, settled after about a second), the player's row drawn last. Rows: the top
@@ -2164,6 +2182,7 @@
         ];
         function closeCompare() {
             session.cmp = null;
+            if (prefs.hud === 'custom') { view.hud = 'custom'; startOwnHud(); }
             body2.classList.remove('rp-comparing');
             const h = $('rp-cmp'); if (h) h.remove();
         }
@@ -2187,6 +2206,7 @@
                     session.cmp.hud = { prep: prepB, hp: hpB, score: session.cmp.scoreB, mods: modsB, sections: window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpB) : [] };
                 }
                 if (pick) pick.remove();
+                if (view.hud === 'custom') { view.hud = 'game'; if (window.replayHud) window.replayHud.stop(); }
                 renderCompareHud();
                 body2.classList.add('rp-comparing');
                 lastCmp = '';
@@ -2700,10 +2720,13 @@
                     s = M.draw(ctx, view, prep, t);
                     if (prefs.border !== false) drawFieldBorder(ctx, view);
                     if (view.hud === 'game') drawGameHud(ctx, view, t, s);
-                    if (prefs.board !== false) drawBoard(ctx, view, t, s);
+                    // a custom layout draws its own parts over the canvas (no canvas HUD then)
+                    const ownHud = view.hud === 'custom';
+                    if (!ownHud && prefs.board !== false) drawBoard(ctx, view, t, s);
                     // (stable has the bottom-left combo in standard only: the other modes show theirs on the play)
-                    if (view.hud !== 'game' || replay.mode === 0) drawCombo(s);
-                    if (window.replayHitMeter) window.replayHitMeter.flush(ctx, view);
+                    if (!ownHud && (view.hud !== 'game' || replay.mode === 0)) drawCombo(s);
+                    if (ownHud) view.meterQueued = null;
+                    else if (window.replayHitMeter) window.replayHitMeter.flush(ctx, view);
                     skinSkip = drawSkip(ctx, view, t);
                 }
                 if (el >= 0) {
@@ -2869,7 +2892,7 @@
             const cv = document.createElement('canvas');
             cv.width = W; cv.height = H;
             const c2 = cv.getContext('2d');
-            const vview = { ...view, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            const vview = { ...view, hud: view.hud === 'custom' ? 'game' : view.hud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
             try { await introIcon.decode(); } catch { /* the drawn ring instead */ }
             // the flag needs the profile: wait a little for it, not forever
             await Promise.race([profileP, new Promise((r) => setTimeout(r, 4000))]);

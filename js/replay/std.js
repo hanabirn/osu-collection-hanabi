@@ -1192,7 +1192,8 @@
         const combo = last ? last.comboAfter : 0;
 
         // the key overlay on the right: K1 K2 M1 M2, lit while held, with their press counts
-        {
+        // (a custom layout has its own)
+        if (view.hud !== 'custom') {
             const down = prep.keyDown(cur.keys);
             const keyI = I['inputoverlay-key'];
             const keys = prep.keyList || ['K1', 'K2', 'M1', 'M2'];

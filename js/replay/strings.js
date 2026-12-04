@@ -60,6 +60,7 @@
         '畫面': { 'zh-Hans': '画面', en: 'View', ja: '表示', ko: '화면', de: 'Ansicht', es: 'Vista', fr: 'Affichage', ru: 'Вид' },
         '遊戲畫面': { 'zh-Hans': '游戏画面', en: 'Game screen', ja: 'ゲーム画面', ko: '게임 화면', de: 'Spielbild', es: 'Modo juego', fr: 'Écran de jeu', ru: 'Как в игре' },
         '資訊模式': { 'zh-Hans': '信息模式', en: 'Info view', ja: '情報モード', ko: '정보 모드', de: 'Infoansicht', es: 'Con datos', fr: 'Vue infos', ru: 'С данными' },
+        '自訂': { 'zh-Hans': '自定义', en: 'Custom', ja: 'カスタム', ko: '사용자 지정', de: 'Eigenes', es: 'Propio', fr: 'Perso', ru: 'Своё' },
         '遊戲畫面和遊戲裡看重播一樣；資訊模式多了譜面資訊、判定數和 PP': { 'zh-Hans': '游戏画面和游戏里看回放一样；信息模式多了谱面信息、判定数和 PP', en: 'Game screen looks like watching a replay in osu!; the info view adds the map details, judgement counts and pp', ja: 'ゲーム画面は osu! でリプレイを見るのと同じ表示。情報モードは譜面情報・判定数・PP も表示します', ko: '게임 화면은 osu!에서 리플레이를 보는 것과 같아요. 정보 모드는 맵 정보, 판정 수, PP를 더 보여줘요', de: 'Das Spielbild sieht aus wie ein Replay in osu!; die Infoansicht zeigt dazu Map-Details, Bewertungen und pp', es: 'El modo juego se ve como un replay en osu!; con datos se añaden el mapa, los juicios y los pp', fr: 'L’écran de jeu ressemble à un replay dans osu! ; la vue infos ajoute la map, les jugements et les pp', ru: '«Как в игре» — как просмотр реплея в osu!; «С данными» добавляет сведения о карте, попадания и pp' },
         '左側排行榜': { 'zh-Hans': '左侧排行榜', en: 'Leaderboard on the left', ja: '左のランキング', ko: '왼쪽 순위표', de: 'Rangliste links', es: 'Clasificación a la izquierda', fr: 'Classement à gauche', ru: 'Таблица слева' },
         '忽略譜面皮膚': { 'zh-Hans': '忽略谱面皮肤', en: 'Ignore beatmap skins', ja: 'ビートマップスキンを無視', ko: '비트맵 스킨 무시', de: 'Beatmap-Skins ignorieren', es: 'Ignorar skins del mapa', fr: 'Ignorer les skins des beatmaps', ru: 'Игнорировать скины карт' },
@@ -179,4 +180,6 @@
         return (row && lang !== 'zh' && row[lang]) || zh;
     };
     window.REPLAY_TEXT_KEYS = Object.keys(T); // for checking that every string has a row
+    // more rows from a part loaded later (js/replay/hud-strings.js, the custom HUD)
+    window.replayTextAdd = (rows) => { for (const k in rows) if (!T[k]) T[k] = rows[k]; };
 })();

@@ -8470,6 +8470,10 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 #rp-body[data-hud="game"] .rp-infocard,
 #rp-body[data-hud="game"] .rp-hud-top,
 #rp-body[data-hud="game"] .rp-hud-tr { display: none; }
+/* 自訂: the visitor's own parts (js/replay/hud.js) replace these */
+#rp-body[data-hud="custom"] .rp-infocard,
+#rp-body[data-hud="custom"] .rp-hud-top,
+#rp-body[data-hud="custom"] .rp-hud-tr { display: none; }
 /* phones watch replays in landscape: held upright, a note covers the player */
 .rp-rotate { display: none; }
 @media (orientation: portrait) and (max-width: 760px) {
