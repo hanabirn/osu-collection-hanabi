@@ -51,6 +51,9 @@
         return api(id, 'action=complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts, meta }) });
     }
 
+    // the video's HUD: the in-game one, or the visitor's own layout (自訂); starts as the player's view
+    let hudPick = 'game';
+    try { hudPick = JSON.parse(localStorage.getItem('osu_replay_prefs_v1') || '{}').hud === 'custom' ? 'custom' : 'game'; } catch { /* the in-game one */ }
     function ready(id) {
         if (window.replayPause) window.replayPause();
         const meta = window.replayCurrentMeta ? window.replayCurrentMeta() : {};
@@ -61,6 +64,9 @@
                     <select class="rj-skin-pick" id="rj-skin-pick" aria-label="${esc(L('從「我的皮膚」選'))}" hidden></select>
                     <label class="rh-link rj-skin-btn">${esc(L('或上傳新的'))}<input type="file" accept=".osk,.zip" hidden></label>
                 </span></div>
+            ${meta.playerB ? '' : `<div class="rj-skin rj-hud"><span>${esc(L('影片的畫面'))}</span>
+                <span class="rp-seg" role="radiogroup">${[['game', L('遊戲畫面')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-hud="${v}" aria-checked="${hudPick === v}">${esc(lab)}</button>`).join('')}</span>
+                <p class="rj-hint" id="rj-hud-hint" ${hudPick === 'custom' ? '' : 'hidden'}>${esc(L('用你在這個瀏覽器排好的版面（重播選「自訂」，再按「✏️ 編輯版面」）'))}</p></div>`}
             <p class="rj-hint">${esc(L('影片是 720p 60fps，錄好後會自動貼到 Discord。'))}</p>
             <div class="rj-acts"><button type="button" class="rh-link" data-close>${esc(L('取消'))}</button><button type="button" class="rh-go rh-go-big" data-start>${esc(L('開始錄影'))}</button></div>`);
         // the skin: one from 我的皮膚 (js/skins.js), or a new file (it's kept there too)
@@ -90,15 +96,21 @@
             const file = e.target.files && e.target.files[0];
             if (file) use(file, true);
         });
-        p.querySelector('[data-start]').addEventListener('click', () => record(id));
+        p.querySelectorAll('[data-hud]').forEach((b) => b.addEventListener('click', () => {
+            hudPick = b.dataset.hud;
+            p.querySelectorAll('[data-hud]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+            const h = p.querySelector('#rj-hud-hint'); if (h) h.hidden = hudPick !== 'custom';
+        }));
+        p.querySelector('[data-start]').addEventListener('click', () => record(id, meta.playerB ? 'game' : hudPick));
     }
 
-    async function record(id) {
+    async function record(id, hud) {
         if (window.replayPause) window.replayPause();
         try {
             show(bar(L('錄影中…'), 0));
             let last = 0, t0 = 0, q0 = 0;
             const blob = await window.replayRenderVideo({
+                hud,
                 onProgress: (q) => {
                     const now = performance.now();
                     if (!(now - last > 200 || q >= 1)) return;

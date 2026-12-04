@@ -13,16 +13,34 @@
         get running() { return !!current; },
         // the page listing every part and style (also the editor's 📋 button)
         catalog(on = true) { if (current) current.catalog(on); },
+        // a copy for the recorded video (player.js renderVideo): off the screen, at the video's size,
+        // moved by the video's time instead of the clock; picture(videoMs, songMs) gives an Image of it
+        video(ctx) {
+            const host = document.createElement('div');
+            host.style.cssText = `position:fixed;left:-40000px;top:0;width:${ctx.w}px;height:${ctx.h}px;overflow:hidden;pointer-events:none`;
+            document.body.appendChild(host);
+            let vms = 0, songT = 0;
+            const clock = { now: () => songT, running: () => true, seekTo() {}, toggle() {} };
+            const inst = run({ ...ctx, clock, stage: host, video: { ms: () => vms } });
+            if (!inst) { host.remove(); return null; }
+            return {
+                async picture(ms, t) { vms = ms; songT = t; inst.step(); return inst.picture(ctx.w, ctx.h); },
+                stop() { inst.stop(); host.remove(); },
+            };
+        },
     };
     function run(ctx) {
     const { prep, map, clock, session } = ctx;
     if (!prep || !clock) return null;
-    document.getElementById('hd-root')?.remove(); document.getElementById('hd-ed')?.remove();
+    const VIDEO = !!ctx.video;
+    // the time the moving extras follow (a spinning disc, waving text): the page's, or the video's
+    const nowMs = () => (VIDEO ? ctx.video.ms() : performance.now());
+    if (!VIDEO) { document.getElementById('hd-root')?.remove(); document.getElementById('hd-ed')?.remove(); }
     const view = session.view;
 
     const stage = ctx.stage || document.getElementById('rp-stage');
     const root = document.createElement('div');
-    root.id = 'hd-root';
+    root.id = VIDEO ? 'hd-vroot' : 'hd-root';
     root.style.cssText = 'position:absolute;inset:0;pointer-events:none;container-type:inline-size;z-index:5';
     stage.appendChild(root);
     const sh = root.attachShadow({ mode: 'open' });
@@ -301,7 +319,7 @@
     const whoStats = ((document.getElementById('rp-who-stats') || {}).textContent || '').trim();
     const modsText = ((document.querySelector('.rp-ic-mods') || {}).textContent || '').trim();
     const modImgs = [...document.querySelectorAll('#rp-hud-top img')].map((i) => i.src).filter(Boolean);
-    const coverVar = document.querySelector('.rp-ic-cover') ? getComputedStyle(document.querySelector('.rp-ic-cover')).getPropertyValue('--cover') : 'none';
+    let coverVar = document.querySelector('.rp-ic-cover') ? getComputedStyle(document.querySelector('.rp-ic-cover')).getPropertyValue('--cover') : 'none';
     const w = P.w;
     const span = w[50] * 1.05;
     const offs = P.offs;
@@ -702,7 +720,7 @@
         return (S) => {
             const tx = o.text != null ? o.text : L('加油！');
             if (tx !== lastTx) { lastTx = tx; if (fx === 'wave') { d.innerHTML = [...tx].map((c) => `<span style="display:inline-block">${c === ' ' ? '&nbsp;' : escH(c)}</span>`).join(''); spans = [...d.children]; } else d.textContent = tx; }
-            const now = performance.now();
+            const now = nowMs();
             if (fx === 'beat') d.style.transform = `scale(${(1 + S.pulse * S.pw * .1).toFixed(3)})`;
             else if (fx === 'kiai') d.style.transform = S.kiai ? `scale(${(1 + S.pulse * .14).toFixed(3)}) rotate(${(Math.sin(now / 90) * S.pulse * 2).toFixed(2)}deg)` : '';
             else if (fx === 'glow') d.style.filter = `drop-shadow(0 0 ${(.2 + .6 * (.5 + .5 * Math.sin(now / 500))).toFixed(2)}cqw ${col || 'rgb(var(--acc-a))'})`;
@@ -733,6 +751,8 @@
             bx.filter = 'blur(5px) saturate(1.15)'; bx.drawImage(c, -8, -8, b.width + 16, b.height + 16); BGB = `url(${b.toDataURL('image/jpeg', .85)})`;
         }
     } catch { /* keep the cover */ }
+    // the video's picture can't load osu!'s own cover (no permission for other sites): the map's background instead
+    if (VIDEO && BG.startsWith('url(data:')) coverVar = BG;
     if (!document.getElementById('hd-fonts')) { const l = document.createElement('link'); l.id = 'hd-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Quicksand:wght@500;700&family=Roboto+Mono:wght@500;700&family=Rubik:wght@500;700;800&display=swap'; document.head.appendChild(l); }
     const TC = { 300: '#5ec8ff', 100: '#7ee35d', 50: '#b38cff', MISS: '#ff5a63' };
     const SC = { CS: '#9aa233', AR: '#3aa356', OD: '#2a9db5', HP: '#c43a6b' };
@@ -1015,7 +1035,7 @@
             return (S) => {
                 const b = BRKS.find((x) => S.t > x.start && S.t < x.end - 200);
                 let left = b ? b.end - S.t : null;
-                if (it && it.demo) { const ph = performance.now() % 8000; left = ph > 4500 ? 8000 - ph : null; }
+                if (it && it.demo) { const ph = nowMs() % 8000; left = ph > 4500 ? 8000 - ph : null; }
                 bk.classList.toggle('on', left != null); if (left != null) bn.textContent = Math.ceil(left / 1000 / rate);
                 tl.textContent = fmt(Math.max(0, t1 - Math.max(t0, S.t)));
                 const [x, W, H] = fitCanvas(cv); drawCurve(x, W, H, S.prog, ccOf(el), { breaks: true, hl: b });
@@ -1100,7 +1120,7 @@
         el.innerHTML = `<div class="vny${st === 'only' ? ' only' : ''}"><div class="disc"><i style="background:${cover} center/cover"></i></div>${st === 'only' ? '' : `<div class="vt"><b>${escH(title)}</b><span>${escH(artist)}</span><small class="tn"></small></div>`}</div>`;
         const disc = el.querySelector('.disc'), tm = el.querySelector('small');
         // one steady speed (about 20 turns a minute), whatever the song's tempo
-        return (S) => { disc.style.transform = `rotate(${((performance.now() * .12) % 360).toFixed(1)}deg)`;
+        return (S) => { disc.style.transform = `rotate(${((nowMs() * .12) % 360).toFixed(1)}deg)`;
             if (tm) tm.textContent = `${fmt(Math.max(0, S.t - t0))} / ${fmt(t1 - t0)}`; };
     };
 
@@ -1112,7 +1132,7 @@
         let curT = t0, curB = null;
         const show = (left, frac) => { n.textContent = Math.ceil(left / 1000 / rate); if (arc) arc.setAttribute('stroke-dashoffset', (106.8 * frac).toFixed(2));
             if (cv) { const [x, W, H] = fitCanvas(cv); drawCurve(x, W, H, (curT - t0) / (t1 - t0), ccOf(el), { breaks: true, hl: curB }); } };
-        if (it && it.demo) return (S) => { const left = 6000 - (performance.now() % 6000); curB = BRKS[0] || null; curT = curB ? curB.end - left : S.t; box.style.opacity = 1; show(left, left / 6000); };
+        if (it && it.demo) return (S) => { const left = 6000 - (nowMs() % 6000); curB = BRKS[0] || null; curT = curB ? curB.end - left : S.t; box.style.opacity = 1; show(left, left / 6000); };
         if (thumbOf(it)) { box.style.opacity = 1; show(3000, .4); return () => {}; }
         return (S) => { const b = brks.find((x) => S.t > x.start && S.t < x.end); box.style.opacity = b && S.t < b.end - 200 ? 1 : 0; curT = S.t; curB = b; if (b) show(b.end - S.t, (b.end - S.t) / (b.end - b.start)); };
     };
@@ -1496,7 +1516,7 @@
 
     const edHost = document.createElement('div'); edHost.id = 'hd-ed';
     edHost.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none';
-    document.body.appendChild(edHost);
+    if (!VIDEO) document.body.appendChild(edHost);
     const es = edHost.attachShadow({ mode: 'open' });
     es.innerHTML = `<style>${css}</style><style>
     :host { font: 13px "Segoe UI", system-ui, "Microsoft JhengHei", sans-serif; color: #e8e9f2; }
@@ -2279,7 +2299,7 @@
     // ---------- per frame ----------
     function frame() {
         if (stopped) return;
-        raf = requestAnimationFrame(frame);
+        if (!VIDEO) raf = requestAnimationFrame(frame);
         const t = clock.now();
         const dt = prevT == null ? 16 : Math.min(200, Math.abs(t - prevT) || 16);
         const jumped = prevT != null && Math.abs(t - prevT) > 400;
@@ -2312,15 +2332,104 @@
         const S = { t, dt, jumped, pulse, pw: { off: 0, weak: .5, normal: 1, strong: 1.8, kiai: 1 }[state.pulse] ?? 1, bi, bpm, kiai: kiai ? 1 : 0, score, acc: e ? e.accAfter * 100 : 100, counts, rank: rankOf(counts, e ? e.accAfter * 100 : 100), raw: e ? (e.raw || e.countsAfter) : {}, combo, best,
             broke: counts.MISS > 0 || best > combo + 1, comboAt, breakAt, ur: e && e.urAfter ? e.urAfter : 0, recent, recentAll, avgOff: l10.length ? l10.reduce((a, o) => a + o.off, 0) / l10.length : 0,
             down, keyCount, kps: pressWin.filter((p) => p > t - 1000).length, pressWin, prog: Math.max(0, Math.min(1, (t - t0) / (t1 - t0))), pos: board.filter((x) => x.score > score).length,
-            pp: livePp(), fcPp: fcPpAt(t), hp, hpShown, newJudg, resized, sb: i >= 0 ? sbCum[i] : 0, accDelta: i >= 0 ? accDeltaAt[i] : 0, nOff };
+            pp: ctx.pp ? ctx.pp(t) : livePp(), fcPp: fcPpAt(t), hp, hpShown, newJudg, resized, sb: i >= 0 ? sbCum[i] : 0, accDelta: i >= 0 ? accDeltaAt[i] : 0, nOff };
         if (S.pp != null) { while (ppHist.length && ppHist[ppHist.length - 1].t > t) ppHist.pop(); if (!ppHist.length || t - ppHist[ppHist.length - 1].t > 150) ppHist.push({ t, pp: S.pp }); }
         lastS = S;
         edFrame(t); catFrame();
         for (const m of mounted) { try { m.up(S); } catch (err) { console.warn('replay hud', m.id, err); m.up = () => {}; } }
     }
-    frame();
+    if (!VIDEO) frame();
+
+    // ---------- the video copy: CSS motion by the video's time, and a picture of it all ----------
+    let vStarted = null; // the video ms the parts came in, then true
+    const vAnims = new Map();
+    function vStep() {
+        const ms = ctx.video.ms();
+        // the parts come in one after another at the start, as on the page
+        if (vStarted == null) { vStarted = ms; root.classList.remove('intro'); sh.querySelectorAll('.w').forEach((el, i) => { el.style.transitionDelay = `${i * 60}ms`; }); }
+        else if (vStarted !== true && ms - vStarted > 1600) { vStarted = true; sh.querySelectorAll('.w').forEach((el) => { el.style.transitionDelay = ''; }); }
+        frame();
+        // every CSS transition / animation is held still and set to how long it has run in the video
+        for (const a of sh.getAnimations()) {
+            let born = vAnims.get(a); if (born == null) { born = ms; vAnims.set(a, born); a.pause(); }
+            const end = a.effect ? a.effect.getComputedTiming().endTime : 0;
+            const ct = (ms - born) * (a.playbackRate || 1);
+            if (Number.isFinite(end) && ct >= end) { a.finish(); vAnims.delete(a); } else a.currentTime = ct;
+        }
+        if (vAnims.size > 400) for (const a of vAnims.keys()) if (a.playState === 'idle' || a.playState === 'finished') vAnims.delete(a);
+    }
+    // pictures and fonts become data inside the picture (an SVG picture may not load anything)
+    const vData = new Map();
+    const toData = (u) => {
+        if (!u || u.startsWith('data:')) return Promise.resolve(u);
+        // avatars through the site's own relay (osu! doesn't let other sites read them)
+        const av = /^https:\/\/a\.ppy\.sh\/(\d+)/.exec(u);
+        if (!vData.has(u)) vData.set(u, fetch(av ? `/.netlify/functions/osu-avatar?id=${av[1]}` : u).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(''); fr.readAsDataURL(b); }) : '')).catch(() => ''));
+        return vData.get(u);
+    };
+    let vFonts = null, vCss = null;
+    async function fontCss() {
+        if (vFonts != null) return vFonts;
+        let out = '';
+        try {
+            const l = document.getElementById('hd-fonts');
+            const css = l ? await (await fetch(l.href)).text() : '';
+            // the Latin files: the parts' numbers and words (other scripts use the computer's own fonts)
+            for (const b of css.split('@font-face').filter((x) => /U\+0000-00FF/.test(x))) { const m = b.match(/url\((.*?)\)/); if (m) out += '@font-face' + b.replace(m[0], `url(${await toData(m[1])})`); }
+        } catch { /* the computer's fonts */ }
+        return (vFonts = out);
+    }
+    const KEBAB = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+    async function vPicture(W, H) {
+        if (vCss == null) vCss = [...sh.querySelectorAll('style')].map((x) => x.textContent).join('\n').replace(/:host\(([^)]*)\)/g, '.hdhost$1').replace(/:host/g, '.hdhost');
+        const fc = await fontCss();
+        const wrap = document.createElement('div');
+        wrap.className = 'hdhost ' + root.className;
+        wrap.setAttribute('style', `${root.getAttribute('style')};position:relative;inset:auto;width:${W}px;height:${H}px;overflow:hidden`);
+        const live = [...sh.children].filter((c) => c.tagName !== 'STYLE');
+        for (const c of live) wrap.appendChild(c.cloneNode(true));
+        // the same elements in the copy, in the same order
+        const src = live.flatMap((c) => [c, ...c.querySelectorAll('*')]), dst = [...wrap.children].flatMap((c) => [c, ...c.querySelectorAll('*')]);
+        const idx = new Map(src.map((e, i) => [e, i]));
+        // what CSS motion is doing right now, written onto the copy (the picture has no motion)
+        const moving = new Map();
+        for (const a of sh.getAnimations()) {
+            const ef = a.effect; if (!ef || !ef.target || ef.pseudoElement) continue;
+            const props = moving.get(ef.target) || new Set();
+            if (a.transitionProperty) props.add(a.transitionProperty);
+            else for (const kf of ef.getKeyframes()) for (const k in kf) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(k)) props.add(KEBAB(k));
+            moving.set(ef.target, props);
+        }
+        for (const [el, props] of moving) {
+            const d = dst[idx.get(el)]; if (!d) continue;
+            const cs = getComputedStyle(el);
+            for (const pr of props) if (pr !== 'all') d.style.setProperty(pr, cs.getPropertyValue(pr), 'important');
+        }
+        // canvases become pictures
+        src.forEach((e, i) => {
+            if (e.tagName !== 'CANVAS') return;
+            const d = dst[i], im = document.createElement('img');
+            im.src = e.width && e.height ? e.toDataURL() : 'data:,';
+            im.setAttribute('style', e.getAttribute('style') || ''); im.className = e.className;
+            im.style.width = `${e.clientWidth}px`; im.style.height = `${e.clientHeight}px`;
+            d.replaceWith(im);
+        });
+        for (const im of wrap.querySelectorAll('img')) { const u = im.getAttribute('src'); if (u && !u.startsWith('data:')) im.setAttribute('src', (await toData(im.src)) || 'data:,'); }
+        for (const el of [wrap, ...wrap.querySelectorAll('[style*="url("]')]) {
+            const st = el.getAttribute('style'); let n = st;
+            for (const m of st.matchAll(/url\((?:&quot;|["'])?((?:https?:|\/)[^"')&]+)(?:&quot;|["'])?\)/g)) n = n.split(m[1]).join(await toData(new URL(m[1], location.href).href));
+            if (n !== st) el.setAttribute('style', n);
+        }
+        const html = new XMLSerializer().serializeToString(wrap);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;container-type:inline-size"><style>${fc}\n${vCss}\n*{animation:none!important;transition:none!important}</style>${html.replace(/^<div xmlns="http:\/\/www.w3.org\/1999\/xhtml"/, '<div')}</div></foreignObject></svg>`;
+        // a data address: Chrome marks a canvas as unusable for video after drawing this from a blob address
+        const img = new Image();
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        await img.decode();
+        return img;
+    }
     const stopAll = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); edHost.remove(); stage.style.transform = ''; const pm = document.getElementById('rp-pause'); if (pm) pm.style.visibility = '';
         removeEventListener('pointermove', onMove, true); removeEventListener('pointerup', onUp, true); removeEventListener('keydown', onKey, true); removeEventListener('resize', fitStage); };
-    return { stop: stopAll, catalog: (on = true) => openCatalog(on) };
+    return { stop: stopAll, catalog: (on = true) => openCatalog(on), step: vStep, picture: vPicture };
     }
 })();

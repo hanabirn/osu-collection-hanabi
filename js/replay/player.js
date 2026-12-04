@@ -1371,11 +1371,14 @@
            starts once the leaderboard is in (or after 3 s without it), since its parts read it once. */
         const mySession = session;
         let hudScriptP = null;
-        function startOwnHud() {
-            if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
+        const loadHud = () => {
             const load = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src)); document.head.appendChild(sc); });
             hudScriptP = hudScriptP || (window.replayHud ? Promise.resolve() : load('js/replay/hud-strings.js').then(() => load('js/replay/hud.js')).catch((err) => { hudScriptP = null; throw err; }));
-            Promise.all([hudScriptP, Promise.race([boardP, new Promise((r) => setTimeout(r, 3000))])]).then(() => {
+            return hudScriptP;
+        };
+        function startOwnHud() {
+            if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
+            Promise.all([loadHud(), Promise.race([boardP, new Promise((r) => setTimeout(r, 3000))])]).then(() => {
                 if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
                 window.replayHud.start({ prep, map, clock, session, bm, audioUrl, stage: $('rp-stage'), live: (t) => liveScore(t), board: () => board });
             }).catch((err) => console.warn('replay hud', err));
@@ -2892,7 +2895,30 @@
             const cv = document.createElement('canvas');
             cv.width = W; cv.height = H;
             const c2 = cv.getContext('2d');
-            const vview = { ...view, hud: view.hud === 'custom' ? 'game' : view.hud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            // opts.hud: 'game' or 'custom' (the visitor's own layout, js/replay/hud.js; one player only)
+            const wantHud = opts.hud || (view.hud === 'custom' ? 'game' : view.hud);
+            let hv = null;
+            if (wantHud === 'custom' && !session.cmp) {
+                try {
+                    await loadHud();
+                    await Promise.race([boardP, new Promise((r) => setTimeout(r, 3000))]);
+                    hv = window.replayHud.video({ prep, map, session, bm, audioUrl, w: W, h: H, live: (t) => liveScore(t), board: () => board, pp: (t) => ppAt(t) });
+                } catch (err) { console.warn('replay hud video', err); hv = null; }
+            }
+            const vview = { ...view, hud: hv ? 'custom' : wantHud === 'custom' ? 'game' : wantHud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            // the custom HUD's pictures: 30 a second, a few made ahead (the browser draws them side by side)
+            const HUD_FPS = 30, HUD_AHEAD = 6;
+            const hudPics = new Map(); let hudNext = 0;
+            const hudLast = Math.floor(playSecs * HUD_FPS);
+            const hudPic = (h) => {
+                while (hudNext <= Math.min(h + HUD_AHEAD, hudLast)) {
+                    const k = hudNext++;
+                    const p = hv.picture((k * 1000) / HUD_FPS, t0 + ((k * 1000) / HUD_FPS) * rate).catch(() => null);
+                    hudPics.set(k, p);
+                }
+                for (const k of hudPics.keys()) if (k < h) hudPics.delete(k);
+                return hudPics.get(h);
+            };
             try { await introIcon.decode(); } catch { /* the drawn ring instead */ }
             // the flag needs the profile: wait a little for it, not forever
             await Promise.race([profileP, new Promise((r) => setTimeout(r, 4000))]);
@@ -2942,12 +2968,19 @@
                         st = M.draw(c2, vview, prep, t);
                         drawFieldBorder(c2, vview);
                         if (vview.hud === 'game') drawGameHud(c2, vview, t, st);
-                        drawBoard(c2, vview, t, st);
-                        if (vview.hud !== 'game' || replay.mode === 0) drawCombo(st, H, 'video');
-                        if (window.replayHitMeter) window.replayHitMeter.flush(c2, vview);
-                        if (vview.hud !== 'game') drawSideCounts(st, 0, 0, W, H);
+                        if (hv) {
+                            // the visitor's own layout over the play (it has its own board, combo, meter)
+                            vview.meterQueued = null;
+                            const pic = await hudPic(Math.min(hudLast, Math.floor(sec * HUD_FPS)));
+                            if (pic) c2.drawImage(pic, 0, 0, W, H);
+                        } else {
+                            drawBoard(c2, vview, t, st);
+                            if (vview.hud !== 'game' || replay.mode === 0) drawCombo(st, H, 'video');
+                            if (window.replayHitMeter) window.replayHitMeter.flush(c2, vview);
+                        }
+                        if (vview.hud === 'info') drawSideCounts(st, 0, 0, W, H);
                         // top right: accuracy and pp; top left: the map, the player and mods
-                        if (vview.hud !== 'game') {
+                        if (vview.hud === 'info') {
                             c2.save();
                             c2.shadowColor = 'rgba(0,0,0,0.8)'; c2.shadowBlur = 4; c2.fillStyle = '#fff';
                             c2.textAlign = 'right'; c2.textBaseline = 'top';
@@ -2992,7 +3025,7 @@
                     if (i % 30 === 0) { say(0.03 + 0.95 * (i / nFrames)); await yieldNow(); }
                 }
                 await venc.flush();
-            } finally { ctx = realCtx; view = realView; }
+            } finally { ctx = realCtx; view = realView; if (hv) hv.stop(); }
             if (fail) throw fail;
             muxer.finalize();
             say(1);
