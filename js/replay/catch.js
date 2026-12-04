@@ -304,7 +304,9 @@
         const lastTime = flat.length ? flat[flat.length - 1].time : 0;
         const kiai = map.timing.filter((tp) => tp.uninherited || true).map((tp) => ({ time: tp.time, kiai: !!tp.kiai }));
         const notes = flat; // the player's generic code reads .notes for the first object time
-        return { mode: 2, flat, notes, counts, bestCombo: best, catcherAt, catchWidth, scale, diff, preempt: preemptFor(diff.ar), rate, lastTime, kiai, hidden: !!(mods & 8), flashlight: !!(mods & 1024) };
+        // the map's own combo colours, which osu! uses before the skin's (unless "ignore beatmap skins")
+        const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
+        return { mode: 2, mapColours, flat, notes, counts, bestCombo: best, catcherAt, catchWidth, scale, diff, preempt: preemptFor(diff.ar), rate, lastTime, kiai, hidden: !!(mods & 8), flashlight: !!(mods & 1024) };
     }
 
     function eventBefore(prep, t) {
@@ -353,7 +355,7 @@
         const ox = (w - WIDTH * k) / 2;
         const plateY = h * 0.86;
         const fruitR = 32 * Math.abs(prep.scale) * k;
-        const colours = skin && skin.combo && skin.combo.length ? skin.combo : DEFAULT_COMBO;
+        const colours = !view.ignoreMapSkin && prep.mapColours && prep.mapColours.length ? prep.mapColours : skin && skin.combo && skin.combo.length ? skin.combo : DEFAULT_COMBO;
         const hyperColour = (skin && skin.hyperFruit) || 'rgba(255,40,40,0.9)';
         const yOf = (time) => plateY - ((time - t) / prep.preempt) * plateY;
         const radiusOf = (o) => fruitR * (o.kind === 'droplet' ? 0.8 : o.kind === 'tiny' ? 0.4 : 1);

@@ -694,6 +694,7 @@
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
                             ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
                             <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
+                            ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('音符用皮膚的顏色，不用譜面自己的（osu! 的「忽略所有譜面皮膚」）')}"><input type="checkbox" id="rp-ignoremap"${prefs.ignoreMapSkin ? ' checked' : ''}> ${L('忽略譜面皮膚')}</label>` : ''}
                             ${replay.mode !== 1 ? `<label class="rp-opt rp-opt-check" title="${L('連擊到 30、60、100… 時從旁邊跳出皮膚的圖（osu! 預設關閉）')}"><input type="checkbox" id="rp-burst"${prefs.comboBurst ? ' checked' : ''}> ${L('連擊爆發圖')}</label>` : ''}
                             <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
                                 <tbody>${JUDGES.map((j) => `<tr><th style="color:${R.JUDGE_COLOR[j]}">${jl(j)}</th><td>${prep.counts[j]}</td><td>${record[j]}</td></tr>`).join('')}</tbody>
@@ -746,7 +747,7 @@
         const canvas = $('rp-canvas');
         const stage = $('rp-stage');
         let ctx = canvas.getContext('2d');
-        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud === 'info' ? 'info' : 'game', hudInset: 40 };
+        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud === 'info' ? 'info' : 'game', hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin };
         session = { audio, urls, prep, map, replay, view, raf: 0 };
         // scroll speed as in osu! (1-40, default 24); the value rides above the slider thumb
         function setScroll(v) {
@@ -1039,6 +1040,7 @@
         if ($('rp-border')) $('rp-border').addEventListener('change', (e) => { prefs.border = e.target.checked; savePrefs(); });
         $('rp-board').addEventListener('change', (e) => { prefs.board = e.target.checked; savePrefs(); });
         if ($('rp-burst')) $('rp-burst').addEventListener('change', (e) => { prefs.comboBurst = e.target.checked; savePrefs(); });
+        if ($('rp-ignoremap')) $('rp-ignoremap').addEventListener('change', (e) => { prefs.ignoreMapSkin = e.target.checked; view.ignoreMapSkin = e.target.checked; savePrefs(); });
         if ($('rp-bgvideo')) $('rp-bgvideo').addEventListener('change', (e) => { prefs.bgVideo = e.target.checked; savePrefs(); });
         $('rp-dim').addEventListener('input', (e) => { view.bgDim = Number(e.target.value); prefs.dim = view.bgDim; savePrefs(); });
         // 我的皮膚 (js/skins.js) is the one place skins are kept: the player picks from it,

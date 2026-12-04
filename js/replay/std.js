@@ -393,7 +393,8 @@
         }
         sparkKiai.sort((a, b) => a.from - b.from);
         const sparkBreaks = (map.breaks || []).filter((b) => b.end - b.start >= 650).map((b) => ({ from: b.start, to: b.end }));
-        // the map's own combo colours come first, as in osu! (unless a player turns them off)
+        // the map's own combo colours come first, as in osu! (unless the visitor ticks 忽略譜面皮膚,
+        // stable's "Ignore all beatmap skins")
         const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
         return { mode: 0, mapColours, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, smoke, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
     }
@@ -568,7 +569,7 @@
         const X = (x) => ox + x * k, Y = (y) => oy + y * k;
         const r = prep.radius, R = r * k;
         const u = h / 768; // skin pixels (judgements, cursor) scale with the screen
-        const palette = prep.mapColours && prep.mapColours.length ? prep.mapColours : skin.combo;
+        const palette = !view.ignoreMapSkin && prep.mapColours && prep.mapColours.length ? prep.mapColours : skin.combo;
         const colourOf = (o) => palette[o.combo % palette.length];
         const { preempt, fadeIn } = prep;
         const hd = prep.hidden;
