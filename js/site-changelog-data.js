@@ -11,6 +11,28 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "Discord 🎬 錄影可以選「自訂」：影片裡用你在這個瀏覽器排好的 HUD 版面（目前是單人影片；🆚 對比影片仍用遊戲畫面）。",
+                'zh-Hans': "Discord 🎬 录像可以选“自定义”：视频里使用你在这个浏览器排好的 HUD 布局（目前是单人视频；🆚 对比视频仍用游戏画面）。",
+                en: "Discord 🎬 videos can use Custom: the video shows the HUD layout you made in this browser (single-player videos for now; 🆚 versus videos still use the game view).",
+                ja: "Discord 🎬 の録画で「カスタム」を選べるように：このブラウザで作った HUD レイアウトが動画に使われます（今は 1 人の動画のみ。🆚 対戦動画はゲーム画面のまま）。",
+                ko: "Discord 🎬 녹화에서 ‘사용자 지정’을 고를 수 있어요: 이 브라우저에서 만든 HUD 레이아웃이 영상에 나와요 (지금은 1인 영상만; 🆚 비교 영상은 게임 화면 그대로).",
+                de: "Discord-🎬-Videos können „Eigenes“ nutzen: Das Video zeigt das HUD-Layout, das du in diesem Browser gebaut hast (vorerst nur Einzelvideos; 🆚-Vergleichsvideos nutzen weiter die Spielansicht).",
+                es: "Los vídeos 🎬 de Discord pueden usar Propia: el vídeo muestra el diseño de HUD que hiciste en este navegador (por ahora solo vídeos de un jugador; los vídeos 🆚 siguen con la vista de juego).",
+                fr: "Les vidéos 🎬 Discord peuvent utiliser Perso : la vidéo montre la disposition de HUD faite dans ce navigateur (pour l’instant les vidéos solo ; les vidéos 🆚 gardent la vue de jeu).",
+                ru: "В видео 🎬 для Discord можно выбрать «Своё»: в видео будет раскладка HUD, собранная в этом браузере (пока только одиночные видео; видео 🆚 по-прежнему с игровым видом).",
+            },
+            {
+                zh: "自訂 HUD 的大小改成照畫面的高度算（跟 osu! 一樣）：在一般視窗排好的版面，全螢幕和影片裡不會再變大或超出邊框。",
+                'zh-Hans': "自定义 HUD 的大小改为按画面高度计算（和 osu! 一样）：在普通窗口排好的布局，全屏和视频里不会再变大或超出边框。",
+                en: "Custom HUD sizes now follow the screen height (as in osu!): a layout made in a normal window no longer grows or runs off the edges in fullscreen or in videos.",
+                ja: "カスタム HUD の大きさを画面の高さ基準に（osu! と同じ）：通常のウィンドウで作ったレイアウトが、全画面や動画で大きくなったりはみ出したりしなくなりました。",
+                ko: "사용자 지정 HUD 크기가 화면 높이를 기준으로 바뀌었어요 (osu!와 같이): 일반 창에서 만든 레이아웃이 전체 화면이나 영상에서 커지거나 밖으로 나가지 않아요.",
+                de: "Größen im eigenen HUD richten sich jetzt nach der Bildhöhe (wie in osu!): Ein im normalen Fenster gebautes Layout wird im Vollbild und im Video nicht mehr größer und ragt nicht über den Rand.",
+                es: "Los tamaños del HUD propio siguen ahora la altura de la pantalla (como en osu!): un diseño hecho en una ventana normal ya no crece ni se sale de los bordes en pantalla completa o en vídeos.",
+                fr: "Les tailles du HUD perso suivent maintenant la hauteur de l’écran (comme dans osu!) : une disposition faite en fenêtre normale ne grossit plus et ne déborde plus en plein écran ni dans les vidéos.",
+                ru: "Размеры своего HUD теперь считаются от высоты экрана (как в osu!): раскладка из обычного окна больше не увеличивается и не вылезает за края в полноэкранном режиме и в видео.",
+            },
+            {
                 zh: "重播新增「自訂」畫面：自己排 HUD。從 30 多個元件（分數、準確率、combo、判定、排行榜、按鍵、譜面卡片、即時 pp、血條等）挑想要的，每個有多種樣式，直接在畫面上拖曳、縮放、旋轉；osu!、taiko、catch、mania 各存自己的版面，也有 6 種預設版面和一頁「元件清單」可以先看每種樣式",
                 'zh-Hans': "回放新增“自定义”画面：自己排 HUD。从 30 多个组件（分数、准确率、combo、判定、排行榜、按键、谱面卡片、实时 pp、血条等）挑想要的，每个有多种样式，直接在画面上拖动、缩放、旋转；osu!、taiko、catch、mania 各存自己的布局，也有 6 种预设布局和一页“组件清单”可以先看每种样式",
                 en: "Replays have a new Custom view: build your own HUD. Pick from 30+ parts (score, accuracy, combo, judgements, leaderboard, keys, map card, live pp, health bar and more), each in several styles, and drag, scale and rotate them right on the screen. osu!, taiko, catch and mania each keep their own layout; there are 6 ready-made layouts and a parts list showing every style",

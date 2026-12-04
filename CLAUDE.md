@@ -51,3 +51,5 @@
   current skin. Put the user's skin back afterwards
   (`replaySkin.saveSkin(file, name, mode)`).
 - Never commit the `DEBUG-LOCAL` line in js/replay/player.js.
+- Test the custom HUD (js/replay/hud.js) with empty storage and a non-Chinese
+  site language too (fresh origin http://127.0.0.1:8080): visitors start there.

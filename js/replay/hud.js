@@ -41,7 +41,11 @@
     const stage = ctx.stage || document.getElementById('rp-stage');
     const root = document.createElement('div');
     root.id = VIDEO ? 'hd-vroot' : 'hd-root';
-    root.style.cssText = 'position:absolute;inset:0;pointer-events:none;container-type:inline-size;z-index:5';
+    // sizes follow the play area's HEIGHT, as in osu!: this box is 16:9 at the play area's height and the parts'
+    // cqw are of it; positions are of the whole play area (#parts, as wide as the stage: --sw)
+    root.style.cssText = 'position:absolute;left:0;top:0;height:100%;aspect-ratio:16/9;pointer-events:none;container-type:inline-size;z-index:5';
+    const syncSw = () => { const w = stage.clientWidth; if (w && w !== syncSw.w) { syncSw.w = w; root.style.setProperty('--sw', `${w}px`); } };
+    syncSw();
     stage.appendChild(root);
     const sh = root.attachShadow({ mode: 'open' });
 
@@ -129,6 +133,15 @@
     try { store = JSON.parse(localStorage.getItem(LS)); } catch { store = null; }
     const freshStore = !store || !Array.isArray(store.layouts) || !store.layouts.length;
     if (freshStore) store = { cur: 0, layouts: [{ name: L('我的版面 1'), ...LOOK(), items: presetItems('直播風') }] }; // the preset's key (its shown name is translated)
+    if (freshStore) store.uh = 1;
+    else if (!store.uh) {
+        // a part's size was 1/100 of the play area's WIDTH, now of 16:9 at its HEIGHT: scale by the ratio
+        // (the video copy goes by the page's own play area, where the layout was made)
+        const ref = VIDEO ? document.getElementById('rp-stage') || stage : stage;
+        const sw = ref.clientWidth, shh = ref.clientHeight, f = sw && shh ? sw / shh / (16 / 9) : 1;
+        if (Math.abs(f - 1) > .01 && f > .5 && f < 2) for (const lay of store.layouts) for (const it of lay.items || []) it.scale = Math.max(.25, Math.min(4, (it.scale || 1) * f));
+        store.uh = 1; try { localStorage.setItem(LS, JSON.stringify(store)); } catch { /* next time */ }
+    }
     let state = store.layouts[store.cur] || store.layouts[0];
     const save = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch {} };
     const undo = [];
@@ -145,7 +158,8 @@
     :host(.brk) .w.side { opacity: calc(var(--op, 1) * .35); }
     :host(.editing) .w { opacity: var(--op, 1) !important; translate: none !important; transition: none !important; pointer-events: auto; cursor: move; }
     :host(.editing) .w:hover { outline: 1px dashed rgba(255,255,255,.6); outline-offset: 2px; }
-    :host(.editing) #catch { position: absolute; inset: 0; pointer-events: auto; }
+    #parts { position: absolute; left: 0; top: 0; height: 100%; width: var(--sw, 100%); }
+    :host(.editing) #catch { position: absolute; left: 0; top: 0; height: 100%; width: var(--sw, 100%); pointer-events: auto; }
     .card { background: var(--cardbg); border: var(--cardline); border-radius: .8cqw; backdrop-filter: var(--blur); box-shadow: var(--cardshadow); }
     .card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
         border: 1px solid var(--acc); box-shadow: 0 0 1.4cqw rgba(var(--acc-a), .55), inset 0 0 .8cqw rgba(var(--acc-a), .18);
@@ -581,7 +595,7 @@
     };
     B.map = (el, st) => {
         if (st === 'top') {
-            el.innerHTML = '<div class="topbar" style="position:relative;width:100cqw"><i></i></div>'; const i = el.querySelector('i');
+            el.innerHTML = '<div class="topbar" style="position:relative;width:var(--sw, 100cqw)"><i></i></div>'; const i = el.querySelector('i');
             return (S) => { i.style.width = `${S.prog * 100}%`; };
         }
         if (st === 'pie') {
@@ -1824,7 +1838,7 @@
     // a new origin keeps the part where it is on screen
     function setAnchor(it, ax, ay) {
         const m = mOf(it.uid); if (!m) return;
-        const W = root.clientWidth, H = root.clientHeight, w = m.el.offsetWidth, h = m.el.offsetHeight;
+        const W = partsEl.clientWidth, H = partsEl.clientHeight, w = m.el.offsetWidth, h = m.el.offsetHeight;
         const lx = (ax - it.ax) * w * it.scale * (it.sx ?? 1) * (it.fx ? -1 : 1), ly = (ay - it.ay) * h * it.scale * (it.sy ?? 1) * (it.fy ? -1 : 1);
         const r = (it.rot * Math.PI) / 180;
         it.x += ((lx * Math.cos(r) - ly * Math.sin(r)) / W) * 100; it.y += ((lx * Math.sin(r) + ly * Math.cos(r)) / H) * 100;
@@ -2261,7 +2275,7 @@
 
     let raf = 0, stopped = false, prevT = null, lastCombo = 0, comboAt = -1e9, breakAt = -1e9, hpShown = 1, lastEi = -1, lastW = 0;
     applyGlobals(); mount();
-    if (freshStore && MODE === 1) { settleTaiko(); save(); } // a new taiko layout: spread below the drum lane
+    if (freshStore && MODE === 1) { settleTaiko(); if (!VIDEO) save(); } // a new taiko layout: spread below the drum lane
     root.classList.add('intro');
     requestAnimationFrame(() => requestAnimationFrame(() => { sh.querySelectorAll('.w').forEach((el, i) => { el.style.transitionDelay = `${i * 60}ms`; }); root.classList.remove('intro'); setTimeout(() => sh.querySelectorAll('.w').forEach((el) => { el.style.transitionDelay = ''; }), 1600); }));
 
@@ -2328,7 +2342,7 @@
         const keyCount = {}; for (const k of keyNames) { const a = P.keyPress[k]; let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= t) lo = m + 1; else hi = m; } keyCount[k] = lo; }
         const pressWin = []; for (let k = allPress.length - 1; k >= 0 && allPress[k] > t - 10000; k--) if (allPress[k] <= t) pressWin.push(allPress[k]);
         const hp = hpAt(t); hpShown = ease(hpShown, hp, dt, 120, jumped);
-        const W = root.clientWidth; const resized = W !== lastW; lastW = W;
+        syncSw(); const W = root.clientWidth; const resized = W !== lastW; lastW = W;
         const S = { t, dt, jumped, pulse, pw: { off: 0, weak: .5, normal: 1, strong: 1.8, kiai: 1 }[state.pulse] ?? 1, bi, bpm, kiai: kiai ? 1 : 0, score, acc: e ? e.accAfter * 100 : 100, counts, rank: rankOf(counts, e ? e.accAfter * 100 : 100), raw: e ? (e.raw || e.countsAfter) : {}, combo, best,
             broke: counts.MISS > 0 || best > combo + 1, comboAt, breakAt, ur: e && e.urAfter ? e.urAfter : 0, recent, recentAll, avgOff: l10.length ? l10.reduce((a, o) => a + o.off, 0) / l10.length : 0,
             down, keyCount, kps: pressWin.filter((p) => p > t - 1000).length, pressWin, prog: Math.max(0, Math.min(1, (t - t0) / (t1 - t0))), pos: board.filter((x) => x.score > score).length,
