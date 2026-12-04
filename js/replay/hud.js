@@ -1571,10 +1571,17 @@
     #left { left: 8px; top: ${ED.t}px; bottom: ${ED.b}px; width: ${ED.l - 16}px; overflow: auto; padding: 4px 12px 12px; }
     #right { right: 8px; top: ${ED.t}px; bottom: ${ED.b}px; width: ${ED.r - 16}px; overflow: auto; padding: 4px 12px 12px; }
     :host(:not(.on)) .pn { display: none !important; }
-    #fab { position: fixed; right: 14px; bottom: 90px; pointer-events: auto; }
+    #fab { position: fixed; top: 0; left: 0; pointer-events: auto; font-size: 15px; padding: 9px 18px; border-radius: 999px; font-weight: 800; letter-spacing: .02em;
+        background: linear-gradient(180deg, #f472b6, #db2777); color: #fff; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 4px 18px rgba(0,0,0,.5);
+        text-shadow: 0 1px 2px rgba(80,0,40,.45); white-space: nowrap; transition: opacity .35s, transform .15s; }
+    #fab:hover { transform: scale(1.05); }
+    #fab.idle { opacity: 0; pointer-events: none; }
+    /* the first time: a pink ring pulses out a few times so it is seen */
+    #fab.hello { animation: fabHello 1.4s ease-out 3; }
+    @keyframes fabHello { 0% { box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 0 0 rgba(244,114,182,.8); } 100% { box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 0 18px rgba(244,114,182,0); } }
     :host(.on) #fab { display: none; }
     /* phones: editing needs a computer, the button only says so */
-    #toast { position: fixed; right: 12px; bottom: 140px; max-width: min(320px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 10px; background: rgba(16,17,27,.97); border: 1px solid #f472b6; color: #fff; font-size: 13px; line-height: 1.45; pointer-events: auto; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+    #toast { position: fixed; right: 12px; top: 64px; max-width: min(320px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 10px; background: rgba(16,17,27,.97); border: 1px solid #f472b6; color: #fff; font-size: 13px; line-height: 1.45; pointer-events: auto; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
     @media (orientation: portrait) and (max-width: 760px) { :host { display: none; } }
     button { background: #20233a; color: #e8e9f2; border: 1px solid #3a3e55; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
     button:hover { border-color: #f472b6; }
@@ -2221,6 +2228,26 @@
     }
     // the editor needs a computer screen; a phone gets a note instead
     let toastT = 0;
+    // the button sits at the play area's top right, left of the player's ✕ (rp-close); while the replay
+    // plays it fades out when the mouse stays still, and comes back when it moves
+    const fab = $e('fab');
+    let fabAt = '', fabIdleT = 0;
+    function placeFab() {
+        const r = stage.getBoundingClientRect();
+        const close = document.querySelector('.rp-close'), cr = close && close.getBoundingClientRect();
+        const right = cr && cr.width ? cr.left - 10 : r.right - 12, top = cr && cr.height ? cr.top + cr.height / 2 : r.top + 22;
+        const key = `${Math.round(right)},${Math.round(top)}`; if (key === fabAt) return; fabAt = key;
+        fab.style.left = `${right}px`; fab.style.top = `${top}px`; fab.style.translate = '-100% -50%';
+    }
+    const wakeFab = () => {
+        fab.classList.remove('idle'); clearTimeout(fabIdleT);
+        fabIdleT = setTimeout(() => { if (clock.running() && !editing) fab.classList.add('idle'); }, 2500);
+    };
+    if (!VIDEO) {
+        addEventListener('pointermove', wakeFab, true);
+        wakeFab();
+        try { if (!localStorage.getItem('hd-fab-seen')) { fab.classList.add('hello'); localStorage.setItem('hd-fab-seen', '1'); } } catch { /* private window */ }
+    }
     $e('fab').addEventListener('click', () => {
         if (innerWidth >= 900 && innerHeight >= 500) { setEditing(true); return; }
         const tt = $e('toast'); tt.textContent = L('編輯版面請在電腦上操作，手機的螢幕太小了。'); tt.hidden = false;
@@ -2345,7 +2372,7 @@
     // ---------- per frame ----------
     function frame() {
         if (stopped) return;
-        if (!VIDEO) raf = requestAnimationFrame(frame);
+        if (!VIDEO) { raf = requestAnimationFrame(frame); placeFab(); }
         const t = clock.now();
         const dt = prevT == null ? 16 : Math.min(200, Math.abs(t - prevT) || 16);
         const jumped = prevT != null && Math.abs(t - prevT) > 400;
@@ -2475,7 +2502,7 @@
         return img;
     }
     const stopAll = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); edHost.remove(); stage.style.transform = ''; if (!VIDEO) document.documentElement.classList.remove('hd-editing'); const pm = document.getElementById('rp-pause'); if (pm) pm.style.visibility = '';
-        removeEventListener('pointermove', onMove, true); removeEventListener('pointerup', onUp, true); removeEventListener('keydown', onKey, true); removeEventListener('resize', fitStage); };
+        removeEventListener('pointermove', onMove, true); removeEventListener('pointermove', wakeFab, true); clearTimeout(fabIdleT); removeEventListener('pointerup', onUp, true); removeEventListener('keydown', onKey, true); removeEventListener('resize', fitStage); };
     return { stop: stopAll, catalog: (on = true) => openCatalog(on), step: vStep, picture: vPicture };
     }
 })();

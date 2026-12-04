@@ -32,6 +32,59 @@ async function readApiJson(res, label) {
     return JSON.parse(body);
 }
 
+/* 最佳成績與最近遊玩改用 osu! API v2：v1 只有 stable 的成績與 stable pp，lazer 的
+   成績根本不在清單裡（玩家反映「顯示的不是最高的」）。v2 的清單跟 osu! 官網一樣
+   （含 lazer 成績、官方 pp）。這裡把 v2 的成績轉成 v1 的欄位，網頁那邊（js/osu.js、
+   skill-radar.js、clear-progress.js）不用改；v2 失敗時退回 v1。 */
+const MODE_V2 = ['osu', 'taiko', 'fruits', 'mania'];
+const MOD_BITS = { NF: 1, EZ: 2, TD: 4, HD: 8, HR: 16, SD: 32, DT: 64, RX: 128, HT: 256, NC: 576, FL: 1024, AT: 2048, SO: 4096, AP: 8192, PF: 16416,
+    '4K': 32768, '5K': 65536, '6K': 131072, '7K': 262144, '8K': 524288, FI: 1048576, RD: 2097152, CN: 4194304, TP: 8388608, '9K': 16777216, CP: 33554432,
+    '1K': 67108864, '3K': 134217728, '2K': 268435456, SV2: 536870912, MR: 1073741824 };
+const v1Date = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 19).replace('T', ' '); };
+function v2ToV1(sc, mode) {
+    const st = sc.statistics || {};
+    const n = (k) => st[k] || 0;
+    // the judgement counts in v1's names, per mode
+    const c = mode === 2 ? { geki: 0, katu: n('small_tick_miss'), c300: n('great'), c100: n('large_tick_hit'), c50: n('small_tick_hit'), miss: n('miss') + n('large_tick_miss') }
+        : mode === 3 ? { geki: n('perfect'), katu: n('good'), c300: n('great'), c100: n('ok'), c50: n('meh'), miss: n('miss') }
+            : { geki: 0, katu: 0, c300: n('great'), c100: n('ok'), c50: n('meh'), miss: n('miss') };
+    const mods = (sc.mods || []).map((m) => (typeof m === 'string' ? m : m && m.acronym));
+    const bits = mods.reduce((b, m) => b | (MOD_BITS[m] || 0), 0);
+    return {
+        beatmap_id: String(sc.beatmap_id || (sc.beatmap && sc.beatmap.id) || ''),
+        score_id: String(sc.legacy_score_id || sc.id || ''),
+        score: String(sc.legacy_total_score || sc.total_score || 0),
+        maxcombo: String(sc.max_combo || 0),
+        count50: String(c.c50), count100: String(c.c100), count300: String(c.c300), countmiss: String(c.miss), countkatu: String(c.katu), countgeki: String(c.geki),
+        perfect: (sc.legacy_perfect != null ? sc.legacy_perfect : sc.is_perfect_combo) ? '1' : '0',
+        enabled_mods: String(bits),
+        user_id: String(sc.user_id || ''),
+        date: v1Date(sc.ended_at || sc.created_at),
+        rank: sc.passed === false ? 'F' : sc.rank,
+        pp: sc.pp != null ? String(sc.pp) : null,
+        replay_available: sc.has_replay ? '1' : '0',
+        // from v2 only: the score's own accuracy and whether it was set on lazer
+        accuracy: sc.accuracy, lazer: !sc.legacy_score_id,
+    };
+}
+async function v2Scores(type, user, userType, mode, limit) {
+    const { getOsuToken } = require('./_osu-auth');
+    const token = await getOsuToken();
+    const h = { Authorization: `Bearer ${token}`, Accept: 'application/json', 'x-api-version': '20240529' };
+    const m = MODE_V2[Number(mode) || 0] || 'osu';
+    let id = user;
+    if (userType === 'string' || !/^\d+$/.test(String(user))) {
+        const r = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent('@' + user)}/${m}`, { headers: h });
+        if (!r.ok) throw new Error(`v2 user ${r.status}`);
+        id = (await r.json()).id;
+    }
+    const q = new URLSearchParams({ mode: m, limit: String(Math.min(100, Math.max(1, Number(limit) || 10))) });
+    if (type === 'recent') q.set('include_fails', '1');
+    const r = await fetch(`https://osu.ppy.sh/api/v2/users/${id}/scores/${type}?${q}`, { headers: h });
+    if (!r.ok) throw new Error(`v2 scores ${r.status}`);
+    return (await r.json()).map((sc) => v2ToV1(sc, Number(mode) || 0));
+}
+
 /* How long each kind of answer may be reused (worker/index.js keeps any answer
    that says public, max-age; before this, nothing here was cached, so every
    mode switch on the 玩家 page sent dozens of lookups to osu! from the workers'
@@ -61,6 +114,8 @@ exports.handler = async (event) => {
         const params = new URLSearchParams({ k: API_KEY });
 
         if (qs.recent) {
+            try { return ok(await v2Scores('recent', qs.recent, qs.recent_type, qs.m, qs.limit || '10'), MAX_AGE.recent); }
+            catch (err) { console.error('osu! API v2 recent, falling back to v1:', err && err.message); }
             params.set('u', qs.recent);
             params.set('type', qs.recent_type === 'string' ? 'string' : 'id');
             params.set('limit', qs.limit || '10');
@@ -71,6 +126,8 @@ exports.handler = async (event) => {
         }
 
         if (qs.best) {
+            try { return ok(await v2Scores('best', qs.best, qs.best_type, qs.m, qs.limit || '10'), MAX_AGE.best); }
+            catch (err) { console.error('osu! API v2 best, falling back to v1:', err && err.message); }
             params.set('u', qs.best);
             params.set('type', qs.best_type === 'string' ? 'string' : 'id');
             params.set('limit', qs.limit || '10');

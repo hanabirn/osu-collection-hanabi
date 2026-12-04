@@ -4251,6 +4251,8 @@ const COUNTRY_NAMES = {
 };
 
 function calcOsuAccuracy(r, mode) {
+    // the score's own accuracy when osu! gives it (API v2, netlify/functions/osu.js): right for lazer scores too
+    if (typeof r.accuracy === 'number' && r.accuracy >= 0 && r.accuracy <= 1) return (r.accuracy * 100).toFixed(2);
     const c300 = parseInt(r.count300) || 0;
     const c100 = parseInt(r.count100) || 0;
     const c50 = parseInt(r.count50) || 0;
