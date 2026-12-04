@@ -38,6 +38,21 @@ const GRADE_EMOJI = {
     S: '<:g_s2:1571688895404318720>', SH: '<:g_sh2:1571688898852298962>',
     A: '<:g_a2:1571688904996814868>', B: '<:g_b2:1571688907634909215>', C: '<:g_c2:1571688910403272927>', D: '<:g_d2:1571688913003745421>', F: '',
 };
+// judgement badges (300 / 100 / ✕ ...) and map-info icons (length, BPM, stars):
+// our own artwork, assets/discord-emoji/j_*.png and i_*.png
+const HIT_EMOJI = {
+    MAX: '<:j_max:1578545557050359858>',
+    '300': '<:j_300:1578545560250753238>',
+    '200': '<:j_200:1578545563253743708>',
+    '100': '<:j_100:1578545566265249994>',
+    '50': '<:j_50:1578545568890888238>',
+    miss: '<:j_miss:1578545572200194120>',
+};
+const INFO_EMOJI = {
+    len: '<:i_len:1578545575329013932>',
+    bpm: '<:i_bpm:1578545578457964596>',
+    star: '<:i_star:1578545581545103542>',
+};
 const gradeTag = (rank) => GRADE_EMOJI[rank] || `**${rank || '?'}**`;
 
 const MODE_EMOJI = {
@@ -344,7 +359,7 @@ async function resolveOsuUser(token, nameOrId, apiMode) {
 
 module.exports = {
     PINK, SITE_ORIGIN, SITE_ICON, T, R, EPHEMERAL, API_MODE, MODE_LABEL,
-    GRADE_EMOJI, gradeTag, MODE_EMOJI, modeTag, MOD_EMOJI, modsTag, modsList,
+    GRADE_EMOJI, gradeTag, HIT_EMOJI, INFO_EMOJI, MODE_EMOJI, modeTag, MOD_EMOJI, modsTag, modsList,
     bracketMod, bracketBadge, emojiImageUrl,
     verifySignature, json, message, updateMessage, ephemeral, autocomplete,
     optsOf, optVal, invokerId,

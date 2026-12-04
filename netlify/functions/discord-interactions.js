@@ -411,10 +411,11 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
     else if (ppFc != null && ppFc > pp && p1(ppFc) !== p1(pp)) ppPart = `**${p1(pp)}** / FC ${p1(ppFc)}pp`;
     else ppPart = `**${p1(pp)}pp**`;
 
+    // each judgement as its coloured badge with the count beside it (misses too)
     const hits = (() => {
         try {
             const { hitLine } = require('./_score-calc');
-            return hitLine(score, mode).filter(([k]) => k !== 'miss').map(([k, v]) => `${k} ${v}`).join(' · ');
+            return hitLine(score, mode).map(([k, v]) => `${L.HIT_EMOJI[k] || k} **${L.fmtNum(v)}**`).join('\u2002 ');
         } catch { return ''; }
     })();
     const missCount = (() => {
@@ -432,15 +433,16 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
     } else if (bm.cs != null) {
         attrLine = mode === 'mania' ? `${Math.round(bm.cs)}K OD ${bm.accuracy} HP ${bm.drain}` : `CS ${bm.cs} AR ${bm.ar} OD ${bm.accuracy} HP ${bm.drain}`;
     }
-    // One line of grey code chips: length · map numbers · BPM.
-    const mapLine = ['`' + L.fmtLen(len) + '`', attrLine ? '`' + attrLine + '`' : '', '`' + trimNum(bpm, 0) + ' BPM`'].filter(Boolean).join(' · ');
+    // length · BPM · stars, each behind its icon, then the map numbers
+    const mapLine = [`${L.INFO_EMOJI.len} ${L.fmtLen(len)}`, `${L.INFO_EMOJI.bpm} ${trimNum(bpm, 0)} BPM`,
+        stars != null ? `${L.INFO_EMOJI.star} ${Number(stars).toFixed(2)}` : '', attrLine].filter(Boolean).join(' · ');
 
     const lines = [
         // ### heading: Discord sizes emojis with the text, so the grade and
         // mod badges come out larger than on a normal line.
         `### ${passed ? L.gradeTag(score.rank) : '**F**'}${modStr ? ' ' + modStr : ''} · ${L.fmtNum(score.total_score || score.score || score.legacy_total_score || 0)}`,
-        [ppPart, `**${L.fmtNum(score.max_combo)}x**${maxCombo ? `/${L.fmtNum(maxCombo)}x` : ''}`, `${missCount} ❌`, acc].join(' · '),
-        hits ? '`' + hits + '`' : '',
+        [ppPart, `**${L.fmtNum(score.max_combo)}x**${maxCombo ? `/${L.fmtNum(maxCombo)}x` : ''}`, acc].join(' · '),
+        hits || `${missCount} ❌`,
         mapLine,
     ];
     if (!passed && ex && ex.progress != null) {
@@ -470,6 +472,10 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
         url: bm.url || (bm.id ? `https://osu.ppy.sh/b/${bm.id}` : undefined),
         description: lines.filter(Boolean).join('\n'),
         thumbnail: { url: covers['list@2x'] || covers.list || covers.card || undefined },
+        // the map's difficulty over time (strain-chart.js; Discord fetches it), a failed play's stop marked
+        image: bm.id ? { url: `${L.SITE_ORIGIN}/.netlify/functions/strain-chart?b=${bm.id}&m=${{ osu: 0, taiko: 1, fruits: 2, mania: 3 }[mode] ?? 0}`
+            + `&mods=${encodeURIComponent(L.modsList(score.mods).join(''))}`
+            + (!passed && ex && ex.progress != null ? `&end=${ex.progress.toFixed(3)}` : '') } : undefined,
         color: passed ? L.srColor(stars) : 0x9aa0a6,
         // The mode icon leads the footer, as on Bathbot.
         footer: { text: footBits.join(' · ') || t('site_footer'), icon_url: L.emojiImageUrl(mTag) || L.SITE_ICON },

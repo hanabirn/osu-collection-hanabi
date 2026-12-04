@@ -61,6 +61,8 @@ async function readFromKv(ns, key) {
 
 async function writeToKv(ns, key, response, maxAge) {
     if (!ns || keyTooLong(key)) return;
+    /* 這層用文字存，圖片之類的二進位會被弄壞：只留給各地的 caches.default */
+    if (!/^(text\/|application\/(json|javascript|xml))/i.test(response.headers.get('content-type') || 'text/')) return;
     const body = await response.text();
     if (body.length > MAX_BYTES) return;
 

@@ -61,6 +61,11 @@ const MODES = [
 const MODS = ['NM', 'NF', 'EZ', 'HT', 'DC', 'HD', 'HR', 'SD', 'PF', 'DT', 'NC', 'FL', 'BL', 'FI',
     'SO', 'RX', 'AP', 'MR', 'RD', 'CL', '4K', '5K', '6K', '7K', '8K', '9K'].map((a) => [`m_${a.toLowerCase()}`, a]);
 
+// judgement badges and map-info icons (our own artwork, drawn with Pillow in
+// Space Grotesk, the site's OFL font): emoji name -> HIT_EMOJI / INFO_EMOJI key
+const JUDGE = [['j_max', 'MAX'], ['j_300', '300'], ['j_200', '200'], ['j_100', '100'], ['j_50', '50'], ['j_miss', 'miss']];
+const INFO = [['i_len', 'len'], ['i_bpm', 'bpm'], ['i_star', 'star']];
+
 const localPng = (name) => readFile(new URL(`../assets/discord-emoji/${name}.png`, import.meta.url));
 
 let TMP;
@@ -90,7 +95,7 @@ async function main() {
         process.exit(1);
     }
     const force = process.argv.includes('--force');
-    const only = process.argv.find(a => ['grades', 'modes', 'mods'].includes(a));
+    const only = process.argv.find(a => ['grades', 'modes', 'mods', 'judge'].includes(a));
     // --suffix=2 uploads g_ss2, m_hd2...: a redrawn set goes up beside the
     // live one, so the bot keeps working until the new ids are deployed.
     const sfx = (process.argv.find(a => a.startsWith('--suffix=')) || '').slice(9).replace(/[^a-z0-9_]/gi, '');
@@ -132,6 +137,9 @@ async function main() {
                 catch (e) { console.error(`  ! ${name}: ${e.message}`); }
             }
         }
+        if (!only || only === 'judge') {
+            for (const [name] of [...JUDGE, ...INFO]) await put(name, await localPng(name));
+        }
     } finally {
         await rm(TMP, { recursive: true, force: true });
     }
@@ -146,6 +154,14 @@ async function main() {
     A: '${tag('g_a')}', B: '${tag('g_b')}', C: '${tag('g_c')}', D: '${tag('g_d')}', F: '',
 };`);
     if (!only || only === 'modes') console.log(`const MODE_EMOJI = {\n${line([['osu', 'mode_osu'], ['taiko', 'mode_taiko'], ['fruits', 'mode_catch'], ['mania', 'mode_mania']])}\n};`);
+    if (!only || only === 'judge') {
+        console.log(`const HIT_EMOJI = {
+${line(JUDGE.map(([n, k]) => [/^\d/.test(k) ? `'${k}'` : k, n]))}
+};`);
+        console.log(`const INFO_EMOJI = {
+${line(INFO.map(([n, k]) => [k, n]))}
+};`);
+    }
     if (!only || only === 'mods') console.log(`const MOD_EMOJI = {\n${line(MODS.map(([n, a]) => [/^\d/.test(a) ? `'${a}'` : a, n]))}\n};`);
 }
 

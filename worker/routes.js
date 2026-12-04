@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 72
+ * 端點數: 73
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -74,6 +74,7 @@ const ROUTES = {
     "skins-download": adapt(require('../netlify/functions/skins-download').handler),
     "skins-list": adapt(require('../netlify/functions/skins-list').handler),
     "skins-upload": adapt(require('../netlify/functions/skins-upload').handler),
+    "strain-chart": adapt(require('../netlify/functions/strain-chart').handler),
     "trending-songs": adapt(require('../netlify/functions/trending-songs').handler),
     "wc-mappool-crawl-run": adapt(require('../netlify/functions/wc-mappool-crawl-run').handler),
     "wc-mappools-list": adapt(require('../netlify/functions/wc-mappools-list').handler),

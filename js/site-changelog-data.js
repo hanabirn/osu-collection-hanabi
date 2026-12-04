@@ -12,6 +12,34 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "成績訊息下面多了這張圖譜的難度分布圖（osu! 是 Aim / Speed，其他模式各自的難度），標出最難的時間；沒過關時，沒打到的部分會變暗。",
+                'zh-Hans': "成绩消息下面多了这张谱面的难度分布图（osu! 是 Aim / Speed，其他模式各自的难度），标出最难的时间；没过关时，没打到的部分会变暗。",
+                en: "Score messages now show the map's difficulty over time (Aim / Speed in osu!, each mode's own skills elsewhere) with its hardest moment; on a failed play, the part you didn't reach is dimmed.",
+                ja: "スコアのメッセージの下に譜面の難易度グラフ（osu! は Aim / Speed、他のモードはそれぞれの要素）が付き、一番難しい時間を示します。クリアできなかったときは届かなかった部分が暗くなります。",
+                ko: "기록 메시지 아래에 비트맵 난이도 그래프(osu!는 Aim / Speed, 다른 모드는 각자의 요소)가 붙고 가장 어려운 시간을 표시해요. 클리어하지 못했으면 도달하지 못한 부분은 어둡게 보여요.",
+                de: "Score-Nachrichten zeigen jetzt den Schwierigkeitsverlauf der Map (Aim / Speed in osu!, in anderen Modi deren eigene Werte) mit der schwersten Stelle; bei einem Fail ist der nicht erreichte Teil abgedunkelt.",
+                es: "Los mensajes de puntuación muestran ahora la dificultad del mapa a lo largo del tiempo (Aim / Speed en osu!, las propias de cada modo en los demás) con su momento más difícil; si fallaste, la parte no alcanzada se oscurece.",
+                fr: "Les messages de score affichent maintenant la difficulté de la map au fil du temps (Aim / Speed en osu!, les compétences propres à chaque mode ailleurs) avec son passage le plus dur ; sur un échec, la partie non atteinte est assombrie.",
+                ru: "В сообщениях с результатом теперь есть график сложности карты по времени (Aim / Speed в osu!, в других режимах свои параметры) с самым трудным моментом; при провале недостигнутая часть затемнена.",
+            },
+            {
+                zh: "300 / 100 / 50 / miss 改成彩色的判定小圖示，數量接在後面，不會再分不清；時間、BPM、星數前面也加了小圖示。",
+                'zh-Hans': "300 / 100 / 50 / miss 改为彩色的判定小图标，数量接在后面，不会再分不清；时间、BPM、星数前面也加了小图标。",
+                en: "300 / 100 / 50 / miss are now coloured judgement badges with the count after each, so they no longer blur together; length, BPM and stars got small icons too.",
+                ja: "300 / 100 / 50 / miss をカラーの判定アイコンにし、後ろに数を表示して見分けやすくしました。時間・BPM・星数にもアイコンを付けました。",
+                ko: "300 / 100 / 50 / miss를 색깔 판정 아이콘으로 바꾸고 뒤에 개수를 붙여 헷갈리지 않게 했어요. 길이·BPM·별에도 작은 아이콘을 달았어요.",
+                de: "300 / 100 / 50 / Miss sind jetzt farbige Bewertungs-Abzeichen mit der Anzahl dahinter, damit nichts mehr verschwimmt; Länge, BPM und Sterne haben kleine Symbole bekommen.",
+                es: "300 / 100 / 50 / fallo son ahora insignias de colores con la cantidad detrás, para que no se confundan; la duración, los BPM y las estrellas también llevan iconos.",
+                fr: "300 / 100 / 50 / miss sont maintenant des badges de couleur suivis du nombre, pour ne plus les confondre ; durée, BPM et étoiles ont aussi de petites icônes.",
+                ru: "300 / 100 / 50 / промахи теперь цветные значки оценки с числом после каждого, чтобы они не сливались; у длины, BPM и звёзд тоже появились значки.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-04',
+        kind: 'bot',
+        items: [
+            {
                 zh: "成績訊息下的「成績卡、加入收藏、錄影、比較」按鈕，發出 10 分鐘後會變灰色不能按，要再用就重新輸入指令。",
                 'zh-Hans': "成绩消息下的“成绩卡、加入收藏、录像、比较”按钮，发出 10 分钟后会变灰不能按，要再用就重新输入指令。",
                 en: "The Score card, Add to my collection, Render and Compare buttons under a score turn grey 10 minutes after it is posted; run the command again to use them.",
