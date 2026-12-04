@@ -497,7 +497,21 @@ function deferInto(interaction, work) {
             const out = await work();
             if (typeof out === 'string') await patch({ content: out });
             else {
-                await patch({ content: '', embeds: [out.embed], components: out.components || [] });
+                // Discord drops every image of an embed when one is slow to load the first time
+                // (seen 2026-12-04: a new map's chart takes ~1.7 s to draw), so ask for the chart
+                // first: then it is in the edge cache when Discord comes for it
+                const chartUrl = out.embed && out.embed.image && out.embed.image.url;
+                if (chartUrl) await Promise.race([fetch(chartUrl).then((r) => r.arrayBuffer()).catch(() => null), new Promise((r) => setTimeout(r, 4000))]);
+                const body = { content: '', embeds: [out.embed], components: out.components || [] };
+                await patch(body);
+                // still no images a few seconds later: send the same message again, which makes
+                // Discord load them once more (an edit fixed such messages before)
+                if (chartUrl || (out.embed && out.embed.thumbnail && out.embed.thumbnail.url)) {
+                    await new Promise((r) => setTimeout(r, 8000));
+                    const m = await fetch(hook).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+                    const e = m && m.embeds && m.embeds[0];
+                    if (e && ((e.image && !e.image.width) || (e.thumbnail && !e.thumbnail.width))) await patch(body);
+                }
                 // the score's buttons go grey after a while (_discord-expire.js)
                 const env = getEnv();
                 await BtnExpire.remember(env && env.KV_RESP_CACHE, interaction, out.components);

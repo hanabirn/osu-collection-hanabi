@@ -12,6 +12,17 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "成績訊息的難度分布圖和封面有時會閃一下就不見：現在 bot 會先把圖準備好再送出，幾秒後如果圖還是沒出來，會自動再送一次。",
+                'zh-Hans': "成绩消息的难度分布图和封面有时会闪一下就不见：现在 bot 会先把图准备好再发送，几秒后如果图还是没出来，会自动再发一次。",
+                en: "The difficulty chart and cover on score messages sometimes flashed and vanished: the bot now prepares the chart before sending, and if the pictures still haven't shown a few seconds later, it sends them again.",
+                ja: "スコアのメッセージの難易度グラフとカバーが一瞬出て消えることがありました。bot が先にグラフを用意してから送り、数秒後に画像が出ていなければもう一度送るようにしました。",
+                ko: "기록 메시지의 난이도 그래프와 커버가 잠깐 보였다 사라지는 일이 있었어요. 이제 bot이 그래프를 먼저 준비한 뒤 보내고, 몇 초 뒤에도 그림이 없으면 다시 보내요.",
+                de: "Schwierigkeitsgrafik und Cover in Score-Nachrichten blitzten manchmal nur kurz auf: Der Bot bereitet die Grafik jetzt vor dem Senden vor und sendet erneut, wenn die Bilder nach ein paar Sekunden noch fehlen.",
+                es: "El gráfico de dificultad y la portada de los mensajes de puntuación a veces aparecían un instante y desaparecían: ahora el bot prepara el gráfico antes de enviar y, si las imágenes siguen sin verse unos segundos después, lo vuelve a enviar.",
+                fr: "Le graphique de difficulté et la couverture des messages de score apparaissaient parfois un instant puis disparaissaient : le bot prépare maintenant le graphique avant l'envoi et renvoie le message si les images manquent encore quelques secondes plus tard.",
+                ru: "График сложности и обложка в сообщениях с результатом иногда мелькали и исчезали: теперь бот готовит график до отправки, а если через несколько секунд картинок всё ещё нет, отправляет сообщение ещё раз.",
+            },
+            {
                 zh: "成績訊息下面多了這張圖譜的難度分布圖（osu! 是 Aim / Speed，其他模式各自的難度），標出最難的時間；沒過關時，沒打到的部分會變暗。",
                 'zh-Hans': "成绩消息下面多了这张谱面的难度分布图（osu! 是 Aim / Speed，其他模式各自的难度），标出最难的时间；没过关时，没打到的部分会变暗。",
                 en: "Score messages now show the map's difficulty over time (Aim / Speed in osu!, each mode's own skills elsewhere) with its hardest moment; on a failed play, the part you didn't reach is dimmed.",
