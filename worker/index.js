@@ -97,21 +97,26 @@ const CRON_SCHEDULE = {
 
 export default {
     async scheduled(event, env, ctx) {
-        /* 每 5 分鐘：Discord 成績訊息下的按鈕，發出 10 分鐘後變灰色不能按（_discord-expire.js）。 */
-        if (event.cron === '*/5 * * * *') {
+        /* 每 5 分鐘：Discord 成績訊息下的按鈕，發出 10 分鐘後變灰色不能按（_discord-expire.js）。
+           免費方案整個帳號只能有 5 個排程，所以不另開：原本「每小時 20、50 分」的工作
+           也由這個排程在 20、50 分時順便做。 */
+        let cron = event.cron;
+        if (cron === '*/5 * * * *') {
             ctx.waitUntil(expireDue(env).then((r) => console.log('按鈕過期:', r)).catch((err) => console.error('按鈕過期失敗:', err?.stack || err)));
-            return;
+            const min = new Date(event.scheduledTime || Date.now()).getUTCMinutes();
+            if (min !== 20 && min !== 50) return;
+            cron = '20,50 * * * *';
         }
         /* 每 30 分鐘順便把新的「網站更新紀錄」貼到 Discord 頻道（changelog-announce.js）。 */
-        if (event.cron === '20,50 * * * *') {
+        if (cron === '20,50 * * * *') {
             ctx.waitUntil(announceChangelog(env)
                 .then((r) => console.log('更新公告:', r))
                 .catch((err) => console.error('更新公告失敗:', err?.stack || err)));
         }
-        const name = CRON_SCHEDULE[event.cron];
+        const name = CRON_SCHEDULE[cron];
         const handler = name && CRON_HANDLERS[name];
         if (!handler) {
-            console.error('沒有對應的排程處理器:', event.cron);
+            console.error('沒有對應的排程處理器:', cron);
             return;
         }
         try {
