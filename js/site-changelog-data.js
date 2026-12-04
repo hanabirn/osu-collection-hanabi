@@ -39,6 +39,28 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "Discord 🎬 錄影會放譜面的背景影片（mp4 / webm 的影片；重播設定裡「背景影片」關掉就用背景圖）。",
+                'zh-Hans': "Discord 🎬 录像会放谱面的背景视频（mp4 / webm 的视频；重播设置里关掉“背景视频”就用背景图）。",
+                en: "Discord 🎬 videos now show the map's background video (mp4 / webm ones; turn off Background video in the replay settings to keep the picture).",
+                ja: "Discord 🎬 の録画に譜面の背景動画が入るようになりました（mp4 / webm のみ。リプレイ設定で背景動画をオフにすると画像のまま）。",
+                ko: "Discord 🎬 영상에 비트맵 배경 영상이 들어가요(mp4 / webm만; 리플레이 설정에서 배경 영상을 끄면 그림 그대로).",
+                de: "Discord-🎬-Videos zeigen jetzt das Hintergrundvideo der Map (mp4 / webm; Hintergrundvideo in den Replay-Einstellungen ausschalten, um das Bild zu behalten).",
+                es: "Los vídeos 🎬 de Discord muestran ahora el vídeo de fondo del mapa (mp4 / webm; desactiva Vídeo de fondo en los ajustes de la repetición para dejar la imagen).",
+                fr: "Les vidéos 🎬 Discord montrent maintenant la vidéo de fond de la map (mp4 / webm ; désactivez Vidéo de fond dans les réglages du replay pour garder l’image).",
+                ru: "В видео 🎬 для Discord теперь есть фоновое видео карты (mp4 / webm; выключите «Фоновое видео» в настройках повтора, чтобы оставить картинку).",
+            },
+            {
+                zh: "osu! 與 catch 的預設版面不會再蓋到遊戲區；看重播時，靠左右兩邊的元件會貼著螢幕邊緣，不會停在中間 16:9 範圍的邊上。",
+                'zh-Hans': "osu! 与 catch 的预设布局不会再盖到游戏区；看重播时，靠左右两边的组件会贴着屏幕边缘，不会停在中间 16:9 范围的边上。",
+                en: "The osu! and osu!catch presets no longer cover the play area, and while watching, parts near the sides stay at the screen's edge instead of the 16:9 area's edge.",
+                ja: "osu! と catch のプリセットがプレイエリアに重ならなくなりました。再生中、左右寄りの部品は 16:9 範囲の端ではなく画面の端に付きます。",
+                ko: "osu!와 catch 프리셋이 더 이상 플레이 영역을 가리지 않아요. 볼 때 양옆 요소는 16:9 범위 가장자리가 아니라 화면 가장자리에 붙어요.",
+                de: "Die Vorlagen für osu! und osu!catch verdecken das Spielfeld nicht mehr, und beim Zuschauen bleiben Teile an den Seiten am Bildschirmrand statt am Rand des 16:9-Bereichs.",
+                es: "Las plantillas de osu! y osu!catch ya no tapan la zona de juego, y al ver la repetición las piezas de los lados quedan junto al borde de la pantalla, no al del área 16:9.",
+                fr: "Les modèles osu! et osu!catch ne couvrent plus la zone de jeu, et pendant la lecture les éléments sur les côtés restent au bord de l’écran plutôt qu’au bord de la zone 16:9.",
+                ru: "Шаблоны osu! и osu!catch больше не закрывают игровое поле, а при просмотре элементы по бокам держатся у края экрана, а не у края области 16:9.",
+            },
+            {
                 zh: "自訂 HUD 的版面固定排在畫面中間的 16:9 範圍：元件跟遊戲區邊框的距離，在編輯、任何視窗、全螢幕和影片裡都一樣（編輯時範圍外會變暗）。",
                 'zh-Hans': "自定义 HUD 的布局固定排在画面中间的 16:9 范围：组件和游戏区边框的距离，在编辑、任何窗口、全屏和视频里都一样（编辑时范围外会变暗）。",
                 en: "Custom HUD layouts now sit in a 16:9 area in the middle of the screen: parts keep the same distance from the playfield border while editing, in any window, in fullscreen and in videos (outside that area is dimmed while editing).",

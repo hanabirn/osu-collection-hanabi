@@ -50,6 +50,7 @@
         syncSw.w = w; syncSw.h = h;
         const bh = Math.min(h, (w * 9) / 16), bw = (bh * 16) / 9;
         Object.assign(root.style, { left: `${(w - bw) / 2}px`, top: `${(h - bh) / 2}px`, width: `${bw}px`, height: `${bh}px` });
+        if (syncSw.ready) updateEdges();
     };
     syncSw();
     stage.appendChild(root);
@@ -1487,12 +1488,30 @@
     const styleName = (it) => ((partOf(it.id).styles.find((s) => s[0] === it.style) || [])[1]) || it.style;
     const itemOf = (uid) => state.items.find((i) => i.uid === uid);
     const mOf = (uid) => mounted.find((m) => m.it.uid === uid);
+    /* Watching (not editing) in a stage wider or taller than 16:9: the parts near the box's left / right
+       (top / bottom) side move out by the room left over, so they keep the same distance to the screen's
+       edge as in the editor, instead of floating at the 16:9 box's edge. The play field sits in the middle
+       sized by the box, so this only moves them further from it. Parts in the middle third stay. */
+    function updateEdges() {
+        const w = stage.clientWidth, h = stage.clientHeight, bw = parseFloat(root.style.width) || w, bh = parseFloat(root.style.height) || h;
+        const ex = editing || VIDEO ? 0 : Math.max(0, (w - bw) / 2), ey = editing || VIDEO ? 0 : Math.max(0, (h - bh) / 2);
+        root.style.setProperty('--ex', '0px'); root.style.setProperty('--ey', '0px');
+        if (ex < 1 && ey < 1) return;
+        const box = partsEl.getBoundingClientRect(); if (!box.width) return;
+        for (const m of mounted) {
+            const r = m.el.getBoundingClientRect();
+            const cx = ((r.left + r.right) / 2 - box.left) / box.width, cy = ((r.top + r.bottom) / 2 - box.top) / box.height;
+            m.el.style.setProperty('--hx', cx < .4 ? -1 : cx > .6 ? 1 : 0);
+            m.el.style.setProperty('--hy', cy < .4 ? -1 : cy > .6 ? 1 : 0);
+        }
+        root.style.setProperty('--ex', ex + 'px'); root.style.setProperty('--ey', ey + 'px');
+    }
     function applyItem(m) {
         if (!m) return;
         const it = m.it, el = m.el;
         el.style.left = it.x + '%'; el.style.top = it.y + '%';
         el.style.transformOrigin = `${it.ax * 100}% ${it.ay * 100}%`;
-        el.style.transform = `translate(${-it.ax * 100}%, ${-it.ay * 100}%) rotate(${it.rot}deg) scale(${it.scale * (it.sx ?? 1) * (it.fx ? -1 : 1)}, ${it.scale * (it.sy ?? 1) * (it.fy ? -1 : 1)})`;
+        el.style.transform = `translate(calc(var(--hx, 0) * var(--ex, 0px)), calc(var(--hy, 0) * var(--ey, 0px))) translate(${-it.ax * 100}%, ${-it.ay * 100}%) rotate(${it.rot}deg) scale(${it.scale * (it.sx ?? 1) * (it.fx ? -1 : 1)}, ${it.scale * (it.sy ?? 1) * (it.fy ? -1 : 1)})`;
         el.style.setProperty('--op', it.op);
         el.style.zIndex = it.z;
         if (it.cc) el.style.setProperty('--cc', it.cc); else el.style.removeProperty('--cc');
@@ -1513,6 +1532,63 @@
     }
     // taiko: the parts a preset moved below the drum lane (TAIKO_BELOW) are measured and spread so they
     // don't cover each other: pushed down past what they touch, or made smaller when the screen runs out
+    // osu! and osu!catch: the play field (as player.js fieldBounds draws its border) in this box's pixels
+    function fieldRect(W, H) {
+        const k = Math.min(H / 480, (W * (MODE === 2 ? .96 : .92)) / (MODE === 2 ? 592 : 512));
+        const ox = (W - 512 * k) / 2;
+        if (MODE === 2) return { x0: ox - 24 * k, x1: ox + 536 * k, y0: 0, y1: H };
+        const R = (prep.radius || 32) * k, oy = (H - 384 * k) / 2 + 8 * k;
+        return { x0: ox - R, x1: ox + 512 * k + R, y0: Math.max(0, oy - R), y1: Math.min(H, oy + 384 * k + R) };
+    }
+    // a preset in osu! / osu!catch: nothing on the play field. A part that reaches into it goes to the nearer
+    // side (left or right of the field), made small enough to fit there; each side is then stacked top to
+    // bottom without overlaps, and made smaller together if it runs past the bottom. (Parts that only flash
+    // up over the play — judgement pops, early / late, combo milestones, the break countdown — stay.)
+    const OVER_PLAY = /^(pop|el|mile|brk)$/;
+    function settleField() {
+        if (MODE !== 0 && MODE !== 2) return;
+        const box = partsEl.getBoundingClientRect(); if (!box.height) return;
+        const W = box.width, H = box.height, g = H * .012;
+        const f = fieldRect(W, H);
+        const rel = (m) => { const r = m.el.getBoundingClientRect(); return { l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top, w: r.width, h: r.height }; };
+        const moveBy = (m, dx, dy) => { m.it.x += (dx / W) * 100; m.it.y += (dy / H) * 100; applyItem(m); };
+        const sides = { L: [], R: [] };
+        for (const m of mounted) {
+            if (m.it.hide || OVER_PLAY.test(m.id)) continue;
+            let r = rel(m); if (!r.w || !r.h) continue;
+            const side = (r.l + r.r) / 2 < W / 2 ? 'L' : 'R';
+            const colL = side === 'L' ? g : f.x1 + g, colR = side === 'L' ? f.x0 - g : W - g, colW = colR - colL;
+            const inField = r.r > f.x0 + 1 && r.l < f.x1 - 1 && r.b > f.y0 + 1 && r.t < f.y1 - 1;
+            if (inField) {
+                if (r.w > colW) { m.it.scale = Math.max(.3, m.it.scale * (colW / r.w)); applyItem(m); r = rel(m); }
+                moveBy(m, side === 'L' ? colL - r.l : colR - r.r, 0);
+            }
+            sides[side].push(m);
+        }
+        for (const list of Object.values(sides)) {
+            for (let pass = 0; pass < 4; pass++) {
+                list.sort((a, b) => rel(a).t - rel(b).t);
+                let bottom = -1e9;
+                for (const m of list) {
+                    const r = rel(m);
+                    if (r.r < 0 || r.l > W) continue;
+                    // only parts in the same column push each other (a wide top bar is not in a column)
+                    if (r.t < bottom + g) moveBy(m, 0, bottom + g - r.t);
+                    if (r.t < g) moveBy(m, 0, g - r.t);
+                    bottom = Math.max(bottom, rel(m).b);
+                }
+                if (bottom <= H - g) break;
+                // past the bottom: all of this side a little smaller, from the top again
+                const used = bottom - Math.min(...list.map((m) => rel(m).t)), room = H - 2 * g;
+                const k = Math.max(.6, room / used);
+                for (const m of list) { m.it.scale *= k; applyItem(m); const r = rel(m); moveBy(m, 0, g + (r.t - g) * k - r.t); }
+            }
+        }
+    }
+    // after the parts have drawn their numbers once (a new preset's sizes are only right then)
+    function settleSoon() {
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (stopped) return; settleTaiko(); settleField(); settleField(); save(); if (editing) drawAll(); }));
+    }
     function settleTaiko() {
         if (MODE !== 1) return;
         const st = partsEl.getBoundingClientRect(); if (!st.height) return;
@@ -1789,7 +1865,7 @@
         editing = on; edHost.classList.toggle('on', on); root.classList.toggle('editing', on); mirrorVars(); document.documentElement.classList.toggle('hd-editing', on); // (css/osu.css: the player's bar hides)
         if (!on) { sel = null; drag = null; }
         const pm = document.getElementById('rp-pause'); if (pm) { pm.style.visibility = on ? 'hidden' : ''; if (on) pm.hidden = true; } // the pause menu would cover the parts
-        layoutEd(); drawAll();
+        layoutEd(); drawAll(); updateEdges();
     }
     function select(uid) { sel = uid; drawRight(); drawLayers(); }
     // what the buttons, the right-click menu and the quick buttons do to a part
@@ -2279,7 +2355,7 @@
         }
         if (!b) return;
         if (b.id !== 'ldel') delArm = 0;
-        if (b.dataset.preset) { pushUndo(); state.items = presetItems(b.dataset.preset); sel = null; mount(); settleTaiko(); save(); drawAll(); }
+        if (b.dataset.preset) { pushUndo(); state.items = presetItems(b.dataset.preset); sel = null; mount(); save(); drawAll(); settleSoon(); }
         else if (b.dataset.g) { state[b.dataset.g] = b.dataset.v; save(); applyGlobals(); mirrorVars(); drawLeft(); }
         else if (b.id === 'lnew') { store.layouts.push({ name: L('我的版面 {0}', store.layouts.length + 1), ...LOOK(), items: [] }); switchLayout(store.layouts.length - 1); }
         else if (b.id === 'ldup') { const c = JSON.parse(JSON.stringify(state)); c.name = L('{0} 的副本', c.name); c.items.forEach((i) => { i.uid = uidGen(); }); store.layouts.push(c); switchLayout(store.layouts.length - 1); }
@@ -2333,8 +2409,8 @@
     });
 
     let raf = 0, stopped = false, prevT = null, lastCombo = 0, comboAt = -1e9, breakAt = -1e9, hpShown = 1, lastEi = -1, lastW = 0;
-    applyGlobals(); mount();
-    if (freshStore && MODE === 1) { settleTaiko(); if (!VIDEO) save(); } // a new taiko layout: spread below the drum lane
+    applyGlobals(); mount(); syncSw.ready = true; requestAnimationFrame(() => requestAnimationFrame(() => { if (!stopped) updateEdges(); }));
+    if (freshStore && MODE !== 3) { if (VIDEO) { settleTaiko(); settleField(); } else settleSoon(); } // a new taiko layout: spread below the drum lane
     root.classList.add('intro');
     requestAnimationFrame(() => requestAnimationFrame(() => { sh.querySelectorAll('.w').forEach((el, i) => { el.style.transitionDelay = `${i * 60}ms`; }); root.classList.remove('intro'); setTimeout(() => sh.querySelectorAll('.w').forEach((el) => { el.style.transitionDelay = ''; }), 1600); }));
 

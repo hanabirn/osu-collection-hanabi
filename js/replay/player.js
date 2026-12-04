@@ -2913,6 +2913,43 @@
                 } catch (err) { console.warn('replay hud video', err); hv = null; }
             }
             const vview = { ...view, hud: hv ? 'custom' : wantHud === 'custom' ? 'game' : wantHud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            // the map's background video (when it has one a browser plays, and it is on in ⚙). An H.264 mp4 is
+            // decoded frame after frame (js/replay/mp4-frames.js) onto a canvas; anything else: one picture per
+            // 1/30 s of song by seeking a copy of it (about four times slower); else the still
+            let vbg = null, vbgAt = -1, vdec = null, vcv = null, vShown = null;
+            if (video && prefs.bgVideo !== false) {
+                try {
+                    if (!window.replayMp4Frames) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/replay/mp4-frames.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+                    vdec = await window.replayMp4Frames(await (await fetch(video.url)).arrayBuffer());
+                } catch { vdec = null; }
+                if (vdec) { vcv = document.createElement('canvas'); vcv.width = vdec.width; vcv.height = vdec.height; }
+            }
+            if (!vdec && video && prefs.bgVideo !== false) {
+                vbg = document.createElement('video'); vbg.muted = true; vbg.preload = 'auto'; vbg.src = video.url;
+                try {
+                    await new Promise((res, rej) => { vbg.onloadeddata = res; vbg.onerror = rej; setTimeout(() => rej(new Error('video')), 8000); });
+                    vbg.width = vbg.videoWidth; vbg.height = vbg.videoHeight;
+                } catch { vbg = null; }
+            }
+            const bgAt = async (t) => {
+                if (vdec) {
+                    const vt = (t - video.offset) / 1000;
+                    if (vt < 0 || vt >= vdec.duration) return bg;
+                    const f = await vdec.frameAt(vt);
+                    if (!f) return bg;
+                    if (f !== vShown) { vShown = f; vcv.getContext('2d').drawImage(f, 0, 0, vcv.width, vcv.height); }
+                    return vcv;
+                }
+                if (!vbg) return bg;
+                const vt = (t - video.offset) / 1000;
+                if (vt < 0 || !(vt < vbg.duration)) return bg;
+                const want = Math.floor(vt * 30) / 30;
+                if (want !== vbgAt) {
+                    vbgAt = want;
+                    await new Promise((res) => { const done = () => { clearTimeout(to); res(); }; const to = setTimeout(done, 3000); vbg.addEventListener('seeked', done, { once: true }); vbg.currentTime = want + 0.001; });
+                }
+                return vbg;
+            };
             // the custom HUD's pictures: 30 a second, a few made ahead (the browser draws them side by side)
             const HUD_FPS = 30, HUD_AHEAD = 6;
             const hudPics = new Map(); let hudNext = 0;
@@ -2955,6 +2992,7 @@
                     if (opts.signal && opts.signal.aborted) throw new Error('aborted');
                     if (fail) throw fail;
                     const sec = i / FPS;
+                    vview.bg = sec < playSecs ? await bgAt(t0 + sec * 1000 * rate) : bg;
                     // the drawing helpers use the player's own ctx / view: point them at the video's
                     ctx = c2; view = vview;
                     c2.setTransform(1, 0, 0, 1, 0, 0);
@@ -3033,7 +3071,7 @@
                     if (i % 30 === 0) { say(0.03 + 0.95 * (i / nFrames)); await yieldNow(); }
                 }
                 await venc.flush();
-            } finally { ctx = realCtx; view = realView; if (hv) hv.stop(); }
+            } finally { ctx = realCtx; view = realView; if (hv) hv.stop(); if (vbg) { vbg.removeAttribute('src'); vbg.load(); } if (vdec) vdec.close(); }
             if (fail) throw fail;
             muxer.finalize();
             say(1);
