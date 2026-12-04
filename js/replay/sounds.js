@@ -324,10 +324,12 @@
         return chainData(skin, mapSamples, name);
     }
 
-    /* osu!stable's hit sounds come about 24 ms after the moment they belong to, against the
-       music (the user's stable recordings, song taken out, onsets against the replay's
-       presses / Auto's object times: std +24.4, taiko +26.4, mania ~+24, catch ~+22 ms) */
-    const STABLE_LAG_MS = 24;
+    /* osu!stable's hit sounds come about 23 ms after the moment they belong to, against the
+       music. Measured in the user's stable recordings (their effect volume is low), with the
+       aligned song taken out: the skin's own sample matched against the replay's presses /
+       Auto's object times gives std +23.0 (122 hits) and taiko +21.2 (kat, 109 hits); onsets
+       by loudness gave std +24.4, taiko +26.4, mania ~+24, catch ~+22 ms */
+    const STABLE_LAG_MS = 23;
 
     window.replaySounds = { STABLE_LAG_MS, soundEvents, createMixer, sampleData, breakSections, comboTimeline, comboReaching, isMilestone };
 })();
