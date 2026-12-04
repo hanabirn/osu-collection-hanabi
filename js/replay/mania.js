@@ -553,28 +553,22 @@
             }
         }
 
-        /* the warning arrow before the map starts, as stable (measured from the user's stable
-           recording): one arrow pointing down, centred on each stage, falling at a steady 2.05
-           screen heights a second; its middle crosses the judgement line just after the barline
-           before the first note. The skin's own image at its size */
-        // (only the skin's own arrow: no default stands in, the user's rule for extra decorations)
+        /* the warning arrows before the map starts, as stable (measured from the user's two stable
+           recordings, DEAREST DROP and Cryptarithm): one arrow pointing down, centred on each
+           stage, falling like a note at the scroll speed; up to three of them, a second apart,
+           the last reaching the judgement line one second before the first note (its bottom edge,
+           as a note's). Only the skin's own arrow: no default stands in (the user's rule for
+           extra decorations). */
         if (prep.notes.length && skin && skin.warnArrow && !skin.warnArrow.blank) {
-            if (prep.warnAt === undefined) {
-                const first = prep.notes.reduce((a, n) => Math.min(a, n.time), Infinity);
-                const tps = (prep.timing || []).filter((x) => x.uninherited !== false && x.beatLength > 0);
-                const tp = tps.filter((x) => x.time <= first).pop() || tps[0];
-                const bar = tp ? tp.beatLength * (tp.meter || 4) : 0;
-                let at = null;
-                if (bar > 0) { at = tp.time + Math.floor((first - tp.time) / bar) * bar; if (at >= first - 1) at -= bar; }
-                // (in the recording its middle met the line 80 ms after that barline)
-                prep.warnAt = at == null ? null : at + 80;
-            }
-            if (prep.warnAt != null) {
-                const k = h / 480;
-                const wa = skin.warnArrow;
-                const aw = wa.bmp.width * wa.s * k, ah = wa.bmp.height * wa.s * k;
-                const cy = hitY + ((t - prep.warnAt) / (prep.rate || 1)) * 2.05 * h / 1000;
-                if (cy > -ah && cy - ah / 2 < h) for (const st of stages) ctx.drawImage(wa.bmp, st.x + st.w / 2 - aw / 2, cy - ah / 2, aw, ah);
+            if (prep.firstNote === undefined) prep.firstNote = prep.notes.reduce((a, n) => Math.min(a, n.time), Infinity);
+            const k = h / 480;
+            const wa = skin.warnArrow;
+            const aw = wa.bmp.width * wa.s * k, ah = wa.bmp.height * wa.s * k;
+            for (let n = 1; n <= 3; n++) {
+                const at = prep.firstNote - 1000 * n * (prep.rate || 1);
+                const yb = yOf(at);
+                if (yb < 0 || yb - ah > h) continue;
+                for (const st of stages) ctx.drawImage(wa.bmp, st.x + st.w / 2 - aw / 2, yb - ah, aw, ah);
             }
         }
 
