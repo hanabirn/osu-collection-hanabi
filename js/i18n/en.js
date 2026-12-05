@@ -628,6 +628,7 @@ I18N.en = {
     local_db_none: 'No beatmaps found in that file',
     local_db_done: 'Matched against your local database: {n} beatmapsets found',
     local_db_matched_title: 'Already in your local osu!.db',
+    osu_dl_filter_all: "Downloaded: all", osu_dl_filter_have: "Downloaded ({n})", osu_dl_filter_missing: "Not downloaded ({n})", batch_dl_app_hint: "They are in osu!’s Songs folder: restart osu! or press F5 in song select to import them.",
 
     pp_race_title: 'PP Race',
 

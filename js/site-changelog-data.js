@@ -11,6 +11,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-05',
         items: [
             {
+                zh: "收藏的「篩選」多了「下載狀態」：上傳過 osu!.db 後，可以只看已下載或還沒下載的圖，再用批量下載把缺的一次補齊。",
+                "zh-Hans": "收藏的「筛选」多了「下载状态」：上传过 osu!.db 后，可以只看已下载或还没下载的图，再用批量下载把缺的一次补齐。",
+                en: "The collection's Filters now have a Downloaded filter: after uploading your osu!.db you can show only the maps you have, or only the ones you're missing, and batch-download the missing ones in one go.",
+                ja: "コレクションの「絞り込み」に「ダウンロード状況」を追加しました。osu!.db をアップロードすると、ダウンロード済みか未ダウンロードの譜面だけを表示でき、足りない分は一括ダウンロードでまとめて取れます。",
+                ko: "컬렉션 '필터'에 '다운로드 상태'가 생겼어요. osu!.db를 올리면 다운로드한 맵이나 아직 없는 맵만 볼 수 있고, 없는 맵은 일괄 다운로드로 한 번에 받을 수 있어요.",
+                de: "Die Filter der Sammlung haben jetzt „Heruntergeladen“: Nach dem Hochladen deiner osu!.db siehst du nur vorhandene oder nur fehlende Maps und lädst die fehlenden gesammelt herunter.",
+                es: "Los filtros de la colección tienen ahora «Descargados»: tras subir tu osu!.db puedes ver solo los mapas que tienes o solo los que te faltan, y descargar los que faltan de una vez.",
+                fr: "Les filtres de la collection ont maintenant « Téléchargé » : après avoir envoyé ton osu!.db, affiche seulement les maps que tu as ou celles qui manquent, et télécharge les manquantes d'un coup.",
+                ru: "В фильтрах коллекции появился «Скачано»: после загрузки osu!.db можно показать только скачанные или только недостающие карты и скачать недостающие разом.",
+            },
+            {
                 zh: "新功能「背景音樂」：頁首語言選擇旁邊的 ♪。把你電腦裡 osu! 的 Songs 資料夾拖進來，就會從你的收藏裡一首接一首播放（也可以改成全部歌曲），像 osu! 主選單那樣；檔案只在你的瀏覽器裡讀取，不會上傳。播放器是一張會轉的黑膠唱片，旁邊的頻譜跟著音樂跳；有隨機播放、上一首／下一首、音量，鍵盤的媒體鍵也能用。網站上播放試聽、打開重播或影片時，背景音樂會自動淡出，結束後再自動接著播。重新整理網頁後要再拖一次資料夾。",
                 'zh-Hans': "新功能「背景音乐」：页首语言选择旁边的 ♪。把你电脑里 osu! 的 Songs 文件夹拖进来，就会从你的收藏里一首接一首播放（也可以改成全部歌曲），像 osu! 主菜单那样；文件只在你的浏览器里读取，不会上传。播放器是一张会转的黑胶唱片，旁边的频谱跟着音乐跳；有随机播放、上一首／下一首、音量，键盘的媒体键也能用。网站上播放试听、打开回放或视频时，背景音乐会自动淡出，结束后再自动接着播。刷新网页后要再拖一次文件夹。",
                 en: "New: Background music, the ♪ next to the language picker. Drag your osu! Songs folder in and your collection plays one song after another (or all your songs), like osu!'s main menu; the files are only read by your browser and never uploaded. The player is a turning vinyl record with bars that move to the music, with shuffle, previous / next, volume and your keyboard's media keys. When a preview, a replay or a video plays on the site, the music fades out and comes back when it ends. After a reload, drag the folder in again.",

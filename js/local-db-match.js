@@ -204,3 +204,40 @@ function handleLocalDbFile(event) {
     };
     reader.readAsArrayBuffer(file);
 }
+
+// ---- desktop app (desktop/): read it straight from the osu! folder -------
+
+/* In the app, window.osuDesktop reads osu!.db itself, so nothing is picked or
+   uploaded. Downloaded = in osu!.db, or a set folder in Songs ("123 Artist -
+   Title"), or an .osz waiting in Songs for osu! to import (osu! only rewrites
+   osu!.db when it closes, so a map downloaded just now is only in Songs).
+   Read again whenever the window comes back to the front and osu!.db or Songs
+   has changed. */
+const osuDesktopDb = window.osuDesktop && window.osuDesktop.dbUrl ? window.osuDesktop : null;
+let osuDesktopDbStamp = null;
+async function syncLocalDbFromApp() {
+    const D = osuDesktopDb;
+    let stamp = null;
+    try { stamp = await D.stamp(); } catch { return; }
+    if (!stamp || stamp === osuDesktopDbStamp) return;
+    osuDesktopDbStamp = stamp;
+    const ids = new Set();
+    try { const res = await fetch(D.dbUrl()); if (res.ok) for (const id of parseOsuDb(await res.arrayBuffer()).ids) ids.add(id); } catch (err) { console.warn('[local-db-match] osu!.db', err); }
+    const lead = (name) => { const m = /^(\d+)\s/.exec(name); return m ? Number(m[1]) : 0; };
+    try { for (const n of [...(await D.sets()), ...(await D.osz())]) { const id = lead(n); if (id > 0) ids.add(id); } } catch { /* the folder alone is enough */ }
+    if (!ids.size) return;
+    osuLocalDbIds = ids;
+    try {
+        localStorage.setItem(LOCAL_DB_IDS_KEY, JSON.stringify(Array.from(ids)));
+        localStorage.setItem(LOCAL_DB_SYNCED_KEY, String(Date.now()));
+    } catch { /* storage full: still matched for this visit */ }
+    if (typeof renderOsuCollection === 'function') renderOsuCollection();
+}
+if (osuDesktopDb) {
+    // the 上傳 osu!.db / 複製路徑 buttons have nothing to do here
+    document.addEventListener('DOMContentLoaded', () => {
+        for (const b of document.querySelectorAll('[onclick*="osu-local-db-file"], [onclick*="copyLocalDbPath"]')) b.style.display = 'none';
+        syncLocalDbFromApp();
+    });
+    window.addEventListener('focus', () => syncLocalDbFromApp());
+}

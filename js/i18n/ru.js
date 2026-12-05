@@ -80,6 +80,7 @@ I18N.ru = {
     local_db_none: 'В этом файле не найдено карт',
     local_db_done: 'Сверено с локальной базой: найдено {n} битмапсетов',
     local_db_matched_title: 'Уже есть в вашем локальном osu!.db',
+    osu_dl_filter_all: "Скачано: все", osu_dl_filter_have: "Скачано ({n})", osu_dl_filter_missing: "Не скачано ({n})", batch_dl_app_hint: "Карты в папке Songs osu!: перезапустите osu! или нажмите F5 в выборе песни, чтобы импортировать.",
     osu_all_songs: 'Все песни', osu_fav: 'Избранное', osu_empty_collection: 'Битмапов пока нет', osu_empty_hint: 'Введите ID выше!', osu_empty_banner_hint: 'Когда добавите несколько, вверху коллекции появится баннер из обложек ваших карт.',
     hero_pitch: 'Одно место для вашей коллекции osu!: импорт из игры, авто-категории по вашим результатам, экспорт обратно в игру.',
     hero_feat_import: 'Импорт игрового collection.db / .osdb', hero_feat_generate: 'Категории из вашего аккаунта osu!', hero_feat_share: 'Делитесь коллекциями (с карточками-превью)',

@@ -9,9 +9,11 @@
 
    The bridge only reads, and only inside the osu! folder:
    - osu-local://songs/<set folder>/<file> serves a file from Songs
-   - ipc 'osu:*' lists the set folders and a set's files
-   Nothing is written to the osu! folder in this step. */
-const { app, BrowserWindow, ipcMain, protocol, net, shell, dialog } = require('electron');
+   - osu-local://osu/osu!.db serves osu!'s beatmap list (which sets are downloaded)
+   - ipc 'osu:*' lists the set folders and a set's files, and when osu!.db / Songs last changed
+   The one thing the app puts in the osu! folder: a beatmap .osz downloaded from the site goes into Songs, where
+   osu! imports it itself (on start, or F5 in song select). It never changes osu!'s own files. */
+const { app, BrowserWindow, ipcMain, protocol, net, shell, dialog, session } = require('electron');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -100,9 +102,20 @@ ipcMain.handle('osu:sets', async (e) => {
     for (const d of await fs.readdir(osu.songs, { withFileTypes: true })) if (d.isDirectory()) out.push(d.name);
     return out;
 });
+// .osz files waiting in Songs for osu! to import them (downloaded, not in osu!.db yet)
+ipcMain.handle('osu:osz', async (e) => {
+    if (!fromSite(e) || !osu) return [];
+    try { return (await fs.readdir(osu.songs, { withFileTypes: true })).filter((d) => d.isFile() && /\.osz$/i.test(d.name)).map((d) => d.name); } catch { return []; }
+});
 ipcMain.handle('osu:files', async (e, set) => {
     const dir = fromSite(e) && typeof set === 'string' ? inSongs(set) : null; if (!dir) return [];
     try { return (await fs.readdir(dir, { withFileTypes: true })).filter((d) => d.isFile()).map((d) => d.name); } catch { return []; }
+});
+// when osu!.db and the Songs folder last changed: the page reads them again only then
+ipcMain.handle('osu:stamp', async (e) => {
+    if (!fromSite(e) || !osu) return null;
+    const t = async (p) => { try { return (await fs.stat(p)).mtimeMs; } catch { return 0; } };
+    return `${await t(path.join(osu.dir, 'osu!.db'))}:${await t(osu.songs)}`;
 });
 ipcMain.handle('osu:pick', async (e) => {
     if (!fromSite(e)) return null;
@@ -115,12 +128,15 @@ ipcMain.handle('osu:pick', async (e) => {
     return info();
 });
 
+// files in the osu! folder itself the site may read
+const OSU_FILES = new Set(['osu!.db']);
 protocol.registerSchemesAsPrivileged([{ scheme: 'osu-local', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 function serveLocal() {
     protocol.handle('osu-local', async (req) => {
         const u = new URL(req.url);
         const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-        const file = u.hostname === 'songs' ? inSongs(...parts) : null;
+        const file = u.hostname === 'songs' ? inSongs(...parts)
+            : u.hostname === 'osu' && osu && parts.length === 1 && OSU_FILES.has(parts[0].toLowerCase()) ? path.join(osu.dir, parts[0]) : null;
         if (!file) return new Response('not found', { status: 404 });
         const res = await net.fetch(pathToFileURL(file).toString());
         const h = new Headers(res.headers); h.set('Access-Control-Allow-Origin', SITE);
@@ -129,6 +145,18 @@ function serveLocal() {
 }
 
 // ---------- the window ----------
+// a beatmap downloaded from the site (js/osu.js fetchBeatmapsetBlob names it "<set id> Artist - Title.osz" in the app)
+// goes straight into Songs, no save dialog per file; anything else is saved the usual way
+function handleDownloads() {
+    session.defaultSession.on('will-download', (e, item) => {
+        const name = path.basename(item.getFilename());
+        if (!osu || !/\.osz$/i.test(name)) return;
+        let dest = path.join(osu.songs, name);
+        for (let i = 2; require('node:fs').existsSync(dest); i++) dest = path.join(osu.songs, name.replace(/\.osz$/i, ` (${i}).osz`));
+        item.setSavePath(dest);
+    });
+}
+
 function createWindow() {
     const b = settings.bounds || { width: 1440, height: 900 };
     const win = new BrowserWindow({
@@ -173,6 +201,7 @@ else {
         await loadSettings();
         osu = await findOsu();
         serveLocal();
+        handleDownloads();
         createWindow();
     });
     app.on('window-all-closed', () => app.quit());

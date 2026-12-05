@@ -766,7 +766,9 @@ async function fetchBeatmapsetBlob(setId, filenameBase, retriesLeft = 2) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${filenameBase}.osz`;
+    // in the desktop app the file goes straight into osu!'s Songs (desktop/main.js), named the way osu! names
+    // its own downloads, so the app can tell which set it is before osu! imports it
+    a.download = `${window.osuDesktop ? `${setId} ` : ''}${filenameBase}.osz`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -880,7 +882,7 @@ async function runOsuBatchDownload(sets, btn, doneKey) {
         done++;
     }
     if (status) {
-        status.innerText = failed ? t('batch_dl_done_errors', { done, failed }) : t(doneKey, { done });
+        status.innerText = (failed ? t('batch_dl_done_errors', { done, failed }) : t(doneKey, { done })) + (window.osuDesktop ? ` ${t('batch_dl_app_hint')}` : '');
         status.style.color = failed ? '#ff5252' : '#34d399';
     }
     if (btn) btn.textContent = originalLabel;
@@ -1392,7 +1394,7 @@ function renderOsuCategoryTabsRow() {
 function renderCollectionFilterChips() {
     const box = document.getElementById('col-filter-chips');
     if (!box) return;
-    const ids = ['osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter'];
+    const ids = ['osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter', 'osu-dl-filter'];
     box.innerHTML = ids.map((id) => {
         const el = document.getElementById(id);
         if (!el || el.style.display === 'none' || !el.value || el.value === 'all') return '';
@@ -3873,6 +3875,25 @@ function clearOsuNoteFromModal() {
    'unrated' | 'noted'. The select only shows once some set in view has an
    entry. */
 let osuRatingFilter = 'all';
+/* 下載狀態: once an osu!.db is known (uploaded, or read by the desktop app), which sets are on this computer.
+   未下載 is the list of collection maps still to download. */
+let osuDlFilter = 'all';
+function switchOsuDlFilter(v) {
+    osuDlFilter = v;
+    osuPage = 0;
+    renderOsuCollection();
+}
+function renderOsuDlFilterOptions(sets) {
+    const sel = document.getElementById('osu-dl-filter');
+    if (!sel) return;
+    const known = typeof loadLocalDbIds === 'function' && loadLocalDbIds().size > 0;
+    sel.style.display = known || osuDlFilter !== 'all' ? '' : 'none';
+    if (!known) return;
+    const have = sets.filter(s => isLocalDbMatched(s.beatmapset_id)).length;
+    const opts = [['all', t('osu_dl_filter_all')], ['have', t('osu_dl_filter_have', { n: have })], ['missing', t('osu_dl_filter_missing', { n: sets.length - have })]];
+    sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${escHtml(label)}</option>`).join('');
+    sel.value = osuDlFilter;
+}
 function switchOsuRatingFilter(v) {
     osuRatingFilter = v;
     osuPage = 0;
@@ -4015,6 +4036,7 @@ function renderOsuCollection() {
     renderOsuSourceFilterOptions(sets);
     renderOsuArtistFilterOptions(sets);
     renderOsuRatingFilterOptions(sets, notes);
+    renderOsuDlFilterOptions(sets);
     // the chips beside 篩選 use these options' text (now in the current language)
     if (typeof updateCollectionFilterCount === 'function') updateCollectionFilterCount();
     if (osuLangFilter === 'unknown') {
@@ -4037,6 +4059,9 @@ function renderOsuCollection() {
     }
     if (osuRatingFilter !== 'all') {
         sets = sets.filter(s => osuRatingFilterMatch(notes[s.beatmapset_id]));
+    }
+    if (osuDlFilter !== 'all' && typeof isLocalDbMatched === 'function' && loadLocalDbIds().size > 0) {
+        sets = sets.filter(s => isLocalDbMatched(s.beatmapset_id) === (osuDlFilter === 'have'));
     }
 
     sets = sortOsuSets(sets);

@@ -317,7 +317,7 @@ function toggleCollectionFilters(btn) {
 function updateCollectionFilterCount() {
     const el = document.getElementById('col-filter-count');
     if (!el) return;
-    const ids = ['osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter'];
+    const ids = ['osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter', 'osu-dl-filter'];
     const n = ids.filter((id) => { const s = document.getElementById(id); return s && s.style.display !== 'none' && s.value && s.value !== 'all'; }).length;
     el.textContent = String(n);
     el.hidden = !n;

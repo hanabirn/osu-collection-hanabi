@@ -11,8 +11,14 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     sets: () => ipcRenderer.invoke('osu:sets'),
     // the files in one set folder
     files: (set) => ipcRenderer.invoke('osu:files', String(set)),
+    // .osz files in Songs that osu! hasn't imported yet
+    osz: () => ipcRenderer.invoke('osu:osz'),
     // a URL the page can fetch (or play) for one file in a set
     fileUrl: (set, file) => `osu-local://songs/${enc(set)}/${enc(file)}`,
+    // osu!'s beatmap list (osu!.db) as a URL the page can fetch
+    dbUrl: () => 'osu-local://osu/osu!.db',
+    // changes when osu!.db or the Songs folder changes
+    stamp: () => ipcRenderer.invoke('osu:stamp'),
     // let the visitor point at their osu! folder when it isn't in a usual place; returns info()
     pick: () => ipcRenderer.invoke('osu:pick'),
 });
