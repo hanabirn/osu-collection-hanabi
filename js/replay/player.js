@@ -96,6 +96,14 @@
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch { /* defaults */ }
     // 資訊模式 was removed (user 2026-12-04): its viewers get 自訂, which shows the same song / player / judgements / pp
     if (prefs.hud !== 'game') prefs.hud = 'custom';
+    // the custom view's designed looks (js/replay/hud.js PRESETS with a look), for the start card's picker
+    const HUD_LOOKS = [['直播風', 'none', '#94a3b8', '#334155'], ['霓虹', 'neon', '#38e8ff', '#0a0c1e'], ['粗體轉播', 'bold', '#ffd23f', '#0a0a0d'], ['柔光', 'soft', '#f9a8d4', '#93c5fd'],
+        ['復古街機', 'arcade', '#7cff6b', '#0d0221'], ['極簡線條', 'line', '#ffffff', '#6b7280'], ['漫畫普普', 'pop', '#ff4d6d', '#ffd60a'], ['和風', 'wa', '#d94a38', '#22304d'],
+        ['賽博龐克', 'cyber', '#fcee0a', '#00f0ff'], ['終端機', 'term', '#33ff66', '#001a06'], ['蒸氣波', 'vapor', '#ff71ce', '#01cdfe']];
+    const hudLookNow = (mode) => {
+        try { const st = JSON.parse(localStorage.getItem('hd-layouts-v1-mode' + (mode | 0))); const th = st && st.layouts && st.layouts[st.cur || 0] && st.layouts[st.cur || 0].theme;
+            return (HUD_LOOKS.find((x) => x[1] === (th || 'none')) || HUD_LOOKS[0])[0]; } catch { return HUD_LOOKS[0][0]; }
+    };
     const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ } };
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -682,6 +690,7 @@
                         <button type="button" class="rp-start-play" id="rp-start-play" aria-label="${L('播放')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
                     </div>
                     <div class="rp-seg rp-viewpick rp-start-views" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲畫面'), L('和遊戲裡看重播一樣')], ['custom', L('自訂'), L('歌曲、玩家、判定數和 PP')]].map(([v, lab, sub]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}"><b>${lab}</b><small>${sub}</small></button>`).join('')}</div>
+                    <div class="rp-start-looks" id="rp-start-looks" role="group" aria-label="${L('風格')}" ${prefs.hud === 'custom' ? '' : 'hidden'}><span class="rp-start-looks-lab">${L('風格')}</span>${HUD_LOOKS.map(([k, , c1, c2]) => `<button type="button" data-look="${k}" style="--l1:${c1};--l2:${c2}" aria-pressed="${hudLookNow(replay.mode) === k}"><i></i>${L(k)}</button>`).join('')}</div>
                     <small class="rp-start-hint">${L('空白鍵：播放／暫停　←／→：前後 5 秒')} · ${L('之後也能在下面的控制列切換')}</small>
                 </div>
             </div>
@@ -871,6 +880,7 @@
             for (const x of $('rp-hud-mode').children) x.setAttribute('aria-checked', String(x === b));
             // the start card's and the control bar's view switches
             for (const x of document.querySelectorAll('.rp-viewpick [data-v]')) x.setAttribute('aria-checked', String(x.dataset.v === prefs.hud));
+            if ($('rp-start-looks')) $('rp-start-looks').hidden = prefs.hud !== 'custom';
         });
         $('rp-viewbar').addEventListener('click', (e) => {
             const v = e.target.closest('[data-v]');
@@ -2217,6 +2227,12 @@
         startEl.addEventListener('click', (e) => {
             const v = e.target.closest('[data-v]');
             if (v) { const b = $('rp-hud-mode').querySelector(`[data-v="${v.dataset.v}"]`); if (b) b.click(); return; }
+            const lk = e.target.closest('[data-look]');
+            if (lk) {
+                for (const x of startEl.querySelectorAll('[data-look]')) x.setAttribute('aria-pressed', String(x === lk));
+                let tries = 0; const go = () => { if (window.replayHud && window.replayHud.look(lk.dataset.look)) return; if (++tries < 30) setTimeout(go, 200); }; go();
+                return;
+            }
             if (e.target.closest('.rp-start-card') && !e.target.closest('#rp-start-play')) return;
             startEl.hidden = true;
             if (!clock.running()) clock.toggle();

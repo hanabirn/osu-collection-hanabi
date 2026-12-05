@@ -7351,11 +7351,19 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .rp-start-views { padding: 10px 24px 4px; flex-wrap: nowrap; }
 .rp-start-views button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; white-space: normal; text-align: center; }
 .rp-start-views small { font-weight: 500; font-size: 0.72rem; opacity: 0.8; }
+/* the custom view's looks, picked before playing */
+.rp-start-looks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 24px 2px; }
+.rp-start-looks[hidden] { display: none; }
+.rp-start-looks-lab { font-size: 0.72rem; color: rgba(255, 255, 255, 0.6); margin-right: 2px; }
+.rp-start-looks button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rp-start-looks button i { width: 14px; height: 14px; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--l1) 50%, var(--l2) 50%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.rp-start-looks button:hover { background: rgba(255, 255, 255, 0.1); }
+.rp-start-looks button[aria-pressed="true"] { border-color: var(--pink); background: rgba(236, 72, 153, 0.2); }
 .rp-start-hint { display: block; text-align: center; padding: 6px 24px 16px; font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
 .rp-viewbar { flex-wrap: nowrap; flex: none; }
 .rp-viewbar button { padding: 4px 10px; font-size: 0.8rem; }
 /* short screens (a phone held sideways): a compact card that fits above the control bar */
-@container (max-height: 560px) { .rp-start { padding: 8px 12px 96px; } .rp-start-head { min-height: 74px; padding: 10px 16px 8px; gap: 1px; } .rp-start-title { font-size: 1.2rem; } .rp-start-head span { font-size: 0.78rem; } .rp-start-main { gap: 12px; padding: 8px 16px 2px; } .rp-start-info { gap: 4px; } .rp-start-who .rp-avatar { width: 34px; height: 34px; } .rp-start-res { gap: 14px; } .rp-start-res span b { font-size: 1.05rem; } .rp-start-rank.rp-res-rank { font-size: 2.1rem; } .rp-start-play { width: 60px; height: 60px; } .rp-start-play svg { width: 28px; height: 28px; } .rp-start-views { padding: 6px 16px 10px; } .rp-start-views button { padding: 5px 8px; } .rp-start-views small, .rp-start-hint { display: none; } }
+@container (max-height: 560px) { .rp-start { padding: 8px 12px 96px; } .rp-start-head { min-height: 66px; padding: 8px 16px 6px; gap: 1px; } .rp-start-title { font-size: 1.2rem; } .rp-start-head span { font-size: 0.78rem; } .rp-start-main { gap: 12px; padding: 8px 16px 2px; } .rp-start-info { gap: 4px; } .rp-start-who .rp-avatar { width: 34px; height: 34px; } .rp-start-res { gap: 14px; } .rp-start-res span b { font-size: 1.05rem; } .rp-start-rank.rp-res-rank { font-size: 2.1rem; } .rp-start-play { width: 60px; height: 60px; } .rp-start-play svg { width: 28px; height: 28px; } .rp-start-views { padding: 6px 16px 10px; } .rp-start-views button { padding: 5px 8px; } .rp-start-views small, .rp-start-hint { display: none; } .rp-start-looks { flex-wrap: nowrap; overflow-x: auto; padding: 0 16px 8px; scrollbar-width: none; } .rp-start-looks-lab, .rp-start-mods { display: none; } .rp-start-card { scrollbar-width: none; } }
 @media (max-width: 760px) {
     .rp-viewbar { display: none; }
     .rp-start-head { min-height: 100px; padding: 12px 16px; }

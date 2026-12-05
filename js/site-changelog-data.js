@@ -78,6 +78,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "自訂畫面多了 10 種整體風格：霓虹、粗體轉播、柔光、復古街機、極簡線條、漫畫普普、和風、賽博龐克、終端機、蒸氣波。每種都統一了字型、顏色和效果。開場卡片選「自訂」後就能直接挑風格（只換外觀，不動你排好的位置），編輯器的「換成預設版面」裡也有。",
+                'zh-Hans': "自定义画面多了 10 种整体风格：霓虹、粗体转播、柔光、复古街机、极简线条、漫画普普、和风、赛博朋克、终端机、蒸汽波。每种都统一了字体、颜色和效果。开场卡片选「自定义」后就能直接挑风格（只换外观，不动你排好的位置），编辑器的「换成默认版面」里也有。",
+                en: "The Custom view has 10 new styles: Neon, Broadcast, Soft glow, Arcade, Minimal lines, Comic pop, Japanese, Cyberpunk, Terminal and Vaporwave, each with its own fonts, colours and effects. Pick one on the start card once Custom is chosen (it changes only the look, not where your parts sit), or in the editor's presets.",
+                ja: "カスタム表示に 10 種類のスタイルを追加：ネオン、中継テロップ、ソフト、レトロゲーセン、ミニマル、コミック、和風、サイバーパンク、ターミナル、ヴェイパーウェイヴ。フォント・色・効果がそれぞれ統一されています。開始カードでカスタムを選ぶとすぐ選べます（見た目だけが変わり、配置はそのまま）。エディターのプリセットにもあります。",
+                ko: "사용자 지정 화면에 10가지 스타일이 생겼어요: 네온, 중계 자막, 소프트, 레트로 아케이드, 미니멀, 코믹 팝, 일본풍, 사이버펑크, 터미널, 베이퍼웨이브. 스타일마다 글꼴, 색, 효과가 통일돼 있어요. 시작 카드에서 사용자 지정을 고르면 바로 고를 수 있고(겉모습만 바뀌고 배치는 그대로), 편집기의 프리셋에도 있어요.",
+                de: "Die Ansicht Eigenes hat 10 neue Stile: Neon, Sendung, Sanft, Arcade, Minimal, Comic, Japanisch, Cyberpunk, Terminal und Vaporwave, jeweils mit eigenen Schriften, Farben und Effekten. Wähle einen auf der Startkarte, sobald Eigenes gewählt ist (nur das Aussehen ändert sich, nicht die Positionen), oder in den Vorlagen des Editors.",
+                es: "La vista Propio tiene 10 estilos nuevos: Neón, Retransmisión, Suave, Arcade, Minimalista, Cómic, Japonés, Cyberpunk, Terminal y Vaporwave, cada uno con sus fuentes, colores y efectos. Elige uno en la tarjeta de inicio al escoger Propio (solo cambia el aspecto, no la posición de tus elementos) o en las plantillas del editor.",
+                fr: "La vue Perso a 10 nouveaux styles : Néon, Diffusion, Doux, Arcade, Minimal, BD pop, Japonais, Cyberpunk, Terminal et Vaporwave, chacun avec ses polices, couleurs et effets. Choisissez-en un sur la carte de départ une fois Perso sélectionné (seul l'aspect change, pas la place de vos éléments) ou dans les modèles de l'éditeur.",
+                ru: "В виде «Своё» появилось 10 стилей: Неон, Трансляция, Мягкий, Аркада, Минимализм, Комикс, Японский, Киберпанк, Терминал и Вейпорвейв — у каждого свои шрифты, цвета и эффекты. Выберите стиль на стартовой карточке, когда выбрано «Своё» (меняется только внешний вид, расположение остаётся), или в шаблонах редактора.",
+            },
+            {
                 zh: "重播的畫面只剩「遊戲畫面」和「自訂」兩種：資訊模式拿掉了，原本選它的人（和第一次來的訪客）會用自訂。mania 的自訂預設版面不再蓋住中間的軌道：分數、HP 條和 FC 標籤移到右上角；判定數在播放前就顯示 0，不會再和按鍵列疊在一起。",
                 'zh-Hans': "回放的画面只剩「游戏画面」和「自定义」两种：信息模式拿掉了，原本选它的人（和第一次来的访客）会用自定义。mania 的自定义默认版面不再盖住中间的轨道：分数、HP 条和 FC 标签移到右上角；判定数在播放前就显示 0，不会再和按键列叠在一起。",
                 en: "Replays now have two views, Game screen and Custom: the Info view is gone, and anyone who used it (and first-time visitors) gets Custom. The default Custom layout for mania no longer covers the stage: score, HP bar and FC tag sit in the top right; the hit counts show 0 before playback, so they no longer overlap the key overlay.",
