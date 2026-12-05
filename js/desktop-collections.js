@@ -1,9 +1,10 @@
 'use strict';
 /* 「osu! 遊戲收藏」in the desktop app (desktop/): the visitor's own collection.db side by side with the site's
    categories, read straight from the osu! folder, so nothing is picked or uploaded.
-   - ← 匯入: the ticked osu! collections become / join same-named categories (applyImportedCollections in js/osu.js)
-   - 寫進 osu! →: every category (and 最愛) replaces the same-named in-game collection; the other in-game
-     collections are kept. The app backs the old file up first and refuses while osu! runs (osu! rewrites
+   Every row has a tick box; the buttons work on the ticked rows only:
+   - ← 匯入: ticked osu! collections become / join same-named categories (applyImportedCollections in js/osu.js)
+   - 寫進 osu! →: ticked categories (and 最愛) replace the same-named in-game collections; the others are kept
+   - 從 osu! 刪除: ticked in-game collections are removed (the maps themselves stay in osu!) The app backs the old file up first and refuses while osu! runs (osu! rewrites
      collection.db when it exits, which would undo the write).
    MD5 <-> set comes from osu!.db (js/local-db-match.js parseOsuDb), so only maps that aren't downloaded need the
    osu! API. In a normal browser this file does nothing: the dialog keeps its upload / download buttons. */
@@ -16,7 +17,7 @@
     let backups = { list: [], lastWrite: 0 };
     let busy = false;
     let poll = null;
-    const ticked = new Set(); // osu! collection names to import
+    const ticked = new Set(); // row names ticked (osu! collections and / or site categories)
     // md5 -> set id for difficulties that aren't on this computer, as the osu! API answered (kept between visits)
     const KNOWN_KEY = 'dcol_md5_sets_v1';
     const known = new Map((() => { try { return JSON.parse(localStorage.getItem(KNOWN_KEY) || '[]'); } catch { return []; } })());
@@ -105,7 +106,11 @@
         const list = rows();
         const siteN = list.filter((r) => r.site).length;
         const osuN = data.osu.size;
-        const canWrite = running === false && !busy && siteN > 0;
+        const allNames = list.map((r) => r.name);
+        // what the ticks mean for each button
+        const nImport = list.filter((r) => ticked.has(r.name) && r.osuSets).length;
+        const nWrite = list.filter((r) => ticked.has(r.name) && r.site).length;
+        const canEdit = running === false && !busy;
         const status = running === null ? '' : running
             ? `<span class="dcol-dot is-run"></span>${esc(t('dcol_running'))}`
             : `<span class="dcol-dot"></span>${esc(t('dcol_closed'))}`;
@@ -117,11 +122,11 @@
             ${data.missing ? `<p class="dcol-msg">${esc(t('dcol_none'))}</p>` : ''}
             <div class="dcol-table" role="table">
                 <div class="dcol-row dcol-th" role="row">
-                    <span class="dcol-c-tick">${osuN ? `<input type="checkbox" data-all="1" ${ticked.size && ticked.size === osuN ? 'checked' : ''} aria-label="${esc(t('dcol_tick_all'))}" title="${esc(t('dcol_tick_all'))}">` : ''}</span><span>${esc(t('dcol_col_name'))}</span><span class="dcol-num">osu!</span><span class="dcol-num">${esc(t('dcol_col_site'))}</span><span>${esc(t('dcol_col_state'))}</span>
+                    <span class="dcol-c-tick">${allNames.length ? `<input type="checkbox" data-all="1" ${ticked.size && allNames.every((n) => ticked.has(n)) ? 'checked' : ''} aria-label="${esc(t('dcol_tick_all'))}" title="${esc(t('dcol_tick_all'))}">` : ''}</span><span>${esc(t('dcol_col_name'))}</span><span class="dcol-num">osu!</span><span class="dcol-num">${esc(t('dcol_col_site'))}</span><span>${esc(t('dcol_col_state'))}</span>
                 </div>
                 ${list.map((r) => `
                 <div class="dcol-row${r.same ? ' is-same' : ''}" role="row">
-                    <span class="dcol-c-tick">${r.osuSets ? `<input type="checkbox" data-n="${esc(r.name)}" ${ticked.has(r.name) ? 'checked' : ''} aria-label="${esc(t('dcol_tick', { name: r.name }))}">` : ''}</span>
+                    <span class="dcol-c-tick"><input type="checkbox" data-n="${esc(r.name)}" ${ticked.has(r.name) ? 'checked' : ''} aria-label="${esc(r.name)}"></span>
                     <span class="dcol-name" title="${esc(r.name)}">${esc(r.name)}</span>
                     <span class="dcol-num">${r.osuSets ? r.osuSets.size : '—'}${r.unknown ? `<small title="${esc(t('dcol_unknown', { n: r.unknown }))}"> +${r.unknown}</small>` : ''}</span>
                     <span class="dcol-num">${r.site ? r.site.size : '—'}</span>
@@ -129,9 +134,11 @@
                 </div>`).join('')}
             </div>
             <div class="dcol-actions">
-                <button type="button" class="btn" data-a="import" ${ticked.size && !busy ? '' : 'disabled'}>${esc(t('dcol_import_btn', { n: ticked.size }))}</button>
-                <button type="button" class="btn btn-primary" data-a="write" ${canWrite ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_write_btn'))}</button>
+                <button type="button" class="btn" data-a="import" ${nImport && !busy ? '' : 'disabled'}>${esc(t('dcol_import_btn', { n: nImport }))}</button>
+                <button type="button" class="btn btn-primary" data-a="write" ${nWrite && canEdit ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_write_btn', { n: nWrite }))}</button>
+                <button type="button" class="btn dcol-del" data-a="delete" ${nImport && canEdit ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_delete_btn', { n: nImport }))}</button>
             </div>
+            ${ticked.size ? '' : `<p class="dcol-msg">${esc(t('dcol_tick_hint'))}</p>`}
             <div class="dcol-foot">
                 ${backups.list.length ? `<label>${esc(t('dcol_backups', { n: backups.list.length }))}
                     <select data-a="pick">${backups.list.map((b) => `<option value="${esc(b)}">${esc(fmtWhen(backupWhen(b), true))}</option>`).join('')}</select></label>
@@ -145,14 +152,15 @@
     }
 
     async function doImport() {
-        if (!ticked.size || busy) return;
+        const names = [...ticked].filter((n) => data.osu.has(n));
+        if (!names.length || busy) return;
         if (typeof verifyOsuPassword === 'function' && !(await verifyOsuPassword())) return;
         busy = true; render();
         try {
             const named = [];
             const unknownHashes = new Set();
             const resolve = resolver(osuCollectionBuckets().setById);
-            for (const name of ticked) {
+            for (const name of names) {
                 const entries = [];
                 const left = new Set();
                 for (const h of data.osu.get(name) || []) { const id = resolve(h); if (id > 0) entries.push({ setId: id }); else { unknownHashes.add(h); left.add(h); } }
@@ -188,7 +196,9 @@
 
     async function doWrite() {
         if (busy) return;
-        const { buckets, setById } = osuCollectionBuckets();
+        const all = osuCollectionBuckets();
+        const setById = all.setById;
+        const buckets = new Map([...all.buckets].filter(([n]) => ticked.has(n)));
         if (!buckets.size) return;
         if (!confirm(t('dcol_write_confirm', { n: buckets.size }))) return;
         busy = true; render();
@@ -219,9 +229,35 @@
             const msg = t('dcol_write_done', { n: buckets.size }) + (failed ? ` ${t('collection_db_done_partial', { n: failed })}` : '');
             setStatus(msg, failed ? '#f59e0b' : '#34d399');
             if (typeof showShareToast === 'function') showShareToast(msg);
+            ticked.clear();
             await load();
         } catch (err) {
             console.error('[desktop-collections] write', err);
+            setStatus(t('dcol_write_fail', { err: err.message || err }), '#ff5252');
+        }
+        busy = false; render();
+    }
+
+    // take the ticked collections out of osu! (only the lists: the maps stay installed)
+    async function doDelete() {
+        const names = [...ticked].filter((n) => data.osu.has(n));
+        if (busy || !names.length) return;
+        if (!confirm(t('dcol_delete_confirm', { n: names.length, list: names.slice(0, 8).join('\n') + (names.length > 8 ? '\n…' : '') }))) return;
+        busy = true; render();
+        try {
+            // from the file as it is now: osu! may have changed it since the dialog opened
+            const fresh = await fetch(D.collectionUrl()).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+            const out = fresh ? parseCollectionDb(fresh) : new Map(data.osu);
+            for (const n of names) out.delete(n);
+            const r = await D.writeCollection(buildCollectionDb(out));
+            if (!r || !r.ok) throw new Error(r && r.error === 'running' ? t('dcol_need_close') : (r && r.error) || 'write');
+            const msg = t('dcol_delete_done', { n: names.length });
+            setStatus(msg, '#34d399');
+            if (typeof showShareToast === 'function') showShareToast(msg);
+            ticked.clear();
+            await load();
+        } catch (err) {
+            console.error('[desktop-collections] delete', err);
             setStatus(t('dcol_write_fail', { err: err.message || err }), '#ff5252');
         }
         busy = false; render();
@@ -275,7 +311,7 @@
         box.addEventListener('change', (e) => {
             const cb = e.target.closest('input[type=checkbox]');
             if (!cb) return;
-            if (cb.dataset.all) { ticked.clear(); if (cb.checked) for (const n of data.osu.keys()) ticked.add(n); }
+            if (cb.dataset.all) { ticked.clear(); if (cb.checked) for (const r of rows()) ticked.add(r.name); }
             else if (cb.dataset.n) { if (cb.checked) ticked.add(cb.dataset.n); else ticked.delete(cb.dataset.n); }
             render();
         });
@@ -284,6 +320,7 @@
             if (!b) return;
             if (b.dataset.a === 'import') doImport();
             else if (b.dataset.a === 'write') doWrite();
+            else if (b.dataset.a === 'delete') doDelete();
             else if (b.dataset.a === 'restore') doRestore(box.querySelector('select[data-a=pick]')?.value);
         });
         // opened: read both sides again and watch whether osu! is running
@@ -311,7 +348,7 @@
     .dcol-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 64px 64px minmax(0, 1.1fr); gap: 8px; align-items: center; padding: 5px 10px; font-size: var(--fs-13, 13px); border-top: 1px solid var(--border-subtle, rgba(255,255,255,.06)); }
     .dcol-row:first-child { border-top: 0; }
     .dcol-th { position: sticky; top: 0; z-index: 1; background: var(--bg-card, #241d22); font-weight: 700; color: var(--text-muted, rgba(255,255,255,.6)); }
-    .dcol-row.is-same { opacity: .6; }
+    .dcol-row.is-same > span:not(.dcol-c-tick) { opacity: .6; }
     .dcol-name, .dcol-state { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dcol-state { color: var(--text-muted, rgba(255,255,255,.7)); }
     .dcol-row > span:last-child { padding-left: 10px; }
@@ -319,7 +356,9 @@
     .dcol-num small { color: var(--text-muted, rgba(255,255,255,.5)); }
     .dcol-c-tick input { width: 16px; height: 16px; accent-color: var(--accent-pink, #f472b6); }
     .dcol-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
-    .dcol-actions .btn { flex: 1 1 220px; }
+    .dcol-actions .btn { flex: 1 1 200px; }
+    .dcol-actions .dcol-del { background: rgba(255,82,82,.14); border: 1px solid rgba(255,82,82,.55); color: #ffb4b4; }
+    .dcol-actions .dcol-del:not(:disabled):hover { background: rgba(255,82,82,.26); }
     #dcol .btn:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.6); box-shadow: none; transform: none; }
     .dcol-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .dcol-foot select { margin-left: 6px; padding: 5px 8px; border-radius: 8px; background: var(--bg-input, rgba(255,255,255,.06)); color: inherit; border: 1px solid var(--border-subtle, rgba(255,255,255,.15)); }
