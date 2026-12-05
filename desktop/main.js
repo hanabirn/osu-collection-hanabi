@@ -12,7 +12,8 @@
    - osu-local://osu/osu!.db serves osu!'s beatmap list (which sets are downloaded)
    - ipc 'osu:*' lists the set folders and a set's files, and when osu!.db / Songs last changed
    The one thing the app puts in the osu! folder: a beatmap .osz downloaded from the site goes into Songs, where
-   osu! imports it itself (on start, or F5 in song select). It never changes osu!'s own files. */
+   osu! imports it itself (on start; if osu! is running, the app opens the file with it, like a double-click).
+   It never changes osu!'s own files. */
 const { app, BrowserWindow, ipcMain, protocol, net, shell, dialog, session } = require('electron');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -155,6 +156,15 @@ function handleDownloads() {
         let dest = path.join(osu.songs, name);
         for (let i = 2; require('node:fs').existsSync(dest); i++) dest = path.join(osu.songs, name.replace(/\.osz$/i, ` (${i}).osz`));
         item.setSavePath(dest);
+        // osu! only looks at Songs when it starts (or F5 in song select). If it's running, open the file with it,
+        // as a double-click would: the running osu! imports it right away
+        item.once('done', async (ev, state) => { if (state === 'completed' && (await osuRunning())) shell.openPath(dest); });
+    });
+}
+function osuRunning() {
+    return new Promise((res) => {
+        require('node:child_process').execFile('tasklist', ['/FI', 'IMAGENAME eq osu!.exe', '/NH'], { windowsHide: true },
+            (err, out) => res(!err && /osu!\.exe/i.test(out || '')));
     });
 }
 
