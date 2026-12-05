@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     dbUrl: () => 'osu-local://osu/osu!.db',
     // changes when osu!.db or the Songs folder changes
     stamp: () => ipcRenderer.invoke('osu:stamp'),
+    // during a batch download, wait and hand all the new maps to osu! at the end (on = true at the start, false at the end)
+    holdImports: (on) => ipcRenderer.invoke('osu:hold', !!on),
     // let the visitor point at their osu! folder when it isn't in a usual place; returns info()
     pick: () => ipcRenderer.invoke('osu:pick'),
 });

@@ -875,6 +875,8 @@ async function runOsuBatchDownload(sets, btn, doneKey) {
         .map(id => document.getElementById(id)).filter(b => b && b !== btn);
     others.forEach(b => { b.disabled = true; });
 
+    // desktop app: osu! gets all the new maps together when the run ends, not one by one
+    window.osuDesktop?.holdImports?.(true);
     let done = 0, failed = 0;
     for (const set of sets) {
         if (osuBatchDownloadPaused) {
@@ -894,6 +896,7 @@ async function runOsuBatchDownload(sets, btn, doneKey) {
         status.innerText = (failed ? t('batch_dl_done_errors', { done, failed }) : t(doneKey, { done })) + (window.osuDesktop ? ` ${t('batch_dl_app_hint')}` : '');
         status.style.color = failed ? '#ff5252' : '#34d399';
     }
+    window.osuDesktop?.holdImports?.(false);
     if (btn) btn.textContent = originalLabel;
     others.forEach(b => { b.disabled = false; });
     osuBatchDownloadActive = false;

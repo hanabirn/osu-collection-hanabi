@@ -119,6 +119,8 @@ ipcMain.handle('osu:stamp', async (e) => {
     const t = async (p) => { try { return (await fs.stat(p)).mtimeMs; } catch { return 0; } };
     return `${await t(path.join(osu.dir, 'osu!.db'))}:${await t(osu.songs)}`;
 });
+// the site starts / ends a batch download: hand the files to osu! together at the end
+ipcMain.handle('osu:hold', (e, on) => { if (fromSite(e)) holdImports(!!on); });
 ipcMain.handle('osu:pick', async (e) => {
     if (!fromSite(e)) return null;
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'osu!', properties: ['openDirectory'] });
@@ -157,9 +159,24 @@ function handleDownloads() {
         for (let i = 2; require('node:fs').existsSync(dest); i++) dest = path.join(osu.songs, name.replace(/\.osz$/i, ` (${i}).osz`));
         item.setSavePath(dest);
         // osu! only looks at Songs when it starts (or F5 in song select). If it's running, open the file with it,
-        // as a double-click would: the running osu! imports it right away
-        item.once('done', async (ev, state) => { if (state === 'completed' && (await osuRunning())) shell.openPath(dest); });
+        // as a double-click would: the running osu! imports it right away. During a batch download they wait for the end.
+        item.once('done', (ev, state) => { if (state === 'completed') { toImport.push(dest); if (!holding) importNow(); } });
     });
+}
+// downloaded .osz files not handed to osu! yet; holding = the site is in the middle of a batch download
+let toImport = [];
+let holding = false;
+async function importNow() {
+    const files = toImport; toImport = [];
+    if (!files.length || !(await osuRunning())) return; // osu! closed: they wait in Songs for its next start
+    for (const f of files) { shell.openPath(f); await new Promise((r) => setTimeout(r, 400)); }
+}
+let releaseTimer = null;
+function holdImports(on) {
+    clearTimeout(releaseTimer);
+    if (on) { holding = true; return; }
+    // a moment for the last file of the run to finish saving, so osu! gets them all in one go
+    releaseTimer = setTimeout(() => { holding = false; importNow(); }, 1500);
 }
 function osuRunning() {
     return new Promise((res) => {
@@ -194,6 +211,8 @@ function createWindow() {
         try { if (INSIDE.has(new URL(url).origin)) return; } catch { /* bad url */ }
         e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url);
     });
+    // the page reloaded or left mid-batch: that batch is over
+    win.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument && holding) holdImports(false); });
     win.loadURL(SITE + '/');
     return win;
 }
