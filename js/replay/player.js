@@ -443,9 +443,16 @@
                 out.push({ t: e.judgedAt, n: out.length + 1, combo: best, geki: c.MAX, n300: c[300], katu: c[200], n100: c[100], n50: c[50], miss: c.MISS });
             }
         }
-        // fewer than a few thousand: one per object is fine
-        return out;
+        return window.replayThinStates(out);
     }
+    // replay-pp.js takes at most 6000 states; a longer map (10,000+ objects) sent them all and
+    // got a shorter answer, which the player threw away (pp stayed "–"). Every k-th state and the
+    // last one: the server jumps ahead (GradualPerformance.nth), the pp steps between them
+    window.replayThinStates = (states, max = 5000) => {
+        if (states.length <= max) return states;
+        const k = Math.ceil(states.length / max);
+        return states.filter((_, i) => i % k === k - 1 || i === states.length - 1);
+    };
 
     function ppLookup(replay, prep, beatmapId) {
         const states = ppStatesFor(replay.mode, prep);

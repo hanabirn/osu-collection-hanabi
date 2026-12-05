@@ -411,6 +411,7 @@
             const c = e.countsAfter;
             states.push({ t: e.jt, n: states.length + 1, combo: comboMax, n300: c[300] + c.MISS, n100: c[100], n50: c[50], miss: 0, lt: e.ltAfter || 0, se: e.seAfter || 0 });
         }
+        if (window.replayThinStates) states.splice(0, states.length, ...window.replayThinStates(states));
         fetch(window.REPLAY_PP_ENDPOINT || '/.netlify/functions/replay-pp', { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: Number(bm.beatmap_id), mods: session.replay.mods >>> 0, mode: MODE, states: states.map(({ t: _t, ...r }) => r) }) })
             .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && Array.isArray(d.pp) && d.pp.length === states.length) { fcPp.times = states.map((s) => s.t); fcPp.vals = d.pp; } }).catch(() => {});

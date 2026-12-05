@@ -78,6 +78,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "重播：物件很多的長圖譜（超過 6000 個，例如 7K 長圖）pp 一直顯示「–」或 0，現在會正常顯示。",
+                'zh-Hans': "重播：物件很多的长谱面（超过 6000 个，例如 7K 长图）pp 一直显示「–」或 0，现在会正常显示。",
+                en: "Replays: on very long maps (over 6,000 objects, e.g. long 7K maps) the pp stayed at \"–\" or 0; it now shows.",
+                ja: "リプレイ：オブジェクトがとても多い長い譜面（6000 個以上、例：長い 7K 譜面）で pp が「–」や 0 のままでしたが、表示されるようになりました。",
+                ko: "리플레이: 오브젝트가 아주 많은 긴 비트맵(6,000개 이상, 예: 긴 7K)에서 pp가 \"–\"나 0으로 남던 문제를 고쳤어요.",
+                de: "Replays: Auf sehr langen Maps (über 6.000 Objekte, z. B. lange 7K-Maps) blieb die pp-Anzeige bei „–“ oder 0; jetzt wird sie angezeigt.",
+                es: "Repeticiones: en mapas muy largos (más de 6000 objetos, p. ej. mapas 7K largos) los pp se quedaban en «–» o 0; ahora se muestran.",
+                fr: "Replays : sur les maps très longues (plus de 6 000 objets, p. ex. de longues maps 7K), les pp restaient à « – » ou 0 ; ils s'affichent maintenant.",
+                ru: "Повторы: на очень длинных картах (больше 6000 объектов, например длинные 7K) pp оставались «–» или 0; теперь показываются.",
+            },
+            {
                 zh: "重播的自訂畫面：太鼓也會顯示「FC 時」的 pp；圖譜卡片照模式顯示數值（太鼓 OD / HP、mania 鍵數 / OD / HP，不再出現 CS / AR）；mania 不再顯示空的 FC 欄。",
                 'zh-Hans': "重播的自定画面：太鼓也会显示「FC 时」的 pp；谱面卡片按模式显示数值（太鼓 OD / HP、mania 键数 / OD / HP，不再出现 CS / AR）；mania 不再显示空的 FC 栏。",
                 en: "Replay custom view: taiko now shows the FC pp too; the map card shows each mode's own numbers (taiko OD / HP, mania keys / OD / HP, no more CS / AR); mania no longer shows an empty FC line.",
