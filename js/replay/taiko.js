@@ -557,6 +557,10 @@
         const mx = drumW * 0.04, my = bandTop + bandH * 0.09;
         // (taiko-flower-group is not drawn: only the wiki describes it and the user chose to
         // wait for stable footage to compare with)
+        // where the mascot can be (its largest frame), as shares of the canvas: the custom view keeps its parts off it
+        let bw = 0, bh = 0;
+        for (const k of ['idle', 'kiai', 'fail', 'clear']) for (const g of M[k] || []) { bw = Math.max(bw, g.bmp.width * g.s); bh = Math.max(bh, g.bmp.height * g.s); }
+        prep.mascotBox = bw ? { l: mx / w, r: (mx + bw * u * ms) / w, t: (my - bh * u * ms) / h, b: my / h } : null;
         if (frames && frames.length) {
             let idx;
             if (state === 'clear') {

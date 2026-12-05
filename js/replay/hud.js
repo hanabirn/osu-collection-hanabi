@@ -436,7 +436,8 @@
     const fitCanvas = (cv) => { const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); return [x, W, H]; };
 
     // the skin's bitmap digits on a canvas
-    const skinFont = (kind) => { const sk = view.skin || prep.defaultSkin; if (!sk) return null; if (kind === 'score') return sk.scoreFont || sk.comboFont || null; return sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); };
+    // the score: the skin's score font (taiko keeps it as swellDigits; catch and mania load only the combo font)
+    const skinFont = (kind) => { const sk = view.skin || prep.defaultSkin; if (!sk) return null; if (kind === 'score') return sk.scoreFont || (sk.swellDigits ? { digits: sk.swellDigits, overlap: sk.swellOverlap || 0 } : null) || sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); return sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); };
     function drawSkinText(cv, font, text, hCqw, tint) {
         const W = root.clientWidth || 1000;
         const hPx = (hCqw / 100) * W;
@@ -1802,12 +1803,38 @@
     }
     // after the parts have drawn their numbers once (a new preset's sizes are only right then)
     function settleSoon() {
-        requestAnimationFrame(() => requestAnimationFrame(() => { if (stopped) return; settleTaiko(); settleField(); settleField(); save(); if (editing) drawAll(); }));
+        const go = () => { if (stopped) return; settleTaiko(); settleField(); settleField(); save(); if (editing) drawAll(); };
+        // and again once a style's web fonts have come in (the parts grow or shrink with them)
+        requestAnimationFrame(() => requestAnimationFrame(() => { go(); const fam = root.style.getPropertyValue('--font'); if (document.fonts && fam) Promise.all(['400', '700', 'italic 800'].map((w) => document.fonts.load(`${w} 20px ${fam}`, '0123456789'))).then(() => requestAnimationFrame(go), () => {}); }));
     }
     function settleTaiko() {
         if (MODE !== 1) return;
         const st = partsEl.getBoundingClientRect(); if (!st.height) return;
         const gap = st.height * .008, laneBottom = st.top + st.height * .52;
+        // the mascot above the drum (taiko.js keeps prep.mascotBox, shares of the canvas): parts on it move to its right.
+        // It sits at the screen's left edge and scales with the screen's height, as the parts' box (16:9) does, so its
+        // right edge is the same share of the box on any wide screen, the editor's smaller view included.
+        // (stable's own HP bar runs over it, as in the game.)
+        const mb = prep.mascotBox, cvs = document.getElementById('rp-canvas');
+        if (mb && cvs && cvs.clientHeight) {
+            const xr = ((mb.r * cvs.clientWidth) / cvs.clientHeight) * (9 / 16) * 100 + 1, yb = mb.b * 100, yt = Math.max(0, mb.t * 100);
+            for (const m of mounted) {
+                if (m.it.hide || OVER_PLAY.test(m.id) || (m.id === 'hp' && m.it.style === 'skin')) continue;
+                const r = m.el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+                const w = (r.width / st.width) * 100, h = (r.height / st.height) * 100, l = m.it.x - m.it.ax * w, t = m.it.y - m.it.ay * h;
+                if (!(l < xr && l + w / 2 < 40 && t < yb && t + h > yt)) continue;
+                m.it.x += xr - l; applyItem(m);
+                // now running into a part on its right (資訊模式's map card and the HP line): smaller, to end before it
+                const n = m.el.getBoundingClientRect();
+                for (const o of mounted) {
+                    if (o === m || o.it.hide || OVER_PLAY.test(o.id)) continue;
+                    const q = o.el.getBoundingClientRect();
+                    if (q.width && q.left > n.left + 4 && Math.min(q.right, n.right) - Math.max(q.left, n.left) > 3 && Math.min(q.bottom, n.bottom) - Math.max(q.top, n.top) > 3) {
+                        m.it.scale = Math.max(.55, m.it.scale * ((q.left - gap - n.left) / n.width)); applyItem(m); break;
+                    }
+                }
+            }
+        }
         const vis = mounted.filter((m) => !m.it.hide);
         const isMov = (m) => m.it.ay === 0 && m.el.getBoundingClientRect().top >= laneBottom - 2;
         const placed = vis.filter((m) => !isMov(m)).map((m) => m.el.getBoundingClientRect());

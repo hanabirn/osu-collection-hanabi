@@ -78,6 +78,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "自訂畫面的預設版面在四種模式都檢查過不會互相重疊、不會蓋到遊戲區：太鼓的玩家卡片和 PP 不再蓋住左上角的吉祥物；太鼓、catch、mania 套用「遊戲畫面」版面時，右上角的分數不再是空白；換風格後會等新字型載入完再排一次，部件不會變大後跑進遊戲區。",
+                'zh-Hans': "自定义画面的默认版面在四种模式都检查过不会互相重叠、不会盖到游戏区：太鼓的玩家卡片和 PP 不再盖住左上角的吉祥物；太鼓、catch、mania 套用「游戏画面」版面时，右上角的分数不再是空白；换风格后会等新字体加载完再排一次，部件不会变大后跑进游戏区。",
+                en: "The Custom view's preset layouts were checked in all four modes for overlaps: in taiko the player and PP cards no longer cover the mascot at the top left; in taiko, catch and mania the Game layout's score at the top right is no longer blank; after a style change the parts are laid out again once its fonts have loaded, so they don't grow into the play area.",
+                ja: "カスタム表示のプリセット配置を 4 モードすべてで重なりチェックしました。太鼓ではプレイヤーと PP のカードが左上のマスコットに重ならなくなり、太鼓・catch・mania でゲーム画面の配置を使ったとき右上のスコアが空白にならなくなりました。スタイルを変えるとフォントの読み込み後にもう一度並べ直すので、大きくなってプレイ領域に入ることもありません。",
+                ko: "사용자 지정 화면의 프리셋 배치를 네 모드 모두에서 겹침 검사했어요. 태고에서 플레이어·PP 카드가 왼쪽 위 마스코트를 가리지 않고, 태고·catch·mania에서 게임 화면 배치의 오른쪽 위 점수가 더 이상 비어 있지 않아요. 스타일을 바꾸면 글꼴을 다 불러온 뒤 한 번 더 배치해서 요소가 커져 플레이 영역에 들어가지 않아요.",
+                de: "Die Vorlagen der Ansicht Eigenes wurden in allen vier Modi auf Überlappungen geprüft: In Taiko verdecken Spieler- und PP-Karte das Maskottchen oben links nicht mehr; in Taiko, Catch und Mania ist der Punktestand oben rechts in der Vorlage Spielbild nicht mehr leer; nach einem Stilwechsel wird neu angeordnet, sobald die Schriften geladen sind, damit nichts ins Spielfeld wächst.",
+                es: "Las plantillas de la vista Propio se revisaron en los cuatro modos para que nada se solape: en taiko, las tarjetas de jugador y PP ya no tapan la mascota de arriba a la izquierda; en taiko, catch y mania la puntuación de arriba a la derecha de la plantilla Modo juego ya no sale vacía; al cambiar de estilo todo se recoloca cuando cargan sus fuentes, para que nada crezca dentro del área de juego.",
+                fr: "Les modèles de la vue Perso ont été vérifiés dans les quatre modes pour éviter tout chevauchement : en taiko, les cartes joueur et PP ne cachent plus la mascotte en haut à gauche ; en taiko, catch et mania, le score en haut à droite du modèle Écran de jeu n'est plus vide ; après un changement de style, tout est replacé une fois ses polices chargées, pour que rien ne déborde sur la zone de jeu.",
+                ru: "Шаблоны вида «Своё» проверены во всех четырёх режимах на наложения: в тайко карточки игрока и PP больше не закрывают маскота слева вверху; в тайко, catch и mania счёт справа вверху в шаблоне «Как в игре» больше не пустой; после смены стиля элементы расставляются заново, когда загрузятся его шрифты, чтобы ничего не заходило на игровое поле.",
+            },
+            {
                 zh: "自訂畫面多了 10 種整體風格：霓虹、粗體轉播、柔光、復古街機、極簡線條、漫畫普普、和風、賽博龐克、終端機、蒸氣波。每種都統一了字型、顏色和效果。開場卡片選「自訂」後就能直接挑風格（只換外觀，不動你排好的位置），編輯器的「換成預設版面」裡也有。",
                 'zh-Hans': "自定义画面多了 10 种整体风格：霓虹、粗体转播、柔光、复古街机、极简线条、漫画普普、和风、赛博朋克、终端机、蒸汽波。每种都统一了字体、颜色和效果。开场卡片选「自定义」后就能直接挑风格（只换外观，不动你排好的位置），编辑器的「换成默认版面」里也有。",
                 en: "The Custom view has 10 new styles: Neon, Broadcast, Soft glow, Arcade, Minimal lines, Comic pop, Japanese, Cyberpunk, Terminal and Vaporwave, each with its own fonts, colours and effects. Pick one on the start card once Custom is chosen (it changes only the look, not where your parts sit), or in the editor's presets.",
