@@ -108,6 +108,12 @@ exports.handler = async (event) => {
         osu_login_token: token,
     });
     if (mutuals) params.set('osu_mutuals', mutuals.join(','));
+    /* Signed in for the desktop app (see osu-login.js): a page in this browser hands the login to the app. */
+    const app = /\.a([0-9a-f]{32})$/.exec(event.queryStringParameters.state || '');
+    if (app) {
+        params.set('app', app[1]);
+        return { statusCode: 302, headers: { Location: `/app-login.html#${params.toString()}`, 'Set-Cookie': CLEAR_STATE_COOKIE, 'Cache-Control': 'no-store' }, body: '' };
+    }
     /* In the fragment, not the query: a fragment is never sent to a server,
        never appears in a Referer, and is not part of the URL the service
        worker caches the page under. js/osu.js checkOsuLoginFromUrl() reads it. */

@@ -15,8 +15,12 @@
 const crypto = require('crypto');
 const { OAUTH_STATE_COOKIE } = require('./_oauth-state');
 
-exports.handler = async () => {
-    const state = crypto.randomBytes(16).toString('hex');
+exports.handler = async (event) => {
+    /* Started from the desktop app (desktop/main.js opens this in the visitor's own browser with ?app=<nonce>):
+       the nonce rides in the state, so osu-callback.js sends the login back to the app, and the app takes it
+       only with the nonce it made. The state cookie still binds it all to this browser. */
+    const app = event && event.queryStringParameters && event.queryStringParameters.app;
+    const state = crypto.randomBytes(16).toString('hex') + (typeof app === 'string' && /^[0-9a-f]{32}$/.test(app) ? `.a${app}` : '');
     const params = new URLSearchParams({
         client_id: process.env.OSU_CLIENT_ID,
         redirect_uri: process.env.OSU_REDIRECT_URI,

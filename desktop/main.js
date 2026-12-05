@@ -13,14 +13,41 @@
    Nothing is written to the osu! folder in this step. */
 const { app, BrowserWindow, ipcMain, protocol, net, shell, dialog } = require('electron');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 
 const LIVE = 'https://osu.hanabirn.xyz';
 const arg = (name) => { const a = process.argv.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : null; };
 const SITE = new URL(arg('site') || LIVE).origin;
-// pages that may stay inside the window: the site, and osu!'s sign-in (the site's "osu! 登入" goes there and back)
-const INSIDE = new Set([SITE, 'https://osu.ppy.sh']);
+// only the site stays inside the window
+const INSIDE = new Set([SITE]);
+
+// ---------- signing in with osu! ----------
+// osu!'s sign-in page has a Cloudflare check that a window inside an app doesn't pass (and an osu! password is better
+// typed in the visitor's own browser anyway). So "osu! 登入" opens in the browser with a one-time nonce; when it's done,
+// app-login.html there opens osu-collection://login#<login>&app=<nonce>, and the app takes it only with that nonce.
+const LINK = 'osu-collection';
+let pendingLogin = null; // { nonce, at }
+function startLogin() {
+    pendingLogin = { nonce: crypto.randomBytes(16).toString('hex'), at: Date.now() };
+    shell.openExternal(`${SITE}/.netlify/functions/osu-login?app=${pendingLogin.nonce}`);
+}
+function finishLogin(url) {
+    let u; try { u = new URL(url); } catch { return; }
+    if (u.protocol !== `${LINK}:` || u.hostname !== 'login') return;
+    const q = new URLSearchParams(u.hash.slice(1));
+    const ok = pendingLogin && Date.now() - pendingLogin.at < 3600e3 && q.get('app') === pendingLogin.nonce && /^\d+$/.test(q.get('osu_login') || '');
+    const win = BrowserWindow.getAllWindows()[0];
+    if (!ok || !win) return;
+    pendingLogin = null;
+    q.delete('app');
+    // the page reads #osu_login=... on load (js/osu.js checkOsuLoginFromUrl), as after a sign-in on the website
+    win.loadURL(`${SITE}/#${q.toString()}`);
+    if (win.isMinimized()) win.restore();
+    win.focus();
+}
+const isLoginUrl = (url) => { try { const u = new URL(url); return u.origin === SITE && u.pathname === '/.netlify/functions/osu-login'; } catch { return false; } };
 
 // ---------- settings (the osu! folder, if the visitor picked one; the window size) ----------
 const SETTINGS = () => path.join(app.getPath('userData'), 'settings.json');
@@ -114,11 +141,13 @@ function createWindow() {
     win.on('resize', keep); win.on('move', keep); win.on('close', () => { keep(); saveSettings(); });
     // links to other sites open in the visitor's own browser
     win.webContents.setWindowOpenHandler(({ url }) => {
+        if (isLoginUrl(url)) { startLogin(); return { action: 'deny' }; }
         try { if (INSIDE.has(new URL(url).origin)) { win.loadURL(url); return { action: 'deny' }; } } catch { /* bad url */ }
         if (/^https?:/i.test(url)) shell.openExternal(url);
         return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, url) => {
+        if (isLoginUrl(url)) { e.preventDefault(); startLogin(); return; }
         try { if (INSIDE.has(new URL(url).origin)) return; } catch { /* bad url */ }
         e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url);
     });
@@ -128,7 +157,14 @@ function createWindow() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-    app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+    // the browser opens osu-collection://… (sign-in done): Windows starts the app again with the link, and that copy hands it here
+    if (process.defaultApp) app.setAsDefaultProtocolClient(LINK, process.execPath, [path.resolve(process.argv[1])]);
+    else app.setAsDefaultProtocolClient(LINK);
+    app.on('second-instance', (e, argv) => {
+        const link = argv.find((a) => a.startsWith(`${LINK}://`));
+        if (link) { finishLogin(link); return; }
+        const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
+    });
     app.whenReady().then(async () => {
         await loadSettings();
         osu = await findOsu();

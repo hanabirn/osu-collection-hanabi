@@ -38,7 +38,7 @@ async function genSimplifiedLocale() {
 }
 
 // Copied verbatim.
-const COPY = ['index.html', 'manifest.json', 'assets'];
+const COPY = ['index.html', 'app-login.html', 'manifest.json', 'assets'];
 // Directories whose .css / .js files are minified into dist/, plus loose
 // root files.
 const MINIFY_DIRS = ['css', 'js'];

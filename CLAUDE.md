@@ -72,3 +72,7 @@
 - The app has its own browser storage: a visitor's collection reaches it by
   signing in with osu! (cloud sync), not from Chrome.
 - Test it through remote debugging: start with `--remote-debugging-port=9333`.
+- osu! sign-in never runs inside the app window (osu!'s Cloudflare check fails
+  there, also without remote debugging): the app opens it in the visitor's
+  browser with a one-time nonce, app-login.html hands it back through
+  `osu-collection://`. Never try to get past that check.

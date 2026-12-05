@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- Signed in with osu! for the desktop app (netlify/functions/osu-callback.js sends the browser here):
+     hand the login to the app through its osu-collection:// link. The login stays in the fragment, which
+     never reaches a server; the app takes it only with the nonce it made (desktop/main.js). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>osu! 歌曲收藏</title>
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1a1418; color: #f4f2f7; font: 15px/1.6 system-ui, "Segoe UI", "Microsoft JhengHei", "Noto Sans", sans-serif; }
+    main { width: min(440px, calc(100vw - 40px)); padding: 32px 28px; border-radius: 18px; background: #241d22; border: 1px solid rgba(255,255,255,.08); border-top: 3px solid #f472b6; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    img { width: 64px; height: 64px; }
+    h1 { font-size: 20px; margin: 12px 0 6px; }
+    p { margin: 0 0 18px; color: rgba(244,242,247,.7); }
+    a.btn { display: inline-block; padding: 10px 22px; border-radius: 999px; background: linear-gradient(135deg, #f472b6, #c084fc); color: #fff; font-weight: 700; text-decoration: none; }
+    small { display: block; margin-top: 16px; color: rgba(244,242,247,.5); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+    <img src="assets/icons/icon-192.png" alt="">
+    <h1 id="h"></h1>
+    <p id="p"></p>
+    <a class="btn" id="go" href="#"></a>
+    <small id="s"></small>
+</main>
+<script>
+(function () {
+    // [heading, text, button, small print]
+    const S = {
+        zh: ['已登入 osu!', '回到「osu! 歌曲收藏」程式就完成了。瀏覽器問要不要開啟程式時，請按允許。', '回到程式', '完成後可以關掉這個分頁。'],
+        'zh-Hans': ['已登录 osu!', '回到「osu! 歌曲收藏」程序就完成了。浏览器问要不要打开程序时，请点允许。', '回到程序', '完成后可以关掉这个标签页。'],
+        en: ['Signed in with osu!', 'Go back to the osu! 歌曲收藏 app to finish. If your browser asks whether to open the app, allow it.', 'Back to the app', 'You can close this tab afterwards.'],
+        ja: ['osu! でログインしました', '「osu! 歌曲收藏」アプリに戻れば完了です。ブラウザーがアプリを開くか尋ねたら許可してください。', 'アプリに戻る', '完了したらこのタブは閉じて構いません。'],
+        ko: ['osu!로 로그인했어요', '"osu! 歌曲收藏" 앱으로 돌아가면 끝나요. 브라우저가 앱을 열지 물으면 허용하세요.', '앱으로 돌아가기', '끝나면 이 탭은 닫아도 돼요.'],
+        de: ['Mit osu! angemeldet', 'Zurück zur App „osu! 歌曲收藏“, dann ist es fertig. Fragt der Browser, ob die App geöffnet werden soll, bitte erlauben.', 'Zurück zur App', 'Danach kannst du diesen Tab schließen.'],
+        es: ['Sesión iniciada con osu!', 'Vuelve a la app «osu! 歌曲收藏» para terminar. Si el navegador pregunta si abrir la app, permítelo.', 'Volver a la app', 'Después puedes cerrar esta pestaña.'],
+        fr: ['Connecté avec osu!', 'Reviens dans l’app « osu! 歌曲收藏 » pour terminer. Si le navigateur demande d’ouvrir l’app, accepte.', 'Revenir à l’app', 'Tu peux ensuite fermer cet onglet.'],
+        ru: ['Вход через osu! выполнен', 'Вернитесь в приложение «osu! 歌曲收藏», чтобы закончить. Если браузер спросит, открыть ли приложение, разрешите.', 'Вернуться в приложение', 'Потом эту вкладку можно закрыть.'],
+    };
+    let lang = '';
+    try { lang = localStorage.getItem('site_lang') || ''; } catch { /* private mode */ }
+    if (!S[lang]) { const n = (navigator.language || 'en').toLowerCase(); lang = n.startsWith('zh') ? (/cn|sg|hans/.test(n) ? 'zh-Hans' : 'zh') : S[n.slice(0, 2)] ? n.slice(0, 2) : 'en'; }
+    const [h, p, b, s] = S[lang];
+    document.documentElement.lang = lang;
+    document.getElementById('h').textContent = h; document.getElementById('p').textContent = p; document.getElementById('s').textContent = s;
+    const go = document.getElementById('go'); go.textContent = b;
+    const frag = location.hash.slice(1);
+    // keep the login out of this tab's history and address bar
+    history.replaceState(null, '', location.pathname);
+    if (!new URLSearchParams(frag).has('app')) { go.href = '/'; return; }
+    go.href = 'osu-collection://login#' + frag;
+    location.href = go.href;
+})();
+</script>
+</body>
+</html>
