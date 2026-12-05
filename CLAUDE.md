@@ -55,4 +55,6 @@
   site language too (fresh origin http://127.0.0.1:8080): visitors start there.
 - The replay has two views only: 遊戲畫面 and 自訂 (資訊模式 was removed 2026-12-04;
   new visitors and old 'info' prefs get 自訂). The custom HUD's presets must keep
-  parts off the play area in every mode (osu!/catch field, mania stage, taiko lane).
+  parts off the play area in every mode (osu!/catch field, mania stage, taiko lane and
+  mascot) and off each other. Check with `_replay-test/overlap.js` (`__overlap(__PRESETS)`)
+  in all four modes, one tab at a time, at a wide window and at 16:9 (`_replay-test/wide.html`).
