@@ -744,6 +744,15 @@ function copyBeatmapId(setId, event) {
    working mirror host so the browser just follows it and saves the file. */
 function downloadBeatmapset(setId, event) {
     event.stopPropagation();
+    // in the desktop app: fetched here so it is saved straight into osu!'s Songs (desktop/main.js), not opened in the browser
+    if (window.osuDesktop) {
+        const col = typeof getOsuCollection === 'function' ? getOsuCollection() : {};
+        const set = Object.values(col).flat().find(s => s && s.beatmapset_id === setId);
+        const name = set ? `${set.artist} - ${set.title}`.replace(/[\\/:*?"<>|]/g, '_').slice(0, 150) : String(setId);
+        const toast = (m) => { if (typeof showShareToast === 'function') showShareToast(m); };
+        fetchBeatmapsetBlob(setId, name).then(() => toast(t('batch_dl_app_hint')), () => toast(t('batch_dl_done_errors', { done: 1, failed: 1 })));
+        return;
+    }
     window.open(`https://mirror.hinamizawa.ai/d/${setId}?no_video=true&redirect=true`, '_blank');
 }
 

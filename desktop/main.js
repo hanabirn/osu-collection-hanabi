@@ -34,7 +34,8 @@ const pendingLogins = new Map(); // nonce -> when (any sign-in started in the la
 function startLogin() {
     const nonce = crypto.randomBytes(16).toString('hex');
     pendingLogins.set(nonce, Date.now());
-    shell.openExternal(`${SITE}/.netlify/functions/osu-login?app=${nonce}`);
+    // always on the live site: osu! sends the visitor back there (also while the window shows a --site=localhost copy)
+    shell.openExternal(`${LIVE}/.netlify/functions/osu-login?app=${nonce}`);
 }
 function finishLogin(url) {
     let u; try { u = new URL(url); } catch { return; }
