@@ -1849,20 +1849,13 @@ function closeCollectionDbModal() {
     document.getElementById('collection-db-modal').style.display = 'none';
 }
 
-async function exportOsuCollectionDb() {
-    const status = document.getElementById('collection-db-status');
+/* Which in-game collection each set goes into: one per category (by name), 「最愛」, or one with everything when
+   there are neither. { buckets: Map name -> Set<setId>, setById }. Also used by the desktop app's sync
+   (js/desktop-collections.js). */
+function osuCollectionBuckets() {
     const col = getOsuCollection();
     const allSets = OSU_MODES.flatMap(m => col[m]);
-    if (allSets.length === 0) {
-        status.innerText = t('collection_db_empty');
-        status.style.color = '#ff5252';
-        return;
-    }
-
     const setById = new Map(allSets.map(s => [s.beatmapset_id, s]));
-
-    // Decide which sets go into which in-game collection first, so only
-    // those sets need their MD5s looked up — not the whole library.
     const buckets = new Map();
     const addBucket = (name, beatmapsetIds) => {
         if (!name) return;
@@ -1876,7 +1869,23 @@ async function exportOsuCollectionDb() {
     });
     const favorites = getOsuFavorites();
     if (favorites.length) addBucket(t('osu_fav'), favorites);
-    if (buckets.size === 0) addBucket(t('collection_db_all_name'), allSets.map(s => s.beatmapset_id));
+    if (buckets.size === 0 && allSets.length) addBucket(t('collection_db_all_name'), allSets.map(s => s.beatmapset_id));
+    return { buckets, setById };
+}
+
+async function exportOsuCollectionDb() {
+    const status = document.getElementById('collection-db-status');
+    const col = getOsuCollection();
+    const allSets = OSU_MODES.flatMap(m => col[m]);
+    if (allSets.length === 0) {
+        status.innerText = t('collection_db_empty');
+        status.style.color = '#ff5252';
+        return;
+    }
+
+    // Decide which sets go into which in-game collection first, so only
+    // those sets need their MD5s looked up — not the whole library.
+    const { buckets, setById } = osuCollectionBuckets();
 
     // One s= lookup returns every difficulty of a set with its file_md5,
     // so this is one request per set rather than one per difficulty.

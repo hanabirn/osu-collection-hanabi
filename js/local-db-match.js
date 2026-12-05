@@ -68,6 +68,16 @@ function makeOsuDbReader(buffer) {
         const len = r.uleb128();
         r.pos += len; // never need the text itself, just skip past it
     };
+    // the same, but the text itself (ASCII is enough: only used for md5 hashes)
+    r.text = () => {
+        const flag = r.byte();
+        if (flag !== 0x0b) return '';
+        const len = r.uleb128();
+        let out = '';
+        for (let i = 0; i < len; i++) out += String.fromCharCode(view.getUint8(r.pos + i));
+        r.pos += len;
+        return out;
+    };
     return r;
 }
 
@@ -88,14 +98,14 @@ function skipTimingPoints(r) {
     for (let i = 0; i < count; i++) { r.double(); r.double(); r.bool(); }
 }
 
-// Reads one beatmap entry and returns its beatmapset_id.
+// Reads one beatmap entry and returns { setId, beatmapId, md5 }.
 function readBeatmapEntry(r, version) {
     if (version < 20191106) r.int(); // legacy per-entry byte-size prefix
     r.string(); r.string(); r.string(); r.string(); // artist(+unicode), title(+unicode)
     r.string(); // creator
     r.string(); // difficulty name
     r.string(); // audio filename
-    r.string(); // md5 hash
+    const md5 = r.text(); // md5 hash (what collection.db lists)
     r.string(); // .osu filename
     r.byte();   // ranked status
     r.short(); r.short(); r.short(); // hitcircles, sliders, spinners
@@ -107,7 +117,7 @@ function readBeatmapEntry(r, version) {
     for (let m = 0; m < 4; m++) skipStarRatings(r, useSingleRating); // osu/taiko/ctb/mania
     r.int(); r.int(); r.int(); // drain time, total time, preview time
     skipTimingPoints(r);
-    r.int(); // "Difficulty ID" per the wiki — actually the per-diff beatmap id, unused here
+    const beatmapId = r.int(); // "Difficulty ID" per the wiki — the per-diff beatmap id
     const beatmapsetId = r.int(); // "Beatmap ID" per the wiki — actually the beatmapset id
     r.int(); // thread id
     r.byte(); r.byte(); r.byte(); r.byte(); // grades (osu/taiko/ctb/mania)
@@ -126,7 +136,7 @@ function readBeatmapEntry(r, version) {
     if (version < 20140609) r.short(); // legacy unknown field
     r.int();   // last modification time
     r.byte();  // mania scroll speed
-    return beatmapsetId;
+    return { setId: beatmapsetId, beatmapId, md5 };
 }
 
 // Parses a whole osu!.db buffer, returning { version, ids: Set<number> }.
@@ -143,9 +153,12 @@ function parseOsuDb(buffer) {
     const numBeatmaps = r.int();
     if (!(numBeatmaps >= 0 && numBeatmaps < 1000000)) throw new Error('unexpected beatmap count');
     const ids = new Set();
+    // for collection.db (js/desktop-collections.js): md5 -> { setId, beatmapId }
+    const byMd5 = new Map();
     for (let i = 0; i < numBeatmaps; i++) {
-        const setId = readBeatmapEntry(r, version);
-        if (Number.isInteger(setId) && setId > 0) ids.add(setId);
+        const e = readBeatmapEntry(r, version);
+        if (Number.isInteger(e.setId) && e.setId > 0) ids.add(e.setId);
+        if (e.md5) byMd5.set(e.md5, { setId: e.setId, beatmapId: e.beatmapId });
     }
     // After the last entry only the trailing "user permissions" Int should
     // remain — if we've drifted further than that, a field somewhere above
@@ -153,7 +166,7 @@ function parseOsuDb(buffer) {
     // drift point can be trusted.
     const remaining = r.view.byteLength - r.pos;
     if (remaining < 0 || remaining > 64) throw new Error('did not land at end of file');
-    return { version, ids };
+    return { version, ids, byMd5 };
 }
 
 // ---- UI wiring --------------------------------------------------------

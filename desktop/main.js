@@ -81,7 +81,8 @@ async function songsDirOf(osuDir) {
 }
 let osu = null; // { dir, songs }
 async function findOsu() {
-    const tries = [settings.osuDir, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'osu!'), 'C:\\osu!', 'D:\\osu!', 'C:\\Program Files\\osu!', 'C:\\Program Files (x86)\\osu!'];
+    // --osu=<folder> while developing: try things on a copy instead of the real osu! folder
+    const tries = [arg('osu'), settings.osuDir, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'osu!'), 'C:\\osu!', 'D:\\osu!', 'C:\\Program Files\\osu!', 'C:\\Program Files (x86)\\osu!'];
     for (const d of tries) if (await isOsuDir(d)) { const songs = await songsDirOf(d); if (songs) return { dir: d, songs }; }
     return null;
 }
@@ -119,6 +120,62 @@ ipcMain.handle('osu:stamp', async (e) => {
     const t = async (p) => { try { return (await fs.stat(p)).mtimeMs; } catch { return 0; } };
     return `${await t(path.join(osu.dir, 'osu!.db'))}:${await t(osu.songs)}`;
 });
+// ---------- osu!'s collections (collection.db) ----------
+// Written only with osu! closed (osu! rewrites the file when it exits), after a copy of the old file goes to
+// <app data>/backups (the last 10 are kept). The new file is checked first, written beside it, then swapped in.
+const BACKUPS = () => path.join(app.getPath('userData'), 'backups');
+const COLLECTION = () => path.join(osu.dir, 'collection.db');
+// throws unless buf is a whole, well-formed collection.db
+function checkCollectionDb(buf) {
+    let p = 0;
+    const int = () => { if (p + 4 > buf.length) throw new Error('short'); const v = buf.readInt32LE(p); p += 4; return v; };
+    const str = () => {
+        const f = buf[p++]; if (f === 0x00) return; if (f !== 0x0b) throw new Error('bad string');
+        let len = 0, shift = 0, b; do { b = buf[p++]; len |= (b & 0x7f) << shift; shift += 7; } while (b & 0x80);
+        p += len; if (p > buf.length) throw new Error('short');
+    };
+    const version = int(); if (!(version > 20000000 && version < 30000000)) throw new Error('version');
+    const n = int(); if (n < 0 || n > 100000) throw new Error('count');
+    for (let i = 0; i < n; i++) { str(); const m = int(); if (m < 0 || m > 1000000) throw new Error('count'); for (let j = 0; j < m; j++) str(); }
+    if (p !== buf.length) throw new Error('trailing bytes');
+}
+const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15); // 20261205-093012
+async function backupCollection() {
+    if (!(await exists(COLLECTION()))) return null;
+    await fs.mkdir(BACKUPS(), { recursive: true });
+    const name = `collection-${stamp()}.db`;
+    await fs.copyFile(COLLECTION(), path.join(BACKUPS(), name));
+    const all = (await fs.readdir(BACKUPS())).filter((f) => /^collection-\d{8}-\d{6}\.db$/.test(f)).sort();
+    for (const old of all.slice(0, Math.max(0, all.length - 10))) await fs.rm(path.join(BACKUPS(), old), { force: true });
+    return name;
+}
+async function writeCollection(buf) {
+    checkCollectionDb(buf);
+    const backup = await backupCollection();
+    const tmp = COLLECTION() + '.new';
+    await fs.writeFile(tmp, buf);
+    await fs.rename(tmp, COLLECTION());
+    settings.lastCollectionWrite = Date.now(); await saveSettings();
+    return backup;
+}
+ipcMain.handle('osu:running', (e) => (fromSite(e) ? osuRunning() : null));
+ipcMain.handle('osu:writeCollection', async (e, bytes) => {
+    if (!fromSite(e) || !osu) return { ok: false, error: 'no-osu' };
+    if (await osuRunning()) return { ok: false, error: 'running' };
+    try { return { ok: true, backup: await writeCollection(Buffer.from(bytes)) }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
+});
+ipcMain.handle('osu:backups', async (e) => {
+    if (!fromSite(e)) return null;
+    let list = [];
+    try { list = (await fs.readdir(BACKUPS())).filter((f) => /^collection-\d{8}-\d{6}\.db$/.test(f)).sort().reverse(); } catch { /* none yet */ }
+    return { list, lastWrite: settings.lastCollectionWrite || 0 };
+});
+ipcMain.handle('osu:restoreCollection', async (e, name) => {
+    if (!fromSite(e) || !osu || typeof name !== 'string' || !/^collection-\d{8}-\d{6}\.db$/.test(name)) return { ok: false, error: 'bad' };
+    if (await osuRunning()) return { ok: false, error: 'running' };
+    try { return { ok: true, backup: await writeCollection(await fs.readFile(path.join(BACKUPS(), name))) }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
+});
+
 // the site starts / ends a batch download: hand the files to osu! together at the end
 ipcMain.handle('osu:hold', (e, on) => { if (fromSite(e)) holdImports(!!on); });
 ipcMain.handle('osu:pick', async (e) => {
@@ -133,7 +190,7 @@ ipcMain.handle('osu:pick', async (e) => {
 });
 
 // files in the osu! folder itself the site may read
-const OSU_FILES = new Set(['osu!.db']);
+const OSU_FILES = new Set(['osu!.db', 'collection.db']);
 protocol.registerSchemesAsPrivileged([{ scheme: 'osu-local', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 function serveLocal() {
     protocol.handle('osu-local', async (req) => {
