@@ -437,7 +437,7 @@ I18N.zh = {
     local_db_none: '這個檔案裡沒有找到任何圖',
     local_db_done: '已比對本機資料庫，共 {n} 個譜面組',
     local_db_matched_title: '這張圖已經在你的本機 osu!.db 裡',
-    osu_dl_filter_all: "下載狀態：全部", osu_dl_filter_have: "已下載（{n}）", osu_dl_filter_missing: "未下載（{n}）", batch_dl_app_hint: "已放進 osu! 的 Songs 資料夾，重新開 osu! 或在選歌畫面按 F5 就會匯入。",
+    osu_dl_filter_all: "下載狀態：全部", osu_dl_filter_have: "已下載（{n}）", osu_dl_filter_missing: "未下載（{n}）", batch_dl_app_hint: "已放進 osu! 的 Songs 資料夾：osu! 開著的話會馬上匯入，沒開的話下次打開 osu! 時匯入。",
 
 
     pp_race_title: 'PP 賽跑',
