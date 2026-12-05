@@ -78,6 +78,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "重播打開時先出現一張卡片：歌曲、難度、玩家、成績、pp 一眼看清楚，按大大的 ▶ 開始；也能先選「遊戲畫面／資訊模式／自訂」。控制列也多了這三個切換鈕。第一次來的訪客預設是資訊模式。",
+                'zh-Hans': "回放打开时先出现一张卡片：歌曲、难度、玩家、成绩、pp 一眼看清楚，按大大的 ▶ 开始；也能先选「游戏画面／信息模式／自定义」。控制栏也多了这三个切换钮。第一次来的访客默认是信息模式。",
+                en: "Replays now open with a card: song, difficulty, player, result and pp at a glance, and a big ▶ to start; you can pick Game / Info / Custom view first. The control bar has these three switches too. First-time visitors start in the Info view.",
+                ja: "リプレイを開くとまずカードが出ます。曲・難易度・プレイヤー・成績・pp がひと目でわかり、大きな ▶ で再生。先に「ゲーム画面／情報モード／カスタム」も選べます。操作バーにもこの切り替えを追加。初めての人は情報モードから始まります。",
+                ko: "리플레이를 열면 먼저 카드가 나와요. 곡, 난이도, 플레이어, 기록, pp를 한눈에 보고 큰 ▶로 시작해요. 먼저 '게임 화면 / 정보 모드 / 사용자'를 고를 수도 있어요. 컨트롤 바에도 이 전환 버튼이 생겼고, 처음 온 방문자는 정보 모드로 시작해요.",
+                de: "Replays öffnen jetzt mit einer Karte: Song, Schwierigkeit, Spieler, Ergebnis und pp auf einen Blick, dazu ein großes ▶ zum Starten; die Ansicht (Spiel / Info / Eigenes) lässt sich vorher wählen. Die Steuerleiste hat diese drei Schalter auch. Neue Besucher starten in der Info-Ansicht.",
+                es: "Las repeticiones se abren ahora con una tarjeta: canción, dificultad, jugador, resultado y pp de un vistazo, y un gran ▶ para empezar; puedes elegir antes la vista Juego / Info / Personalizada. La barra de controles también tiene estos tres botones. Quien entra por primera vez empieza en la vista Info.",
+                fr: "Les replays s'ouvrent maintenant sur une carte : morceau, difficulté, joueur, résultat et pp d'un coup d'œil, et un grand ▶ pour lancer ; on peut d'abord choisir la vue Jeu / Infos / Personnalisée. La barre de contrôle a aussi ces trois boutons. Les nouveaux visiteurs commencent en vue Infos.",
+                ru: "Повтор теперь открывается карточкой: песня, сложность, игрок, результат и pp сразу видны, большая ▶ запускает просмотр; можно заранее выбрать вид «Игра / Инфо / Своё». На панели управления тоже есть эти три кнопки. Новые посетители начинают с вида «Инфо».",
+            },
+            {
                 zh: "重播：物件很多的長圖譜（超過 6000 個，例如 7K 長圖）pp 一直顯示「–」或 0，現在會正常顯示。",
                 'zh-Hans': "重播：物件很多的长谱面（超过 6000 个，例如 7K 长图）pp 一直显示「–」或 0，现在会正常显示。",
                 en: "Replays: on very long maps (over 6,000 objects, e.g. long 7K maps) the pp stayed at \"–\" or 0; it now shows.",

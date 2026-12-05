@@ -7322,6 +7322,52 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 /* wide views: osu!'s ranking screen is on the canvas; only the buttons stay, under the rank letter */
 .rp-results.is-wide { background: none; backdrop-filter: none; padding: 0; display: block; }
 .rp-results.is-wide .rp-res-card { background: none; border: 0; box-shadow: none; width: auto; max-height: none; overflow: visible; }
+/* the start card: what this replay is (song, player, result), a big play button, and which view */
+.rp-start { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px 16px 104px; background: rgba(6, 5, 8, 0.6); backdrop-filter: blur(3px); }
+.rp-start[hidden] { display: none; }
+/* the control bar stays usable above the card's dimmed backdrop */
+.rp-body:has(.rp-start:not([hidden])) .rp-bottom { z-index: 6; }
+.rp-start-card { width: min(760px, 100%); max-height: 100%; overflow: auto; border-radius: 16px; background: rgba(16, 13, 19, 0.95); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); color: #fff; }
+.rp-start-head { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 170px; padding: 18px 24px 14px; background: linear-gradient(180deg, rgba(16, 13, 19, 0) 25%, rgba(16, 13, 19, 0.96)), var(--cover) center / cover; }
+.rp-start-title { font-size: 1.9rem; line-height: 1.3; font-weight: 900; }
+.rp-start-head span { font-size: 0.9rem; color: rgba(255, 255, 255, 0.85); }
+.rp-start-head b, .rp-start-head span { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6); }
+.rp-start-main { display: flex; align-items: center; gap: 20px; padding: 16px 24px 6px; }
+.rp-start-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.rp-start-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rp-start-who .rp-avatar { width: 44px; height: 44px; border-radius: 10px; }
+.rp-start-res { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; }
+.rp-start-res span { display: flex; flex-direction: column; }
+.rp-start-res small { font-size: 0.72rem; color: rgba(255, 255, 255, 0.6); }
+.rp-start-res span b { font-size: 1.3rem; font-weight: 800; }
+.rp-start-res .rp-start-pp { color: #f472b6; }
+.rp-start-rank.rp-res-rank { font-size: 3rem; text-shadow: 0 0 14px currentColor; }
+.rp-start-play { flex: none; width: 88px; height: 88px; padding: 0; border: 0; border-radius: 50%; background: var(--pink); box-shadow: 0 10px 36px rgba(236, 72, 153, 0.45); display: grid; place-items: center; cursor: pointer; transition: transform 0.15s; }
+.rp-start-play:hover { transform: scale(1.06); }
+.rp-start-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.rp-start-play svg { width: 40px; height: 40px; fill: #fff; margin-left: 4px; }
+.rp-start-views { padding: 10px 24px 4px; flex-wrap: nowrap; }
+.rp-start-views button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; white-space: normal; text-align: center; }
+.rp-start-views small { font-weight: 500; font-size: 0.72rem; opacity: 0.8; }
+.rp-start-hint { display: block; text-align: center; padding: 6px 24px 16px; font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
+.rp-viewbar { flex-wrap: nowrap; flex: none; }
+.rp-viewbar button { padding: 4px 10px; font-size: 0.8rem; }
+/* short screens (a phone held sideways): a compact card that fits above the control bar */
+@container (max-height: 560px) { .rp-start { padding: 8px 12px 96px; } .rp-start-head { min-height: 74px; padding: 10px 16px 8px; gap: 1px; } .rp-start-title { font-size: 1.2rem; } .rp-start-head span { font-size: 0.78rem; } .rp-start-main { gap: 12px; padding: 8px 16px 2px; } .rp-start-info { gap: 4px; } .rp-start-who .rp-avatar { width: 34px; height: 34px; } .rp-start-res { gap: 14px; } .rp-start-res span b { font-size: 1.05rem; } .rp-start-rank.rp-res-rank { font-size: 2.1rem; } .rp-start-play { width: 60px; height: 60px; } .rp-start-play svg { width: 28px; height: 28px; } .rp-start-views { padding: 6px 16px 10px; } .rp-start-views button { padding: 5px 8px; } .rp-start-views small, .rp-start-hint { display: none; } }
+@media (max-width: 760px) {
+    .rp-viewbar { display: none; }
+    .rp-start-head { min-height: 100px; padding: 12px 16px; }
+    .rp-start-title { font-size: 1.3rem; }
+    .rp-start-main { gap: 12px; padding: 12px 16px 4px; }
+    .rp-start-res { gap: 14px; }
+    .rp-start-res span b { font-size: 1.05rem; }
+    .rp-start-rank.rp-res-rank { font-size: 2.2rem; }
+    .rp-start-play { width: 64px; height: 64px; }
+    .rp-start-play svg { width: 30px; height: 30px; }
+    .rp-start-views { padding: 8px 16px 2px; }
+    .rp-start-views small { display: none; }
+    .rp-start-hint { display: none; }
+}
 .rp-results.is-wide .rp-res-head, .rp-results.is-wide .rp-res-main { display: none; }
 .rp-results.is-wide .rp-res-actions { position: absolute; padding: 0; justify-content: flex-end; }
 .rp-results.is-wide .rp-res-actions .rp-btn { background: rgba(20, 60, 140, 0.85); border-color: rgba(120, 170, 255, 0.5); }

@@ -92,7 +92,7 @@
 
     /* the visitor's choices, kept in this browser */
     const PREFS_KEY = 'osu_replay_prefs_v1';
-    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'game' };
+    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'info' };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch { /* defaults */ }
     const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ } };
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -653,6 +653,36 @@
                 <span>${L('重播只能橫向觀看，轉過來就會繼續播放')}</span>
                 <button type="button" class="rp-btn" id="rp-rotate-fs">${L('全螢幕橫向播放')}</button>
             </div>
+            <div class="rp-start" id="rp-start">
+                <div class="rp-start-card" role="dialog" aria-label="${L('開始播放')}">
+                    <div class="rp-start-head" style="--cover:url('https://assets.ppy.sh/beatmaps/${encodeURIComponent(bm.beatmapset_id)}/covers/cover@2x.jpg')">
+                        <b class="rp-start-title rp-ic-ellip">${esc(map.metadata.Title || bm.title)}</b>
+                        <span class="rp-ic-ellip">${esc(map.metadata.Artist || bm.artist)} · [${esc(map.metadata.Version || bm.version)}]</span>
+                        <span class="rp-start-meta rp-ic-ellip"><i class="rp-sr" style="background:${srColor}">★ ${sr.toFixed(2)}</i> mapped by ${esc(map.metadata.Creator || bm.creator)}</span>
+                    </div>
+                    <div class="rp-start-main">
+                        <div class="rp-start-info">
+                            <div class="rp-start-who">
+                                <img class="rp-avatar" id="rp-start-avatar" alt="" hidden>
+                                <div class="rp-ic-who">
+                                    <div class="rp-ic-line"><b class="rp-ic-ellip">${esc(replay.player)}</b><img class="rp-flag" id="rp-start-flag" alt="" hidden></div>
+                                    <div class="rp-ic-sub" id="rp-start-stats">&nbsp;</div>
+                                </div>
+                            </div>
+                            <div class="rp-start-res">
+                                ${rankBase ? `<b class="rp-start-rank rp-res-rank" data-rank="${rankKey}">${rankBase}</b>` : ''}
+                                <span><small>${L('準確率')}</small><b>${(accOf(record) * 100).toFixed(2)}%</b></span>
+                                <span><small>PP</small><b class="rp-start-pp" id="rp-start-pp">–</b></span>
+                                <span><small>${L('連擊')}</small><b>${replay.maxCombo.toLocaleString()}x</b></span>
+                            </div>
+                            <div class="rp-ic-sub rp-start-mods">${esc(modsLabel(replay.mods))}${played ? ` · ${esc(played)}` : ''}</div>
+                        </div>
+                        <button type="button" class="rp-start-play" id="rp-start-play" aria-label="${L('播放')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+                    </div>
+                    <div class="rp-seg rp-viewpick rp-start-views" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲畫面'), L('和遊戲裡看重播一樣')], ['info', L('資訊模式'), L('歌曲、玩家、判定數和 PP')], ['custom', L('自訂'), L('自己排版面')]].map(([v, lab, sub]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}"><b>${lab}</b><small>${sub}</small></button>`).join('')}</div>
+                    <small class="rp-start-hint">${L('空白鍵：播放／暫停　←／→：前後 5 秒')} · ${L('之後也能在下面的控制列切換')}</small>
+                </div>
+            </div>
             <div class="rp-pause" id="rp-pause" hidden>
                 <button type="button" class="rp-pause-btn" data-act="resume"><span class="rp-pause-ic">▶</span>${L('繼續觀看')}</button>
                 <button type="button" class="rp-pause-btn" data-act="restart"><span class="rp-pause-ic">↺</span>${L('從頭再看')}</button>
@@ -704,6 +734,7 @@
                     ${M.scroll ? `<label class="rp-ctl rp-scroll" title="${L('捲動速度（Ctrl + ＋／－）')}"><span class="rp-ctl-name">${L('捲動')}</span><span class="rp-scroll-wrap"><output id="rp-scroll-val">${Number(prefs.scroll).toFixed(1)}</output><input type="range" id="rp-speed" min="1" max="40" step="0.1" value="${prefs.scroll}" aria-label="${L('捲動速度')}"></span></label>` : ''}
                     <label class="rp-ctl" title="${L('背景暗度')}"><span class="rp-ctl-name">${L('背景')}</span><input type="range" id="rp-dim" min="0" max="1" step="0.01" value="${prefs.dim}" aria-label="${L('背景暗度')}"></label>
                     <button type="button" class="rp-icon" id="rp-fs" aria-label="${L('全螢幕')}" title="${L('全螢幕')}">⛶</button>
+                    <span class="rp-seg rp-viewpick rp-viewbar" id="rp-viewbar" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲')], ['info', L('資訊')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
                     <span class="rp-spacer"></span>
                     <details class="rp-menu">
                         <summary class="rp-btn" title="${L('皮膚・設定')}">⚙<span class="rp-btn-text"> ${L('皮膚・設定')}</span></summary>
@@ -767,6 +798,10 @@
             }
             const n = (v) => Number(v || 0).toLocaleString();
             $('rp-who-stats').innerHTML = `<b>${n(Math.round(Number(u.pp_raw) || 0))}pp</b> · 🌐 #${n(u.pp_rank)} · ${esc(u.country || '')} #${n(u.pp_country_rank)}`;
+            const sa = $('rp-start-avatar'), sf = $('rp-start-flag'), ss = $('rp-start-stats');
+            if (sa) { sa.onerror = () => { sa.hidden = true; }; sa.src = av.src; sa.hidden = false; }
+            if (sf && u.country) { sf.src = `https://flagcdn.com/48x36/${String(u.country).toLowerCase()}.png`; sf.alt = u.country; sf.title = u.country; sf.hidden = false; }
+            if (ss) ss.innerHTML = $('rp-who-stats').innerHTML;
         }).catch(() => {});
 
         const audio = new Audio(audioUrl);
@@ -832,6 +867,13 @@
             if (session && session.cmp) view.hud = prefs.hud === 'custom' ? 'game' : prefs.hud; // a comparison has no custom layout yet
             else if (prefs.hud === 'custom') startOwnHud(); else if (window.replayHud) window.replayHud.stop();
             for (const x of $('rp-hud-mode').children) x.setAttribute('aria-checked', String(x === b));
+            // the start card's and the control bar's view switches
+            for (const x of document.querySelectorAll('.rp-viewpick [data-v]')) x.setAttribute('aria-checked', String(x.dataset.v === prefs.hud));
+        });
+        $('rp-viewbar').addEventListener('click', (e) => {
+            const v = e.target.closest('[data-v]');
+            const b = v && $('rp-hud-mode').querySelector(`[data-v="${v.dataset.v}"]`);
+            if (b) b.click();
         });
         $('rp-cmp-sound').addEventListener('click', (e) => {
             const b = e.target.closest('[data-v]');
@@ -900,7 +942,7 @@
         const leadIn = Number((map && map.general && map.general.AudioLeadIn) || 0);
         const START = Math.min(0, first - 2000 * (prep.rate || 1), leadIn > 0 ? first - leadIn : 0);
         const span = () => endMs() - START;
-        const setPlayIcon = (on) => { playBtn.textContent = on ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', L(on ? '暫停' : '播放')); $('rp-body').classList.toggle('rp-playing', !!on); };
+        const setPlayIcon = (on) => { playBtn.textContent = on ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', L(on ? '暫停' : '播放')); $('rp-body').classList.toggle('rp-playing', !!on); if (on && $('rp-start')) $('rp-start').hidden = true; };
         /* The player's clock: the music's own time, and once the music has ended,
            a silent stretch that keeps counting (at the same speed) to the end of
            the timeline. Play / pause / seek work the same in both. */
@@ -2169,6 +2211,14 @@
             else if (b.dataset.act === 'change') openReplayViewer();
         });
         audio.addEventListener('play', () => showPause(false));
+        const startEl = $('rp-start');
+        startEl.addEventListener('click', (e) => {
+            const v = e.target.closest('[data-v]');
+            if (v) { const b = $('rp-hud-mode').querySelector(`[data-v="${v.dataset.v}"]`); if (b) b.click(); return; }
+            if (e.target.closest('.rp-start-card') && !e.target.closest('#rp-start-play')) return;
+            startEl.hidden = true;
+            if (!clock.running()) clock.toggle();
+        });
 
         // the control bar slides out when the pointer comes near the bottom (devices with a mouse)
         const body = $('rp-body');
@@ -2215,6 +2265,7 @@
                 if (rB.scoreId && rB.scoreId === replay.scoreId) throw new Error(L('這是同一份成績'));
                 const prepB = M.prepare(map, rB);
                 if (prep.defaultSkin) prepB.defaultSkin = prep.defaultSkin;
+                if ($('rp-start')) $('rp-start').hidden = true;
                 session.cmp = { replay: rB, prep: prepB, ppAt: ppLookup(rB, prepB, bm.beatmap_id), timing: timed ? timingTimeline(prepB) : timingA, ppA: ppAt, scoreA: scoreTimeline(replay.mode, prep, replay.score), scoreB: scoreTimeline(rB.mode, prepB, rB.score) };
                 // the second player's 遊戲畫面 HUD: their health, score, mods and break signs
                 {
@@ -2501,6 +2552,7 @@
                 if (!data || !Array.isArray(data.pp) || data.pp.length !== ppStates.length) return;
                 ppTimes = ppStates.map((s2) => s2.t);
                 ppValues = data.pp;
+                if ($('rp-start-pp') && ppValues.length) $('rp-start-pp').textContent = Math.round(ppValues[ppValues.length - 1]).toLocaleString();
             }).catch(() => {});
         }
         const ppAt = (t) => {
