@@ -8,6 +8,22 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-05',
+        items: [
+            {
+                zh: "新功能「背景音樂」：頁首語言選擇旁邊的 ♪。把你電腦裡 osu! 的 Songs 資料夾拖進來，就會從你的收藏裡一首接一首播放（也可以改成全部歌曲），像 osu! 主選單那樣；檔案只在你的瀏覽器裡讀取，不會上傳。播放器是一張會轉的黑膠唱片，旁邊的頻譜跟著音樂跳；有隨機播放、上一首／下一首、音量，鍵盤的媒體鍵也能用。網站上播放試聽、打開重播或影片時，背景音樂會自動淡出，結束後再自動接著播。重新整理網頁後要再拖一次資料夾。",
+                'zh-Hans': "新功能「背景音乐」：页首语言选择旁边的 ♪。把你电脑里 osu! 的 Songs 文件夹拖进来，就会从你的收藏里一首接一首播放（也可以改成全部歌曲），像 osu! 主菜单那样；文件只在你的浏览器里读取，不会上传。播放器是一张会转的黑胶唱片，旁边的频谱跟着音乐跳；有随机播放、上一首／下一首、音量，键盘的媒体键也能用。网站上播放试听、打开回放或视频时，背景音乐会自动淡出，结束后再自动接着播。刷新网页后要再拖一次文件夹。",
+                en: "New: Background music, the ♪ next to the language picker. Drag your osu! Songs folder in and your collection plays one song after another (or all your songs), like osu!'s main menu; the files are only read by your browser and never uploaded. The player is a turning vinyl record with bars that move to the music, with shuffle, previous / next, volume and your keyboard's media keys. When a preview, a replay or a video plays on the site, the music fades out and comes back when it ends. After a reload, drag the folder in again.",
+                ja: "新機能「BGM」：言語選択の隣の ♪。パソコンの osu! の Songs フォルダーをドラッグすると、osu! のメインメニューのようにコレクションの曲を 1 曲ずつ続けて再生します（すべての曲にも切り替え可）。ファイルはブラウザーで読むだけで、アップロードされません。プレイヤーは回るレコードで、横のバーが音楽に合わせて動きます。シャッフル、前の曲／次の曲、音量、キーボードのメディアキーにも対応。サイトで試聴・リプレイ・動画を再生するとフェードアウトし、終わると自動で戻ります。再読み込みしたらフォルダーをもう一度ドラッグしてください。",
+                ko: "새 기능 '배경 음악': 언어 선택 옆의 ♪. 컴퓨터의 osu! Songs 폴더를 끌어 놓으면 osu! 메인 메뉴처럼 컬렉션 곡을 한 곡씩 이어서 재생해요(모든 곡으로도 바꿀 수 있어요). 파일은 브라우저에서만 읽고 업로드되지 않아요. 플레이어는 돌아가는 LP판이고 옆의 막대가 음악에 맞춰 움직여요. 셔플, 이전/다음 곡, 볼륨, 키보드 미디어 키도 지원해요. 사이트에서 미리 듣기·리플레이·영상을 재생하면 음악이 서서히 꺼졌다가 끝나면 자동으로 이어져요. 새로고침하면 폴더를 다시 끌어 놓아야 해요.",
+                de: "Neu: Hintergrundmusik, das ♪ neben der Sprachauswahl. Zieh deinen osu!-Ordner „Songs“ hinein, und deine Sammlung läuft Lied für Lied (oder alle Songs), wie im Hauptmenü von osu!; die Dateien liest nur dein Browser, nichts wird hochgeladen. Der Player ist eine drehende Schallplatte mit Balken, die sich zur Musik bewegen, mit Zufallswiedergabe, Zurück / Weiter, Lautstärke und den Medientasten der Tastatur. Spielt auf der Seite eine Hörprobe, ein Replay oder ein Video, wird die Musik ausgeblendet und kommt danach von selbst zurück. Nach dem Neuladen den Ordner erneut hineinziehen.",
+                es: "Nuevo: Música de fondo, el ♪ junto al selector de idioma. Arrastra tu carpeta Songs de osu! y tu colección suena canción tras canción (o todas tus canciones), como el menú principal de osu!; solo tu navegador lee los archivos y no se sube nada. El reproductor es un vinilo que gira con barras que se mueven con la música, con aleatorio, anterior / siguiente, volumen y las teclas multimedia del teclado. Cuando suena una vista previa, una repetición o un vídeo en el sitio, la música se desvanece y vuelve sola al terminar. Al recargar, vuelve a arrastrar la carpeta.",
+                fr: "Nouveau : Musique de fond, le ♪ à côté du choix de langue. Glisse ton dossier Songs d'osu! et ta collection joue morceau après morceau (ou toutes tes chansons), comme le menu principal d'osu! ; seul ton navigateur lit les fichiers, rien n'est envoyé. Le lecteur est un vinyle qui tourne, avec des barres qui bougent avec la musique, aléatoire, précédent / suivant, volume et les touches multimédia du clavier. Quand un extrait, un replay ou une vidéo joue sur le site, la musique s'estompe puis revient toute seule. Après un rechargement, glisse le dossier à nouveau.",
+                ru: "Новое: фоновая музыка, ♪ рядом с выбором языка. Перетащите папку Songs из osu!, и ваша коллекция играет песня за песней (или все песни), как в главном меню osu!; файлы читает только браузер, ничего не загружается. Плеер — вращающаяся пластинка с полосками, которые двигаются под музыку; есть перемешивание, предыдущая / следующая, громкость и медиаклавиши клавиатуры. Когда на сайте играет превью, реплей или видео, музыка затихает и сама возвращается после. После перезагрузки перетащите папку снова.",
+            },
+        ],
+    },
+    {
         date: '2026-12-04',
         kind: 'bot',
         items: [
