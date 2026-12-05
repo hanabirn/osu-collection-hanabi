@@ -291,6 +291,8 @@
         const x0 = placed
             ? Math.round(Math.max(0, Math.min(w - fieldW, (w - 640 * (h / 480)) / 2 + skin.columnStart * (h / 480))))
             : Math.round((w - fieldW) / 2);
+        // where the stage is (share of the width), for the custom HUD to keep its parts off it
+        if (!view.maxField) prep.stageBox = { l: x0 / w, r: (x0 + fieldW) / w };
         const colX = [];
         for (let c = 0, x = x0; c < keys; c++) { colX.push(x); x += colW[c] + (gaps[c] || 0); }
         const stages = split

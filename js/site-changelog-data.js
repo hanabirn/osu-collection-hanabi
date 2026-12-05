@@ -78,6 +78,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-04',
         items: [
             {
+                zh: "重播的畫面只剩「遊戲畫面」和「自訂」兩種：資訊模式拿掉了，原本選它的人（和第一次來的訪客）會用自訂。mania 的自訂預設版面不再蓋住中間的軌道：分數、HP 條和 FC 標籤移到右上角；判定數在播放前就顯示 0，不會再和按鍵列疊在一起。",
+                'zh-Hans': "回放的画面只剩「游戏画面」和「自定义」两种：信息模式拿掉了，原本选它的人（和第一次来的访客）会用自定义。mania 的自定义默认版面不再盖住中间的轨道：分数、HP 条和 FC 标签移到右上角；判定数在播放前就显示 0，不会再和按键列叠在一起。",
+                en: "Replays now have two views, Game screen and Custom: the Info view is gone, and anyone who used it (and first-time visitors) gets Custom. The default Custom layout for mania no longer covers the stage: score, HP bar and FC tag sit in the top right; the hit counts show 0 before playback, so they no longer overlap the key overlay.",
+                ja: "リプレイの表示は「ゲーム画面」と「カスタム」の 2 つになりました。情報モードはなくなり、使っていた人（と初めての人）はカスタムになります。mania のカスタム初期レイアウトは中央のレーンを隠さなくなりました。スコア・HP バー・FC 表示は右上へ。判定数は再生前から 0 を表示し、キー表示と重なりません。",
+                ko: "리플레이 화면은 '게임 화면'과 '사용자 지정' 두 가지가 됐어요. 정보 모드는 없어졌고, 쓰던 사람(과 처음 온 방문자)은 사용자 지정으로 시작해요. mania 사용자 지정 기본 배치가 가운데 레인을 가리지 않아요. 점수, HP 바, FC 표시는 오른쪽 위로 옮겼고, 판정 수는 재생 전부터 0으로 보여서 키 표시와 겹치지 않아요.",
+                de: "Replays haben jetzt zwei Ansichten, Spielbild und Eigenes: die Info-Ansicht ist weg, wer sie nutzte (und neue Besucher) bekommt Eigenes. Das Standard-Layout von Eigenes verdeckt in mania die Bahn nicht mehr: Score, HP-Leiste und FC-Marke stehen oben rechts; die Treffer zeigen schon vor dem Start 0 und überlappen die Tastenanzeige nicht mehr.",
+                es: "Las repeticiones tienen ahora dos vistas, Modo juego y Propio: la vista Info desapareció, y quien la usaba (y quien entra por primera vez) pasa a Propio. El diseño Propio por defecto de mania ya no tapa los carriles: puntuación, barra de HP y etiqueta FC van arriba a la derecha; los aciertos muestran 0 antes de empezar y ya no se solapan con las teclas.",
+                fr: "Les replays ont maintenant deux vues, Écran de jeu et Perso : la vue Infos a disparu, et ceux qui l'utilisaient (et les nouveaux visiteurs) passent à Perso. La disposition Perso par défaut en mania ne couvre plus les colonnes : score, barre de HP et badge FC vont en haut à droite ; les coups affichent 0 avant la lecture et ne chevauchent plus l'affichage des touches.",
+                ru: "У повторов теперь два вида: «Как в игре» и «Своё». Вида «Инфо» больше нет — кто им пользовался (и новые посетители) получают «Своё». Стандартная раскладка «Своё» в mania больше не закрывает дорожки: счёт, полоса HP и метка FC — справа вверху; попадания показывают 0 ещё до старта и больше не наезжают на панель клавиш.",
+            },
+            {
                 zh: "重播打開時先出現一張卡片：歌曲、難度、玩家、成績、pp 一眼看清楚，按大大的 ▶ 開始；也能先選「遊戲畫面／資訊模式／自訂」。控制列也多了這三個切換鈕。第一次來的訪客預設是資訊模式。",
                 'zh-Hans': "回放打开时先出现一张卡片：歌曲、难度、玩家、成绩、pp 一眼看清楚，按大大的 ▶ 开始；也能先选「游戏画面／信息模式／自定义」。控制栏也多了这三个切换钮。第一次来的访客默认是信息模式。",
                 en: "Replays now open with a card: song, difficulty, player, result and pp at a glance, and a big ▶ to start; you can pick Game / Info / Custom view first. The control bar has these three switches too. First-time visitors start in the Info view.",

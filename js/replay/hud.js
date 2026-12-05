@@ -120,6 +120,7 @@
             pos: { diff: { l: 1.2, t: 12 }, lb: { l: 1.2, t: 21 }, keys: { r: 1.2, t: 22 }, tbpm: { r: 1.2, t: 58 }, fc: { cx: 50, t: 17 }, el: { cx: 50, b: 23 } } },
     };
     const TAIKO_BELOW = { keys: 54, lb: 54, diff: 54, judg: 54, tbpm: 72 };
+    const MANIA_TOP = { score: 0, pp: 0, hp: 8, fc: 9 };
     let uidN = Math.floor(Math.random() * 1e6);
     const uidGen = () => 'u' + (uidN++).toString(36);
     const presetItems = (name) => {
@@ -127,6 +128,8 @@
         return Object.entries(pre.on).map(([id, style]) => {
             if (id === 'map' && style === 'top') return { uid: uidGen(), id, style, x: 0, y: 0, ax: 0, ay: 0, scale: 1, rot: 0, fx: false, fy: false, op: 1, z: z++ };
             let p = (pre.pos && pre.pos[id]) || POS[id] || { cx: 50, t: 50 };
+            // mania: the stage runs down the middle; the top-centre parts go to the top of the right column (stable's score corner)
+            if ((session.replay.mode | 0) === 3 && p.cx != null && p.t != null && MANIA_TOP[id] != null) p = { r: 1.2, t: MANIA_TOP[id] };
             // taiko: the drum lane runs across the screen at about 30-52 %; parts there move below it
             if ((session.replay.mode | 0) === 1 && p.t != null && p.t >= 18 && p.t < 53) p = { ...p, t: TAIKO_BELOW[id] ?? 54 };
             const ax = p.cx != null ? .5 : p.r != null ? 1 : 0, ay = p.b != null ? 1 : 0;
@@ -324,6 +327,7 @@
         return o;
     })();
     const JK = P.JK, K3 = P.K3, jlab = (k) => P.JL[k] || k;
+    const RAW0 = Object.fromEntries(JK.map((k) => [k, 0])); // before the first judgement: every count 0 (not empty)
     const JCOL = (k) => ({ 300: '#7dd3fc', 100: '#86efac', 50: '#fcd34d', MISS: '#f87171', MAX: '#e0f2fe', 200: '#bef264', FRUIT: '#7dd3fc', DROP: '#86efac', TINY: '#fcd34d', TINYMISS: '#fb923c' }[k] || '#fff');
 
     // ---------- shared data ----------
@@ -720,7 +724,7 @@
             who.textContent = L('對 #{0} {1}', st === 'first' ? 1 : S.pos, tgt.name); v.textContent = `${shown < 0 ? '−' : '+'}${Math.abs(Math.round(shown)).toLocaleString()}`; v.style.color = shown < 0 ? '#fca5a5' : '#86efac'; };
     };
     B.fc = (el, st) => {
-        if (st === 'tag') { el.classList.add('cx'); el.innerHTML = '<span class="tag"></span>'; const tg = el.firstChild; return (S) => { tg.classList.toggle('broke', S.broke); tg.textContent = S.broke ? L('最大 {0}x', S.best) : L('FC 中'); }; }
+        if (st === 'tag') { el.classList.add('cx'); el.innerHTML = `<span class="tag">${L('FC 中')}</span>`; const tg = el.firstChild; return (S) => { tg.classList.toggle('broke', S.broke); tg.textContent = S.broke ? L('最大 {0}x', S.best) : L('FC 中'); }; }
         el.classList.add('cx'); el.innerHTML = `<div class="fcbig">${'FULL COMBO'.split('').map((c) => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</div>`; const spans = [...el.querySelectorAll('span')]; let was = null;
         return (S) => { if (S.broke === was) return; const first = was === null; was = S.broke;
             spans.forEach((s) => s.getAnimations().forEach((a) => a.cancel()));
@@ -1547,6 +1551,12 @@
     // don't cover each other: pushed down past what they touch, or made smaller when the screen runs out
     // osu! and osu!catch: the play field (as player.js fieldBounds draws its border) in this box's pixels
     function fieldRect(W, H) {
+        // osu!mania: the stage, top to bottom (mania.js keeps prep.stageBox up to date)
+        if (MODE === 3) {
+            const sb = prep.stageBox || { l: .32, r: .68 }, cv = document.getElementById('rp-canvas'), box = partsEl.getBoundingClientRect();
+            const c = cv ? cv.getBoundingClientRect() : { left: box.left, width: W };
+            return { x0: c.left - box.left + sb.l * c.width, x1: c.left - box.left + sb.r * c.width, y0: 0, y1: H };
+        }
         const k = Math.min(H / 480, (W * (MODE === 2 ? .96 : .92)) / (MODE === 2 ? 592 : 512));
         const ox = (W - 512 * k) / 2;
         if (MODE === 2) return { x0: ox - 24 * k, x1: ox + 536 * k, y0: 0, y1: H };
@@ -1557,9 +1567,9 @@
     // side (left or right of the field), made small enough to fit there; each side is then stacked top to
     // bottom without overlaps, and made smaller together if it runs past the bottom. (Parts that only flash
     // up over the play — judgement pops, early / late, combo milestones, the break countdown — stay.)
-    const OVER_PLAY = /^(pop|el|mile|brk)$/;
+    const OVER_PLAY = MODE === 3 ? /^(pop|el|mile|brk|he)$/ : /^(pop|el|mile|brk)$/; // mania: the hit error bar sits on the stage, as in stable
     function settleField() {
-        if (MODE !== 0 && MODE !== 2) return;
+        if (MODE === 1) return;
         const box = partsEl.getBoundingClientRect(); if (!box.height) return;
         const W = box.width, H = box.height, g = H * .012;
         const f = fieldRect(W, H);
@@ -1584,7 +1594,7 @@
                 let bottom = -1e9;
                 for (const m of list) {
                     const r = rel(m);
-                    if (r.r < 0 || r.l > W) continue;
+                    if (r.r < -box.left || r.l > innerWidth - box.left) continue; // off screen
                     // only parts in the same column push each other (a wide top bar is not in a column)
                     if (r.t < bottom + g) moveBy(m, 0, bottom + g - r.t);
                     if (r.t < g) moveBy(m, 0, g - r.t);
@@ -2423,7 +2433,7 @@
 
     let raf = 0, stopped = false, prevT = null, lastCombo = 0, comboAt = -1e9, breakAt = -1e9, hpShown = 1, lastEi = -1, lastW = 0;
     applyGlobals(); mount(); syncSw.ready = true; requestAnimationFrame(() => requestAnimationFrame(() => { if (!stopped) updateEdges(); }));
-    if (freshStore && MODE !== 3) { if (VIDEO) { settleTaiko(); settleField(); } else settleSoon(); } // a new taiko layout: spread below the drum lane
+    if (freshStore) { if (VIDEO) { settleTaiko(); settleField(); } else settleSoon(); } // a new taiko layout: spread below the drum lane
     root.classList.add('intro');
     requestAnimationFrame(() => requestAnimationFrame(() => { sh.querySelectorAll('.w').forEach((el, i) => { el.style.transitionDelay = `${i * 60}ms`; }); root.classList.remove('intro'); setTimeout(() => sh.querySelectorAll('.w').forEach((el) => { el.style.transitionDelay = ''; }), 1600); }));
 
@@ -2491,7 +2501,7 @@
         const pressWin = []; for (let k = allPress.length - 1; k >= 0 && allPress[k] > t - 10000; k--) if (allPress[k] <= t) pressWin.push(allPress[k]);
         const hp = hpAt(t); hpShown = ease(hpShown, hp, dt, 120, jumped);
         syncSw(); const W = root.clientWidth; const resized = W !== lastW; lastW = W;
-        const S = { t, dt, jumped, pulse, pw: { off: 0, weak: .5, normal: 1, strong: 1.8, kiai: 1 }[state.pulse] ?? 1, bi, bpm, kiai: kiai ? 1 : 0, score, acc: e ? e.accAfter * 100 : 100, counts, rank: rankOf(counts, e ? e.accAfter * 100 : 100), raw: e ? (e.raw || e.countsAfter) : {}, combo, best,
+        const S = { t, dt, jumped, pulse, pw: { off: 0, weak: .5, normal: 1, strong: 1.8, kiai: 1 }[state.pulse] ?? 1, bi, bpm, kiai: kiai ? 1 : 0, score, acc: e ? e.accAfter * 100 : 100, counts, rank: rankOf(counts, e ? e.accAfter * 100 : 100), raw: e ? (e.raw || e.countsAfter) : RAW0, combo, best,
             broke: counts.MISS > 0 || best > combo + 1, comboAt, breakAt, ur: e && e.urAfter ? e.urAfter : 0, recent, recentAll, avgOff: l10.length ? l10.reduce((a, o) => a + o.off, 0) / l10.length : 0,
             down, keyCount, kps: pressWin.filter((p) => p > t - 1000).length, pressWin, prog: Math.max(0, Math.min(1, (t - t0) / (t1 - t0))), pos: board.filter((x) => x.score > score).length,
             pp: ctx.pp ? ctx.pp(t) : livePp(), fcPp: fcPpAt(t), hp, hpShown, newJudg, resized, sb: i >= 0 ? sbCum[i] : 0, accDelta: i >= 0 ? accDeltaAt[i] : 0, nOff };

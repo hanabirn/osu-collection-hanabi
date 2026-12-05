@@ -92,8 +92,10 @@
 
     /* the visitor's choices, kept in this browser */
     const PREFS_KEY = 'osu_replay_prefs_v1';
-    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'info' };
+    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'custom' };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch { /* defaults */ }
+    // 資訊模式 was removed (user 2026-12-04): its viewers get 自訂, which shows the same song / player / judgements / pp
+    if (prefs.hud !== 'game') prefs.hud = 'custom';
     const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ } };
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -598,7 +600,7 @@
         }
         const lifeBar = buildLifeBar(replay, prep);
         $('rp-body').dataset.mode = String(replay.mode);
-        $('rp-body').dataset.hud = ['game', 'info', 'custom'].includes(prefs.hud) ? prefs.hud : 'game';
+        $('rp-body').dataset.hud = prefs.hud;
         $('rp-body').innerHTML = `
             <div class="rp-stage" id="rp-stage"><canvas id="rp-canvas"></canvas><button type="button" class="rp-skip" id="rp-skip" hidden>${L('跳過前奏')} ▸▸</button></div>
             <div class="rp-hud rp-infocard" id="rp-infocard">
@@ -679,7 +681,7 @@
                         </div>
                         <button type="button" class="rp-start-play" id="rp-start-play" aria-label="${L('播放')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
                     </div>
-                    <div class="rp-seg rp-viewpick rp-start-views" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲畫面'), L('和遊戲裡看重播一樣')], ['info', L('資訊模式'), L('歌曲、玩家、判定數和 PP')], ['custom', L('自訂'), L('自己排版面')]].map(([v, lab, sub]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}"><b>${lab}</b><small>${sub}</small></button>`).join('')}</div>
+                    <div class="rp-seg rp-viewpick rp-start-views" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲畫面'), L('和遊戲裡看重播一樣')], ['custom', L('自訂'), L('歌曲、玩家、判定數和 PP')]].map(([v, lab, sub]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}"><b>${lab}</b><small>${sub}</small></button>`).join('')}</div>
                     <small class="rp-start-hint">${L('空白鍵：播放／暫停　←／→：前後 5 秒')} · ${L('之後也能在下面的控制列切換')}</small>
                 </div>
             </div>
@@ -734,15 +736,15 @@
                     ${M.scroll ? `<label class="rp-ctl rp-scroll" title="${L('捲動速度（Ctrl + ＋／－）')}"><span class="rp-ctl-name">${L('捲動')}</span><span class="rp-scroll-wrap"><output id="rp-scroll-val">${Number(prefs.scroll).toFixed(1)}</output><input type="range" id="rp-speed" min="1" max="40" step="0.1" value="${prefs.scroll}" aria-label="${L('捲動速度')}"></span></label>` : ''}
                     <label class="rp-ctl" title="${L('背景暗度')}"><span class="rp-ctl-name">${L('背景')}</span><input type="range" id="rp-dim" min="0" max="1" step="0.01" value="${prefs.dim}" aria-label="${L('背景暗度')}"></label>
                     <button type="button" class="rp-icon" id="rp-fs" aria-label="${L('全螢幕')}" title="${L('全螢幕')}">⛶</button>
-                    <span class="rp-seg rp-viewpick rp-viewbar" id="rp-viewbar" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲')], ['info', L('資訊')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
+                    <span class="rp-seg rp-viewpick rp-viewbar" id="rp-viewbar" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
                     <span class="rp-spacer"></span>
                     <details class="rp-menu">
                         <summary class="rp-btn" title="${L('皮膚・設定')}">⚙<span class="rp-btn-text"> ${L('皮膚・設定')}</span></summary>
                         <div class="rp-menu-panel">
                             <button type="button" class="rp-menu-close" aria-label="${L('關閉')}" onclick="this.closest('details').open = false">✕</button>
                             <div class="rp-opt rp-opt-hud">${L('畫面')}
-                                <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['info', L('資訊模式')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(['game', 'info', 'custom'].includes(prefs.hud) ? prefs.hud : 'game') === v}">${lab}</button>`).join('')}</span>
-                                <small class="rp-opt-hint">${L('遊戲畫面和遊戲裡看重播一樣；資訊模式多了譜面資訊、判定數和 PP')}</small></div>
+                                <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
+                                <small class="rp-opt-hint">${L('遊戲畫面和遊戲裡看重播一樣；自訂顯示歌曲、玩家、判定數和 PP，版面可以自己排')}</small></div>
                             <div class="rp-opt">${L('皮膚')} <span class="rp-skin-name" id="rp-skin-name">${esc(savedSkins[replay.mode] ? savedSkins[replay.mode].name : L('預設'))}</span>
                                 <span class="rp-skin-btns">
                                     <label class="rp-btn">${L('上傳皮膚（.osk / .zip）')}<input type="file" accept=".osk,.zip" hidden id="rp-skin-file"></label>
@@ -817,7 +819,7 @@
         const canvas = $('rp-canvas');
         const stage = $('rp-stage');
         let ctx = canvas.getContext('2d');
-        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: ['game', 'info', 'custom'].includes(prefs.hud) ? prefs.hud : 'game', hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin };
+        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud, hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin };
         session = { audio, urls, prep, map, replay, view, raf: 0 };
         // scroll speed as in osu! (1-40, default 24); the value rides above the slider thumb
         function setScroll(v) {
