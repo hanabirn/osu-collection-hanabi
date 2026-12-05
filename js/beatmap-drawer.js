@@ -110,7 +110,7 @@ async function openBeatmapDrawer(setId) {
         <div class="bm-main">
             <section class="bm-side" id="bm-side" aria-live="polite"></section>
             <section class="bm-lb" aria-labelledby="bd-lb-h">
-                <h3 class="bm-h" id="bd-lb-h">${escHtml(t('drawer_lb_title'))} <small id="bm-lb-count"></small><span class="bm-lb-sums" id="bm-lb-sums"></span></h3>
+                <h3 class="bm-h" id="bd-lb-h">${escHtml(t('drawer_lb_title'))} <small id="bm-lb-count"></small><span class="bm-lb-sums" id="bm-lb-sums"></span><span class="bm-lb-tabs" id="bm-lb-tabs" hidden></span></h3>
                 <div class="bm-lb-table">
                     <div class="bm-lb-headrow" aria-hidden="true">${[0, 1].map((i) => `
                         <div class="bm-lb-headcols${i ? ' is-second' : ''}">
@@ -121,6 +121,7 @@ async function openBeatmapDrawer(setId) {
                     </div>
                     <ol class="bm-lb-list" id="beatmap-drawer-lb"></ol>
                 </div>
+                <div class="bm-mine" id="bm-mine" hidden></div>
             </section>
         </div>`;
     const hardest = diffs.filter((d) => String(d.mode) === String(first.mode)).pop() || diffs[diffs.length - 1];
@@ -223,6 +224,8 @@ async function selectDrawerDiff(beatmapId, mode) {
     const d = beatmapDrawerMaps.find((m) => Number(m.beatmap_id) === beatmapId);
     if (!side || !lb || !d) return;
     side.innerHTML = bmSideHtml(d);
+    // the desktop app: the visitor's own scores on this set from osu!'s scores.db (js/desktop-scores.js)
+    if (typeof drawerLocalScores === 'function') drawerLocalScores(beatmapId, mode);
     lb.innerHTML = `<li class="bm-note">${escHtml(t('gallery_loading'))}</li>`;
     count.textContent = '';
     const sumsEl = document.getElementById('bm-lb-sums');

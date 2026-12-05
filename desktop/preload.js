@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     // osu!'s collections: collection.db as a URL to fetch; whether osu! is running (it must be closed to write)
     collectionUrl: () => 'osu-local://osu/collection.db',
     running: () => ipcRenderer.invoke('osu:running'),
+    // osu!'s local scores (scores.db) as a URL to fetch
+    scoresUrl: () => 'osu-local://osu/scores.db',
     // write a new collection.db (Uint8Array); the old one is backed up first. Returns { ok, backup?, error? }
     writeCollection: (bytes) => ipcRenderer.invoke('osu:writeCollection', bytes),
     // { list: backup names newest first, lastWrite: ms }

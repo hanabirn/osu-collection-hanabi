@@ -9,7 +9,7 @@
 
    The bridge only reads, and only inside the osu! folder:
    - osu-local://songs/<set folder>/<file> serves a file from Songs
-   - osu-local://osu/osu!.db serves osu!'s beatmap list (which sets are downloaded)
+   - osu-local://osu/osu!.db serves osu!'s beatmap list (which sets are downloaded); also collection.db and scores.db
    - osu-local://skins/<skin folder>/<file> serves a file from Skins (the replay player uses the visitor's skins)
    - osu-local://replays/<r|export>/<file>.osr serves a replay from Data\r (osu!'s own) or Replays (exported with F2)
    - ipc 'osu:*' lists the set folders and a set's files, and when osu!.db / Songs last changed
@@ -225,7 +225,7 @@ ipcMain.handle('osu:pick', async (e) => {
 });
 
 // files in the osu! folder itself the site may read
-const OSU_FILES = new Set(['osu!.db', 'collection.db']);
+const OSU_FILES = new Set(['osu!.db', 'collection.db', 'scores.db']);
 // osu-local://<host>/... -> a file, or null
 function localFile(host, parts) {
     if (host === 'songs') return inSongs(...parts);
