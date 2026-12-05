@@ -190,7 +190,22 @@
         order = queue.map((_, i) => i);
         if (prefs.shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
         pos = -1; history = [];
+        colSig = sigNow();
     }
+    // The collection can change under a playing queue (signing in brings the cloud copy a few seconds after the
+    // page opens; the visitor adds maps): then the queue is built again, keeping the song that is playing.
+    let colSig = '';
+    function sigNow() {
+        const col = typeof getOsuCollection === 'function' ? getOsuCollection() : {};
+        let n = 0, sum = 0; for (const arr of Object.values(col)) for (const x of arr || []) { n++; sum = (sum + (Number(x.beatmapset_id) || 0)) % 1e9; }
+        return `${n}:${sum}`;
+    }
+    setInterval(() => {
+        if (!lib || prefs.src !== 'col' || document.hidden || sigNow() === colSig) return;
+        const keep = cur; buildQueue();
+        if (keep) { const i = order.findIndex((k) => queue[k].set === keep.set); pos = i >= 0 ? i : -1; }
+        draw();
+    }, 5000);
 
     // ---------- playback ----------
     const audio = new Audio(); audio.preload = 'auto';
