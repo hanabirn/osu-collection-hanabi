@@ -16,6 +16,15 @@
  */
 
 const EXPENSIVE_MS = 1000;
+/* 2026-12-04：寫入量到了免費額度的一半（一天 551 次，多半是只活幾分鐘的回應）。
+   只活幾分鐘的回應交給各節點的 caches.default 就好；KV 只收「存得久」的，
+   以及沒有自己另外寫 KV 的函式（replay-hub 的排行榜自己存，不要寫兩份）。 */
+const KV_MIN_AGE = 3600;
+const SELF_KV = /\/replay-hub$/;
+
+function worthKv(pathname, elapsed, maxAge) {
+    return elapsed >= EXPENSIVE_MS && maxAge >= KV_MIN_AGE && !SELF_KV.test(pathname);
+}
 /* KV 的 expirationTtl 最低 60 秒 */
 const MIN_TTL = 60;
 /* 綁住單筆大小，避免大回應吃光 KV 配額（KV 單值上限 25 MiB） */
@@ -79,4 +88,4 @@ async function writeToKv(ns, key, response, maxAge) {
     });
 }
 
-module.exports = { EXPENSIVE_MS, parseMaxAge, isPubliclyCacheable, readFromKv, writeToKv };
+module.exports = { EXPENSIVE_MS, worthKv, parseMaxAge, isPubliclyCacheable, readFromKv, writeToKv };

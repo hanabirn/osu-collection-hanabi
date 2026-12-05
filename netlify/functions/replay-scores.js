@@ -3,7 +3,7 @@
    (`replay`). GET ?b=BEATMAP_ID&mode=osu|taiko|fruits|mania. One osu! API v2
    call (/beatmaps/{id}/scores), kept for 10 minutes in KV. */
 const { getOsuToken } = require('./_osu-auth');
-const { getEnv } = require('./_cf-env');
+
 
 const H = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' };
 const MODES = ['osu', 'taiko', 'fruits', 'mania'];
@@ -15,11 +15,8 @@ exports.handler = async (event) => {
     const b = String(qs.b || '');
     if (!/^\d{1,10}$/.test(b)) return { statusCode: 400, headers: { ...H, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'Missing or invalid beatmap id' }) };
     const mode = MODES.includes(qs.mode) ? qs.mode : 'osu';
-    const kv = getEnv()?.KV_RESP_CACHE ?? null;
-    const cacheKey = `replay-scores:v2:${b}:${mode}`;
-    if (kv) {
-        try { const hit = await kv.get(cacheKey); if (hit) return { statusCode: 200, headers: { ...H, 'Cache-Control': `public, max-age=${TTL}` }, body: hit }; } catch { /* ask osu! */ }
-    }
+    // no KV here (free plan: 1,000 writes a day): the worker's edge cache keeps this answer
+    // by its URL for TTL seconds (Cache-Control below)
     try {
         const token = await getOsuToken();
         const res = await fetch(`https://osu.ppy.sh/api/v2/beatmaps/${b}/scores?mode=${mode}&limit=50`, {
@@ -45,7 +42,6 @@ exports.handler = async (event) => {
             ended: s.ended_at,
         }));
         const body = JSON.stringify({ scores });
-        if (kv) { try { await kv.put(cacheKey, body, { expirationTtl: TTL }); } catch { /* fine */ } }
         return { statusCode: 200, headers: { ...H, 'Cache-Control': `public, max-age=${TTL}` }, body };
     } catch (err) {
         console.error('replay-scores failed', err);

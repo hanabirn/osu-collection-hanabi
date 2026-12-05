@@ -25,7 +25,7 @@ const { ROUTES, CRON_HANDLERS } = require('./routes');
 /* 在轉送之後裝：打自己 /.netlify/functions/* 的 fetch 直接呼叫函式（見 internal-fetch.js）。 */
 require('./internal-fetch').install(ROUTES);
 const {
-    EXPENSIVE_MS,
+    worthKv,
     parseMaxAge,
     isPubliclyCacheable,
     readFromKv,
@@ -215,7 +215,7 @@ export default {
 
                     /* 只有產生成本高的回應才進 KV —— KV 免費方案每天
                        1,000 次寫入，便宜的端點不值得佔用配額。 */
-                    if (elapsed >= EXPENSIVE_MS) {
+                    if (worthKv(url.pathname, elapsed, parseMaxAge(cc))) {
                         ctx.waitUntil(
                             writeToKv(env.KV_RESP_CACHE, kvCacheKey, tagged.clone(), parseMaxAge(cc)).catch(
                                 (err) => console.error('KV 快取寫入失敗:', String(err?.message || err)),

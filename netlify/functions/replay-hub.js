@@ -38,7 +38,9 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: H, body: '' };
     const qs = event.queryStringParameters || {};
     const mode = MODES.includes(qs.mode) ? qs.mode : 'osu';
-    const kv = getEnv()?.KV_RESP_CACHE ?? null;
+    // KV only for the rankings (6 h, shared by every edge); a player's lists (2–30 min) live in the
+    // worker's edge cache only, by their URL: KV's free plan allows 1,000 writes a day
+    const kv = qs.rankings ? getEnv()?.KV_RESP_CACHE ?? null : null;
 
     let key, ttl, build;
     if (qs.rankings) {
