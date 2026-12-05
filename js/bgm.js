@@ -593,6 +593,8 @@
     .bgm-drop[hidden] { display: none; }
     .bgm-drop::after { content: attr(data-t); padding: 22px 34px; border: 3px dashed var(--accent-pink, #f472b6); border-radius: 18px; font-size: 20px; font-weight: 700; color: #fff; background: rgba(0,0,0,.4); }
     @media (prefers-reduced-motion: reduce) { .bgm-disc { animation: none; } }
+    /* phones have no osu! Songs folder to play from, and the header has no room to spare there (German sign-in label) */
+    @media (max-width: 640px) { .bgm-btn:not(.playing):not(.waiting) { display: none; } }
     `;
     function start() { mount(); if (overlay) overlay.dataset.t = L('release'); if (D) fromDesktop(true); else restore(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

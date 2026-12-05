@@ -8345,7 +8345,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .collection-panel .col-toolbar .col-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--bg-input); color: #fff; font: inherit; font-size: var(--fs-13); font-weight: 700; cursor: pointer; }
 .col-toolbar .col-filter-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 11px; text-align: center; }
 .col-toolbar .col-filter-count[hidden] { display: none; }
-.collection-panel .col-toolbar .collection-filters { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 460px; max-width: calc(100vw - 40px); margin: 0; padding: 12px; box-sizing: border-box; border-radius: 12px; background: var(--bg-elev, #221c2c); border: 1px solid var(--border-strong); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); flex-wrap: wrap; gap: 8px; }
+.collection-panel .col-toolbar .collection-filters { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 460px; max-width: calc(100vw - 72px); /* 100vw counts the scrollbar too: keep the right edge on a phone */ margin: 0; padding: 12px; box-sizing: border-box; border-radius: 12px; background: var(--bg-elev, #221c2c); border: 1px solid var(--border-strong); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); flex-wrap: wrap; gap: 8px; }
 .col-toolbar.is-open .collection-filters { display: flex !important; }
 .collection-panel .col-toolbar .collection-filters select { flex: 1 1 190px; max-width: none; }
 .col-filter-chips { display: contents; }

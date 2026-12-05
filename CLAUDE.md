@@ -67,8 +67,11 @@
   bridge to the visitor's own osu! folder; site code must keep working
   without it.
 - The bridge reads only, and only inside the osu! folder, and answers only the
-  site's origin. Anything that writes to osu! files (collection.db) needs a
-  backup first and osu! closed.
+  site's origin. The one exception (approved 2026-12-05): a beatmap .osz the
+  visitor downloads in the app is saved into Songs; if osu! is running the app
+  opens it with osu! (like a double-click), a batch download only at the end.
+  osu!'s own files are never changed by that. Anything that writes to osu! files
+  (collection.db) needs a backup first and osu! closed.
 - The app has its own browser storage: a visitor's collection reaches it by
   signing in with osu! (cloud sync), not from Chrome.
 - Test it through remote debugging: start with `--remote-debugging-port=9333`.
