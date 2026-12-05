@@ -248,6 +248,18 @@
     function setup() {
         const modal = document.querySelector('#collection-db-modal .pp-calc-modal');
         if (!modal || document.getElementById('dcol')) return;
+        // easy to find in the app: a labelled button in the collection's 工具 menu, and the icon's tip says what it does now
+        const icon = document.querySelector('[onclick="openCollectionDbModal()"]');
+        if (icon) { icon.dataset.i18nTitle = 'dcol_btn_title'; icon.setAttribute('aria-label', t('dcol_btn_title')); }
+        const batch = document.querySelector('.collection-tools-batch');
+        if (batch && !batch.querySelector('.dcol-open')) {
+            const open = document.createElement('button');
+            open.type = 'button'; open.className = 'btn dcol-open'; open.dataset.i18n = 'dcol_open_btn'; open.textContent = t('dcol_open_btn');
+            open.addEventListener('click', () => openCollectionDbModal());
+            batch.prepend(open);
+            // the browser's "allow this site to download several files" prompt doesn't exist in the app
+            batch.querySelector('[data-i18n="batch_dl_hint"]')?.style.setProperty('display', 'none');
+        }
         modal.classList.add('dcol-modal');
         const title = modal.querySelector('.pp-calc-title');
         const status = document.getElementById('collection-db-status');
