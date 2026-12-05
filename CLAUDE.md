@@ -53,3 +53,6 @@
 - Never commit the `DEBUG-LOCAL` line in js/replay/player.js.
 - Test the custom HUD (js/replay/hud.js) with empty storage and a non-Chinese
   site language too (fresh origin http://127.0.0.1:8080): visitors start there.
+- The replay has two views only: 遊戲畫面 and 自訂 (資訊模式 was removed 2026-12-04;
+  new visitors and old 'info' prefs get 自訂). The custom HUD's presets must keep
+  parts off the play area in every mode (osu!/catch field, mania stage, taiko lane).
