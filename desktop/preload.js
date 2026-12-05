@@ -9,8 +9,8 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     info: () => ipcRenderer.invoke('osu:info'),
     // the set folders in Songs ("123456 Artist - Title")
     sets: () => ipcRenderer.invoke('osu:sets'),
-    // the files in one set folder
-    files: (set) => ipcRenderer.invoke('osu:files', String(set)),
+    // the files in one set folder (deep = also those in its sub folders, as "sub/file")
+    files: (set, deep) => ipcRenderer.invoke('osu:files', String(set), !!deep),
     // .osz files in Songs that osu! hasn't imported yet
     osz: () => ipcRenderer.invoke('osu:osz'),
     // a URL the page can fetch (or play) for one file in a set
@@ -29,6 +29,15 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     // { list: backup names newest first, lastWrite: ms }
     backups: () => ipcRenderer.invoke('osu:backups'),
     restoreCollection: (name) => ipcRenderer.invoke('osu:restoreCollection', String(name)),
+    // skins in osu!'s Skins folder, a skin's files ("sub/file" for sub folders), and a URL for one file
+    skins: () => ipcRenderer.invoke('osu:skins'),
+    skinFiles: (name) => ipcRenderer.invoke('osu:skinFiles', String(name)),
+    skinUrl: (name, file) => `osu-local://skins/${enc(name)}/${String(file).split('/').map(enc).join('/')}`,
+    // every replay in Data\r and Replays: [key, mode, mapMd5, player, n300, n100, n50, geki, katu, miss, score, combo, perfect, mods, ms]
+    replays: () => ipcRenderer.invoke('osu:replays'),
+    replayUrl: (key) => { const [dir, ...name] = String(key).split('/'); return `osu-local://replays/${enc(dir)}/${enc(name.join('/'))}`; },
+    // called with one such row when a new replay appears (the visitor just finished a map)
+    onNewReplay: (cb) => { ipcRenderer.on('osu:newReplay', (ev, row) => cb(row)); },
     // let the visitor point at their osu! folder when it isn't in a usual place; returns info()
     pick: () => ipcRenderer.invoke('osu:pick'),
 });

@@ -10,6 +10,8 @@
    The bridge only reads, and only inside the osu! folder:
    - osu-local://songs/<set folder>/<file> serves a file from Songs
    - osu-local://osu/osu!.db serves osu!'s beatmap list (which sets are downloaded)
+   - osu-local://skins/<skin folder>/<file> serves a file from Skins (the replay player uses the visitor's skins)
+   - osu-local://replays/<r|export>/<file>.osr serves a replay from Data\r (osu!'s own) or Replays (exported with F2)
    - ipc 'osu:*' lists the set folders and a set's files, and when osu!.db / Songs last changed
    The one thing the app puts in the osu! folder: a beatmap .osz downloaded from the site goes into Songs, where
    osu! imports it itself (on start; if osu! is running, the app opens the file with it, like a double-click).
@@ -96,6 +98,27 @@ function inSongs(...parts) {
     return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? p : null;
 }
 
+// a path inside one of the osu! folder's own sub folders (Skins, Data\r, Replays), or null
+function inOsu(sub, ...parts) {
+    if (!osu) return null;
+    const root = path.join(osu.dir, sub);
+    const p = path.resolve(root, ...parts);
+    const rel = path.relative(root, p);
+    return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? p : null;
+}
+// the files under a folder, as "a.png" / "sub/b.png" (a few levels deep, and not without end)
+async function listDeep(dir, depth = 3, out = [], pre = '') {
+    let list = [];
+    try { list = await fs.readdir(dir, { withFileTypes: true }); } catch { return out; }
+    for (const d of list) {
+        if (out.length >= 4000) break;
+        if (d.isFile()) out.push(pre + d.name);
+        else if (d.isDirectory() && depth > 1) await listDeep(path.join(dir, d.name), depth - 1, out, `${pre}${d.name}/`);
+    }
+    return out;
+}
+const REPLAY_DIRS = { r: path.join('Data', 'r'), export: 'Replays' };
+
 // ---------- the bridge ----------
 const fromSite = (e) => { try { return new URL(e.senderFrame.url).origin === SITE; } catch { return false; } };
 ipcMain.handle('osu:info', (e) => (fromSite(e) ? info() : null));
@@ -110,10 +133,22 @@ ipcMain.handle('osu:osz', async (e) => {
     if (!fromSite(e) || !osu) return [];
     try { return (await fs.readdir(osu.songs, { withFileTypes: true })).filter((d) => d.isFile() && /\.osz$/i.test(d.name)).map((d) => d.name); } catch { return []; }
 });
-ipcMain.handle('osu:files', async (e, set) => {
+ipcMain.handle('osu:files', async (e, set, deep) => {
     const dir = fromSite(e) && typeof set === 'string' ? inSongs(set) : null; if (!dir) return [];
+    if (deep) return listDeep(dir); // the replay player: backgrounds and videos may sit in a sub folder
     try { return (await fs.readdir(dir, { withFileTypes: true })).filter((d) => d.isFile()).map((d) => d.name); } catch { return []; }
 });
+// ---------- skins (the replay player can use the visitor's own) ----------
+ipcMain.handle('osu:skins', async (e) => {
+    if (!fromSite(e) || !osu) return [];
+    try { return (await fs.readdir(path.join(osu.dir, 'Skins'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name); } catch { return []; }
+});
+ipcMain.handle('osu:skinFiles', async (e, name) => {
+    const dir = fromSite(e) && typeof name === 'string' ? inOsu('Skins', name) : null;
+    return dir ? listDeep(dir) : [];
+});
+// ---------- replays ----------
+ipcMain.handle('osu:replays', async (e) => (fromSite(e) && osu ? replayIndex() : []));
 // when osu!.db and the Songs folder last changed: the page reads them again only then
 ipcMain.handle('osu:stamp', async (e) => {
     if (!fromSite(e) || !osu) return null;
@@ -191,13 +226,20 @@ ipcMain.handle('osu:pick', async (e) => {
 
 // files in the osu! folder itself the site may read
 const OSU_FILES = new Set(['osu!.db', 'collection.db']);
+// osu-local://<host>/... -> a file, or null
+function localFile(host, parts) {
+    if (host === 'songs') return inSongs(...parts);
+    if (host === 'osu') return osu && parts.length === 1 && OSU_FILES.has(parts[0].toLowerCase()) ? path.join(osu.dir, parts[0]) : null;
+    if (host === 'skins') return inOsu('Skins', ...parts);
+    if (host === 'replays') return parts.length === 2 && REPLAY_DIRS[parts[0]] && /\.osr$/i.test(parts[1]) ? inOsu(REPLAY_DIRS[parts[0]], parts[1]) : null;
+    return null;
+}
 protocol.registerSchemesAsPrivileged([{ scheme: 'osu-local', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 function serveLocal() {
     protocol.handle('osu-local', async (req) => {
         const u = new URL(req.url);
         const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-        const file = u.hostname === 'songs' ? inSongs(...parts)
-            : u.hostname === 'osu' && osu && parts.length === 1 && OSU_FILES.has(parts[0].toLowerCase()) ? path.join(osu.dir, parts[0]) : null;
+        const file = localFile(u.hostname, parts);
         if (!file) return new Response('not found', { status: 404 });
         const res = await net.fetch(pathToFileURL(file).toString());
         const h = new Headers(res.headers); h.set('Access-Control-Allow-Origin', SITE);
@@ -240,6 +282,94 @@ function osuRunning() {
         require('node:child_process').execFile('tasklist', ['/FI', 'IMAGENAME eq osu!.exe', '/NH'], { windowsHide: true },
             (err, out) => res(!err && /osu!\.exe/i.test(out || '')));
     });
+}
+
+// ---------- replays: a list of every replay in Data\r and Replays ----------
+// Each .osr starts with a short header (mode, map MD5, player, counts, score, mods, date); only that is read.
+// The list is kept in <app data>/replay-index.json, so after the first time only new files are read.
+const INDEX = () => path.join(app.getPath('userData'), 'replay-index.json');
+let index = null; // key "r/<file>" -> [size, mode, mapMd5, player, n300, n100, n50, geki, katu, miss, score, combo, perfect, mods, ms]
+async function readReplayHead(file) {
+    const fh = await fs.open(file, 'r');
+    try {
+        const buf = Buffer.alloc(1024);
+        const { bytesRead } = await fh.read(buf, 0, 1024, 0);
+        let p = 0;
+        const need = (n) => { if (p + n > bytesRead) throw new Error('short'); };
+        const byte = () => { need(1); return buf[p++]; };
+        const short = () => { need(2); const v = buf.readUInt16LE(p); p += 2; return v; };
+        const int = () => { need(4); const v = buf.readInt32LE(p); p += 4; return v; };
+        const uleb = () => { let n = 0, shift = 0, b; do { b = byte(); n += (b & 0x7f) * 2 ** shift; shift += 7; } while (b & 0x80); return n; };
+        const str = () => { const f = byte(); if (f === 0) return ''; if (f !== 0x0b) throw new Error('bad string'); const n = uleb(); need(n); const v = buf.toString('utf8', p, p + n); p += n; return v; };
+        const mode = byte(); int(); // game version
+        const md5 = str(); const player = str(); str(); // replay md5
+        const c = [short(), short(), short(), short(), short(), short()];
+        const score = int(); const combo = short(); const perfect = byte(); const mods = int() >>> 0;
+        // the life bar graph may be long: read its length, then the date just after it
+        let at;
+        const f = byte();
+        if (f === 0) at = p; else { const n = uleb(); at = p + n; }
+        const t = Buffer.alloc(8);
+        await fh.read(t, 0, 8, at);
+        const ticks = t.readBigInt64LE(0);
+        const ms = Number((ticks - 621355968000000000n) / 10000n);
+        if (mode > 3 || !/^[0-9a-f]{32}$/.test(md5)) throw new Error('not a replay');
+        return [mode, md5, player, ...c, score, combo, perfect, mods, ms];
+    } finally { await fh.close(); }
+}
+let indexing = null;
+function replayIndex() {
+    if (!indexing) indexing = buildIndex().finally(() => { indexing = null; });
+    return indexing;
+}
+async function buildIndex() {
+    if (!index) { try { index = JSON.parse(await fs.readFile(INDEX(), 'utf8')); } catch { index = {}; } }
+    const seen = new Set();
+    let changed = false;
+    for (const [key, sub] of Object.entries(REPLAY_DIRS)) {
+        const dir = path.join(osu.dir, sub);
+        let names = [];
+        try { names = (await fs.readdir(dir)).filter((n) => /\.osr$/i.test(n)); } catch { continue; }
+        const todo = [];
+        for (const n of names) { const k = `${key}/${n}`; seen.add(k); if (!index[k]) todo.push(k); }
+        // a few at a time
+        for (let i = 0; i < todo.length; i += 32) {
+            await Promise.all(todo.slice(i, i + 32).map(async (k) => {
+                try { index[k] = await readReplayHead(path.join(dir, k.slice(k.indexOf('/') + 1))); } catch { index[k] = 0; } // 0: not readable, skip next time
+                changed = true;
+            }));
+        }
+    }
+    for (const k of Object.keys(index)) if (!seen.has(k)) { delete index[k]; changed = true; }
+    if (changed) { try { await fs.writeFile(INDEX(), JSON.stringify(index)); } catch { /* keep it in memory */ } }
+    const out = [];
+    for (const [k, v] of Object.entries(index)) if (v) out.push([k, ...v]);
+    return out;
+}
+// a new replay while the app is open (the visitor just finished a map): tell the page
+function watchReplays(win) {
+    if (!osu) return;
+    const timers = new Map();
+    for (const [key, sub] of Object.entries(REPLAY_DIRS)) {
+        try {
+            require('node:fs').watch(path.join(osu.dir, sub), (ev, name) => {
+                if (!name || !/\.osr$/i.test(name)) return;
+                const k = `${key}/${name}`;
+                if (index && index[k]) return;
+                clearTimeout(timers.get(k));
+                // osu! may still be writing it
+                timers.set(k, setTimeout(async () => {
+                    timers.delete(k);
+                    try {
+                        const head = await readReplayHead(path.join(osu.dir, sub, name));
+                        if (index) index[k] = head;
+                        let origin = null; try { origin = new URL(win.webContents.getURL()).origin; } catch { /* none */ }
+                        if (!win.isDestroyed() && origin === SITE) win.webContents.send('osu:newReplay', [k, ...head]);
+                    } catch { /* not a whole replay yet, or not one */ }
+                }, 1500));
+            });
+        } catch { /* no such folder */ }
+    }
 }
 
 function createWindow() {
@@ -289,7 +419,7 @@ else {
         osu = await findOsu();
         serveLocal();
         handleDownloads();
-        createWindow();
+        watchReplays(createWindow());
     });
     app.on('window-all-closed', () => app.quit());
 }

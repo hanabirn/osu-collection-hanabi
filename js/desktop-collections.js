@@ -32,7 +32,7 @@
     async function load() {
         const out = { osu: new Map(), byMd5: new Map(), byBeatmap: new Map() };
         try {
-            const db = parseOsuDb(await (await fetch(D.dbUrl())).arrayBuffer());
+            const db = await window.osuLocalDb();
             out.byMd5 = db.byMd5;
             for (const [md5, e] of db.byMd5) if (e.beatmapId > 0) out.byBeatmap.set(e.beatmapId, md5);
         } catch (err) { console.warn('[desktop-collections] osu!.db', err); }

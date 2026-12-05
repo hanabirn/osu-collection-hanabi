@@ -101,12 +101,12 @@ function skipTimingPoints(r) {
 // Reads one beatmap entry and returns { setId, beatmapId, md5 }.
 function readBeatmapEntry(r, version) {
     if (version < 20191106) r.int(); // legacy per-entry byte-size prefix
-    r.string(); r.string(); r.string(); r.string(); // artist(+unicode), title(+unicode)
-    r.string(); // creator
-    r.string(); // difficulty name
+    const artist = r.text(); r.string(); const title = r.text(); r.string(); // artist(+unicode), title(+unicode)
+    const creator = r.text(); // creator
+    const diff = r.text(); // difficulty name
     r.string(); // audio filename
     const md5 = r.text(); // md5 hash (what collection.db lists)
-    r.string(); // .osu filename
+    const file = r.text(); // .osu filename
     r.byte();   // ranked status
     r.short(); r.short(); r.short(); // hitcircles, sliders, spinners
     r.long();   // last modified
@@ -123,20 +123,20 @@ function readBeatmapEntry(r, version) {
     r.byte(); r.byte(); r.byte(); r.byte(); // grades (osu/taiko/ctb/mania)
     r.short();  // local beatmap offset
     r.single(); // stack leniency
-    r.byte();   // mode
+    const mode = r.byte(); // mode
     r.string(); r.string(); // source, tags
     r.short();  // online offset
     r.string(); // font used for the title
     r.bool();   // unplayed
     r.long();   // last played
     r.bool();   // is osz2
-    r.string(); // folder name
+    const folder = r.text(); // folder name (in Songs)
     r.long();   // last checked online
     r.bool(); r.bool(); r.bool(); r.bool(); r.bool(); // ignore sound/skin, disable storyboard/video, visual override
     if (version < 20140609) r.short(); // legacy unknown field
     r.int();   // last modification time
     r.byte();  // mania scroll speed
-    return { setId: beatmapsetId, beatmapId, md5 };
+    return { setId: beatmapsetId, beatmapId, md5, artist, title, creator, version: diff, file, folder, mode };
 }
 
 // Parses a whole osu!.db buffer, returning { version, ids: Set<number> }.
@@ -153,12 +153,12 @@ function parseOsuDb(buffer) {
     const numBeatmaps = r.int();
     if (!(numBeatmaps >= 0 && numBeatmaps < 1000000)) throw new Error('unexpected beatmap count');
     const ids = new Set();
-    // for collection.db (js/desktop-collections.js): md5 -> { setId, beatmapId }
+    // for the app (collection.db, the replay player, 我的 osu! 重播): md5 -> { setId, beatmapId, artist, title, version, folder, file, ... }
     const byMd5 = new Map();
     for (let i = 0; i < numBeatmaps; i++) {
         const e = readBeatmapEntry(r, version);
         if (Number.isInteger(e.setId) && e.setId > 0) ids.add(e.setId);
-        if (e.md5) byMd5.set(e.md5, { setId: e.setId, beatmapId: e.beatmapId });
+        if (e.md5) byMd5.set(e.md5, e);
     }
     // After the last entry only the trailing "user permissions" Int should
     // remain — if we've drifted further than that, a field somewhere above
@@ -228,6 +228,20 @@ function handleLocalDbFile(event) {
    has changed. */
 const osuDesktopDb = window.osuDesktop && window.osuDesktop.dbUrl ? window.osuDesktop : null;
 let osuDesktopDbStamp = null;
+// osu!.db read and parsed again only when it has changed (shared by everything in the app that needs it)
+let osuLocalDbCache = null; // { stamp, promise }
+window.osuLocalDb = async function osuLocalDb() {
+    const D = osuDesktopDb;
+    if (!D) return null;
+    let stamp = null;
+    try { stamp = await D.stamp(); } catch { /* use what we have */ }
+    if (!osuLocalDbCache || (stamp && stamp !== osuLocalDbCache.stamp)) {
+        const promise = fetch(D.dbUrl()).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`osu!.db ${r.status}`)))).then(parseOsuDb);
+        osuLocalDbCache = { stamp, promise };
+        promise.catch(() => { if (osuLocalDbCache && osuLocalDbCache.promise === promise) osuLocalDbCache = null; });
+    }
+    return osuLocalDbCache.promise;
+};
 async function syncLocalDbFromApp() {
     const D = osuDesktopDb;
     let stamp = null;
@@ -235,7 +249,7 @@ async function syncLocalDbFromApp() {
     if (!stamp || stamp === osuDesktopDbStamp) return;
     osuDesktopDbStamp = stamp;
     const ids = new Set();
-    try { const res = await fetch(D.dbUrl()); if (res.ok) for (const id of parseOsuDb(await res.arrayBuffer()).ids) ids.add(id); } catch (err) { console.warn('[local-db-match] osu!.db', err); }
+    try { for (const id of (await window.osuLocalDb()).ids) ids.add(id); } catch (err) { console.warn('[local-db-match] osu!.db', err); }
     const lead = (name) => { const m = /^(\d+)\s/.exec(name); return m ? Number(m[1]) : 0; };
     try { for (const n of [...(await D.sets()), ...(await D.osz())]) { const id = lead(n); if (id > 0) ids.add(id); } } catch { /* the folder alone is enough */ }
     if (!ids.size) return;

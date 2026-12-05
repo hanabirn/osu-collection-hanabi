@@ -333,6 +333,30 @@
         catch (err) { showPicker(err && err.message ? err.message : String(err)); }
     };
 
+    /* In the desktop app (window.osuDesktop) the map may already be in the visitor's own Songs folder: then its
+       files are read from there (no download, and unranked or edited maps work too). The result looks like
+       readZip()'s, so the rest of the loading doesn't care where the files came from. */
+    async function localMapSource(md5) {
+        const D = window.osuDesktop;
+        if (!D || !D.files || typeof window.osuLocalDb !== 'function') return null;
+        const db = await window.osuLocalDb();
+        const e = db && db.byMd5.get(md5);
+        if (!e || !e.folder || !e.file) return null;
+        const entries = (await D.files(e.folder, true)).map((name) => ({ name }));
+        const norm = (n) => String(n || '').toLowerCase().replace(/\\/g, '/');
+        const byName = (n) => { const want = norm(n); return entries.find((x) => norm(x.name) === want); };
+        const read = async (entry) => {
+            const res = await fetch(D.fileUrl(e.folder, entry.name));
+            if (!res.ok) throw new Error(L('譜面組裡找不到這個難度'));
+            return new Uint8Array(await res.arrayBuffer());
+        };
+        const osuEntry = byName(e.file);
+        if (!osuEntry) return null; // osu!.db still lists it, but it's gone from the disk
+        // what the osu! API would say, for maps it doesn't know (no pp or leaderboard for those)
+        const bm = { beatmap_id: e.beatmapId > 0 ? e.beatmapId : 0, beatmapset_id: e.setId > 0 ? e.setId : 0, artist: e.artist, title: e.title, creator: e.creator, version: e.version, local: true };
+        return { zip: { entries, read, byName }, osuEntry, bm };
+    }
+
     window.loadReplayFile = async function loadReplayFile(file) {
         open();
         const steps = [L('讀取重播檔'), L('查詢譜面'), L('下載譜面和音樂'), L('解壓縮'), L('計算判定')];
@@ -344,21 +368,38 @@
             if (!M) throw new Error(L('這個模式的重播目前還不支援（支援 Mania、Catch 和 Taiko）'));
 
             showStatus(steps, 1);
-            const found = await osuFetch(`h=${encodeURIComponent(replay.beatmapMd5)}`).catch(() => null);
-            const bm = Array.isArray(found) ? found[0] : null;
+            const [found, local] = await Promise.all([
+                osuFetch(`h=${encodeURIComponent(replay.beatmapMd5)}`).catch(() => null),
+                localMapSource(replay.beatmapMd5).catch((err) => { console.warn('[replay] local map', err); return null; }),
+            ]);
+            const bm = (Array.isArray(found) ? found[0] : null) || (local && local.bm);
             if (!bm) throw new Error(L('找不到這張譜面：可能已經更新過、被刪除，或還沒上架'));
 
-            showStatus(steps, 2);
-            const osz = await fetchWithProgress(`https://osu.direct/api/d/${encodeURIComponent(bm.beatmapset_id)}`, (got, total) => {
-                showStatus(steps, 2, total ? `${(got / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : `${(got / 1048576).toFixed(1)} MB`);
-            });
-
-            showStatus(steps, 3);
-            const zip = await F.readZip(osz.buffer);
-            let map = null;
-            for (const e of zip.entries.filter((x) => /\.osu$/i.test(x.name))) {
-                const m = F.parseOsuFile(new TextDecoder().decode(await zip.read(e)));
-                if (String(m.metadata.BeatmapID) === String(bm.beatmap_id) || m.metadata.Version === bm.version) { map = m; break; }
+            let zip, map = null;
+            if (local) {
+                // from the visitor's own osu! folder: the exact difficulty the replay was played on
+                steps[2] = L('從你的 osu! 讀取譜面和音樂');
+                showStatus(steps, 2);
+                zip = local.zip;
+                map = F.parseOsuFile(new TextDecoder().decode(await zip.read(local.osuEntry)));
+                if (bm.local) {
+                    // the API doesn't know this map: BPM and length from the file itself
+                    const tp = map.timing.find((x) => x.uninherited && x.beatLength > 0);
+                    const last = map.objects[map.objects.length - 1];
+                    bm.bpm = tp ? 60000 / tp.beatLength : 0;
+                    bm.total_length = last ? (last.endTime || last.time) / 1000 : 0;
+                }
+            } else {
+                showStatus(steps, 2);
+                const osz = await fetchWithProgress(`https://osu.direct/api/d/${encodeURIComponent(bm.beatmapset_id)}`, (got, total) => {
+                    showStatus(steps, 2, total ? `${(got / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : `${(got / 1048576).toFixed(1)} MB`);
+                });
+                showStatus(steps, 3);
+                zip = await F.readZip(osz.buffer);
+                for (const e of zip.entries.filter((x) => /\.osu$/i.test(x.name))) {
+                    const m = F.parseOsuFile(new TextDecoder().decode(await zip.read(e)));
+                    if (String(m.metadata.BeatmapID) === String(bm.beatmap_id) || m.metadata.Version === bm.version) { map = m; break; }
+                }
             }
             if (!map) throw new Error(L('譜面組裡找不到這個難度'));
             if (replay.mode === 3 && map.mode !== 3) throw new Error(L('這是轉換譜（由 Standard 轉成 Mania），目前還不支援'));
@@ -760,6 +801,7 @@
                                     <button type="button" class="rp-btn" id="rp-skin-reset">${L('恢復預設')}</button>
                                 </span>
                                 <select class="rp-skin-pick" id="rp-skin-pick" aria-label="${L('從「我的皮膚」選')}" hidden><option value="">${L('從「我的皮膚」選')}</option></select>
+                                <select class="rp-skin-pick" id="rp-skin-osu" aria-label="${L('從 osu! 的 Skins 資料夾選')}" hidden><option value="">${L('從 osu! 的 Skins 資料夾選')}</option></select>
                                 <small class="rp-skin-note">${L('上傳的皮膚也會收進「我的皮膚」')}</small></div>
                             <label class="rp-opt">${L('音樂音量')} <output id="rp-music-val">${Math.round(prefs.music * 100)}%</output><input type="range" id="rp-music" min="0" max="1" step="0.01" value="${prefs.music}"></label>
                             <label class="rp-opt">${L('音效音量')} <output id="rp-fx-val">${Math.round(prefs.fx * 100)}%</output><input type="range" id="rp-fx" min="0" max="1" step="0.01" value="${prefs.fx}"></label>
@@ -1155,6 +1197,39 @@
             e.target.value = '';
             if (rec && rec.file) applySkinFile(new File([rec.file], rec.name), false);
         });
+        // the desktop app: the skins in the visitor's own osu!\Skins folder
+        const D = window.osuDesktop;
+        if (D && D.skins) {
+            D.skins().then((names) => {
+                const sel = $('rp-skin-osu');
+                if (!sel || !names.length) return;
+                names.sort((a, b) => a.localeCompare(b));
+                sel.insertAdjacentHTML('beforeend', names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
+                sel.hidden = false;
+            }).catch(() => {});
+            $('rp-skin-osu').addEventListener('change', async (e) => {
+                const name = e.target.value;
+                e.target.value = '';
+                if (!name) return;
+                $('rp-skin-name').textContent = L('讀取中…');
+                try {
+                    // only what the player uses: images, skin.ini and sounds, packed as an .osk
+                    const want = (await D.skinFiles(name)).filter((f) => /\.(png|jpe?g|ini|wav|ogg|mp3)$/i.test(f));
+                    const files = [];
+                    for (let i = 0; i < want.length; i += 16) {
+                        await Promise.all(want.slice(i, i + 16).map(async (f) => {
+                            const res = await fetch(D.skinUrl(name, f));
+                            if (res.ok) files.push({ name: f, data: new Uint8Array(await res.arrayBuffer()) });
+                        }));
+                    }
+                    if (!files.length) throw new Error('empty skin');
+                    await applySkinFile(new File([window.replayFormats.writeZip(files)], `${name}.osk`), false);
+                } catch (err) {
+                    console.error('osu! skin failed', err);
+                    $('rp-skin-name').textContent = L('讀不到這個皮膚');
+                }
+            });
+        }
         async function applySkinFile(f, keep) {
             $('rp-skin-name').textContent = L('讀取中…');
             try {

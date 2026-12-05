@@ -4,7 +4,9 @@
      scores with the ones osu! keeps a replay for, ▶ to watch, ⚔ to compare
      with someone on the same map;
    - 雙人比較: two scores (links or .osr files) side by side;
-   - 上傳檔案: an .osr from the visitor's computer.
+   - 上傳檔案: an .osr from the visitor's computer;
+   - 我的 osu! 重播 (desktop app only): every replay in the visitor's own osu! folder (Data\r, Replays), newest first,
+     with a mode filter and a search; a toast offers the newest one as soon as osu! saves it.
    最近觀看 on the right keeps the last replays watched in this browser (the
    files themselves in IndexedDB, so any of them opens again offline).
    Lists come from netlify/functions/replay-hub.js. */
@@ -68,6 +70,131 @@
         writeRecent([]);
         idb('readwrite', (s) => s.clear()).catch(() => {});
         renderRecent();
+    }
+
+    /* ----- 我的 osu! 重播 (the desktop app: window.osuDesktop.replays) ----- */
+    const D = window.osuDesktop && window.osuDesktop.replays ? window.osuDesktop : null;
+    const MINE_PER_PAGE = 20;
+    const mine = { rows: null, db: null, mode: -1, q: '', page: 0, busy: false, error: '' };
+    // a row from the app: [key, mode, mapMd5, player, n300, n100, n50, geki, katu, miss, score, combo, perfect, mods, ms]
+    const mineAcc = (r) => {
+        const [, mode, , , a, b, c, g, k, m] = r;
+        if (mode === 1) { const t = a + b + m; return t ? (a + b / 2) / t : 1; }
+        if (mode === 2) { const t = a + b + c + k + m; return t ? (a + b + c) / t : 1; }
+        if (mode === 3) { const t = a + b + c + g + k + m; return t ? (300 * (a + g) + 200 * k + 100 * b + 50 * c) / (300 * t) : 1; }
+        const t = a + b + c + m; return t ? (300 * a + 100 * b + 50 * c) / (300 * t) : 1;
+    };
+    // the grade as osu!stable gives it (HD / FL make SS and S silver)
+    const mineRank = (r) => {
+        const [, mode, , , a, b, c, , , m, , , , mods] = r;
+        const acc = mineAcc(r);
+        let g;
+        if (mode === 2 || mode === 3) {
+            const s = mode === 2 ? [0.98, 0.94, 0.9, 0.85] : [0.95, 0.9, 0.8, 0.7];
+            g = acc >= 1 ? 'X' : acc > s[0] ? 'S' : acc > s[1] ? 'A' : acc > s[2] ? 'B' : acc > s[3] ? 'C' : 'D';
+        } else {
+            const t = a + b + c + m || 1, r3 = a / t, r5 = c / t;
+            g = acc >= 1 ? 'X' : r3 > 0.9 && r5 < 0.01 && !m ? 'S' : (r3 > 0.8 && !m) || r3 > 0.9 ? 'A' : (r3 > 0.7 && !m) || r3 > 0.8 ? 'B' : r3 > 0.6 ? 'C' : 'D';
+        }
+        if ((g === 'X' || g === 'S') && (mods & (8 | 1024))) g += 'H';
+        return g;
+    };
+    const mineMap = (r) => (mine.db && mine.db.byMd5.get(r[2])) || null;
+    const mineWhen = (ms) => {
+        const d = new Date(ms);
+        const lang = typeof siteLang !== 'undefined' ? ({ zh: 'zh-Hant', 'zh-Hans': 'zh-Hans' }[siteLang] || siteLang) : 'zh-Hant';
+        const o = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+        if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+        try { return new Intl.DateTimeFormat(lang, o).format(d); } catch { return d.toLocaleString(); }
+    };
+    async function loadMine(force) {
+        if (!D || mine.busy || (mine.rows && !force)) return;
+        mine.busy = true; mine.error = '';
+        if (state.pane === 'mine') render();
+        try {
+            const [rows, db] = await Promise.all([D.replays(), typeof window.osuLocalDb === 'function' ? window.osuLocalDb().catch(() => null) : null]);
+            mine.rows = rows.sort((x, y) => y[14] - x[14]);
+            mine.db = db;
+        } catch (err) { console.error('[replay hub] my replays', err); mine.error = L('讀不到 osu! 的重播'); }
+        mine.busy = false;
+        if (state.pane === 'mine') render();
+    }
+    async function playMine(key) {
+        try {
+            const res = await fetch(D.replayUrl(key));
+            if (!res.ok) throw new Error(String(res.status));
+            window.loadReplayFile(new File([await res.arrayBuffer()], key.split('/').pop()));
+        } catch { mine.error = L('讀不到 osu! 的重播'); render(); }
+    }
+    function mineFiltered() {
+        const q = mine.q.trim().toLowerCase();
+        return (mine.rows || []).filter((r) => {
+            if (mine.mode >= 0 && r[1] !== mine.mode) return false;
+            if (!q) return true;
+            const m = mineMap(r);
+            return `${m ? `${m.artist} ${m.title} ${m.version} ${m.creator}` : ''} ${r[3]}`.toLowerCase().includes(q);
+        });
+    }
+    function mineRowHtml(r) {
+        const m = mineMap(r);
+        const rank = mineRank(r);
+        const modeLab = (MODES.find(([k]) => MODE_NUM[k] === r[1]) || [])[1] || '';
+        return `
+            <li class="rh-mrow" style="${m && m.setId > 0 ? `--cover:url('https://assets.ppy.sh/beatmaps/${esc(m.setId)}/covers/slimcover@2x.jpg')` : ''}">
+                <span class="rh-mwhen">${esc(mineWhen(r[14]))}</span>
+                <span class="rh-mmode">${esc(modeLab)}</span>
+                <span class="rh-map"><b>${esc(m ? m.title : L('不在 osu! 裡的譜面'))}</b><small><span class="rh-ver">${m ? `[${esc(m.version)}] · ${esc(m.artist)}` : ''}${r[3] ? ` · ${esc(r[3])}` : ''}</span></small></span>
+                <span class="rh-mods">${modBadges(modsFromBits(r[13]))}</span>
+                <span class="rh-acc">${(mineAcc(r) * 100).toFixed(2)}%</span>
+                <span class="rh-rank is-${esc(rank.toLowerCase())}">${esc(rank.replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</span>
+                <button type="button" class="rh-play" data-mine="${esc(r[0])}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶</button>
+            </li>`;
+    }
+    function mineHtml() {
+        const counts = [0, 0, 0, 0];
+        for (const r of mine.rows || []) counts[r[1]]++;
+        const all = (mine.rows || []).length;
+        const list = mineFiltered();
+        const pages = Math.max(1, Math.ceil(list.length / MINE_PER_PAGE));
+        mine.page = Math.min(mine.page, pages - 1);
+        const chips = [[-1, L('全部'), all], ...MODES.map(([k, lab]) => [MODE_NUM[k], lab, counts[MODE_NUM[k]]])];
+        const bar = `
+            <div class="rh-mbar">
+                <div class="rh-seg" role="tablist">${chips.map(([v, lab, c]) => `<button type="button" role="tab" aria-selected="${mine.mode === v}" data-mine-mode="${v}">${esc(lab)} <small>${n(c)}</small></button>`).join('')}</div>
+                <input type="search" class="rh-mq" data-mine-q value="${esc(mine.q)}" placeholder="🔍 ${esc(L('搜尋譜面或玩家'))}" aria-label="${esc(L('搜尋譜面或玩家'))}" autocomplete="off">
+            </div>`;
+        if (mine.busy && !mine.rows) return bar + `<ol class="rh-mlist">${Array.from({ length: 10 }, () => '<li class="rh-mrow is-skel"></li>').join('')}</ol>`;
+        if (mine.error) return bar + `<p class="rh-empty rh-pad">${esc(mine.error)}</p>`;
+        if (!list.length) return bar + `<p class="rh-empty rh-pad">${esc(all ? L('沒有符合的重播') : L('osu! 裡還沒有重播'))}</p>`;
+        const shown = list.slice(mine.page * MINE_PER_PAGE, (mine.page + 1) * MINE_PER_PAGE);
+        return bar + `<ol class="rh-mlist">${shown.map(mineRowHtml).join('')}</ol>
+            <div class="rh-pager rh-mpager">
+                <button type="button" data-mine-page="-1" ${mine.page ? '' : 'disabled'} aria-label="‹">‹</button>
+                <span>${n(mine.page + 1)} / ${n(pages)} · ${esc(L('共 {0} 個重播').replace('{0}', n(list.length)))}</span>
+                <button type="button" data-mine-page="1" ${mine.page < pages - 1 ? '' : 'disabled'} aria-label="›">›</button>
+            </div>`;
+    }
+    // osu! just saved a replay (the visitor finished a map): add it to the list and offer it
+    if (D && D.onNewReplay) {
+        D.onNewReplay(async (row) => {
+            if (!Array.isArray(row) || row.length < 15) return;
+            if (mine.rows) { mine.rows = [row, ...mine.rows.filter((r) => r[0] !== row[0])]; if (state.pane === 'mine') render(); }
+            if (typeof window.osuLocalDb === 'function') mine.db = await window.osuLocalDb().catch(() => mine.db);
+            const m = mineMap(row);
+            document.querySelector('.rh-toast')?.remove();
+            const t = document.createElement('div');
+            t.className = 'rh-toast';
+            t.setAttribute('role', 'status');
+            t.innerHTML = `
+                <span class="rh-toast-txt"><small>${esc(L('剛打完的重播'))}</small><b>${esc(m ? `${m.title} [${m.version}]` : L('不在 osu! 裡的譜面'))}</b><small>${(mineAcc(row) * 100).toFixed(2)}% · ${esc(mineRank(row).replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</small></span>
+                <button type="button" class="rh-play" data-toast-play>▶</button>
+                <button type="button" class="rh-toast-x" aria-label="${esc(L('關閉'))}">×</button>`;
+            document.body.appendChild(t);
+            const close = () => t.remove();
+            t.querySelector('[data-toast-play]').addEventListener('click', () => { close(); playMine(row[0]); });
+            t.querySelector('.rh-toast-x').addEventListener('click', close);
+            setTimeout(close, 30000);
+        });
     }
 
     /* ----- data ----- */
@@ -240,6 +367,7 @@
                 </section>
                 <section class="rh-col rh-col-user">${userHtml()}</section>`;
         }
+        if (state.pane === 'mine') return mineHtml();
         if (state.pane === 'compare') {
             const side = (k, label) => `
                 <div class="rh-cmp-side is-${k}">
@@ -284,7 +412,7 @@
     function render() {
         root = document.getElementById('replay-hub');
         if (!root) return;
-        const tabs = [['player', L('找玩家')], ['compare', L('雙人比較')], ['upload', L('上傳檔案')]];
+        const tabs = [['player', L('找玩家')], ['compare', L('雙人比較')], ['upload', L('上傳檔案')], ...(D ? [['mine', L('我的 osu! 重播')]] : [])];
         const q = root.querySelector('#rh-q');
         const keepQ = q ? q.value : '';
         root.innerHTML = `
@@ -309,7 +437,10 @@
             const t = e.target;
             const pick = (sel) => t.closest(sel);
             let b;
-            if ((b = pick('[data-pane]'))) { state.pane = b.dataset.pane; state.error = ''; render(); return; }
+            if ((b = pick('[data-pane]'))) { state.pane = b.dataset.pane; state.error = ''; render(); if (state.pane === 'mine') loadMine(true); return; }
+            if ((b = pick('[data-mine]'))) { playMine(b.dataset.mine); return; }
+            if ((b = pick('[data-mine-mode]'))) { mine.mode = Number(b.dataset.mineMode); mine.page = 0; render(); return; }
+            if ((b = pick('[data-mine-page]'))) { mine.page += Number(b.dataset.minePage); render(); root.querySelector('.rh-mlist')?.scrollTo(0, 0); return; }
             if ((b = pick('[data-mode]'))) {
                 state.mode = b.dataset.mode; state.page = 0;
                 try { localStorage.setItem('replay-hub-mode', state.mode); } catch { /* fine */ }
@@ -328,6 +459,17 @@
             if ((b = pick('[data-recent]'))) { openRecent(b.dataset.recent); return; }
             if (pick('[data-clear]')) { clearRecent(); return; }
             if (pick('[data-cmp-start]')) { startCompare(); }
+        });
+        // searching 我的 osu! 重播 as you type (only the list is redrawn, so the box keeps the focus)
+        root.addEventListener('input', (e) => {
+            if (!e.target.matches('[data-mine-q]')) return;
+            mine.q = e.target.value; mine.page = 0;
+            const bar = root.querySelector('.rh-mbar');
+            const html = mineHtml();
+            const tmp = document.createElement('div'); tmp.innerHTML = html;
+            tmp.querySelector('.rh-mbar')?.remove();
+            while (bar && bar.nextSibling) bar.nextSibling.remove();
+            if (bar) bar.after(...tmp.childNodes);
         });
         root.addEventListener('change', (e) => {
             const t = e.target;
