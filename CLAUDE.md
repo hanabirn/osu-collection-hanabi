@@ -58,3 +58,17 @@
   parts off the play area in every mode (osu!/catch field, mania stage, taiko lane and
   mascot) and off each other. Check with `_replay-test/overlap.js` (`__overlap(__PRESETS)`)
   in all four modes, one tab at a time, at a wide window and at 16:9 (`_replay-test/wide.html`).
+
+## Desktop app (desktop/)
+
+- Electron. The window shows the website itself (live site; `npm run dev` in
+  desktop/ loads http://localhost:8080), so features are still built in the
+  site's js/. The app only adds `window.osuDesktop` (desktop/preload.js), a
+  bridge to the visitor's own osu! folder; site code must keep working
+  without it.
+- The bridge reads only, and only inside the osu! folder, and answers only the
+  site's origin. Anything that writes to osu! files (collection.db) needs a
+  backup first and osu! closed.
+- The app has its own browser storage: a visitor's collection reaches it by
+  signing in with osu! (cloud sync), not from Chrome.
+- Test it through remote debugging: start with `--remote-debugging-port=9333`.

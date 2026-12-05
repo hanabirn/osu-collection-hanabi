@@ -64,6 +64,12 @@
         resume_note: ['Chrome 會先問一次是否允許網站讀取這個資料夾。', 'Chrome 会先问一次是否允许网站读取这个文件夹。', 'Chrome asks once whether the site may read this folder.', 'Chrome がこのフォルダーを読んでよいか一度確認します。',
             'Chrome이 이 폴더를 읽어도 되는지 한 번 물어봐요.', 'Chrome fragt einmal, ob die Website diesen Ordner lesen darf.', 'Chrome pregunta una vez si el sitio puede leer esta carpeta.',
             'Chrome demande une fois si le site peut lire ce dossier.', 'Chrome один раз спросит, можно ли сайту читать эту папку.'],
+        d_missing: ['在這台電腦的常見位置找不到 osu!。請選擇你的 osu! 資料夾（有 osu!.exe 的那個）。', '在这台电脑的常见位置找不到 osu!。请选择你的 osu! 文件夹（有 osu!.exe 的那个）。',
+            'osu! wasn’t found in the usual places on this computer. Choose your osu! folder (the one with osu!.exe).', 'このパソコンのいつもの場所に osu! が見つかりません。osu! フォルダー（osu!.exe があるところ）を選んでください。',
+            '이 컴퓨터의 일반적인 위치에서 osu!를 찾지 못했어요. osu! 폴더(osu!.exe가 있는 곳)를 선택하세요.', 'osu! wurde an den üblichen Orten nicht gefunden. Wähle deinen osu!-Ordner (den mit osu!.exe).',
+            'No se encontró osu! en los lugares habituales. Elige tu carpeta de osu! (la que tiene osu!.exe).', 'osu! est introuvable aux emplacements habituels. Choisis ton dossier osu! (celui avec osu!.exe).',
+            'osu! не найдена в обычных местах. Выберите папку osu! (ту, где osu!.exe).'],
+        d_pick: ['選擇 osu! 資料夾…', '选择 osu! 文件夹…', 'Choose the osu! folder…', 'osu! フォルダーを選ぶ…', 'osu! 폴더 선택…', 'osu!-Ordner wählen…', 'Elegir la carpeta de osu!…', 'Choisir le dossier osu!…', 'Выбрать папку osu!…'],
         release: ['放開來播放', '松开来播放', 'Drop to play', '離すと再生', '놓으면 재생', 'Loslassen zum Abspielen', 'Suelta para reproducir', 'Lâche pour jouer', 'Отпустите, чтобы играть'],
     };
     const L = (k, p) => {
@@ -127,6 +133,21 @@
     const keepHandle = (h) => idb('readwrite', (st) => st.put(h, 'songs')).catch(() => {});
     const keptHandle = () => idb('readonly', (st) => st.get('songs')).catch(() => null);
     const forgetHandle = () => idb('readwrite', (st) => st.delete('songs')).catch(() => {});
+    // In the desktop app (desktop/), window.osuDesktop reads the osu! folder itself: no dragging, nothing to remember.
+    const D = window.osuDesktop || null;
+    let dMissing = false;
+    async function libFromDesktop() {
+        const sets = await D.sets();
+        return makeLib(sets.map((name) => setOf(name, async () => (await D.files(name)).map((f) => ({
+            name: f, getFile: async () => new File([await (await fetch(D.fileUrl(name, f))).blob()], f),
+        })))));
+    }
+    async function fromDesktop(play) {
+        let i = null; try { i = await D.info(); } catch { i = null; }
+        dMissing = !(i && i.found);
+        if (dMissing) { draw(); return; }
+        if (await link(libFromDesktop, play)) remembered = true;
+    }
     let saved = null, remembered = false; // a folder from an earlier visit, waiting for a click; whether this one will be kept
     function libFromFiles(files) {
         // group the files lying directly in a folder that has .osu files
@@ -410,11 +431,13 @@
         const a = b.dataset.a;
         if (a === 'pick') picker.click();
         else if (a === 'resume') resume();
+        else if (a === 'dpick') D.pick().then(() => fromDesktop(true), () => {});
         else if (a === 'toggle') toggle();
         else if (a === 'next') next();
         else if (a === 'prev') prev();
         else if (a === 'shuffle') { prefs.shuffle = !prefs.shuffle; savePrefs(); const keep = cur; buildQueue(); if (keep) pos = Math.max(0, order.findIndex((i) => queue[i].set === keep.set)); draw(); }
         else if (a === 'src') { prefs.src = b.dataset.v; savePrefs(); if (lib) { buildQueue(); next(); } draw(); }
+        else if (a === 'unlink' && D) { D.pick().then((i) => { if (i && i.found) { audio.pause(); cur = null; fromDesktop(true); } }, () => {}); }
         else if (a === 'unlink') { audio.pause(); lib = null; cur = null; queue = []; saved = null; remembered = false; forgetHandle(); draw(); }
     }
     const btnTitle = () => (yielded && cur ? L('yield') : cur ? `${L('title')}: ${cur.title}` : L('title'));
@@ -426,6 +449,13 @@
         pop.hidden = !open; pop.setAttribute('aria-label', L('title'));
         pop.classList.toggle('playing', !!playing);
         if (!open) return;
+        if (!lib && D) {
+            pop.innerHTML = `<div class="bgm-empty">
+                <div class="bgm-eh">${IC.note}<b>${esc(L('title'))}</b></div>
+                ${msg ? `<p class="bgm-msg">${esc(msg)}</p>` : ''}
+                ${dMissing ? `<p>${esc(L('d_missing'))}</p><button type="button" class="bgm-resume" data-a="dpick">${IC.folder}<span><b>${esc(L('d_pick'))}</b></span></button>` : ''}</div>`;
+            place(); return;
+        }
         if (!lib) {
             pop.innerHTML = `<div class="bgm-empty">
                 <div class="bgm-eh">${IC.note}<b>${esc(L('title'))}</b></div>
@@ -549,7 +579,7 @@
     .bgm-drop::after { content: attr(data-t); padding: 22px 34px; border: 3px dashed var(--accent-pink, #f472b6); border-radius: 18px; font-size: 20px; font-weight: 700; color: #fff; background: rgba(0,0,0,.4); }
     @media (prefers-reduced-motion: reduce) { .bgm-disc { animation: none; } }
     `;
-    function start() { mount(); if (overlay) overlay.dataset.t = L('release'); restore(); }
+    function start() { mount(); if (overlay) overlay.dataset.t = L('release'); if (D) fromDesktop(true); else restore(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     window.bgmPlayer = {
         get state() { return { linked: !!lib, queue: queue.length, cur, paused: audio.paused, yielded, userPaused }; },

@@ -1,0 +1,15 @@
+{
+  "name": "osu-collection-desktop",
+  "productName": "osu! 歌曲收藏",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The osu! 歌曲收藏 website in a window that can see your own osu! folder (read-only for now).",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --site=http://localhost:8080"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}
