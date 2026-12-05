@@ -28,22 +28,26 @@ const INSIDE = new Set([SITE]);
 // typed in the visitor's own browser anyway). So "osu! 登入" opens in the browser with a one-time nonce; when it's done,
 // app-login.html there opens osu-collection://login#<login>&app=<nonce>, and the app takes it only with that nonce.
 const LINK = 'osu-collection';
-let pendingLogin = null; // { nonce, at }
+const pendingLogins = new Map(); // nonce -> when (any sign-in started in the last hour counts: the visitor may click twice)
 function startLogin() {
-    pendingLogin = { nonce: crypto.randomBytes(16).toString('hex'), at: Date.now() };
-    shell.openExternal(`${SITE}/.netlify/functions/osu-login?app=${pendingLogin.nonce}`);
+    const nonce = crypto.randomBytes(16).toString('hex');
+    pendingLogins.set(nonce, Date.now());
+    shell.openExternal(`${SITE}/.netlify/functions/osu-login?app=${nonce}`);
 }
 function finishLogin(url) {
     let u; try { u = new URL(url); } catch { return; }
     if (u.protocol !== `${LINK}:` || u.hostname !== 'login') return;
     const q = new URLSearchParams(u.hash.slice(1));
-    const ok = pendingLogin && Date.now() - pendingLogin.at < 3600e3 && q.get('app') === pendingLogin.nonce && /^\d+$/.test(q.get('osu_login') || '');
+    const at = pendingLogins.get(q.get('app') || '');
+    const ok = at && Date.now() - at < 3600e3 && /^\d+$/.test(q.get('osu_login') || '');
     const win = BrowserWindow.getAllWindows()[0];
     if (!ok || !win) return;
-    pendingLogin = null;
+    pendingLogins.clear();
     q.delete('app');
-    // the page reads #osu_login=... on load (js/osu.js checkOsuLoginFromUrl), as after a sign-in on the website
-    win.loadURL(`${SITE}/#${q.toString()}`);
+    // the page reads #osu_login=... on load (js/osu.js checkOsuLoginFromUrl), as after a sign-in on the website.
+    // Through a blank page: from the site's own home page, a URL that only adds a #... would not load the page again.
+    const target = `${SITE}/#${q.toString()}`;
+    win.loadURL('about:blank').then(() => win.loadURL(target), () => win.loadURL(target));
     if (win.isMinimized()) win.restore();
     win.focus();
 }
