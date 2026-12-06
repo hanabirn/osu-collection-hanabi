@@ -153,7 +153,18 @@ async function findLazer() {
     return { dir, exe };
 }
 const LAZER_COPY = () => path.join(app.getPath('userData'), 'lazer', 'client.realm');
-const lazerStamp = async () => { try { const s = await fs.stat(path.join(lazer.dir, 'client.realm')); return `${s.mtimeMs}:${s.size}`; } catch { return ''; } };
+// Changes whenever lazer saves anything. Not the file's modified time: lazer (Realm) writes into the open file through
+// memory, and Windows leaves that time alone until lazer closes. Realm's first 24 bytes hold where the newest data
+// starts (two slots and which one is current), rewritten on every save, so they are the stamp.
+const lazerStamp = async () => {
+    let fh = null;
+    try {
+        fh = await fs.open(path.join(lazer.dir, 'client.realm'), 'r');
+        const b = Buffer.alloc(24);
+        await fh.read(b, 0, 24, 0);
+        return `${b.toString('hex')}:${(await fh.stat()).size}`;
+    } catch { return ''; } finally { if (fh) await fh.close().catch(() => {}); }
+};
 // a lazer file by its hash, or null
 const lazerFile = (hash) => (lazer && /^[0-9a-f]{64}$/.test(hash) ? path.join(lazer.dir, 'files', hash[0], hash.slice(0, 2), hash) : null);
 // lazer's mods (acronyms) as osu!stable's mod bits, for the parts of the site that show stable mods
@@ -579,30 +590,33 @@ function watchReplays(win) {
 }
 
 // lazer saved something (a new score after a play): read its database again and tell the page about new replays
+// (checked every 4 s: a file watch sees nothing either, for the same reason as lazerStamp; reading 24 bytes is nothing)
 function watchLazer(win) {
     if (!lazer) return;
-    let timer = null;
     let known = null; // replay keys already seen
+    let last = null, seen = null;
     const check = async () => {
         try {
             const keys = (await readLazer()).data.scores.filter((s) => s[0]);
             if (!known) { known = new Set(keys.map((s) => s[0])); return; }
             let origin = null; try { origin = new URL(win.webContents.getURL()).origin; } catch { /* none */ }
+            const send = (ch, v) => { if (!win.isDestroyed() && origin === SITE) win.webContents.send(ch, v); };
+            send('lazer:changed', lazerCache && lazerCache.stamp); // maps added or removed: the page updates 已下載
             for (const s of keys) {
                 if (known.has(s[0])) continue;
                 known.add(s[0]);
-                if (!win.isDestroyed() && origin === SITE) win.webContents.send('osu:newReplay', s);
+                send('osu:newReplay', s);
             }
         } catch (err) { console.warn('[lazer]', err.message); }
     };
     check();
-    try {
-        require('node:fs').watch(lazer.dir, (ev, name) => {
-            if (name !== 'client.realm') return;
-            clearTimeout(timer);
-            timer = setTimeout(check, 3000); // lazer writes in bursts
-        });
-    } catch { /* can't watch: the list still updates when the page asks */ }
+    setInterval(async () => {
+        const now = await lazerStamp();
+        // wait until it has been the same for one round: lazer saves in bursts (an import is many saves)
+        if (now && now !== seen && now === last) { seen = now; check(); }
+        if (seen === null) seen = now;
+        last = now;
+    }, 4000);
 }
 
 function createWindow() {

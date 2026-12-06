@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     replayUrl: (key) => { const [dir, ...name] = String(key).split('/'); return `osu-local://replays/${enc(dir)}/${enc(name.join('/'))}`; },
     // called with one such row when a new replay appears (the visitor just finished a map)
     onNewReplay: (cb) => { ipcRenderer.on('osu:newReplay', (ev, row) => cb(row)); },
+    // called when osu!lazer saved something (a map imported or deleted, a new score)
+    onLazerChange: (cb) => { ipcRenderer.on('lazer:changed', (ev, stamp) => cb(stamp)); },
     // let the visitor point at their osu! folder when it isn't in a usual place; returns info()
     pick: () => ipcRenderer.invoke('osu:pick'),
     // osu!lazer (read only, from a copy of its database):

@@ -291,4 +291,6 @@ if (osuDesktopDb) {
         syncLocalDbFromApp();
     });
     window.addEventListener('focus', () => syncLocalDbFromApp());
+    // lazer imported a map while the app is open (it keeps no Songs folder to look at)
+    if (osuDesktopDb.onLazerChange) osuDesktopDb.onLazerChange(() => syncLocalDbFromApp());
 }

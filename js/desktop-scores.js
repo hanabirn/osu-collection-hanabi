@@ -189,6 +189,7 @@
     window.addEventListener('load', () => setTimeout(refreshClear, 3000));
     window.addEventListener('focus', () => { dirty = true; });
     if (D.onNewReplay) D.onNewReplay(() => { dirty = true; setTimeout(refreshClear, 3000); });
+    if (D.onLazerChange) D.onLazerChange(() => { dirty = true; });
 
     /* ----- 我的成績 in the beatmap window ----- */
     let mineView = false; // which tab is showing (kept while the app is open)
