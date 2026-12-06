@@ -39,7 +39,7 @@ function buildOsdb(collections, editor) {
     const p = [];
     writeNetString(p, OSDB_WRITE_VERSION);
     writeFloat64LE(p, Date.now() / 86400000 + 25569); // OLE Automation date
-    writeNetString(p, editor || 'osu! Collection');
+    writeNetString(p, editor || 'Hanabi');
     writeInt32LE(p, collections.length);
     for (const c of collections) {
         writeNetString(p, c.name || '');

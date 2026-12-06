@@ -34,6 +34,14 @@ in the same repository, same licence (CC BY-NC 4.0, © ppy Pty Ltd). The
 replay player (js/replay/sounds.js) plays them for any sound the beatmap
 and the visitor's skin don't have.
 
+## intro.mp3
+
+The opening animation's sound (js/site-intro.js), 4.1 s. **Changed**: a mix
+of samples/ above (normal-hitnormal, taiko-normal-hitnormal, soft-hitnormal,
+drum-hitnormal, normal-hitfinish, spinnerbonus, soft-slidertick), each moved
+to a beat and turned down, plus a soft chord made for this site, encoded as
+MP3. Same licence (CC BY-NC 4.0, © ppy Pty Ltd for the samples).
+
 ## mods-stable/
 
 osu!stable's default mod icons (selection-mod-*.png, 68 × 66, the size the

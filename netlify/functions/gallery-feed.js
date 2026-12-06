@@ -47,7 +47,7 @@ exports.handler = async (event) => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>osu! 歌曲收藏 — Gallery</title>
+    <title>Hanabi — Gallery</title>
     <link>${esc(origin)}/</link>
     <atom:link href="${esc(origin)}/gallery.xml" rel="self" type="application/rss+xml" />
     <description>Recently published and updated osu! beatmap collections</description>

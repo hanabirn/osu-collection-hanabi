@@ -1442,7 +1442,7 @@ function osdbResponse(collections, baseName) {
     const nonEmpty = (collections || []).filter(c => (c.beatmaps || []).length);
     if (!nonEmpty.length) return L.ephemeral(t('export_empty'));
     const filename = `${baseName.replace(/[^\w.\- ]+/g, '').trim().slice(0, 60) || 'collection'}.osdb`;
-    const bytes = buildOsdb(nonEmpty, 'osu! Collection bot');
+    const bytes = buildOsdb(nonEmpty, 'Hanabi bot');
     const total = nonEmpty.reduce((s, c) => s + c.beatmaps.length, 0);
     // A cover from the first map so the confirmation isn't text-only.
     const coverSet = (nonEmpty[0].beatmaps.find(b => b.mapSetId) || {}).mapSetId;

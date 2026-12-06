@@ -1,4 +1,6 @@
-# osu! 歌曲收藏 · osu! Collection (Hanabi)
+# Hanabi — osu! collections · scores · replays
+
+*(formerly “osu! 歌曲收藏 · osu! Collection”)*
 
 **English** · [繁體中文](README.zh-Hant.md)
 

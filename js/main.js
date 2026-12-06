@@ -252,10 +252,10 @@ function renderSectionBand(tab) {
 const DISCORD_BOT_INVITE_URL = 'https://discord.com/oauth2/authorize?client_id=1546350631881801758&permissions=84992&scope=bot+applications.commands';
 /* The header row has to hold the section links in every language (German
    or Spanish labels run half again as wide as Chinese). When the links
-   don't fit, give way one step at a time: hide the wordmark, tighten the
+   don't fit, give way one step at a time: drop the subtitle, hide the wordmark, tighten the
    links, and finally fold them into the ☰ drawer. Re-run on resize, on a
    language switch and when the login pill changes. */
-const HEADER_FIT_STEPS = ['fit-notitle', 'fit-tight', 'fit-nonav'];
+const HEADER_FIT_STEPS = ['fit-nosub', 'fit-notitle', 'fit-tight', 'fit-nonav'];
 function fitSiteHeader() {
     const header = document.querySelector('.site-header');
     const nav = document.getElementById('site-nav');

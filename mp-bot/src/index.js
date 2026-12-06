@@ -1,4 +1,4 @@
-/* osu! 歌曲收藏 — multiplayer host bot.
+/* Hanabi — multiplayer host bot.
 
    Long-running process. Every POLL_MS it reads the `mp-requests` queue from
    Netlify Blobs; for each new request it opens an osu! multi lobby, invites

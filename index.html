@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>osu! 歌曲收藏</title>
+<title>Hanabi — osu! 收藏・成績・重播</title>
 <meta name="theme-color" content="#a855f7">
 <meta name="description" content="Build, organise and share your osu! beatmap collection — favourites, most-played, categories, PP lookup, farm maps. Export straight to the game as collection.db or .osdb.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="osu! Collection">
-<meta property="og:title" content="osu! Collection">
+<meta property="og:site_name" content="Hanabi">
+<meta property="og:title" content="Hanabi — osu! collections · scores · replays">
 <meta property="og:description" content="Build, organise and share your osu! beatmap collection — export straight to the game as collection.db or .osdb.">
 <meta property="og:url" content="https://osu.hanabirn.xyz/">
 <meta property="og:image" content="https://osu.hanabirn.xyz/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="osu! Collection">
+<meta name="twitter:title" content="Hanabi — osu! collections · scores · replays">
 <meta name="twitter:description" content="Build, organise and share your osu! beatmap collection — export straight to the game as collection.db or .osdb.">
 <meta name="twitter:image" content="https://osu.hanabirn.xyz/assets/icons/icon-512.png">
 <link rel="manifest" href="manifest.json">
@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="osu!收藏">
+<meta name="apple-mobile-web-app-title" content="Hanabi">
 <!-- Apply the saved accent colour before first paint. js/theme.js is
      deferred, so its own top-level applyAccent() runs too late to stop a
      flash of the default pink for a visitor who picked a custom accent;
@@ -58,6 +58,8 @@
 <link rel="stylesheet" href="css/osu.css">
 </head>
 <body>
+<!-- Opening animation, once per tab (js/site-intro.js). Plain script: it must cover the page before the rest is parsed. -->
+<script src="js/site-intro.js"></script>
 
 <header class="site-header">
     <div class="header-corner-left">
@@ -159,7 +161,7 @@
                         <text x="50" y="59" text-anchor="middle" font-family="'Segoe UI', 'Trebuchet MS', sans-serif" font-weight="700" font-size="26" fill="currentColor" stroke="none">osu!</text>
                     </svg>
                 </div>
-                <h1 data-i18n="site_title">osu! 歌曲收藏</h1>
+                <h1><span data-i18n="site_title">Hanabi</span><small class="site-brand-sub" data-i18n="site_brand_sub">osu! 收藏・成績・重播</small></h1>
             </div>
         </div>
     </div>
@@ -1523,7 +1525,7 @@
             <span data-i18n="site_share_label">分享</span>
         </button>
     </div>
-    <p><span data-i18n="site_title">osu! 歌曲收藏</span> · osu! is a trademark of ppy Pty Ltd</p>
+    <p><span data-i18n="site_title">Hanabi</span> · osu! is a trademark of ppy Pty Ltd</p>
     <p class="footer-links">
         <a class="footer-support-link" href="https://ko-fi.com/hanabirn" target="_blank" rel="noopener noreferrer" data-icon="heart" data-icon-gap data-i18n-title="footer_support_title" title="喜歡這個網站的話，可以在 Ko-fi 請我喝杯咖啡"><span data-i18n="footer_support">支持本站（Ko-fi）</span></a>
         <span class="footer-sep" aria-hidden="true">·</span>

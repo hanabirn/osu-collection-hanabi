@@ -11,6 +11,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-05',
         items: [
             {
+                zh: "網站改名叫「Hanabi」（osu! 收藏・成績・重播）：網站早就不只是歌曲收藏了，所以換了個名字，網址和你的資料都不變。打開網站時會有一段約 4 秒的開場動畫（每個分頁只播一次，點一下就跳過；下載程式裡還有音效）。",
+                "zh-Hans": "网站改名叫「Hanabi」（osu! 收藏・成绩・重播）：网站早就不只是歌曲收藏了，所以换了个名字，网址和你的数据都不变。打开网站时会有一段约 4 秒的开场动画（每个标签页只播一次，点一下就跳过；下载程序里还有音效）。",
+                en: "The site is now called Hanabi (osu! collections · scores · replays): it has long been more than a song collection. The address and your data stay the same. Opening the site plays a short 4-second intro (once per tab, click to skip; with sound in the desktop app).",
+                ja: "サイト名を「Hanabi」（osu! コレクション・スコア・リプレイ）に変更しました。もう楽曲コレクションだけのサイトではないためです。アドレスとデータはそのままです。サイトを開くと約 4 秒のオープニングが流れます（タブごとに 1 回、クリックでスキップ。デスクトップアプリでは音付き）。",
+                ko: "사이트 이름이 'Hanabi'(osu! 컬렉션 · 기록 · 리플레이)로 바뀌었어요. 이제 곡 컬렉션만 있는 사이트가 아니라서요. 주소와 데이터는 그대로예요. 사이트를 열면 약 4초짜리 오프닝이 나와요(탭마다 한 번, 클릭하면 건너뛰기, 데스크톱 앱에서는 소리도 나요).",
+                de: "Die Seite heißt jetzt Hanabi (osu!-Sammlungen · Scores · Replays): Sie ist längst mehr als eine Song-Sammlung. Adresse und deine Daten bleiben gleich. Beim Öffnen läuft ein kurzes Intro von etwa 4 Sekunden (einmal pro Tab, Klick überspringt es; in der Desktop-App mit Ton).",
+                es: "El sitio ahora se llama Hanabi (osu!: colecciones · puntuaciones · repeticiones): hace tiempo que es más que una colección de canciones. La dirección y tus datos no cambian. Al abrirlo se ve una intro de unos 4 segundos (una vez por pestaña, clic para saltarla; con sonido en la app de escritorio).",
+                fr: "Le site s'appelle maintenant Hanabi (osu! : collections · scores · replays) : il est depuis longtemps plus qu'une collection de chansons. L'adresse et tes données ne changent pas. À l'ouverture, une courte intro d'environ 4 secondes s'affiche (une fois par onglet, clic pour la passer ; avec du son dans l'app de bureau).",
+                ru: "Сайт теперь называется Hanabi (osu!: коллекции · результаты · реплеи): он давно больше, чем коллекция песен. Адрес и ваши данные не меняются. При открытии показывается короткое интро примерно на 4 секунды (один раз на вкладку, клик пропускает; в приложении для ПК со звуком).",
+            },
+            {
                 zh: "收藏的「篩選」多了「下載狀態」：上傳過 osu!.db 後，可以只看已下載或還沒下載的圖，再用批量下載把缺的一次補齊。",
                 "zh-Hans": "收藏的「筛选」多了「下载状态」：上传过 osu!.db 后，可以只看已下载或还没下载的图，再用批量下载把缺的一次补齐。",
                 en: "The collection's Filters now have a Downloaded filter: after uploading your osu!.db you can show only the maps you have, or only the ones you're missing, and batch-download the missing ones in one go.",

@@ -1,5 +1,5 @@
 'use strict';
-/* osu! 歌曲收藏 desktop app (step 1 prototype).
+/* Hanabi desktop app (the site was called osu! 歌曲收藏 until 2026-12).
 
    The window shows the website itself (the live site, or --site=<url> while
    developing), so the site stays the one place features are built. What the
@@ -23,6 +23,9 @@ const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 
 const LIVE = 'https://osu.hanabirn.xyz';
+// The app was renamed (productName Hanabi), but it keeps the folder it has always used for the visitor's login,
+// settings and collection.db backups, so nothing is lost. Must run before anything reads userData.
+app.setPath('userData', path.join(app.getPath('appData'), 'osu! 歌曲收藏'));
 const arg = (name) => { const a = process.argv.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : null; };
 const SITE = new URL(arg('site') || LIVE).origin;
 // only the site stays inside the window
@@ -375,7 +378,7 @@ function watchReplays(win) {
 function createWindow() {
     const b = settings.bounds || { width: 1440, height: 900 };
     const win = new BrowserWindow({
-        ...b, minWidth: 900, minHeight: 600, title: 'osu! 歌曲收藏', backgroundColor: '#1a1418', autoHideMenuBar: true,
+        ...b, minWidth: 900, minHeight: 600, title: 'Hanabi', backgroundColor: '#1a1418', autoHideMenuBar: true,
         icon: path.join(__dirname, 'icon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,

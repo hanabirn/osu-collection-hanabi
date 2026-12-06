@@ -57,12 +57,12 @@ async function serveVideoPage(request, env, url) {
     const title = meta.title
         ? `${meta.stars ? `[${Number(meta.stars).toFixed(2)} ⭐] ` : ''}${meta.player || ''}${meta.playerB ? ` 🆚 ${meta.playerB}` : ''} | ${meta.artist ? `${meta.artist} - ` : ''}${meta.title} [${meta.version || ''}]${meta.mods ? ` +${meta.mods}` : ''}${Number.isFinite(meta.acc) ? ` ${(meta.acc * 100).toFixed(2)}%` : ''}${meta.playerB && Number.isFinite(meta.accB) ? ` / ${(meta.accB * 100).toFixed(2)}%` : ''}`
         : 'osu! replay';
-    const desc = 'osu! Collection';
+    const desc = 'Hanabi';
     const image = thumb ? `${url.origin}/video/${id}.jpg` : meta.setId ? `https://assets.ppy.sh/beatmaps/${Number(meta.setId)}/covers/card@2x.jpg` : `${url.origin}/assets/icons/icon-512.png`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-<meta property="og:site_name" content="osu! Collection">
+<meta property="og:site_name" content="Hanabi">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="video.other">

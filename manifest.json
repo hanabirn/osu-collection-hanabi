@@ -1,6 +1,6 @@
 {
-    "name": "osu! 歌曲收藏 + PP 查詢",
-    "short_name": "osu!收藏",
+    "name": "Hanabi — osu! 收藏・成績・重播",
+    "short_name": "Hanabi",
     "description": "osu! Beatmap 收藏管理、PP 查詢、皮膚收藏與賽事情報",
     "start_url": "/?pwa=1",
     "id": "/",

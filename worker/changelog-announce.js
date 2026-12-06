@@ -43,7 +43,7 @@ function embedFor(entry, lang) {
         url: bot ? undefined : SITE,
         description,
         color: bot ? 0x5865f2 : 0xf472b6,
-        footer: { text: bot ? 'osu! Collection · Discord bot' : 'osu! Collection · 重新整理網頁就能看到 / reload the page to see it' },
+        footer: { text: bot ? 'Hanabi · Discord bot' : 'Hanabi · 重新整理網頁就能看到 / reload the page to see it' },
     };
 }
 

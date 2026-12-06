@@ -1,4 +1,6 @@
-# osu! 歌曲收藏 · osu! Collection (Hanabi)
+# Hanabi — osu! 收藏・成績・重播
+
+*（舊名「osu! 歌曲收藏」）*
 
 [English](README.md) · **繁體中文**
 

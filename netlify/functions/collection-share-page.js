@@ -59,7 +59,7 @@ exports.handler = async (event) => {
         `<title>${esc(title)}</title>`,
         `<meta name="description" content="${esc(desc)}">`,
         `<meta property="og:type" content="website">`,
-        `<meta property="og:site_name" content="osu! Collection">`,
+        `<meta property="og:site_name" content="Hanabi">`,
         `<meta property="og:title" content="${esc(title)}">`,
         `<meta property="og:description" content="${esc(desc)}">`,
         `<meta property="og:url" content="${esc(pageUrl)}">`,

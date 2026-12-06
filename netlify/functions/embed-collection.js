@@ -72,7 +72,7 @@ exports.handler = async (event) => {
     return html(200, `
     <a class="wrap" href="${esc(collUrl)}" target="_top" rel="noopener">
         <div class="head">
-            <span class="logo">osu! 歌曲收藏</span>
+            <span class="logo">Hanabi</span>
             <span class="title">${name}'s collection</span>
         </div>
         <div class="meta">${esc(bits.join(' · '))}</div>

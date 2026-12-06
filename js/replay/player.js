@@ -2165,7 +2165,7 @@
             c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 6;
             let y = cy + h * 0.17 * 1.05 + h * 0.03;
             c.font = `800 ${Math.round(h * 0.024)}px system-ui, sans-serif`; c.fillStyle = 'rgba(255,255,255,0.7)';
-            c.fillText('osu! Collection', cx, y); y += h * 0.05;
+            c.fillText('Hanabi', cx, y); y += h * 0.05;
             const fit = (text, max) => { let s2 = text; while (s2.length > 4 && c.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === text ? text : s2 + '…'; };
             c.font = `800 ${Math.round(h * 0.046)}px system-ui, sans-serif`; c.fillStyle = '#fff';
             c.fillText(fit(`${map.metadata.Artist || bm.artist} - ${map.metadata.Title || bm.title}`, w * 0.86), cx, y); y += h * 0.06;

@@ -1,4 +1,4 @@
-# osu! 歌曲收藏 — working notes for Claude
+# Hanabi (osu! site, called osu! 歌曲收藏 until 2026-12) — working notes for Claude
 
 ## Layout and UI
 

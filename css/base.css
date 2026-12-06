@@ -2021,8 +2021,17 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
     :root:not([data-site-section]) .section-band-in { min-height: 216px; align-items: flex-end; align-content: flex-end; padding-bottom: 16px; }
 }
 
+/* Wordmark: "Hanabi" with the small "osu! 收藏・成績・重播" line under it. */
+.site-header .site-title-block h1 { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 22px; letter-spacing: 0.01em; text-align: left; }
+.site-header .site-brand-sub {
+    font-size: var(--fs-11); font-weight: 600; line-height: 1.1;
+    letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap;
+}
+
 /* ===== Header fit (js/main.js fitSiteHeader) =====
    Steps taken only when the section links don't fit in this language. */
+/* first step: drop the small subtitle, keep "Hanabi" */
+.site-header.fit-nosub .site-brand-sub { display: none; }
 .site-header.fit-notitle .site-title-block h1 {
     position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }

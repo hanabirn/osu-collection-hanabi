@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>osu! 歌曲收藏</title>
+<title>Hanabi</title>
 <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
 <style>
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1a1418; color: #f4f2f7; font: 15px/1.6 system-ui, "Segoe UI", "Microsoft JhengHei", "Noto Sans", sans-serif; }
@@ -31,15 +31,15 @@
 (function () {
     // [heading, text, button, small print]
     const S = {
-        zh: ['已登入 osu!', '回到「osu! 歌曲收藏」程式就完成了。瀏覽器問要不要開啟程式時，請按允許。', '回到程式', '完成後可以關掉這個分頁。'],
-        'zh-Hans': ['已登录 osu!', '回到「osu! 歌曲收藏」程序就完成了。浏览器问要不要打开程序时，请点允许。', '回到程序', '完成后可以关掉这个标签页。'],
-        en: ['Signed in with osu!', 'Go back to the osu! 歌曲收藏 app to finish. If your browser asks whether to open the app, allow it.', 'Back to the app', 'You can close this tab afterwards.'],
-        ja: ['osu! でログインしました', '「osu! 歌曲收藏」アプリに戻れば完了です。ブラウザーがアプリを開くか尋ねたら許可してください。', 'アプリに戻る', '完了したらこのタブは閉じて構いません。'],
-        ko: ['osu!로 로그인했어요', '"osu! 歌曲收藏" 앱으로 돌아가면 끝나요. 브라우저가 앱을 열지 물으면 허용하세요.', '앱으로 돌아가기', '끝나면 이 탭은 닫아도 돼요.'],
-        de: ['Mit osu! angemeldet', 'Zurück zur App „osu! 歌曲收藏“, dann ist es fertig. Fragt der Browser, ob die App geöffnet werden soll, bitte erlauben.', 'Zurück zur App', 'Danach kannst du diesen Tab schließen.'],
-        es: ['Sesión iniciada con osu!', 'Vuelve a la app «osu! 歌曲收藏» para terminar. Si el navegador pregunta si abrir la app, permítelo.', 'Volver a la app', 'Después puedes cerrar esta pestaña.'],
-        fr: ['Connecté avec osu!', 'Reviens dans l’app « osu! 歌曲收藏 » pour terminer. Si le navigateur demande d’ouvrir l’app, accepte.', 'Revenir à l’app', 'Tu peux ensuite fermer cet onglet.'],
-        ru: ['Вход через osu! выполнен', 'Вернитесь в приложение «osu! 歌曲收藏», чтобы закончить. Если браузер спросит, открыть ли приложение, разрешите.', 'Вернуться в приложение', 'Потом эту вкладку можно закрыть.'],
+        zh: ['已登入 osu!', '回到「Hanabi」程式就完成了。瀏覽器問要不要開啟程式時，請按允許。', '回到程式', '完成後可以關掉這個分頁。'],
+        'zh-Hans': ['已登录 osu!', '回到「Hanabi」程序就完成了。浏览器问要不要打开程序时，请点允许。', '回到程序', '完成后可以关掉这个标签页。'],
+        en: ['Signed in with osu!', 'Go back to the Hanabi app to finish. If your browser asks whether to open the app, allow it.', 'Back to the app', 'You can close this tab afterwards.'],
+        ja: ['osu! でログインしました', '「Hanabi」アプリに戻れば完了です。ブラウザーがアプリを開くか尋ねたら許可してください。', 'アプリに戻る', '完了したらこのタブは閉じて構いません。'],
+        ko: ['osu!로 로그인했어요', '"Hanabi" 앱으로 돌아가면 끝나요. 브라우저가 앱을 열지 물으면 허용하세요.', '앱으로 돌아가기', '끝나면 이 탭은 닫아도 돼요.'],
+        de: ['Mit osu! angemeldet', 'Zurück zur App „Hanabi“, dann ist es fertig. Fragt der Browser, ob die App geöffnet werden soll, bitte erlauben.', 'Zurück zur App', 'Danach kannst du diesen Tab schließen.'],
+        es: ['Sesión iniciada con osu!', 'Vuelve a la app «Hanabi» para terminar. Si el navegador pregunta si abrir la app, permítelo.', 'Volver a la app', 'Después puedes cerrar esta pestaña.'],
+        fr: ['Connecté avec osu!', 'Reviens dans l’app « Hanabi » pour terminer. Si le navigateur demande d’ouvrir l’app, accepte.', 'Revenir à l’app', 'Tu peux ensuite fermer cet onglet.'],
+        ru: ['Вход через osu! выполнен', 'Вернитесь в приложение «Hanabi», чтобы закончить. Если браузер спросит, открыть ли приложение, разрешите.', 'Вернуться в приложение', 'Потом эту вкладку можно закрыть.'],
     };
     let lang = '';
     try { lang = localStorage.getItem('site_lang') || ''; } catch { /* private mode */ }

@@ -69,7 +69,7 @@ self.addEventListener('message', event => {
 self.addEventListener('push', event => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
-    const title = data.title || 'osu! Collection';
+    const title = data.title || 'Hanabi';
     event.waitUntil(self.registration.showNotification(title, {
         body: data.body || '',
         icon: '/assets/icons/icon-192.png',
