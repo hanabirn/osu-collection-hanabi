@@ -7,12 +7,16 @@
    - 從 osu! 刪除: ticked in-game collections are removed (the maps themselves stay in osu!) The app backs the old file up first and refuses while osu! runs (osu! rewrites
      collection.db when it exits, which would undo the write).
    MD5 <-> set comes from osu!.db (js/local-db-match.js parseOsuDb), so only maps that aren't downloaded need the
-   osu! API. In a normal browser this file does nothing: the dialog keeps its upload / download buttons. */
+   osu! API. In a normal browser this file does nothing: the dialog keeps its upload / download buttons.
+   With osu!lazer installed, a switch shows lazer's collections instead (read from a copy of lazer's database):
+   those can only be imported here. Writing into lazer's database from outside could break it, so it isn't offered. */
 (function () {
     const D = window.osuDesktop;
     if (!D || !D.writeCollection) return;
 
-    let data = null;      // { osu: Map name -> Set<md5>, byMd5, byBeatmap: Map beatmapId -> md5 } | { missing: true }
+    let data = null;      // { osu: Map name -> Set<md5>, lazer: Map | null, byMd5, byBeatmap: Map beatmapId -> md5 } | { missing: true }
+    let src = 'stable';   // which game's collections the table shows: 'stable' or 'lazer'
+    const cols = () => (src === 'lazer' && data.lazer ? data.lazer : data.osu);
     let running = null;   // osu! running?
     let backups = { list: [], lastWrite: 0 };
     let busy = false;
@@ -39,6 +43,12 @@
         const res = await fetch(D.collectionUrl()).catch(() => null);
         if (!res || !res.ok) out.missing = true;
         else out.osu = parseCollectionDb(await res.arrayBuffer());
+        out.lazer = null;
+        try {
+            const lz = typeof window.osuLazer === 'function' ? await window.osuLazer() : null;
+            if (lz) out.lazer = new Map(lz.collections.map((c) => [c.name, new Set(c.md5s)]));
+        } catch (err) { console.warn('[desktop-collections] lazer', err); }
+        if (out.missing && out.lazer) src = 'lazer'; // only lazer on this computer
         data = out;
         try { backups = (await D.backups()) || backups; } catch { /* keep */ }
     }
@@ -56,7 +66,7 @@
         if (looking || !data) return;
         const { setById } = osuCollectionBuckets();
         const resolve = resolver(setById);
-        const todo = [...new Set([...data.osu.values()].flatMap((h) => [...h]))].filter((h) => !resolve(h) && !known.has(h)).slice(0, 2000);
+        const todo = [...new Set([...data.osu.values(), ...(data.lazer ? data.lazer.values() : [])].flatMap((h) => [...h]))].filter((h) => !resolve(h) && !known.has(h)).slice(0, 2000);
         if (!todo.length) return;
         looking = true;
         for (let i = 0; i < todo.length; i += 10) {
@@ -75,10 +85,10 @@
     function rows() {
         const { buckets, setById } = osuCollectionBuckets();
         const resolve = resolver(setById);
-        const names = [...buckets.keys(), ...[...data.osu.keys()].filter((n) => !buckets.has(n)).sort((a, b) => a.localeCompare(b))];
+        const names = [...buckets.keys(), ...[...cols().keys()].filter((n) => !buckets.has(n)).sort((a, b) => a.localeCompare(b))];
         return names.map((name) => {
             const site = buckets.get(name) || null;
-            const hashes = data.osu.get(name) || null;
+            const hashes = cols().get(name) || null;
             let osuSets = null, unknown = 0;
             if (hashes) {
                 osuSets = new Set();
@@ -105,21 +115,24 @@
         if (!data) { box.innerHTML = `<p class="dcol-msg">${esc(t('dcol_loading'))}</p>`; return; }
         const list = rows();
         const siteN = list.filter((r) => r.site).length;
-        const osuN = data.osu.size;
+        const osuN = cols().size;
+        const lz = src === 'lazer';
         const allNames = list.map((r) => r.name);
         // what the ticks mean for each button
         const nImport = list.filter((r) => ticked.has(r.name) && r.osuSets).length;
         const nWrite = list.filter((r) => ticked.has(r.name) && r.site).length;
         const canEdit = running === false && !busy;
-        const status = running === null ? '' : running
+        const status = lz ? '' : running === null ? '' : running
             ? `<span class="dcol-dot is-run"></span>${esc(t('dcol_running'))}`
             : `<span class="dcol-dot"></span>${esc(t('dcol_closed'))}`;
         box.innerHTML = `
+            ${data.lazer ? `<div class="dcol-src" role="tablist">${['stable', 'lazer'].map((v) => `<button type="button" role="tab" data-src="${v}" aria-selected="${src === v}">osu!${v}</button>`).join('')}</div>` : ''}
             <div class="dcol-head">
                 <span class="dcol-status">${status}</span>
-                <span class="dcol-sub">${esc(t('dcol_summary', { a: osuN, b: siteN }))}${backups.lastWrite ? ` · ${esc(t('dcol_last', { when: fmtWhen(backups.lastWrite) }))}` : ''}</span>
+                <span class="dcol-sub">${esc(t('dcol_summary', { a: osuN, b: siteN }))}${backups.lastWrite && !lz ? ` · ${esc(t('dcol_last', { when: fmtWhen(backups.lastWrite) }))}` : ''}</span>
             </div>
-            ${data.missing ? `<p class="dcol-msg">${esc(t('dcol_none'))}</p>` : ''}
+            ${data.missing && !lz ? `<p class="dcol-msg">${esc(t('dcol_none'))}</p>` : ''}
+            ${lz ? `<p class="dcol-msg">${esc(t('dcol_lazer_note'))}</p>` : ''}
             <div class="dcol-table" role="table">
                 <div class="dcol-row dcol-th" role="row">
                     <span class="dcol-c-tick">${allNames.length ? `<input type="checkbox" data-all="1" ${ticked.size && allNames.every((n) => ticked.has(n)) ? 'checked' : ''} aria-label="${esc(t('dcol_tick_all'))}" title="${esc(t('dcol_tick_all'))}">` : ''}</span><span>${esc(t('dcol_col_name'))}</span><span class="dcol-num">osu!</span><span class="dcol-num">${esc(t('dcol_col_site'))}</span><span>${esc(t('dcol_col_state'))}</span>
@@ -135,11 +148,11 @@
             </div>
             <div class="dcol-actions">
                 <button type="button" class="btn" data-a="import" ${nImport && !busy ? '' : 'disabled'}>${esc(t('dcol_import_btn', { n: nImport }))}</button>
-                <button type="button" class="btn btn-primary" data-a="write" ${nWrite && canEdit ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_write_btn', { n: nWrite }))}</button>
-                <button type="button" class="btn dcol-del" data-a="delete" ${nImport && canEdit ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_delete_btn', { n: nImport }))}</button>
+                ${lz ? '' : `<button type="button" class="btn btn-primary" data-a="write" ${nWrite && canEdit ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_write_btn', { n: nWrite }))}</button>
+                <button type="button" class="btn dcol-del" data-a="delete" ${nImport && canEdit ? '' : 'disabled'} title="${running ? esc(t('dcol_need_close')) : ''}">${esc(t('dcol_delete_btn', { n: nImport }))}</button>`}
             </div>
-            ${ticked.size ? '' : `<p class="dcol-msg">${esc(t('dcol_tick_hint'))}</p>`}
-            <div class="dcol-foot">
+            ${ticked.size || lz ? '' : `<p class="dcol-msg">${esc(t('dcol_tick_hint'))}</p>`}
+            <div class="dcol-foot"${lz ? ' hidden' : ''}>
                 ${backups.list.length ? `<label>${esc(t('dcol_backups', { n: backups.list.length }))}
                     <select data-a="pick">${backups.list.map((b) => `<option value="${esc(b)}">${esc(fmtWhen(backupWhen(b), true))}</option>`).join('')}</select></label>
                     <button type="button" class="btn btn-ghost" data-a="restore" ${running === false && !busy ? '' : 'disabled'}>${esc(t('dcol_restore'))}</button>` : `<span>${esc(t('dcol_no_backups'))}</span>`}
@@ -152,7 +165,7 @@
     }
 
     async function doImport() {
-        const names = [...ticked].filter((n) => data.osu.has(n));
+        const names = [...ticked].filter((n) => cols().has(n));
         if (!names.length || busy) return;
         if (typeof verifyOsuPassword === 'function' && !(await verifyOsuPassword())) return;
         busy = true; render();
@@ -163,7 +176,7 @@
             for (const name of names) {
                 const entries = [];
                 const left = new Set();
-                for (const h of data.osu.get(name) || []) { const id = resolve(h); if (id > 0) entries.push({ setId: id }); else { unknownHashes.add(h); left.add(h); } }
+                for (const h of cols().get(name) || []) { const id = resolve(h); if (id > 0) entries.push({ setId: id }); else { unknownHashes.add(h); left.add(h); } }
                 named.push({ name, entries, hashes: left });
             }
             // difficulties not on this computer: ask osu! which set they belong to (as the file upload does)
@@ -195,7 +208,7 @@
     }
 
     async function doWrite() {
-        if (busy) return;
+        if (busy || src !== 'stable') return;
         const all = osuCollectionBuckets();
         const setById = all.setById;
         const buckets = new Map([...all.buckets].filter(([n]) => ticked.has(n)));
@@ -241,7 +254,7 @@
     // take the ticked collections out of osu! (only the lists: the maps stay installed)
     async function doDelete() {
         const names = [...ticked].filter((n) => data.osu.has(n));
-        if (busy || !names.length) return;
+        if (busy || !names.length || src !== 'stable') return;
         if (!confirm(t('dcol_delete_confirm', { n: names.length, list: names.slice(0, 8).join('\n') + (names.length > 8 ? '\n…' : '') }))) return;
         busy = true; render();
         try {
@@ -316,6 +329,8 @@
             render();
         });
         box.addEventListener('click', (e) => {
+            const sb = e.target.closest('button[data-src]');
+            if (sb && sb.dataset.src !== src) { src = sb.dataset.src; ticked.clear(); render(); return; }
             const b = e.target.closest('button[data-a]');
             if (!b) return;
             if (b.dataset.a === 'import') doImport();
@@ -338,6 +353,10 @@
     css.textContent = `
     .dcol-modal { width: min(760px, calc(100vw - 32px)); max-width: none; }
     #dcol { display: grid; gap: 10px; }
+    .dcol-src { display: inline-flex; justify-self: start; padding: 2px; gap: 2px; border-radius: 9px; background: var(--bg-input, rgba(255,255,255,.06)); border: 1px solid var(--border-subtle, rgba(255,255,255,.12)); }
+    .dcol-src button { padding: 4px 14px; border: 0; border-radius: 7px; background: none; color: var(--text-muted, rgba(255,255,255,.6)); font: inherit; font-size: var(--fs-13, 13px); font-weight: 700; cursor: pointer; }
+    .dcol-src button[aria-selected="true"] { background: rgba(var(--pink-rgb, 244,114,182), .22); color: #fff; }
+    .dcol-foot[hidden] { display: none; }
     .dcol-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; justify-content: space-between; }
     .dcol-status { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
     .dcol-dot { width: 9px; height: 9px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px rgba(52,211,153,.6); }

@@ -15,7 +15,13 @@
    - ipc 'osu:*' lists the set folders and a set's files, and when osu!.db / Songs last changed
    The one thing the app puts in the osu! folder: a beatmap .osz downloaded from the site goes into Songs, where
    osu! imports it itself (on start; if osu! is running, the app opens the file with it, like a double-click).
-   It never changes osu!'s own files. */
+   It never changes osu!'s own files.
+
+   osu!lazer (when installed), also read only:
+   - its database client.realm is copied into the app's own folder and only the copy is opened (read-only)
+   - osu-local://lazer/<sha-256> serves one of lazer's files (maps, music, skins, replays); also replays/lazer/<sha-256>
+   - a downloaded .osz meant for lazer waits in <app data>/lazer-inbox and is opened with lazer while lazer runs
+     (lazer imports it itself); it is removed once lazer has the set. */
 const { app, BrowserWindow, ipcMain, protocol, net, shell, dialog, session } = require('electron');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -122,6 +128,101 @@ async function listDeep(dir, depth = 3, out = [], pre = '') {
 }
 const REPLAY_DIRS = { r: path.join('Data', 'r'), export: 'Replays' };
 
+// ---------- osu!lazer ----------
+// lazer keeps everything in one Realm database (client.realm) and stores files under their SHA-256
+// (files/<a>/<ab>/<hash>). The app never opens lazer's own database: it copies it into its own folder
+// and opens the copy read-only, so lazer's file can't be changed or upgraded by us.
+let lazer = null; // { dir, exe }
+async function findLazer() {
+    const appdata = process.env.APPDATA ? path.join(process.env.APPDATA, 'osu') : null;
+    const tries = [arg('lazer'), settings.lazerDir, appdata];
+    let dir = null;
+    for (const d of tries) {
+        if (!d) continue;
+        // storage.ini in the usual folder may point lazer's data somewhere else
+        try {
+            const m = /^FullPath\s*=\s*(.+?)\s*$/m.exec(await fs.readFile(path.join(d, 'storage.ini'), 'utf8'));
+            if (m && (await exists(path.join(m[1], 'client.realm')))) { dir = m[1]; break; }
+        } catch { /* no storage.ini */ }
+        if (await exists(path.join(d, 'client.realm'))) { dir = d; break; }
+    }
+    if (!dir) return null;
+    const exes = [settings.lazerExe, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'osulazer', 'current', 'osu!.exe')];
+    let exe = null;
+    for (const x of exes) if (x && (await exists(x))) { exe = x; break; }
+    return { dir, exe };
+}
+const LAZER_COPY = () => path.join(app.getPath('userData'), 'lazer', 'client.realm');
+const lazerStamp = async () => { try { const s = await fs.stat(path.join(lazer.dir, 'client.realm')); return `${s.mtimeMs}:${s.size}`; } catch { return ''; } };
+// a lazer file by its hash, or null
+const lazerFile = (hash) => (lazer && /^[0-9a-f]{64}$/.test(hash) ? path.join(lazer.dir, 'files', hash[0], hash.slice(0, 2), hash) : null);
+// lazer's mods (acronyms) as osu!stable's mod bits, for the parts of the site that show stable mods
+const MOD_BITS = { NF: 1, EZ: 2, TD: 4, HD: 8, HR: 16, SD: 32, DT: 64, RX: 128, HT: 256, NC: 512 | 64, FL: 1024, AT: 2048, SO: 4096, AP: 8192, PF: 16384 | 32,
+    '4K': 32768, '5K': 65536, '6K': 131072, '7K': 262144, '8K': 524288, FI: 1048576, RD: 2097152, CN: 4194304, TP: 8388608, '9K': 16777216, CO: 33554432,
+    '1K': 67108864, '3K': 134217728, '2K': 268435456, SV2: 536870912, MR: 1073741824 };
+const RANKS = ['D', 'C', 'B', 'A', 'S', 'SH', 'X', 'XH']; // lazer's ScoreRank: F = -1, D = 0 … XH = 7
+const json = (s) => { try { return JSON.parse(s || 'null'); } catch { return null; } };
+// lazer's hit counts as stable's six (300 100 50 geki katu miss), per mode
+function lazerCounts(mode, st) {
+    const g = (k) => (st && st[k]) || 0;
+    if (mode === 3) return [g('great'), g('ok'), g('meh'), g('perfect'), g('good'), g('miss')];
+    if (mode === 2) return [g('great'), g('large_tick_hit'), g('small_tick_hit'), 0, g('small_tick_miss'), g('miss') + g('large_tick_miss')];
+    if (mode === 1) return [g('great'), g('ok'), 0, 0, 0, g('miss')];
+    return [g('great'), g('ok'), g('meh'), 0, 0, g('miss')];
+}
+let lazerCache = null; // { stamp, data, files: Map setKey -> [[name, hash]], skins: Map name -> [[name, hash]] }
+let lazerReading = null;
+async function readLazer() {
+    const stamp = await lazerStamp();
+    if (lazerCache && lazerCache.stamp === stamp) return lazerCache;
+    if (lazerReading) return lazerReading;
+    lazerReading = (async () => {
+        const copy = LAZER_COPY();
+        await fs.mkdir(path.dirname(copy), { recursive: true });
+        // a fresh copy (and none of the lock files Realm made beside the last one)
+        for (const f of await fs.readdir(path.dirname(copy))) await fs.rm(path.join(path.dirname(copy), f), { recursive: true, force: true });
+        await fs.copyFile(path.join(lazer.dir, 'client.realm'), copy);
+        const Realm = require('realm');
+        const r = await Realm.open({ path: copy, readOnly: true });
+        try {
+            const maps = [], files = new Map(), skins = new Map(), scores = [], collections = [];
+            for (const s of r.objects('BeatmapSet').filtered('DeletePending == false')) {
+                const key = String(s.ID);
+                files.set(key, s.Files.map((f) => [f.Filename, f.File ? f.File.Hash : '']));
+                for (const b of s.Beatmaps) {
+                    if (!b.MD5Hash) continue;
+                    const m = b.Metadata || {};
+                    // [md5, setId, beatmapId, mode, artist, title, creator, difficulty, set key, .osu file hash]
+                    maps.push([b.MD5Hash, s.OnlineID > 0 ? s.OnlineID : 0, b.OnlineID > 0 ? b.OnlineID : 0, b.Ruleset ? b.Ruleset.OnlineID : 0,
+                        m.Artist || '', m.Title || '', (m.Author && m.Author.Username) || '', b.DifficultyName || '', key, b.Hash || '']);
+                }
+            }
+            for (const s of r.objects('Score').filtered('DeletePending == false')) {
+                const rep = s.Files.find((f) => /\.osr$/i.test(f.Filename) && f.File);
+                const mode = s.Ruleset ? s.Ruleset.OnlineID : 0;
+                const st = json(s.Statistics);
+                const c = lazerCounts(mode, st);
+                const mods = (json(s.Mods) || []).map((m) => m && m.acronym).filter(Boolean);
+                const bits = mods.reduce((a, m) => a | (MOD_BITS[m] || 0), 0) >>> 0;
+                const fc = c[5] === 0 && !(st && st.large_tick_miss) ? 1 : 0;
+                const bm = s.BeatmapInfo;
+                // like a stable replay row (see replayIndex), plus lazer's own accuracy and grade
+                scores.push([rep ? `lazer/${rep.File.Hash}` : '', mode, (bm && bm.MD5Hash) || '', (s.User && s.User.Username) || '', ...c,
+                    Number(s.TotalScore) || 0, s.MaxCombo || 0, fc, bits, s.Date ? s.Date.getTime() : 0,
+                    { lazer: 1, acc: s.Accuracy, rank: s.Rank >= 0 ? RANKS[s.Rank] || 'D' : 'F', mods, online: Number(s.OnlineID) > 0 ? String(s.OnlineID) : '',
+                        legacyOnline: Number(s.LegacyOnlineID) > 0 ? String(s.LegacyOnlineID) : '', beatmapId: bm && bm.OnlineID > 0 ? bm.OnlineID : 0, pp: s.PP || 0 }]);
+            }
+            for (const k of r.objects('Skin').filtered('DeletePending == false')) {
+                if (!k.Files.length) continue; // lazer's own built-in skins have no files
+                skins.set(k.Name, k.Files.map((f) => [f.Filename, f.File ? f.File.Hash : '']));
+            }
+            for (const c of r.objects('BeatmapCollection')) collections.push({ name: c.Name, md5s: [...c.BeatmapMD5Hashes] });
+            return { stamp, files, skins, data: { found: true, stamp, maps, scores, skins: [...skins.keys()], collections } };
+        } finally { r.close(); }
+    })().then((c) => { lazerCache = c; afterLazerRead(); return c; }).finally(() => { lazerReading = null; });
+    return lazerReading;
+}
+
 // ---------- the bridge ----------
 const fromSite = (e) => { try { return new URL(e.senderFrame.url).origin === SITE; } catch { return false; } };
 ipcMain.handle('osu:info', (e) => (fromSite(e) ? info() : null));
@@ -151,12 +252,33 @@ ipcMain.handle('osu:skinFiles', async (e, name) => {
     return dir ? listDeep(dir) : [];
 });
 // ---------- replays ----------
-ipcMain.handle('osu:replays', async (e) => (fromSite(e) && osu ? replayIndex() : []));
-// when osu!.db and the Songs folder last changed: the page reads them again only then
+// stable's (Data\r, Replays) and lazer's (every lazer score that has its replay)
+ipcMain.handle('osu:replays', async (e) => {
+    if (!fromSite(e)) return [];
+    const out = osu ? await replayIndex() : [];
+    if (lazer) { try { for (const s of (await readLazer()).data.scores) if (s[0]) out.push(s); } catch (err) { console.warn('[lazer]', err.message); } }
+    return out;
+});
+// when osu!.db, the Songs folder and lazer's database last changed: the page reads them again only then
 ipcMain.handle('osu:stamp', async (e) => {
-    if (!fromSite(e) || !osu) return null;
+    if (!fromSite(e) || (!osu && !lazer)) return null;
     const t = async (p) => { try { return (await fs.stat(p)).mtimeMs; } catch { return 0; } };
-    return `${await t(path.join(osu.dir, 'osu!.db'))}:${await t(osu.songs)}`;
+    return `${osu ? await t(path.join(osu.dir, 'osu!.db')) : 0}:${osu ? await t(osu.songs) : 0}:${lazer ? await lazerStamp() : ''}`;
+});
+// ---------- osu!lazer ----------
+ipcMain.handle('lazer:info', async (e) => (fromSite(e) ? { found: !!lazer, dir: lazer ? lazer.dir : null, exe: !!(lazer && lazer.exe), stable: !!osu, target: oszTarget(), waiting: await inboxFiles().then((l) => l.length) } : null));
+// { found, stamp, maps: [[md5, setId, beatmapId, mode, artist, title, creator, difficulty, set key, .osu hash]], scores, skins: [names], collections }
+ipcMain.handle('lazer:data', async (e) => {
+    if (!fromSite(e) || !lazer) return { found: false };
+    try { return (await readLazer()).data; } catch (err) { return { found: true, error: String(err.message || err) }; }
+});
+ipcMain.handle('lazer:setFiles', async (e, key) => (fromSite(e) && lazer && typeof key === 'string' ? ((await readLazer()).files.get(key) || []) : []));
+ipcMain.handle('lazer:skinFiles', async (e, name) => (fromSite(e) && lazer && typeof name === 'string' ? ((await readLazer()).skins.get(name) || []) : []));
+// where a beatmap downloaded in the app goes: 'stable' (Songs), 'lazer' or 'both'
+ipcMain.handle('lazer:setTarget', async (e, v) => {
+    if (!fromSite(e) || !['stable', 'lazer', 'both'].includes(v)) return oszTarget();
+    settings.oszTarget = v; await saveSettings();
+    return oszTarget();
 });
 // ---------- osu!'s collections (collection.db) ----------
 // Written only with osu! closed (osu! rewrites the file when it exits), after a copy of the old file goes to
@@ -196,10 +318,10 @@ async function writeCollection(buf) {
     settings.lastCollectionWrite = Date.now(); await saveSettings();
     return backup;
 }
-ipcMain.handle('osu:running', (e) => (fromSite(e) ? osuRunning() : null));
+ipcMain.handle('osu:running', async (e) => (fromSite(e) ? (await osuRunning()).stable : null)); // stable only: lazer doesn't use collection.db
 ipcMain.handle('osu:writeCollection', async (e, bytes) => {
     if (!fromSite(e) || !osu) return { ok: false, error: 'no-osu' };
-    if (await osuRunning()) return { ok: false, error: 'running' };
+    if ((await osuRunning()).stable) return { ok: false, error: 'running' };
     try { return { ok: true, backup: await writeCollection(Buffer.from(bytes)) }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
 ipcMain.handle('osu:backups', async (e) => {
@@ -210,7 +332,7 @@ ipcMain.handle('osu:backups', async (e) => {
 });
 ipcMain.handle('osu:restoreCollection', async (e, name) => {
     if (!fromSite(e) || !osu || typeof name !== 'string' || !/^collection-\d{8}-\d{6}\.db$/.test(name)) return { ok: false, error: 'bad' };
-    if (await osuRunning()) return { ok: false, error: 'running' };
+    if ((await osuRunning()).stable) return { ok: false, error: 'running' };
     try { return { ok: true, backup: await writeCollection(await fs.readFile(path.join(BACKUPS(), name))) }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
 
@@ -234,7 +356,11 @@ function localFile(host, parts) {
     if (host === 'songs') return inSongs(...parts);
     if (host === 'osu') return osu && parts.length === 1 && OSU_FILES.has(parts[0].toLowerCase()) ? path.join(osu.dir, parts[0]) : null;
     if (host === 'skins') return inOsu('Skins', ...parts);
-    if (host === 'replays') return parts.length === 2 && REPLAY_DIRS[parts[0]] && /\.osr$/i.test(parts[1]) ? inOsu(REPLAY_DIRS[parts[0]], parts[1]) : null;
+    if (host === 'replays') {
+        if (parts.length === 2 && parts[0] === 'lazer') return lazerFile(parts[1]);
+        return parts.length === 2 && REPLAY_DIRS[parts[0]] && /\.osr$/i.test(parts[1]) ? inOsu(REPLAY_DIRS[parts[0]], parts[1]) : null;
+    }
+    if (host === 'lazer') return parts.length === 1 ? lazerFile(parts[0]) : null; // osu-local://lazer/<sha-256>
     return null;
 }
 protocol.registerSchemesAsPrivileged([{ scheme: 'osu-local', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
@@ -251,27 +377,87 @@ function serveLocal() {
 }
 
 // ---------- the window ----------
-// a beatmap downloaded from the site (js/osu.js fetchBeatmapsetBlob names it "<set id> Artist - Title.osz" in the app)
-// goes straight into Songs, no save dialog per file; anything else is saved the usual way
+// A beatmap downloaded from the site (js/osu.js fetchBeatmapsetBlob names it "<set id> Artist - Title.osz" in the app)
+// goes to osu! without a save dialog: into stable's Songs, to lazer, or both (the visitor's choice when both are
+// installed). Anything else is saved the usual way.
+const oszTarget = () => {
+    const want = settings.oszTarget;
+    if (osu && lazer && lazer.exe) return ['stable', 'lazer', 'both'].includes(want) ? want : 'stable';
+    return osu ? 'stable' : lazer && lazer.exe ? 'lazer' : null;
+};
+// lazer has no Songs folder: its maps wait in <app data>/lazer-inbox until lazer is running, then are opened with it
+// (lazer imports a file passed to it, also when it is already open). Removed once lazer has the set.
+const INBOX = () => path.join(app.getPath('userData'), 'lazer-inbox');
+async function inboxFiles() { try { return (await fs.readdir(INBOX())).filter((n) => /\.osz$/i.test(n)); } catch { return []; } }
+const freePath = (dir, name) => {
+    let dest = path.join(dir, name);
+    for (let i = 2; require('node:fs').existsSync(dest); i++) dest = path.join(dir, name.replace(/\.osz$/i, ` (${i}).osz`));
+    return dest;
+};
 function handleDownloads() {
     session.defaultSession.on('will-download', (e, item) => {
         const name = path.basename(item.getFilename());
-        if (!osu || !/\.osz$/i.test(name)) return;
-        let dest = path.join(osu.songs, name);
-        for (let i = 2; require('node:fs').existsSync(dest); i++) dest = path.join(osu.songs, name.replace(/\.osz$/i, ` (${i}).osz`));
+        const target = oszTarget();
+        if (!target || !/\.osz$/i.test(name)) return;
+        const toLazer = target !== 'stable';
+        let dest;
+        if (target === 'lazer') { require('node:fs').mkdirSync(INBOX(), { recursive: true }); dest = freePath(INBOX(), name); }
+        else dest = freePath(osu.songs, name);
         item.setSavePath(dest);
-        // osu! only looks at Songs when it starts (or F5 in song select). If it's running, open the file with it,
+        // osu! only looks at Songs when it starts (or F5 in song select). If it's running, the file is opened with it,
         // as a double-click would: the running osu! imports it right away. During a batch download they wait for the end.
-        item.once('done', (ev, state) => { if (state === 'completed') { toImport.push(dest); if (!holding) importNow(); } });
+        item.once('done', async (ev, state) => {
+            if (state !== 'completed') return;
+            if (target !== 'lazer') toImport.push(dest);
+            if (toLazer) {
+                if (target === 'both') { try { await fs.mkdir(INBOX(), { recursive: true }); await fs.copyFile(dest, freePath(INBOX(), name)); } catch { /* stable still has it */ } }
+                lazerPending = true;
+            }
+            if (!holding) importNow();
+        });
     });
 }
-// downloaded .osz files not handed to osu! yet; holding = the site is in the middle of a batch download
+// downloaded .osz files not handed to stable yet; holding = the site is in the middle of a batch download
 let toImport = [];
+let lazerPending = false;
 let holding = false;
+const spawnDetached = (exe, args) => { try { require('node:child_process').spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: false }).unref(); return true; } catch { return false; } };
 async function importNow() {
     const files = toImport; toImport = [];
-    if (!files.length || !(await osuRunning())) return; // osu! closed: they wait in Songs for its next start
-    for (const f of files) { shell.openPath(f); await new Promise((r) => setTimeout(r, 400)); }
+    const run = await osuRunning();
+    // stable: opened with stable itself (not with whatever .osz files open with: that may be lazer, which would
+    // take the file out of Songs). Closed: they wait in Songs for its next start.
+    if (files.length && run.stable) {
+        const exe = path.join(osu.dir, 'osu!.exe');
+        for (const f of files) { if (!spawnDetached(exe, [f])) shell.openPath(f); await new Promise((r) => setTimeout(r, 400)); }
+    }
+    if (lazerPending || (await inboxFiles()).length) sendToLazer(run.lazer);
+}
+// the lazer inbox: handed to lazer while it runs (checked every 15 s while anything waits)
+let inboxTimer = null;
+const sentToLazer = new Set();
+async function sendToLazer(running) {
+    clearTimeout(inboxTimer);
+    await afterLazerRead(); // sets lazer already has need nothing
+    const names = await inboxFiles();
+    if (!names.length || !lazer || !lazer.exe) { lazerPending = false; return; }
+    if (running === undefined) running = (await osuRunning()).lazer;
+    const fresh = names.filter((n) => !sentToLazer.has(n));
+    if (running && fresh.length) {
+        fresh.forEach((n) => sentToLazer.add(n));
+        spawnDetached(lazer.exe, fresh.map((n) => path.join(INBOX(), n)));
+    }
+    lazerPending = false;
+    inboxTimer = setTimeout(() => sendToLazer(), 15000);
+}
+// after each read of lazer's database: files of sets lazer now has are done
+async function afterLazerRead() {
+    if (!lazerCache) return;
+    const have = new Set(lazerCache.data.maps.map((m) => m[1]).filter(Boolean));
+    for (const n of await inboxFiles()) {
+        const id = Number((/^(\d+)\s/.exec(n) || [])[1]);
+        if (id && have.has(id)) { await fs.rm(path.join(INBOX(), n), { force: true }); sentToLazer.delete(n); }
+    }
 }
 let releaseTimer = null;
 function holdImports(on) {
@@ -280,11 +466,28 @@ function holdImports(on) {
     // a moment for the last file of the run to finish saving, so osu! gets them all in one go
     releaseTimer = setTimeout(() => { holding = false; importNow(); }, 1500);
 }
-function osuRunning() {
-    return new Promise((res) => {
-        require('node:child_process').execFile('tasklist', ['/FI', 'IMAGENAME eq osu!.exe', '/NH'], { windowsHide: true },
-            (err, out) => res(!err && /osu!\.exe/i.test(out || '')));
-    });
+// Which osu! is running. Both are "osu!.exe": told apart by where the program is. A copy whose path can't be read
+// counts as stable (so collection.db is never written while some osu! might have it open).
+const pidPath = new Map(); // process id -> program path ('?' when it can't be read), so PowerShell runs once per process
+const run = (exe, args) => new Promise((res) => require('node:child_process').execFile(exe, args, { windowsHide: true, timeout: 8000 }, (err, out) => res(err ? null : String(out || ''))));
+async function osuRunning() {
+    // tasklist is quick: the ids of every osu!.exe (checked every 2 s while the collection dialog is open)
+    const list = await run('tasklist', ['/FI', 'IMAGENAME eq osu!.exe', '/FO', 'CSV', '/NH']);
+    if (list == null) return { stable: false, lazer: false };
+    const pids = [...list.matchAll(/^"osu!\.exe","(\d+)"/gim)].map((m) => m[1]);
+    if (!pids.length) return { stable: false, lazer: false };
+    const unknown = pids.filter((p) => !pidPath.has(p));
+    if (unknown.length) {
+        const ps = `Get-Process -Id ${unknown.join(',')} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id)|$($_.Path)" }`;
+        const out = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps]);
+        for (const p of unknown) pidPath.set(p, '?');
+        for (const line of String(out || '').split(/\r?\n/)) { const m = /^(\d+)\|(.*)$/.exec(line.trim()); if (m && m[2]) pidPath.set(m[1], m[2]); }
+    }
+    for (const p of [...pidPath.keys()]) if (!pids.includes(p)) pidPath.delete(p);
+    const lazerDir = lazer && lazer.exe ? path.dirname(path.dirname(lazer.exe)).toLowerCase() : null; // …\osulazer
+    const isLazer = (p) => p !== '?' && ((lazerDir && p.toLowerCase().startsWith(lazerDir)) || /\\osulazer\\/i.test(p));
+    const paths = pids.map((p) => pidPath.get(p));
+    return { stable: paths.some((p) => !isLazer(p)), lazer: paths.some(isLazer) };
 }
 
 // ---------- replays: a list of every replay in Data\r and Replays ----------
@@ -375,6 +578,33 @@ function watchReplays(win) {
     }
 }
 
+// lazer saved something (a new score after a play): read its database again and tell the page about new replays
+function watchLazer(win) {
+    if (!lazer) return;
+    let timer = null;
+    let known = null; // replay keys already seen
+    const check = async () => {
+        try {
+            const keys = (await readLazer()).data.scores.filter((s) => s[0]);
+            if (!known) { known = new Set(keys.map((s) => s[0])); return; }
+            let origin = null; try { origin = new URL(win.webContents.getURL()).origin; } catch { /* none */ }
+            for (const s of keys) {
+                if (known.has(s[0])) continue;
+                known.add(s[0]);
+                if (!win.isDestroyed() && origin === SITE) win.webContents.send('osu:newReplay', s);
+            }
+        } catch (err) { console.warn('[lazer]', err.message); }
+    };
+    check();
+    try {
+        require('node:fs').watch(lazer.dir, (ev, name) => {
+            if (name !== 'client.realm') return;
+            clearTimeout(timer);
+            timer = setTimeout(check, 3000); // lazer writes in bursts
+        });
+    } catch { /* can't watch: the list still updates when the page asks */ }
+}
+
 function createWindow() {
     const b = settings.bounds || { width: 1440, height: 900 };
     const win = new BrowserWindow({
@@ -420,9 +650,13 @@ else {
     app.whenReady().then(async () => {
         await loadSettings();
         osu = await findOsu();
+        lazer = await findLazer();
         serveLocal();
         handleDownloads();
-        watchReplays(createWindow());
+        const win = createWindow();
+        watchReplays(win);
+        watchLazer(win);
+        if ((await inboxFiles()).length) sendToLazer(); // maps still waiting for lazer from last time
     });
     app.on('window-all-closed', () => app.quit());
 }

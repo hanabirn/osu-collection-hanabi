@@ -10,6 +10,8 @@
      global leaderboard lists every local score on the set, newest first,
      with ▶ for its replay (Data\r) and a link to the score on osu! when it
      was submitted.
+   osu!lazer's scores (the app reads a copy of lazer's database) are added the same way, with lazer's own
+   accuracy and grade, and ▶ plays the replay lazer keeps for each score.
    Format: osu! wiki, "Legacy database file structure" (scores.db). */
 (function () {
     const D = window.osuDesktop;
@@ -52,12 +54,39 @@
         }
         return { byMd5, count };
     }
+    // osu!lazer's scores (the app reads them from a copy of lazer's database) in the same shape, with lazer's
+    // own accuracy and grade (s.lazer) and the replay's key
+    function lazerScores(lz) {
+        const byMd5 = new Map();
+        let count = 0;
+        for (const r of (lz && lz.scores) || []) {
+            const [key, mode, md5, player, a, b, c, g, k, m, score, combo, perfect, mods, ms, x] = r;
+            if (!md5) continue;
+            const s = { mode, md5, player, c: [a, b, c, g, k, m], score, combo, perfect: !!perfect, mods, ms, onlineId: '', lazer: { ...x, key } };
+            if (!byMd5.has(md5)) byMd5.set(md5, []);
+            byMd5.get(md5).push(s);
+            count++;
+        }
+        return { byMd5, count };
+    }
     let scoresP = null;
     let dirty = true;
+    // stable's scores.db and lazer's scores together, per map MD5 (either may be missing)
     function localScores() {
         if (!scoresP || dirty) {
             dirty = false;
-            const p = fetch(D.scoresUrl()).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`scores.db ${r.status}`)))).then(parseScoresDb);
+            const stable = fetch(D.scoresUrl()).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`scores.db ${r.status}`)))).then(parseScoresDb);
+            const lazer = typeof window.osuLazer === 'function' ? window.osuLazer().then(lazerScores) : Promise.resolve(null);
+            const p = Promise.all([stable.catch(() => null), lazer.catch(() => null)]).then(([st, lz]) => {
+                if (!st && !lz) throw new Error('no scores');
+                const out = { byMd5: new Map(), count: 0 };
+                for (const part of [st, lz]) {
+                    if (!part) continue;
+                    out.count += part.count;
+                    for (const [md5, list] of part.byMd5) out.byMd5.set(md5, [...(out.byMd5.get(md5) || []), ...list]);
+                }
+                return out;
+            });
             p.catch((err) => { console.warn('[desktop-scores]', err); if (scoresP === p) scoresP = null; });
             scoresP = p;
         }
@@ -67,6 +96,7 @@
 
     /* ----- accuracy and grade, as osu!stable works them out ----- */
     function accOf(s) {
+        if (s.lazer && s.lazer.acc >= 0) return s.lazer.acc; // lazer works accuracy out its own way
         const [a, b, c, g, k, m] = s.c;
         if (s.mode === 1) { const t = a + b + m; return t ? (a + b / 2) / t : 1; }
         if (s.mode === 2) { const t = a + b + c + k + m; return t ? (a + b + c) / t : 1; }
@@ -74,6 +104,7 @@
         const t = a + b + c + m; return t ? (300 * a + 100 * b + 50 * c) / (300 * t) : 1;
     }
     function gradeOf(s) {
+        if (s.lazer && s.lazer.rank) return s.lazer.rank;
         const [a, b, c, , , m] = s.c;
         const acc = accOf(s);
         let g;
@@ -87,7 +118,14 @@
         if ((g === 'X' || g === 'S') && (s.mods & (8 | 1024))) g += 'H'; // HD / FL: silver
         return g;
     }
-    const replayKey = (s) => `r/${s.md5}-${s.ticks - 504911232000000000n}.osr`; // Data\r names them by map MD5 and the date as a file time
+    // Data\r names them by map MD5 and the date as a file time; lazer's by the file's hash
+    const replayKey = (s) => (s.lazer ? s.lazer.key : `r/${s.md5}-${s.ticks - 504911232000000000n}.osr`);
+    // the score on the osu! website: stable's (and lazer's legacy) by mode, lazer's own without
+    const modePath = ['osu', 'taiko', 'fruits', 'mania'];
+    const onlineUrl = (s) => {
+        if (s.lazer) return s.lazer.online ? `https://osu.ppy.sh/scores/${s.lazer.online}` : s.lazer.legacyOnline ? `https://osu.ppy.sh/scores/${modePath[s.mode]}/${s.lazer.legacyOnline}` : '';
+        return s.onlineId ? `https://osu.ppy.sh/scores/${modePath[s.mode]}/${s.onlineId}` : '';
+    };
 
     /* ----- 通關進度 from local scores ----- */
     let localSets = 0; // sets of the collection worked out from scores.db
@@ -108,6 +146,7 @@
             for (const s of sc.byMd5.get(md5) || []) {
                 if (s.mode !== x.mode) continue;
                 const g = gradeOf(s);
+                if (g === 'F') continue; // a failed play (only lazer keeps them) isn't a clear
                 if (!r || order(g) > order(r)) r = g;
                 if (s.perfect) fc = true;
             }
@@ -192,22 +231,22 @@
             <button type="button" role="tab" data-v="mine" title="${escHtml(t('bm_mine_title'))}">${escHtml(t('bm_lb_mine'))} <small>${mineRows.length}</small></button>
         </span>`;
         tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => showMineView(b.dataset.v === 'mine')));
-        const modePath = ['osu', 'taiko', 'fruits', 'mania'];
         box.innerHTML = mineRows.length ? `
             <div class="bm-mine-head" aria-hidden="true"><span>${escHtml(t('bm_col_date'))}</span><span>${escHtml(t('drawer_pick_diff'))}</span><span>Mods</span><span>${escHtml(t('bm_col_acc'))}</span><span></span><span>Combo</span><span></span></div>
             <ol class="bm-mine-list">${mineRows.map(({ s, e }, i) => {
                 const g = gradeOf(s);
-                const mods = typeof decodeOsuMods === 'function' ? decodeOsuMods(s.mods).filter((m) => m !== 'NM') : [];
+                const mods = s.lazer ? s.lazer.mods.filter((m) => m !== 'CL') : typeof decodeOsuMods === 'function' ? decodeOsuMods(s.mods).filter((m) => m !== 'NM') : [];
+                const url = onlineUrl(s);
                 return `<li class="bm-mine-row${e.beatmapId === beatmapId ? ' is-cur' : ''}">
                     <span class="bm-mine-date">${escHtml(fmtDate(s.ms))}</span>
-                    <span class="bm-mine-diff" title="${escHtml(e.version)}">${escHtml(e.version)}${s.player ? `<small>${escHtml(s.player)}</small>` : ''}</span>
+                    <span class="bm-mine-diff" title="${escHtml(e.version)}">${escHtml(e.version)}<small>${escHtml(s.player || '')}${s.lazer ? `${s.player ? ' · ' : ''}<i class="bm-mine-lz">lazer</i>` : ''}</small></span>
                     <span class="bm-mine-mods">${mods.length ? '+' + escHtml(mods.join('')) : '—'}</span>
                     <span class="bm-mine-acc">${(accOf(s) * 100).toFixed(2)}%</span>
                     <span class="lb-grade grade-${OSU_RANK_CLASS[g] || 'f'}${g === 'XH' || g === 'SH' ? ' silver' : ''}">${escHtml(SC_GRADE_LABEL[g] || g)}</span>
                     <span class="bm-mine-combo">${s.combo.toLocaleString()}x${s.perfect ? ' <b>FC</b>' : ''}</span>
                     <span class="bm-mine-acts">
                         <button type="button" class="bm-mine-play" data-i="${i}" title="${escHtml(t('bm_mine_replay'))}" aria-label="${escHtml(t('bm_mine_replay'))}">▶</button>
-                        ${s.onlineId ? `<a class="bm-mine-link" href="https://osu.ppy.sh/scores/${modePath[s.mode]}/${s.onlineId}" target="_blank" rel="noopener noreferrer" title="${escHtml(t('bm_mine_online'))}" aria-label="${escHtml(t('bm_mine_online'))}">${icon('externalLink')}</a>` : ''}
+                        ${url ? `<a class="bm-mine-link" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escHtml(t('bm_mine_online'))}" aria-label="${escHtml(t('bm_mine_online'))}">${icon('externalLink')}</a>` : ''}
                     </span>
                 </li>`;
             }).join('')}</ol>` : `<p class="bm-note">${escHtml(t('bm_mine_none'))}</p>`;
@@ -217,7 +256,7 @@
             try {
                 const res = await fetch(D.replayUrl(replayKey(row.s)));
                 if (!res.ok) throw new Error(String(res.status));
-                const file = new File([await res.arrayBuffer()], replayKey(row.s).slice(2));
+                const file = new File([await res.arrayBuffer()], replayKey(row.s).split('/').pop());
                 if (typeof closeBeatmapDrawer === 'function') closeBeatmapDrawer();
                 window.loadReplayFile(file);
             } catch { b.disabled = true; b.title = t('bm_mine_no_replay'); }
@@ -247,6 +286,7 @@
     .bm-mine-acc { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
     .bm-mine-combo { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .bm-mine-combo b { color: #7ee08a; font-size: var(--fs-11); }
+    .bm-mine-lz { font-style: normal; font-weight: 700; color: #f9a8d4; }
     .bm-mine-acts { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
     .bm-mine-play { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--pink); color: #fff; font-size: 12px; cursor: pointer; padding-left: 2px; }
     .bm-mine-play:disabled { opacity: .35; cursor: default; }

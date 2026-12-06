@@ -72,6 +72,12 @@
   opens it with osu! (like a double-click), a batch download only at the end.
   osu!'s own files are never changed by that. Anything that writes to osu! files
   (collection.db) needs a backup first and osu! closed.
+- osu!lazer (step 6, 2026-12-05): never open or write lazer's own client.realm. The app copies it
+  into its own folder and opens only the copy, read-only (npm `realm`). Lazer collections are
+  import-only on the site. A .osz meant for lazer waits in `<app data>/lazer-inbox` and is handed to
+  lazer's own exe while lazer runs (lazer imports it); stable and lazer are both `osu!.exe`, told
+  apart by program path. Don't test the hand-over with a set lazer lacks without asking: it imports
+  into the user's real lazer.
 - The app has its own browser storage: a visitor's collection reaches it by
   signing in with osu! (cloud sync), not from Chrome.
 - Test it through remote debugging: start with `--remote-debugging-port=9333`.

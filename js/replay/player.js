@@ -43,8 +43,9 @@
             judges: ['MAX', '300', '200', '100', '50', 'MISS'],
             labels: {},
             colors: () => window.replayMania.JUDGE_COLOR,
-            record: (r) => ({ MAX: r.nGeki, 300: r.n300, 200: r.nKatu, 100: r.n100, 50: r.n50, MISS: r.nMiss }),
-            acc: (c) => { const n = c.MAX + c[300] + c[200] + c[100] + c[50] + c.MISS; return n ? (300 * (c.MAX + c[300]) + 200 * c[200] + 100 * c[100] + 50 * c[50]) / (300 * n) : 1; },
+            // a lazer score's accuracy as osu! shows it (a MAX counts 305; js/replay/formats.js)
+            record: (r) => ({ MAX: r.nGeki, 300: r.n300, 200: r.nKatu, 100: r.n100, 50: r.n50, MISS: r.nMiss, lazerAcc: r.lazerAcc }),
+            acc: (c) => { if (c.lazerAcc != null) return c.lazerAcc; const n = c.MAX + c[300] + c[200] + c[100] + c[50] + c.MISS; return n ? (300 * (c.MAX + c[300]) + 200 * c[200] + 100 * c[100] + 50 * c[50]) / (300 * n) : 1; },
             prepare: (map, replay) => window.replayMania.prepareMania(map, replay),
             draw: (ctx, view, prep, t) => window.replayMania.drawMania(ctx, view, prep, t),
             skin: (skin, prep) => skin.forKeys(prep.keys),
@@ -341,6 +342,7 @@
         if (!D || !D.files || typeof window.osuLocalDb !== 'function') return null;
         const db = await window.osuLocalDb();
         const e = db && db.byMd5.get(md5);
+        if (e && e.lazer && D.lazerSetFiles) return lazerMapSource(D, e);
         if (!e || !e.folder || !e.file) return null;
         const entries = (await D.files(e.folder, true)).map((name) => ({ name }));
         const norm = (n) => String(n || '').toLowerCase().replace(/\\/g, '/');
@@ -353,6 +355,22 @@
         const osuEntry = byName(e.file);
         if (!osuEntry) return null; // osu!.db still lists it, but it's gone from the disk
         // what the osu! API would say, for maps it doesn't know (no pp or leaderboard for those)
+        const bm = { beatmap_id: e.beatmapId > 0 ? e.beatmapId : 0, beatmapset_id: e.setId > 0 ? e.setId : 0, artist: e.artist, title: e.title, creator: e.creator, version: e.version, local: true };
+        return { zip: { entries, read, byName }, osuEntry, bm };
+    }
+
+    // the same from osu!lazer, which keeps a set's files under their hashes (window.osuDesktop.lazerSetFiles)
+    async function lazerMapSource(D, e) {
+        const entries = (await D.lazerSetFiles(e.lazer.key)).map(([name, hash]) => ({ name, hash }));
+        const norm = (n) => String(n || '').toLowerCase().replace(/\\/g, '/');
+        const byName = (n) => { const want = norm(n); return entries.find((x) => norm(x.name) === want); };
+        const read = async (entry) => {
+            const res = await fetch(D.lazerFileUrl(entry.hash));
+            if (!res.ok) throw new Error(L('譜面組裡找不到這個難度'));
+            return new Uint8Array(await res.arrayBuffer());
+        };
+        const osuEntry = entries.find((x) => x.hash === e.lazer.hash); // the .osu file is the one with the beatmap's hash
+        if (!osuEntry) return null;
         const bm = { beatmap_id: e.beatmapId > 0 ? e.beatmapId : 0, beatmapset_id: e.setId > 0 ? e.setId : 0, artist: e.artist, title: e.title, creator: e.creator, version: e.version, local: true };
         return { zip: { entries, read, byName }, osuEntry, bm };
     }
@@ -1197,14 +1215,16 @@
             e.target.value = '';
             if (rec && rec.file) applySkinFile(new File([rec.file], rec.name), false);
         });
-        // the desktop app: the skins in the visitor's own osu!\Skins folder
+        // the desktop app: the skins in the visitor's own osu!\Skins folder, and osu!lazer's (value "lazer:<name>")
         const D = window.osuDesktop;
         if (D && D.skins) {
-            D.skins().then((names) => {
+            Promise.all([D.skins().catch(() => []), D.lazer ? D.lazer().then((x) => (x && x.skins) || [], () => []) : []]).then(([names, lz]) => {
                 const sel = $('rp-skin-osu');
-                if (!sel || !names.length) return;
-                names.sort((a, b) => a.localeCompare(b));
-                sel.insertAdjacentHTML('beforeend', names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join(''));
+                if (!sel || (!names.length && !lz.length)) return;
+                const opts = (list, pre) => list.slice().sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(pre + n)}">${esc(n)}</option>`).join('');
+                sel.insertAdjacentHTML('beforeend', lz.length
+                    ? `${names.length ? `<optgroup label="osu!stable">${opts(names, '')}</optgroup>` : ''}<optgroup label="osu!lazer">${opts(lz, 'lazer:')}</optgroup>`
+                    : opts(names, ''));
                 sel.hidden = false;
             }).catch(() => {});
             $('rp-skin-osu').addEventListener('change', async (e) => {
@@ -1214,16 +1234,21 @@
                 $('rp-skin-name').textContent = L('讀取中…');
                 try {
                     // only what the player uses: images, skin.ini and sounds, packed as an .osk
-                    const want = (await D.skinFiles(name)).filter((f) => /\.(png|jpe?g|ini|wav|ogg|mp3)$/i.test(f));
+                    const fromLazer = name.startsWith('lazer:');
+                    const skinName = fromLazer ? name.slice(6) : name;
+                    const all = fromLazer
+                        ? (await D.lazerSkinFiles(skinName)).map(([f, hash]) => ({ f, url: D.lazerFileUrl(hash) }))
+                        : (await D.skinFiles(skinName)).map((f) => ({ f, url: D.skinUrl(skinName, f) }));
+                    const want = all.filter((x) => /\.(png|jpe?g|ini|wav|ogg|mp3)$/i.test(x.f));
                     const files = [];
                     for (let i = 0; i < want.length; i += 16) {
-                        await Promise.all(want.slice(i, i + 16).map(async (f) => {
-                            const res = await fetch(D.skinUrl(name, f));
+                        await Promise.all(want.slice(i, i + 16).map(async ({ f, url }) => {
+                            const res = await fetch(url);
                             if (res.ok) files.push({ name: f, data: new Uint8Array(await res.arrayBuffer()) });
                         }));
                     }
                     if (!files.length) throw new Error('empty skin');
-                    await applySkinFile(new File([window.replayFormats.writeZip(files)], `${name}.osk`), false);
+                    await applySkinFile(new File([window.replayFormats.writeZip(files)], `${skinName}.osk`), false);
                 } catch (err) {
                     console.error('osu! skin failed', err);
                     $('rp-skin-name').textContent = L('讀不到這個皮膚');

@@ -77,7 +77,9 @@
     const MINE_PER_PAGE = 20;
     const mine = { rows: null, db: null, mode: -1, q: '', page: 0, busy: false, error: '' };
     // a row from the app: [key, mode, mapMd5, player, n300, n100, n50, geki, katu, miss, score, combo, perfect, mods, ms]
+    // (osu!lazer's add r[15] = { lazer: 1, acc, rank, mods: [acronyms], … }: lazer's own accuracy and grade)
     const mineAcc = (r) => {
+        if (r[15] && r[15].acc >= 0) return r[15].acc;
         const [, mode, , , a, b, c, g, k, m] = r;
         if (mode === 1) { const t = a + b + m; return t ? (a + b / 2) / t : 1; }
         if (mode === 2) { const t = a + b + c + k + m; return t ? (a + b + c) / t : 1; }
@@ -86,6 +88,7 @@
     };
     // the grade as osu!stable gives it (HD / FL make SS and S silver)
     const mineRank = (r) => {
+        if (r[15] && r[15].rank) return r[15].rank;
         const [, mode, , , a, b, c, , , m, , , , mods] = r;
         const acc = mineAcc(r);
         let g;
@@ -143,8 +146,8 @@
             <li class="rh-mrow" style="${m && m.setId > 0 ? `--cover:url('https://assets.ppy.sh/beatmaps/${esc(m.setId)}/covers/slimcover@2x.jpg')` : ''}">
                 <span class="rh-mwhen">${esc(mineWhen(r[14]))}</span>
                 <span class="rh-mmode">${esc(modeLab)}</span>
-                <span class="rh-map"><b>${esc(m ? m.title : L('不在 osu! 裡的譜面'))}</b><small><span class="rh-ver">${m ? `[${esc(m.version)}] · ${esc(m.artist)}` : ''}${r[3] ? ` · ${esc(r[3])}` : ''}</span></small></span>
-                <span class="rh-mods">${modBadges(modsFromBits(r[13]))}</span>
+                <span class="rh-map"><b>${esc(m ? m.title : L('不在 osu! 裡的譜面'))}</b><small><span class="rh-ver">${m ? `[${esc(m.version)}] · ${esc(m.artist)}` : ''}${r[3] ? ` · ${esc(r[3])}` : ''}${r[15] && r[15].lazer ? ' · <i class="rh-lz">lazer</i>' : ''}</span></small></span>
+                <span class="rh-mods">${modBadges(r[15] && r[15].mods ? r[15].mods.filter((x) => x !== 'CL') : modsFromBits(r[13]))}</span>
                 <span class="rh-acc">${(mineAcc(r) * 100).toFixed(2)}%</span>
                 <span class="rh-rank is-${esc(rank.toLowerCase())}">${esc(rank.replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</span>
                 <button type="button" class="rh-play" data-mine="${esc(r[0])}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶</button>

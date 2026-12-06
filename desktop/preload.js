@@ -1,6 +1,6 @@
 'use strict';
-/* window.osuDesktop: what the website can ask the app for. Read-only, inside the osu! folder only
-   (main.js checks every call comes from the site and every path stays inside Songs). */
+/* window.osuDesktop: what the website can ask the app for. Read-only, inside the osu! folders only
+   (stable's and osu!lazer's; main.js checks every call comes from the site and every path stays inside them). */
 const { contextBridge, ipcRenderer } = require('electron');
 
 const enc = (s) => encodeURIComponent(s);
@@ -42,4 +42,16 @@ contextBridge.exposeInMainWorld('osuDesktop', {
     onNewReplay: (cb) => { ipcRenderer.on('osu:newReplay', (ev, row) => cb(row)); },
     // let the visitor point at their osu! folder when it isn't in a usual place; returns info()
     pick: () => ipcRenderer.invoke('osu:pick'),
+    // osu!lazer (read only, from a copy of its database):
+    // { found, dir, exe, stable, target: 'stable'|'lazer'|'both'|null, waiting: .osz files waiting for lazer }
+    lazerInfo: () => ipcRenderer.invoke('lazer:info'),
+    // { found, stamp, maps: [[md5, setId, beatmapId, mode, artist, title, creator, difficulty, set key, .osu hash]],
+    //   scores: replay rows (as replays()) with lazer's accuracy and grade at the end, skins: [names], collections: [{ name, md5s }] }
+    lazer: () => ipcRenderer.invoke('lazer:data'),
+    // a lazer set's / skin's files as [[name, sha-256]]; a URL for one of lazer's files
+    lazerSetFiles: (key) => ipcRenderer.invoke('lazer:setFiles', String(key)),
+    lazerSkinFiles: (name) => ipcRenderer.invoke('lazer:skinFiles', String(name)),
+    lazerFileUrl: (hash) => `osu-local://lazer/${enc(hash)}`,
+    // where downloaded beatmaps go when both are installed: 'stable', 'lazer' or 'both'; returns the setting
+    setDownloadTarget: (v) => ipcRenderer.invoke('lazer:setTarget', String(v)),
 });

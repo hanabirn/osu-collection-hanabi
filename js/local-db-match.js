@@ -228,7 +228,16 @@ function handleLocalDbFile(event) {
    has changed. */
 const osuDesktopDb = window.osuDesktop && window.osuDesktop.dbUrl ? window.osuDesktop : null;
 let osuDesktopDbStamp = null;
-// osu!.db read and parsed again only when it has changed (shared by everything in the app that needs it)
+// osu!lazer's data (window.osuDesktop.lazer, read by the app from a copy of lazer's database), or null
+window.osuLazer = async function osuLazer() {
+    const D = osuDesktopDb;
+    if (!D || !D.lazer) return null;
+    const x = await D.lazer().catch(() => null);
+    return x && x.found && !x.error ? x : null;
+};
+/* Every map on this computer, read again only when something changed (shared by everything in the app that needs it):
+   osu!stable's osu!.db, plus osu!lazer's maps (entries with .lazer = { key: set key, hash: .osu file hash }).
+   A map in both keeps stable's entry. Either may be missing. */
 let osuLocalDbCache = null; // { stamp, promise }
 window.osuLocalDb = async function osuLocalDb() {
     const D = osuDesktopDb;
@@ -236,7 +245,22 @@ window.osuLocalDb = async function osuLocalDb() {
     let stamp = null;
     try { stamp = await D.stamp(); } catch { /* use what we have */ }
     if (!osuLocalDbCache || (stamp && stamp !== osuLocalDbCache.stamp)) {
-        const promise = fetch(D.dbUrl()).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`osu!.db ${r.status}`)))).then(parseOsuDb);
+        const stable = fetch(D.dbUrl()).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`osu!.db ${r.status}`)))).then(parseOsuDb);
+        const promise = Promise.all([stable.catch(() => null), window.osuLazer()]).then(([db, lz]) => {
+            if (!db && !lz) throw new Error('no osu! found');
+            const out = db || { version: 0, ids: new Set(), byMd5: new Map() };
+            out.lazerSets = 0;
+            if (lz) {
+                const sets = new Set();
+                for (const [md5, setId, beatmapId, mode, artist, title, creator, version, key, hash] of lz.maps) {
+                    sets.add(key);
+                    if (setId > 0) out.ids.add(setId);
+                    if (!out.byMd5.has(md5)) out.byMd5.set(md5, { setId, beatmapId, md5, artist, title, creator, version, mode, lazer: { key, hash } });
+                }
+                out.lazerSets = sets.size;
+            }
+            return out;
+        });
         osuLocalDbCache = { stamp, promise };
         promise.catch(() => { if (osuLocalDbCache && osuLocalDbCache.promise === promise) osuLocalDbCache = null; });
     }

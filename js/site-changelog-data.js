@@ -11,6 +11,17 @@ const SITE_CHANGELOG = [
         date: '2026-12-05',
         items: [
             {
+                zh: "重播播放器：osu!lazer 的 mania 重播，準確率改成和 lazer 顯示的一樣（lazer 把 MAX 算成 305 分，比 300 多一點）。",
+                "zh-Hans": "重播播放器：osu!lazer 的 mania 重播，准确率改成和 lazer 显示的一样（lazer 把 MAX 算成 305 分，比 300 多一点）。",
+                en: "Replay player: osu!lazer mania replays now show the same accuracy as lazer (lazer counts a MAX as 305, a little more than a 300).",
+                ja: "リプレイプレイヤー：osu!lazer の mania リプレイの精度を lazer の表示と同じにしました（lazer は MAX を 300 より少し多い 305 として数えます）。",
+                ko: "리플레이 플레이어: osu!lazer mania 리플레이의 정확도가 lazer에 표시되는 값과 같아졌어요(lazer는 MAX를 300보다 조금 많은 305로 계산해요).",
+                de: "Replay-Player: osu!lazer-Mania-Replays zeigen jetzt dieselbe Genauigkeit wie lazer (lazer zählt ein MAX als 305, etwas mehr als eine 300).",
+                es: "Reproductor de repeticiones: las repeticiones de mania de osu!lazer muestran ahora la misma precisión que lazer (lazer cuenta un MAX como 305, algo más que un 300).",
+                fr: "Lecteur de replays : les replays mania d'osu!lazer affichent maintenant la même précision que lazer (lazer compte un MAX comme 305, un peu plus qu'un 300).",
+                ru: "Плеер реплеев: у реплеев mania из osu!lazer теперь та же точность, что показывает lazer (lazer считает MAX за 305 — чуть больше, чем 300)."
+            },
+            {
                 zh: "網站改名叫「Hanabi」（osu! 收藏・成績・重播）：網站早就不只是歌曲收藏了，所以換了個名字，網址和你的資料都不變。打開網站時會有一段約 4 秒的開場動畫（每個分頁只播一次，點一下就跳過；下載程式裡還有音效）。",
                 "zh-Hans": "网站改名叫「Hanabi」（osu! 收藏・成绩・重播）：网站早就不只是歌曲收藏了，所以换了个名字，网址和你的数据都不变。打开网站时会有一段约 4 秒的开场动画（每个标签页只播一次，点一下就跳过；下载程序里还有音效）。",
                 en: "The site is now called Hanabi (osu! collections · scores · replays): it has long been more than a song collection. The address and your data stay the same. Opening the site plays a short 4-second intro (once per tab, click to skip; with sound in the desktop app).",

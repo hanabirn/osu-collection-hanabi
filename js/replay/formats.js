@@ -60,14 +60,19 @@
     /* "w|x|y|z," — w: ms since the previous frame, x/y: cursor (in mania x
        is the bitmask of held keys), z: keys. A final w = -12345 frame holds
        the RNG seed and isn't input. Times become absolute. */
-    /* osu!lazer's accuracy for a standard score set without CL: slider ticks (30)
-       and slider ends (150) count as well as the objects (300 / 100 / 50). null
-       when it doesn't apply (stable, CL, other modes, no lazer data). */
+    /* osu!lazer's accuracy for a score set without CL, where it differs from stable's:
+       standard counts slider ticks (30) and slider ends (150) as well as the objects
+       (300 / 100 / 50); mania counts a MAX (perfect) as 305 against 300 for a 300.
+       null when it doesn't apply (stable, CL, taiko / catch, no lazer data). */
+    const LAZER_ACC_WEIGHTS = {
+        0: { great: 300, ok: 100, meh: 50, miss: 0, large_tick_hit: 30, small_tick_hit: 10, slider_tail_hit: 150 },
+        3: { perfect: 305, great: 300, good: 200, ok: 100, meh: 50, miss: 0 },
+    };
     function lazerAccuracy(r) {
         const z = r.lazer;
-        if (!z || r.mode !== 0 || !z.statistics || !z.maximum_statistics) return null;
+        const W = LAZER_ACC_WEIGHTS[r.mode];
+        if (!z || !W || !z.statistics || !z.maximum_statistics) return null;
         if ((z.mods || []).some((m) => (m && m.acronym) === 'CL')) return null;
-        const W = { great: 300, ok: 100, meh: 50, miss: 0, large_tick_hit: 30, small_tick_hit: 10, slider_tail_hit: 150 };
         let got = 0, max = 0;
         for (const [k, v] of Object.entries(z.statistics)) if (k in W) got += W[k] * (Number(v) || 0);
         for (const [k, v] of Object.entries(z.maximum_statistics)) if (k in W) max += W[k] * (Number(v) || 0);

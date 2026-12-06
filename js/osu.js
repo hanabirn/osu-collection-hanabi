@@ -744,13 +744,13 @@ function copyBeatmapId(setId, event) {
    working mirror host so the browser just follows it and saves the file. */
 function downloadBeatmapset(setId, event) {
     event.stopPropagation();
-    // in the desktop app: fetched here so it is saved straight into osu!'s Songs (desktop/main.js), not opened in the browser
+    // in the desktop app: fetched here so the app hands it to osu! (stable's Songs and / or lazer; desktop/main.js), not opened in the browser
     if (window.osuDesktop) {
         const col = typeof getOsuCollection === 'function' ? getOsuCollection() : {};
         const set = Object.values(col).flat().find(s => s && s.beatmapset_id === setId);
         const name = set ? `${set.artist} - ${set.title}`.replace(/[\\/:*?"<>|]/g, '_').slice(0, 150) : String(setId);
         const toast = (m) => { if (typeof showShareToast === 'function') showShareToast(m); };
-        fetchBeatmapsetBlob(setId, name).then(() => toast(t('batch_dl_app_hint')), () => toast(t('batch_dl_done_errors', { done: 1, failed: 1 })));
+        fetchBeatmapsetBlob(setId, name).then(() => toast(desktopDlHint()), () => toast(t('batch_dl_done_errors', { done: 1, failed: 1 })));
         return;
     }
     window.open(`https://mirror.hinamizawa.ai/d/${setId}?no_video=true&redirect=true`, '_blank');
@@ -775,7 +775,7 @@ async function fetchBeatmapsetBlob(setId, filenameBase, retriesLeft = 2) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    // in the desktop app the file goes straight into osu!'s Songs (desktop/main.js), named the way osu! names
+    // in the desktop app the file goes straight to osu! (desktop/main.js), named the way osu! names
     // its own downloads, so the app can tell which set it is before osu! imports it
     a.download = `${window.osuDesktop ? `${setId} ` : ''}${filenameBase}.osz`;
     document.body.appendChild(a);
@@ -783,6 +783,9 @@ async function fetchBeatmapsetBlob(setId, filenameBase, retriesLeft = 2) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// desktop app: where the downloaded maps went (osu!stable's Songs, osu!lazer or both; js/desktop-lazer.js)
+const desktopDlHint = () => t(window.osuDesktopTarget === 'lazer' ? 'dl_hint_lazer' : window.osuDesktopTarget === 'both' ? 'dl_hint_both' : 'batch_dl_app_hint');
 
 let osuBatchDownloadActive = false;
 
@@ -893,7 +896,7 @@ async function runOsuBatchDownload(sets, btn, doneKey) {
         done++;
     }
     if (status) {
-        status.innerText = (failed ? t('batch_dl_done_errors', { done, failed }) : t(doneKey, { done })) + (window.osuDesktop ? ` ${t('batch_dl_app_hint')}` : '');
+        status.innerText = (failed ? t('batch_dl_done_errors', { done, failed }) : t(doneKey, { done })) + (window.osuDesktop ? ` ${desktopDlHint()}` : '');
         status.style.color = failed ? '#ff5252' : '#34d399';
     }
     window.osuDesktop?.holdImports?.(false);

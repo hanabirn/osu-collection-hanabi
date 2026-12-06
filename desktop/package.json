@@ -11,5 +11,8 @@
   },
   "devDependencies": {
     "electron": "^45.6.1"
+  },
+  "dependencies": {
+    "realm": "^20.2.0"
   }
 }
