@@ -270,7 +270,10 @@ async function buildBuckets() {
                     if (mode === 'mania' && c.cs != null && c.cs !== 4) continue; // 4K only
                     const slot = slotOf(b.label, mode);
                     if (!slot) continue;
-                    add(mode, group, round, slot, { id: mp.beatmapId, setId: c.setId || mp.setId || null, stars: c.stars ?? mp.stars ?? null }, src, wc);
+                    add(mode, group, round, slot, {
+                        id: mp.beatmapId, setId: c.setId || mp.setId || null, stars: c.stars ?? mp.stars ?? null,
+                        artist: c.artist || mp.artist || '', title: c.title || mp.title || '', version: c.version || mp.version || '',
+                    }, src, wc);
                 }
             }
         }
@@ -328,4 +331,123 @@ async function buildSummary() {
     return out;
 }
 
-module.exports = { runEventCrawl, buildBuckets, buildSummary, roundIndex, slotOf, groupOfRange, groupOfName, EVENT_WIKI, STATE_KEY };
+/* ---------- drawing a round ---------- */
+
+/* NM centre star rating of the warm-up round and of the grand final, per mode
+   and group (approved by the owner 2026-12-10); rounds in between step evenly.
+   Mania centres are for RC. Each slot draws from centre ± STAR_WINDOW. */
+const STAR_CENTRES = {
+    standard: { A: [5.6, 7.0], B: [4.6, 5.9] },
+    taiko: { A: [5.4, 6.8], B: [4.0, 5.4] },
+    catch: { A: [5.0, 6.8], B: [4.0, 5.6] },
+    mania: { A: [3.6, 5.4], B: [2.6, 4.0] },
+};
+const STAR_WINDOW = 0.5;
+const MIN_CHOICES = 3;
+
+// The maps of one round, in play order. Warm-up has no FM (pools rarely have one): two NM instead.
+function roundSlots(mode, round) {
+    if (mode === 'mania') return ['RC', 'RC', 'LN', 'HB', 'SV'];
+    return round === 1 ? ['NM', 'NM', 'HD', 'HR', 'DT'] : ['NM', 'HD', 'HR', 'DT', 'FM'];
+}
+
+function centreOf(mode, group, round) {
+    const [a, b] = STAR_CENTRES[mode][group];
+    return a + ((b - a) * (round - 1)) / 6;
+}
+
+function median(xs) {
+    const v = xs.filter((x) => typeof x === 'number').sort((a, b) => a - b);
+    return v.length ? v[Math.floor(v.length / 2)] : null;
+}
+
+/* How far a slot's listed (no-mod) stars sit from NM / RC in the same mode
+   and group, e.g. DT maps list ~1.6★ lower because the speed-up isn't in the
+   number. Measured from that group's own maps, falling back to group A's. */
+function slotOffsets(buckets, mode) {
+    const base = mode === 'mania' ? 'RC' : 'NM';
+    const out = {};
+    for (const group of ['A', 'B']) {
+        out[group] = {};
+        const all = (slot, g) => Object.values((buckets[mode] || {})[g] || {}).flatMap((r) => (r[slot] || []).filter((m) => !m.wc).map((m) => m.stars));
+        for (const slot of SLOTS[mode]) {
+            let d = null;
+            for (const g of [group, 'A']) {
+                const ms = median(all(slot, g));
+                const mb = median(all(base, g));
+                if (ms != null && mb != null && all(slot, g).length >= 5) { d = ms - mb; break; }
+            }
+            out[group][slot] = slot === base ? 0 : Math.round((d || 0) * 100) / 100;
+        }
+    }
+    return out;
+}
+
+// Small seeded random (mulberry32 on a string hash) so a draw can be replayed from its seed.
+function rng(seed) {
+    let h = 1779033703 ^ String(seed).length;
+    for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = (h << 13) | (h >>> 19); }
+    let a = h >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/* Candidates for one slot, widening until there are MIN_CHOICES inside the
+   star window: this round's own maps → neighbouring rounds of the same group
+   → the other group → the World Cups. Returns { maps, from }. */
+function candidatesFor(buckets, mode, group, round, slot, lo, hi, used) {
+    const inWin = (m) => typeof m.stars === 'number' && m.stars >= lo && m.stars <= hi && !used.has(m.id);
+    const get = (g, r) => ((((buckets[mode] || {})[g] || {})[r] || {})[slot] || []);
+    const other = group === 'A' ? 'B' : 'A';
+    const steps = [
+        { from: 'round', list: () => get(group, round).filter((m) => !m.wc) },
+    ];
+    for (let d = 1; d <= 6; d++) steps.push({ from: 'nearby', list: () => [round - d, round + d].filter((r) => r >= 1 && r <= 7).flatMap((r) => get(group, r).filter((m) => !m.wc)) });
+    steps.push({ from: 'other-group', list: () => [1, 2, 3, 4, 5, 6, 7].flatMap((r) => get(other, r).filter((m) => !m.wc)) });
+    steps.push({ from: 'world-cup', list: () => [1, 2, 3, 4, 5, 6, 7].flatMap((r) => [...get(group, r), ...get(other, r)].filter((m) => m.wc)) });
+    const seen = new Set();
+    const maps = [];
+    let from = 'round';
+    for (const st of steps) {
+        for (const m of st.list()) if (inWin(m) && !seen.has(m.id)) { seen.add(m.id); maps.push(m); }
+        from = st.from;
+        if (maps.length >= MIN_CHOICES) break;
+    }
+    return { maps, from };
+}
+
+/* Draw all 7 rounds for one mode and group. Maps are never repeated across
+   rounds. Each pick reports where it came from and how many maps it was
+   drawn among, for the owner's review page. */
+function drawEvent(buckets, mode, group, seed) {
+    const offsets = slotOffsets(buckets, mode)[group];
+    const rand = rng(`${seed}|${mode}|${group}`);
+    const used = new Set();
+    const rounds = [];
+    for (let round = 1; round <= 7; round++) {
+        const centre = centreOf(mode, group, round);
+        const picks = roundSlots(mode, round).map((slot) => {
+            const c = centre + offsets[slot];
+            let lo; let hi; let maps = []; let from = 'none';
+            // Nothing at all inside ± STAR_WINDOW anywhere: widen a little at a time (at most ± 1.5★).
+            for (let w = STAR_WINDOW; w <= 1.5 && !maps.length; w += 0.25) {
+                lo = Math.round((c - w) * 100) / 100;
+                hi = Math.round((c + w) * 100) / 100;
+                ({ maps, from } = candidatesFor(buckets, mode, group, round, slot, lo, hi, used));
+            }
+            if (!maps.length) return { slot, window: [lo, hi], map: null, from: 'none', choices: 0 };
+            const m = maps[Math.floor(rand() * maps.length)];
+            used.add(m.id);
+            return { slot, window: [lo, hi], map: m, from, choices: maps.length };
+        });
+        rounds.push({ round, centre: Math.round(centre * 100) / 100, picks });
+    }
+    return { mode, group, offsets, rounds };
+}
+
+module.exports = { runEventCrawl, buildBuckets, buildSummary, drawEvent, roundSlots, centreOf, STAR_CENTRES, roundIndex, slotOf, groupOfRange, groupOfName, EVENT_WIKI, STATE_KEY };

@@ -3,7 +3,7 @@
    their star spread (see _event-pools-core.js). Each call also moves the
    pool crawl along a little (at most once a minute), so the first calls
    after a deploy fill the star ratings without a secret-gated trigger. */
-const { runEventCrawl, buildSummary, STATE_KEY, EVENT_WIKI } = require('./_event-pools-core');
+const { runEventCrawl, buildSummary, buildBuckets, drawEvent, STATE_KEY, EVENT_WIKI } = require('./_event-pools-core');
 const { getWcMappoolsStore } = require('./_blobs-store');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -13,6 +13,14 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: HEADERS, body: '' };
     if (event.httpMethod !== 'GET') return { statusCode: 405, headers: HEADERS, body: JSON.stringify({ error: 'Method not allowed' }) };
     try {
+        const qs = event.queryStringParameters || {};
+        // ?draw=<seed>: a sample draw of all 7 rounds for every mode and group (owner preview).
+        if (qs.draw) {
+            const { buckets } = await buildBuckets();
+            const draws = [];
+            for (const mode of ['standard', 'taiko', 'catch', 'mania']) for (const group of ['A', 'B']) draws.push(drawEvent(buckets, mode, group, String(qs.draw).slice(0, 40)));
+            return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ seed: qs.draw, draws }) };
+        }
         const state = (await getWcMappoolsStore().get(STATE_KEY, { type: 'json' })) || {};
         let crawl = null;
         const swept = Object.keys(state.swept || {}).length;
