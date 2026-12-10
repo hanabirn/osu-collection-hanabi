@@ -410,6 +410,7 @@ I18N.ja = {
     collection_db_all_name: 'osu!コレクション', collection_db_done: '書き出し完了！collection.db を osu! フォルダにコピーしてください', collection_db_done_partial: 'collection.db をダウンロードしましたが、{n} 件の譜面を取得できず含まれていません。後でもう一度書き出してください',
 
     stats_dashboard_btn_title: '星・モード・マッパー別の分布グラフを見る', stats_dashboard_title: 'コレクション統計ダッシュボード',
+    sd_total: "収集数", sd_diffs: "{n} 難易度", sd_avg: "平均★", sd_avg_sub: "各セットの最高難易度", sd_max: "最高★", sd_hours: "{n} 時間", sd_playtime: "全部プレイすると", sd_playtime_sub: "各セットの最長難易度", sd_mappers_n: "人の mapper", sd_artists_n: "{n} 組のアーティスト", sd_star_colors: "osu! の★の色", sd_star_tip: "{r}★：{n} セット", sd_top_artists: "よく集めたアーティスト", sd_top_mappers: "Mapper トップ {n}", sd_weeks: "直近 {n} 週間", sd_other: "その他", sd_less: "少", sd_more: "多", sd_best_day: "最多の日 {d}：{n} セット", sd_records: "記録", sd_hardest: "最難", sd_longest: "最長", sd_fastest: "最速", sd_newest: "最新",
     stats_dashboard_empty: 'コレクションが空です。まだ統計データがありません', stats_dashboard_stars_title: '☆数の分布',
     stats_dashboard_modes_title: 'モード別割合', stats_dashboard_mappers_title: 'マッパー頻度 Top 10',
     stats_dashboard_growth_title: 'コレクションの成長', stats_dashboard_growth_baseline: '既存分',

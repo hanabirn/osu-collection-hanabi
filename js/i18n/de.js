@@ -411,6 +411,7 @@ I18N.de = {
     collection_db_all_name: 'osu! Sammlung', collection_db_done: 'Export abgeschlossen! Kopiere collection.db in deinen osu!-Ordner', collection_db_done_partial: 'collection.db heruntergeladen, aber {n} Sets konnten nicht abgerufen werden und fehlen darin. Exportiere später erneut',
 
     stats_dashboard_btn_title: 'Diagramme nach Sternen / Modus / Mapper ansehen', stats_dashboard_title: 'Sammlungs-Statistik-Dashboard',
+    sd_total: "Gesammelte Sets", sd_diffs: "{n} Schwierigkeiten", sd_avg: "Ø Sterne", sd_avg_sub: "schwerste Diff je Set", sd_max: "Höchste Sterne", sd_hours: "{n} Std.", sd_playtime: "Alles spielen", sd_playtime_sub: "längste Diff je Set", sd_mappers_n: "Mapper", sd_artists_n: "{n} Künstler", sd_star_colors: "osu!-Sternfarben", sd_star_tip: "{r}★: {n} Sets", sd_top_artists: "Top-Künstler", sd_top_mappers: "Top {n} Mapper", sd_weeks: "Letzte {n} Wochen", sd_other: "Andere", sd_less: "Weniger", sd_more: "Mehr", sd_best_day: "Aktivster Tag {d}: {n} Sets", sd_records: "Rekorde", sd_hardest: "Am schwersten", sd_longest: "Am längsten", sd_fastest: "Am schnellsten", sd_newest: "Neuestes",
     stats_dashboard_empty: 'Deine Sammlung ist leer — noch nichts anzuzeigen', stats_dashboard_stars_title: 'Sterne-Verteilung',
     stats_dashboard_modes_title: 'Modus-Verteilung', stats_dashboard_mappers_title: 'Top 10 Mapper',
     stats_dashboard_growth_title: 'Sammlungswachstum', stats_dashboard_growth_baseline: 'Bereits vorhanden',

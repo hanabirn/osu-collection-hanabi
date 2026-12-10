@@ -411,6 +411,7 @@ I18N.fr = {
     collection_db_all_name: 'osu! Collection', collection_db_done: 'Export terminé ! Copiez collection.db dans votre dossier osu!', collection_db_done_partial: 'collection.db téléchargé, mais {n} sets n’ont pas pu être récupérés et n’y figurent pas. Réessayez l’export plus tard',
 
     stats_dashboard_btn_title: 'Voir les graphiques par difficulté / mode / mappeur', stats_dashboard_title: 'Tableau de Bord des Statistiques',
+    sd_total: "Sets collectés", sd_diffs: "{n} difficultés", sd_avg: "Étoiles moy.", sd_avg_sub: "diff la plus dure par set", sd_max: "Étoiles max", sd_hours: "{n} h", sd_playtime: "Pour tout jouer", sd_playtime_sub: "diff la plus longue par set", sd_mappers_n: "mappeurs", sd_artists_n: "{n} artistes", sd_star_colors: "Couleurs d’étoiles osu!", sd_star_tip: "{r}★ : {n} sets", sd_top_artists: "Artistes favoris", sd_top_mappers: "Top {n} mappeurs", sd_weeks: "{n} dernières semaines", sd_other: "Autres", sd_less: "Moins", sd_more: "Plus", sd_best_day: "Jour record {d} : {n} sets", sd_records: "Records", sd_hardest: "La plus dure", sd_longest: "La plus longue", sd_fastest: "La plus rapide", sd_newest: "La plus récente",
     stats_dashboard_empty: "Votre collection est vide — rien à afficher pour l'instant", stats_dashboard_stars_title: 'Répartition par étoiles',
     stats_dashboard_modes_title: 'Répartition par mode', stats_dashboard_mappers_title: 'Top 10 des mappers',
     stats_dashboard_growth_title: 'Croissance de la collection', stats_dashboard_growth_baseline: 'Déjà présent',

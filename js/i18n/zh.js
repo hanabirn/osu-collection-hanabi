@@ -369,6 +369,7 @@ I18N.zh = {
     collection_db_all_name: 'osu!收藏', collection_db_done: '匯出完成！請把 collection.db 複製到你的 osu! 資料夾', collection_db_done_partial: '已下載 collection.db，但有 {n} 張圖讀取失敗、沒有包含在檔案裡，請稍後再匯出一次',
 
     stats_dashboard_btn_title: '看收藏的星數 / 模式 / mapper 分佈圖表', stats_dashboard_title: '收藏統計儀表板',
+    sd_total: "收藏總數", sd_diffs: "{n} 個難度", sd_avg: "平均星數", sd_avg_sub: "每組圖最難的難度", sd_max: "最高星數", sd_hours: "{n} 小時", sd_playtime: "全部播完", sd_playtime_sub: "每組圖最長的難度", sd_mappers_n: "位 mapper", sd_artists_n: "{n} 位歌手", sd_star_colors: "osu! 星數顏色", sd_star_tip: "{r}★：{n} 組", sd_top_artists: "最常收的歌手", sd_top_mappers: "Mapper 前 {n}", sd_weeks: "最近 {n} 週", sd_other: "其他", sd_less: "少", sd_more: "多", sd_best_day: "最多的一天 {d}：{n} 組", sd_records: "紀錄", sd_hardest: "最難", sd_longest: "最長", sd_fastest: "最快", sd_newest: "最新收藏",
     stats_dashboard_empty: '收藏是空的，還沒有統計資料', stats_dashboard_stars_title: '星數分布',
     stats_dashboard_modes_title: '模式佔比', stats_dashboard_mappers_title: 'Mapper 頻率 Top 10',
     stats_dashboard_growth_title: '收藏成長', stats_dashboard_growth_baseline: '已收藏',

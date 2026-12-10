@@ -411,6 +411,7 @@ I18N.ko = {
     collection_db_all_name: 'osu! 컬렉션', collection_db_done: '내보내기 완료! collection.db를 osu! 폴더에 복사하세요', collection_db_done_partial: 'collection.db를 다운로드했지만 {n}개 비트맵을 불러오지 못해 빠져 있습니다. 나중에 다시 내보내 주세요',
 
     stats_dashboard_btn_title: '별점 / 모드 / 매퍼별 분포 차트 보기', stats_dashboard_title: '컬렉션 통계 대시보드',
+    sd_total: "수집한 세트", sd_diffs: "난이도 {n}개", sd_avg: "평균 별", sd_avg_sub: "세트별 최고 난이도", sd_max: "최고 별", sd_hours: "{n}시간", sd_playtime: "전부 플레이하면", sd_playtime_sub: "세트별 가장 긴 난이도", sd_mappers_n: "명의 매퍼", sd_artists_n: "아티스트 {n}명", sd_star_colors: "osu! 별 색상", sd_star_tip: "{r}★: {n}세트", sd_top_artists: "많이 모은 아티스트", sd_top_mappers: "매퍼 TOP {n}", sd_weeks: "최근 {n}주", sd_other: "기타", sd_less: "적음", sd_more: "많음", sd_best_day: "가장 많은 날 {d}: {n}세트", sd_records: "기록", sd_hardest: "최고 난이도", sd_longest: "가장 긴 곡", sd_fastest: "가장 빠른 곡", sd_newest: "최신",
     stats_dashboard_empty: '컬렉션이 비어 있어 통계가 없습니다', stats_dashboard_stars_title: '별점 분포',
     stats_dashboard_modes_title: '모드 비율', stats_dashboard_mappers_title: '매퍼 빈도 Top 10',
     stats_dashboard_growth_title: '컬렉션 성장', stats_dashboard_growth_baseline: '기존 보유',

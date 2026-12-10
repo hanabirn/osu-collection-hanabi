@@ -410,6 +410,7 @@ I18N.ru = {
     collection_db_all_name: 'osu! Коллекция', collection_db_done: 'Экспорт завершён! Скопируйте collection.db в папку osu!', collection_db_done_partial: 'collection.db скачан, но {n} наборов не удалось получить, и их в нём нет. Попробуйте экспортировать позже',
 
     stats_dashboard_btn_title: 'Графики по звёздам / режимам / мапперам', stats_dashboard_title: 'Панель статистики коллекции',
+    sd_total: "Собрано наборов", sd_diffs: "{n} сложностей", sd_avg: "Средние звёзды", sd_avg_sub: "сложнейшая сложность набора", sd_max: "Макс. звёзды", sd_hours: "{n} ч", sd_playtime: "Сыграть всё", sd_playtime_sub: "самая длинная сложность набора", sd_mappers_n: "мапперов", sd_artists_n: "{n} исполнителей", sd_star_colors: "Цвета звёзд osu!", sd_star_tip: "{r}★: {n} наборов", sd_top_artists: "Частые исполнители", sd_top_mappers: "Топ-{n} мапперов", sd_weeks: "Последние {n} недель", sd_other: "Другое", sd_less: "Меньше", sd_more: "Больше", sd_best_day: "Рекордный день {d}: {n} наборов", sd_records: "Рекорды", sd_hardest: "Сложнейшая", sd_longest: "Самая длинная", sd_fastest: "Самая быстрая", sd_newest: "Новейшая",
     stats_dashboard_empty: 'Ваша коллекция пуста — пока нечего показать', stats_dashboard_stars_title: 'Распределение по звёздам',
     stats_dashboard_modes_title: 'Распределение по режимам', stats_dashboard_mappers_title: 'Топ-10 мапперов',
     stats_dashboard_growth_title: 'Рост коллекции', stats_dashboard_growth_baseline: 'Уже было',

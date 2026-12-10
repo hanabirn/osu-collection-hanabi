@@ -559,6 +559,7 @@ I18N.en = {
     collection_db_all_name: 'osu! Collection', collection_db_done: 'Export complete! Copy collection.db into your osu! folder', collection_db_done_partial: "collection.db downloaded, but {n} sets couldn't be looked up and are missing from it. Try exporting again later",
 
     stats_dashboard_btn_title: 'See star / mode / mapper breakdown charts', stats_dashboard_title: 'Collection Stats Dashboard',
+    sd_total: "Sets collected", sd_diffs: "{n} difficulties", sd_avg: "Average stars", sd_avg_sub: "hardest diff of each set", sd_max: "Highest stars", sd_hours: "{n} h", sd_playtime: "To play it all", sd_playtime_sub: "longest diff of each set", sd_mappers_n: "mappers", sd_artists_n: "{n} artists", sd_star_colors: "osu! star colours", sd_star_tip: "{r}★: {n} sets", sd_top_artists: "Top artists", sd_top_mappers: "Top {n} mappers", sd_weeks: "Last {n} weeks", sd_other: "Other", sd_less: "Less", sd_more: "More", sd_best_day: "Busiest day {d}: {n} sets", sd_records: "Records", sd_hardest: "Hardest", sd_longest: "Longest", sd_fastest: "Fastest", sd_newest: "Newest",
     stats_dashboard_empty: 'Your collection is empty — nothing to show yet', stats_dashboard_stars_title: 'Star rating distribution',
     stats_dashboard_modes_title: 'Mode split', stats_dashboard_mappers_title: 'Top 10 mappers',
     stats_dashboard_growth_title: 'Collection growth', stats_dashboard_growth_baseline: 'Already had',

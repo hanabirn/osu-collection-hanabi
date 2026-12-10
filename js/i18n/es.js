@@ -411,6 +411,7 @@ I18N.es = {
     collection_db_all_name: 'osu! Colección', collection_db_done: '¡Exportación completa! Copia collection.db a tu carpeta de osu!', collection_db_done_partial: 'Se descargó collection.db, pero {n} sets no se pudieron consultar y faltan en él. Vuelve a exportar más tarde',
 
     stats_dashboard_btn_title: 'Ver gráficos por dificultad / modo / mapper', stats_dashboard_title: 'Panel de Estadísticas de la Colección',
+    sd_total: "Sets guardados", sd_diffs: "{n} dificultades", sd_avg: "Estrellas medias", sd_avg_sub: "dif. más difícil de cada set", sd_max: "Máx. estrellas", sd_hours: "{n} h", sd_playtime: "Para jugarlo todo", sd_playtime_sub: "dif. más larga de cada set", sd_mappers_n: "mappers", sd_artists_n: "{n} artistas", sd_star_colors: "Colores de estrellas de osu!", sd_star_tip: "{r}★: {n} sets", sd_top_artists: "Artistas principales", sd_top_mappers: "Top {n} mappers", sd_weeks: "Últimas {n} semanas", sd_other: "Otros", sd_less: "Menos", sd_more: "Más", sd_best_day: "Día con más {d}: {n} sets", sd_records: "Récords", sd_hardest: "Más difícil", sd_longest: "Más larga", sd_fastest: "Más rápida", sd_newest: "Más reciente",
     stats_dashboard_empty: 'Tu colección está vacía — nada que mostrar todavía', stats_dashboard_stars_title: 'Distribución de estrellas',
     stats_dashboard_modes_title: 'Distribución por modo', stats_dashboard_mappers_title: 'Top 10 de mappers',
     stats_dashboard_growth_title: 'Crecimiento de la colección', stats_dashboard_growth_baseline: 'Ya tenías',
