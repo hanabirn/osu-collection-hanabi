@@ -1,0 +1,323 @@
+/* Map pools for the Discord server osu! event (伺服器活動).
+
+   The event draws one map per slot (NM/HD/HR/DT/FM, mania RC×2/LN/HB/SV) for
+   each of 7 rounds, per mode and rank group, from past tournament pools:
+     - osu! wiki tournaments with a known rank range (EVENT_WIKI below, parsed
+       with the World Cup crawler's own parser),
+     - the site's community / wybin pools whose name gives a digit tier,
+     - the official World Cups, only as a fallback (they are very hard).
+
+   Rank groups (decided with the owner 2026-12-10):
+     std / mania : A = 1–4 digit, B = 5–7 digit
+     taiko / catch: A = 1–3 digit, B = 4–7 digit (most players there are 4-digit)
+   Round 1 is 熱身輪 (Warm-up): Qualifiers, Round of 64/128, Swiss and group
+   stages all land there.
+
+   Storage: the osu-wc-mappools store, under its own `event:` keys, so no new
+   KV namespace is needed. */
+const crypto = require('crypto');
+const { getOsuToken } = require('./_osu-auth');
+const { getWcMappoolsStore, getCommunityMappoolsStore } = require('./_blobs-store');
+const { parseMappools, parseHeader, DATASET_KEY: WC_DATASET_KEY, BEATMAP_CACHE_KEY: WC_CACHE_KEY } = require('./_wc-mappools-core');
+
+const STATE_KEY = 'event:state';
+const POOLS_KEY = 'event:wiki-pools';
+const CACHE_KEY = 'event:beatmaps';
+const WIKI_BASE = 'https://raw.githubusercontent.com/ppy/osu-wiki/master/wiki/Tournaments';
+const UA = 'osu-collection-hanabi/1.0 (+https://github.com/hanabirn/osu-collection-hanabi)';
+const RESOLVE_CHUNK = 50;
+const PARSE_VERSION = 1;
+
+/* Tournaments found by scanning every osu! wiki tournament page (2026-12-10)
+   for a mappool and a stated rank range. Mania 7K-only events are left out
+   (the event is 4K). Add new ones here by hand. */
+const EVENT_WIKI = [
+    { folder: '4CWC/2021', mode: 'catch', lo: 1000, hi: 9999 },
+    { folder: '4CWC/2022', mode: 'catch', lo: 1000, hi: 9999 },
+    { folder: '4DPT/2024', mode: 'catch', lo: 1000, hi: 5000 },
+    { folder: 'CFC/CFIC_2', mode: 'catch', lo: 1000, hi: 3000 },
+    { folder: 'CFC/CFIC_3', mode: 'catch', lo: 900, hi: 2999 },
+    { folder: 'o!cCC/1', mode: 'catch', lo: 1, hi: 1000 },
+    { folder: '4DM/1', mode: 'mania', lo: 1000, hi: 9999 },
+    { folder: '4DM/2', mode: 'mania', lo: 1000, hi: 9999 },
+    { folder: '4DM/3', mode: 'mania', lo: 1000, hi: 9999 },
+    { folder: '4DM/4', mode: 'mania', lo: 1000, hi: 9999 },
+    { folder: '4DM/2023', mode: 'mania', lo: 1000, hi: 9999 },
+    { folder: '4DM/2024', mode: 'mania', lo: 1000, hi: 9999 },
+    { folder: 'MBS/1', mode: 'mania', lo: 10000, hi: 50000 },
+    { folder: 'MBS/2', mode: 'mania', lo: 10000, hi: 40000 },
+    { folder: 'TMC/1st', mode: 'mania', lo: 2000, hi: 20000 },
+    { folder: '112/Summer_2019', mode: 'standard', lo: 1, hi: 15000 },
+    { folder: '3WC/2021', mode: 'standard', lo: 100, hi: 999 },
+    { folder: '3WC/2025', mode: 'standard', lo: 100, hi: 999 },
+    { folder: '3WC/2026', mode: 'standard', lo: 100, hi: 999 },
+    { folder: '4WC/2024', mode: 'standard', lo: 1000, hi: 9999 },
+    { folder: '4WC/2025', mode: 'standard', lo: 1000, hi: 9999 },
+    { folder: 'AESS/1', mode: 'standard', lo: 10000, hi: 40000 },
+    { folder: 'CH/CHS_1', mode: 'standard', lo: 1, hi: 2500 },
+    { folder: 'CH/CHT_1', mode: 'standard', lo: 1, hi: 1100 },
+    { folder: 'Donut_Cup/1', mode: 'standard', lo: 1000, hi: 100000 },
+    { folder: 'GST/1', mode: 'standard', lo: 1000, hi: 99999 },
+    { folder: 'GST/2', mode: 'standard', lo: 1000, hi: 99999 },
+    { folder: 'HOT/1', mode: 'standard', lo: 1000, hi: 10000 },
+    { folder: 'IDC/2020', mode: 'standard', lo: 1, hi: 5000 },
+    { folder: 'NT/NSST_2019', mode: 'standard', lo: 1, hi: 4999 },
+    { folder: 'NT/NWT_2019', mode: 'standard', lo: 10000, hi: 35000 },
+    { folder: 'UCUP/2022', mode: 'standard', lo: 5000, hi: 30000 },
+    { folder: 'WGMRT/1', mode: 'standard', lo: 1000, hi: 50000 },
+    { folder: 'o!ET/2021', mode: 'standard', lo: 1, hi: 2500 },
+    { folder: '3TWC/1', mode: 'taiko', lo: 100, hi: 999 },
+    { folder: '3TWC/2026', mode: 'taiko', lo: 100, hi: 999 },
+    { folder: 'GTS/AGTS_2019', mode: 'taiko', lo: 500, hi: 3500 },
+    { folder: 'GTS/AGTS_2020', mode: 'taiko', lo: 500, hi: 3500 },
+    { folder: 'GTS/AGTS_2021', mode: 'taiko', lo: 1000, hi: 3500 },
+    { folder: 'GTS/AGTS_2022', mode: 'taiko', lo: 500, hi: 1500 },
+    { folder: 'GTS/IGTS_2019', mode: 'taiko', lo: 3500, hi: 10000 },
+    { folder: 'GTS/IGTS_2020', mode: 'taiko', lo: 3500, hi: 10000 },
+    { folder: 'GTS/IGTS_2021', mode: 'taiko', lo: 3500, hi: 10000 },
+    { folder: 'GTS/IGTS_2022', mode: 'taiko', lo: 4500, hi: 11000 },
+    { folder: 'GTS/RGTS_2021', mode: 'taiko', lo: 1000, hi: 4500 },
+    { folder: 'GTS/RGTS_2022', mode: 'taiko', lo: 1500, hi: 4500 },
+    { folder: 'TSC/2020', mode: 'taiko', lo: 1, hi: 192 },
+    { folder: 'TSC/2020_Winter', mode: 'taiko', lo: 1, hi: 128 },
+    { folder: 'Taiko_Frontier/BKTF_1', mode: 'taiko', lo: 500, hi: 1500 },
+    { folder: 'oPHN/2022_taiko', mode: 'taiko', lo: 1000, hi: 10000 },
+    { folder: 'oPHN/2024_taiko', mode: 'taiko', lo: 500, hi: 10000 },
+];
+
+const MODES = ['standard', 'taiko', 'catch', 'mania'];
+const SLOTS = { standard: ['NM', 'HD', 'HR', 'DT', 'FM'], taiko: ['NM', 'HD', 'HR', 'DT', 'FM'], catch: ['NM', 'HD', 'HR', 'DT', 'FM'], mania: ['RC', 'LN', 'HB', 'SV'] };
+// Rank that splits group A from group B, per mode.
+const GROUP_BOUND = { standard: 10000, mania: 10000, taiko: 1000, catch: 1000 };
+// Highest digit count that still belongs to group A.
+const GROUP_A_DIGITS = { standard: 4, mania: 4, taiko: 3, catch: 3 };
+const API_MODE = { osu: 'standard', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
+
+/* A tournament's rank range → group: where the middle of the range (on a log
+   scale) falls, so 500–3500 taiko counts as 4-digit and 1–15000 std as A. */
+function groupOfRange(mode, lo, hi) {
+    return Math.sqrt(Math.max(1, lo) * hi) < GROUP_BOUND[mode] ? 'A' : 'B';
+}
+
+// "4 Digit …" in a community / wybin tournament name.
+function groupOfName(mode, name) {
+    const m = /\b([1-7])\s*-?\s*digit/i.exec(name || '');
+    if (!m) return null;
+    return Number(m[1]) <= GROUP_A_DIGITS[mode] ? 'A' : 'B';
+}
+
+// Round name → 1..7 (1 = 熱身輪 … 7 = 總決賽), or 0 when it doesn't fit.
+function roundIndex(name) {
+    const s = String(name || '').toLowerCase();
+    if (/grand/.test(s)) return 7;
+    if (/semi|demi/.test(s)) return 5;
+    if (/quarter|quart/.test(s)) return 4;
+    if (/final/.test(s)) return 6;
+    if (/(round of|ro)\s*16|8[eè]mes|top\s*16/.test(s)) return 3;
+    if (/(round of|ro)\s*(32|24)|16[eè]mes|top\s*32/.test(s)) return 2;
+    if (/(round of|ro)\s*(64|128)|qualif|swiss|group/.test(s)) return 1;
+    return 0;
+}
+
+// Bracket label → event slot, or null (tiebreakers and odd brackets are skipped).
+function slotOf(label, mode) {
+    const s = String(label || '').toLowerCase().trim();
+    if (mode === 'mania') {
+        if (/^(rc|rice)/.test(s)) return 'RC';
+        if (/^(ln|long)/.test(s)) return 'LN';
+        if (/^(hb|hybrid)/.test(s)) return 'HB';
+        if (/^(sv|speed|slider)/.test(s)) return 'SV';
+        return null;
+    }
+    if (/^(no ?mod|nm)/.test(s)) return 'NM';
+    if (/^(hidden|hd)/.test(s)) return 'HD';
+    if (/^(hard|hr)/.test(s)) return 'HR';
+    if (/^(double|dt)/.test(s)) return 'DT';
+    if (/^(free|fm|mixed)/.test(s)) return 'FM';
+    return null;
+}
+
+function freshState() {
+    return { parseVersion: PARSE_VERSION, pageHashes: {}, resolveQueue: [], lastRunAt: null, lastError: null };
+}
+
+function shrink(b) {
+    const set = b.beatmapset || {};
+    return {
+        setId: b.beatmapset_id || set.id || null,
+        mode: API_MODE[b.mode] || b.mode || null,
+        artist: set.artist || '',
+        title: set.title || '',
+        creator: set.creator || '',
+        version: b.version || '',
+        stars: typeof b.difficulty_rating === 'number' ? b.difficulty_rating : null,
+        cs: typeof b.cs === 'number' ? b.cs : null,
+        length: typeof b.total_length === 'number' ? b.total_length : null,
+        status: b.status || '',
+    };
+}
+
+/* Fetch changed wiki pages, then look up star ratings for maps not seen yet.
+   Safe to call often: unchanged pages are skipped by hash. */
+async function runEventCrawl(budgetMs) {
+    const start = Date.now();
+    const store = getWcMappoolsStore();
+    const state = (await store.get(STATE_KEY, { type: 'json' })) || freshState();
+    if (state.parseVersion !== PARSE_VERSION) Object.assign(state, freshState());
+    let pools = (await store.get(POOLS_KEY, { type: 'json' })) || [];
+    const cache = (await store.get(CACHE_KEY, { type: 'json' })) || {};
+    const queued = new Set(state.resolveQueue);
+    let parsed = 0;
+    let resolved = 0;
+    let error = null;
+
+    try {
+        const todo = EVENT_WIKI.filter((t) => !state.pageHashes[t.folder] || Date.now() - (state.lastSweepAt || 0) > 7 * 86400000);
+        for (let i = 0; i < todo.length && Date.now() - start < budgetMs * 0.5; i += 8) {
+            const chunk = todo.slice(i, i + 8);
+            const pages = await Promise.all(chunk.map(async (t) => {
+                try {
+                    const res = await fetch(`${WIKI_BASE}/${t.folder}/en.md`, { headers: { 'User-Agent': UA } });
+                    return res.ok ? { t, md: await res.text() } : { t };
+                } catch (e) {
+                    return { t };
+                }
+            }));
+            for (const { t, md } of pages) {
+                if (!md) continue;
+                const hash = crypto.createHash('sha1').update(md).digest('hex');
+                if (state.pageHashes[t.folder] === hash) continue;
+                state.pageHashes[t.folder] = hash;
+                const rounds = parseMappools(md);
+                pools = pools.filter((p) => p.folder !== t.folder);
+                if (!rounds.length) continue;
+                pools.push({ folder: t.folder, mode: t.mode, lo: t.lo, hi: t.hi, label: parseHeader(md).label || t.folder, rounds });
+                parsed++;
+                for (const r of rounds) for (const b of r.brackets) for (const m of b.maps) {
+                    if (!cache[m.beatmapId] && !queued.has(m.beatmapId)) { state.resolveQueue.push(m.beatmapId); queued.add(m.beatmapId); }
+                }
+            }
+        }
+        if (parsed || !state.lastSweepAt) state.lastSweepAt = Date.now();
+
+        if (state.resolveQueue.length) {
+            const token = await getOsuToken();
+            while (state.resolveQueue.length && Date.now() - start < budgetMs) {
+                const batch = state.resolveQueue.slice(0, RESOLVE_CHUNK);
+                const res = await fetch(`https://osu.ppy.sh/api/v2/beatmaps?${batch.map((id) => `ids[]=${id}`).join('&')}`, {
+                    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+                });
+                if (!res.ok) throw new Error(`beatmaps lookup failed: ${res.status}`);
+                const got = (await res.json()).beatmaps || [];
+                const ids = new Set(got.map((b) => b.id));
+                for (const b of got) cache[b.id] = shrink(b);
+                for (const id of batch) if (!ids.has(id)) cache[id] = { unresolvable: true };
+                state.resolveQueue = state.resolveQueue.slice(batch.length);
+                resolved += batch.length;
+            }
+        }
+    } catch (err) {
+        error = err.message;
+    }
+
+    state.lastRunAt = Date.now();
+    state.lastError = error;
+    await store.setJSON(STATE_KEY, state);
+    await store.setJSON(POOLS_KEY, pools);
+    await store.setJSON(CACHE_KEY, cache);
+    return { parsed, resolved, queueLeft: state.resolveQueue.length, tournaments: pools.length, error };
+}
+
+/* Every drawable map, as buckets[mode][group][round][slot] = [{ id, setId, stars, src, wc }].
+   A map is listed once per bucket (the same map in two tournaments counts once). */
+async function buildBuckets() {
+    const wcStore = getWcMappoolsStore();
+    const [wikiPools, eventCache, wcPools, wcCache] = await Promise.all([
+        wcStore.get(POOLS_KEY, { type: 'json' }).then((v) => v || []),
+        wcStore.get(CACHE_KEY, { type: 'json' }).then((v) => v || {}),
+        wcStore.get(WC_DATASET_KEY, { type: 'json' }).then((v) => v || []),
+        wcStore.get(WC_CACHE_KEY, { type: 'json' }).then((v) => v || {}),
+    ]);
+    const buckets = {};
+    const seen = new Set();
+    const tournaments = {};
+    const add = (mode, group, round, slot, m, src, wc) => {
+        const key = `${mode}|${group}|${round}|${slot}|${m.id}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        ((((buckets[mode] ||= {})[group] ||= {})[round] ||= {})[slot] ||= []).push({ ...m, src, wc });
+        if (!wc) ((tournaments[mode] ||= {})[group] ||= new Set()).add(src);
+    };
+    const walk = (rounds, mode, group, src, wc, info) => {
+        for (const r of rounds || []) {
+            const round = roundIndex(r.name);
+            if (!round) continue;
+            for (const b of r.brackets || []) {
+                for (const mp of b.maps || []) {
+                    const c = info(mp) || {};
+                    if (c.unresolvable) continue;
+                    const raw = c.mode || mp.mode || mode;
+                    const mmode = API_MODE[raw] || raw;
+                    if (mmode !== mode) continue;
+                    if (mode === 'mania' && c.cs != null && c.cs !== 4) continue; // 4K only
+                    const slot = slotOf(b.label, mode);
+                    if (!slot) continue;
+                    add(mode, group, round, slot, { id: mp.beatmapId, setId: c.setId || mp.setId || null, stars: c.stars ?? mp.stars ?? null }, src, wc);
+                }
+            }
+        }
+    };
+
+    for (const p of wikiPools) walk(p.rounds, p.mode, groupOfRange(p.mode, p.lo, p.hi), p.label, false, (mp) => eventCache[mp.beatmapId]);
+
+    // Community / wybin pools: only those whose name gives a digit tier.
+    const cStore = getCommunityMappoolsStore();
+    const index = (await cStore.get('index', { type: 'json' })) || [];
+    const cCache = (await cStore.get('beatmaps:cache', { type: 'json' })) || {};
+    const picked = index.filter((e) => MODES.includes(e.mode) && groupOfName(e.mode, e.tournamentName));
+    const docs = await Promise.all(picked.map((e) => cStore.get(`pool:${e.id}`, { type: 'json' }).catch(() => null)));
+    picked.forEach((e, i) => {
+        const doc = docs[i];
+        if (doc) walk(doc.rounds, e.mode, groupOfName(e.mode, e.tournamentName), e.tournamentName, false, (mp) => cCache[mp.beatmapId] || mp);
+    });
+
+    // Official World Cups (2018+), group A fallback only.
+    const WC_MODE = { OWC: 'standard', TWC: 'taiko', CWC: 'catch', MWC: 'mania' };
+    for (const p of wcPools) {
+        if (p.year < 2018 || (p.key === 'MWC' && p.variant !== '4K')) continue;
+        walk(p.rounds, WC_MODE[p.key], 'A', p.label, true, (mp) => wcCache[mp.beatmapId]);
+    }
+    return { buckets, tournaments };
+}
+
+function quantiles(xs) {
+    const v = xs.filter((x) => typeof x === 'number').sort((a, b) => a - b);
+    if (!v.length) return null;
+    const q = (p) => Math.round(v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))] * 100) / 100;
+    return [q(0), q(0.25), q(0.5), q(0.75), q(1)];
+}
+
+// Counts and star spread per slot: what the owner reviews before setting star caps.
+async function buildSummary() {
+    const { buckets, tournaments } = await buildBuckets();
+    const out = {};
+    for (const mode of MODES) {
+        for (const group of ['A', 'B']) {
+            const g = { tournaments: [...((tournaments[mode] || {})[group] || [])].sort(), rounds: {} };
+            for (let r = 1; r <= 7; r++) {
+                const row = {};
+                for (const slot of SLOTS[mode]) {
+                    const list = (((buckets[mode] || {})[group] || {})[r] || {})[slot] || [];
+                    const own = list.filter((m) => !m.wc);
+                    const wc = list.filter((m) => m.wc);
+                    row[slot] = { own: own.length, wc: wc.length, stars: quantiles(own.map((m) => m.stars)), wcStars: quantiles(wc.map((m) => m.stars)), noStars: own.filter((m) => m.stars == null).length };
+                }
+                g.rounds[r] = row;
+            }
+            (out[mode] ||= {})[group] = g;
+        }
+    }
+    return out;
+}
+
+module.exports = { runEventCrawl, buildBuckets, buildSummary, roundIndex, slotOf, groupOfRange, groupOfName, EVENT_WIKI, STATE_KEY };
