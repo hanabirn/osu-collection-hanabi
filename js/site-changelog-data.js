@@ -8,6 +8,88 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-10',
+        items: [
+            {
+                zh: "收藏年度回顧改成像 Spotify Wrapped 的一頁頁動畫故事：總數、收最多的月份、歌手頒獎、你最常玩的模式（背景真的在打圖）、星數、會轉的地球、專屬稱號，每頁配一段那首歌的試聽，最後的總結卡可以下載成限時動態尺寸的圖片。",
+                "zh-Hans": "收藏年度回顾改成像 Spotify Wrapped 的一页页动画故事：总数、收最多的月份、歌手颁奖、你最常玩的模式（背景真的在打图）、星数、会转的地球、专属称号，每页配一段那首歌的试听，最后的总结卡可以下载成快拍尺寸的图片。",
+                en: "The yearly collection recap is now a Spotify Wrapped–style animated story: your total, your biggest month, an artist award show, your top mode (with a map being played behind it), stars, a spinning globe and your own title, each page with a song preview. The summary card downloads in story size.",
+                ja: "コレクション年間まとめを Spotify Wrapped 風のアニメーションストーリーにしました：合計、いちばん集めた月、アーティスト授賞式、いちばん集めたモード（背景で実際に譜面がプレイされます）、★、回る地球、あなただけの称号。各ページで曲の試聴が流れ、最後のまとめカードはストーリーサイズの画像で保存できます。",
+                ko: "컬렉션 연말 결산이 Spotify Wrapped 같은 애니메이션 스토리로 바뀌었어요: 총합, 가장 많이 모은 달, 아티스트 시상식, 가장 많이 모은 모드(뒤에서 실제로 맵이 플레이돼요), 별, 도는 지구, 나만의 칭호. 페이지마다 곡 미리듣기가 나오고, 마지막 요약 카드는 스토리 크기 이미지로 저장할 수 있어요.",
+                de: "Der Sammel-Jahresrückblick ist jetzt eine animierte Story im Stil von Spotify Wrapped: Gesamtzahl, stärkster Monat, Künstler-Preisverleihung, dein Lieblingsmodus (im Hintergrund wird eine Map gespielt), Sterne, ein drehender Globus und dein eigener Titel – jede Seite mit einer Song-Vorschau. Die Abschlusskarte lässt sich im Story-Format herunterladen.",
+                es: "El resumen anual de la colección es ahora una historia animada al estilo Spotify Wrapped: tu total, tu mes más fuerte, una gala de artistas, tu modo favorito (con un mapa jugándose detrás), estrellas, un globo que gira y tu propio título, cada página con un avance de la canción. La tarjeta final se descarga en tamaño historia.",
+                fr: "Le récap annuel de la collection devient une story animée façon Spotify Wrapped : ton total, ton plus gros mois, une remise de prix des artistes, ton mode préféré (avec une map jouée en fond), les étoiles, un globe qui tourne et ton propre titre, chaque page avec un extrait de la chanson. La carte finale se télécharge au format story.",
+                ru: "Годовой обзор коллекции теперь — анимированная история в стиле Spotify Wrapped: итог, самый активный месяц, церемония награждения исполнителей, любимый режим (на фоне играется карта), звёзды, вращающийся глобус и твой титул, на каждой странице — превью песни. Итоговую карточку можно скачать в формате сторис."
+            },
+            {
+                zh: "收藏統計儀表板重新設計：拿掉成就，改成一個畫面看完的數字卡、osu! 星數顏色的分佈、模式比例、最常收的歌手和 Mapper、語言（附國旗）、收藏日曆和紀錄卡。",
+                "zh-Hans": "收藏统计仪表板重新设计：拿掉成就，改成一个画面看完的数字卡、osu! 星数颜色的分布、模式比例、最常收的歌手和 Mapper、语言（附国旗）、收藏日历和纪录卡。",
+                en: "Collection stats dashboard redesigned: achievements are gone; one screen now shows number cards, the star spread in osu!'s star colours, mode shares, top artists and mappers, languages with flags, a collecting calendar and record cards.",
+                ja: "コレクション統計ダッシュボードを作り直しました：実績をなくし、1 画面で数字カード、osu! の★の色の分布、モード比率、よく集めたアーティストとマッパー、言語（国旗つき）、コレクションカレンダー、記録カードが見られます。",
+                ko: "컬렉션 통계 대시보드를 새로 디자인했어요: 업적을 없애고, 한 화면에서 숫자 카드, osu! 별 색상 분포, 모드 비율, 많이 모은 아티스트와 매퍼, 언어(국기 포함), 수집 캘린더, 기록 카드를 볼 수 있어요.",
+                de: "Statistik-Dashboard der Sammlung neu gestaltet: keine Erfolge mehr; ein Bildschirm zeigt Zahlenkarten, die Sterneverteilung in osu!-Farben, Modusanteile, Top-Künstler und -Mapper, Sprachen mit Flaggen, einen Sammelkalender und Rekordkarten.",
+                es: "Panel de estadísticas rediseñado: sin logros; una sola pantalla con tarjetas de cifras, la distribución de estrellas con los colores de osu!, reparto de modos, artistas y mappers top, idiomas con banderas, un calendario y tarjetas de récords.",
+                fr: "Tableau de bord des statistiques repensé : plus de succès ; un seul écran avec des cartes de chiffres, la répartition des étoiles aux couleurs d'osu!, la part des modes, les artistes et mappeurs favoris, les langues avec drapeaux, un calendrier et des cartes de records.",
+                ru: "Панель статистики коллекции переделана: без достижений; на одном экране — карточки с цифрами, распределение звёзд в цветах osu!, доли режимов, топ исполнителей и мапперов, языки с флагами, календарь и карточки рекордов."
+            },
+            {
+                zh: "收藏預覽圖有三種樣式可以選（封面牆、歌單、直式收藏卡），下載前先看預覽。",
+                "zh-Hans": "收藏预览图有三种样式可以选（封面墙、歌单、竖式收藏卡），下载前先看预览。",
+                en: "The collection card now comes in three styles (cover wall, playlist, portrait card) with a preview before you download.",
+                ja: "コレクションカードは 3 つのスタイル（カバーウォール、プレイリスト、縦型カード）から選べ、保存前にプレビューできます。",
+                ko: "컬렉션 카드를 세 가지 스타일(커버 월, 플레이리스트, 세로 카드) 중에서 고를 수 있고, 다운로드 전에 미리 볼 수 있어요.",
+                de: "Die Sammlungskarte gibt es jetzt in drei Stilen (Cover-Wand, Playlist, Hochformat-Karte), mit Vorschau vor dem Herunterladen.",
+                es: "La tarjeta de colección tiene ahora tres estilos (muro de portadas, playlist, tarjeta vertical) con vista previa antes de descargar.",
+                fr: "La carte de collection existe en trois styles (mur de couvertures, playlist, carte portrait), avec un aperçu avant le téléchargement.",
+                ru: "Карточка коллекции теперь в трёх стилях (стена обложек, плейлист, вертикальная карточка) с предпросмотром перед скачиванием."
+            },
+            {
+                zh: "收藏：搜尋把大寫 I 和小寫 l 當成同一個字，也會搜原文標題和來源；新加的圖會排在「全部歌曲」最前面；輸入的數字同時是兩首不同歌的 ID 時會讓你選，不會再加錯歌。",
+                "zh-Hans": "收藏：搜索把大写 I 和小写 l 当成同一个字，也会搜原文标题和来源；新加的图会排在「全部歌曲」最前面；输入的数字同时是两首不同歌的 ID 时会让你选，不会再加错歌。",
+                en: "Collection: search treats capital I and lowercase l as the same letter and also searches original-language titles and sources; newly added maps come first in All songs; a number that is the ID of two different songs now lets you pick instead of adding the wrong one.",
+                ja: "コレクション：検索で大文字 I と小文字 l を同じ文字として扱い、原語タイトルとソースも検索します。新しく追加した譜面は「すべての曲」の先頭に。番号が 2 つの別の曲の ID のときは選べるようにし、間違った曲を追加しなくなりました。",
+                ko: "컬렉션: 검색에서 대문자 I와 소문자 l을 같은 글자로 보고, 원어 제목과 출처도 검색해요. 새로 추가한 맵은 '모든 곡' 맨 앞에 와요. 숫자가 서로 다른 두 곡의 ID일 때는 고를 수 있게 해서 잘못된 곡이 추가되지 않아요.",
+                de: "Sammlung: Die Suche behandelt großes I und kleines l gleich und durchsucht auch Originaltitel und Quellen; neue Maps stehen unter „Alle Songs“ ganz oben; ist eine Zahl die ID zweier verschiedener Songs, kannst du wählen, statt dass der falsche hinzugefügt wird.",
+                es: "Colección: la búsqueda trata la I mayúscula y la l minúscula como la misma letra y busca también títulos originales y fuentes; los mapas nuevos salen primero en Todas; si un número es el ID de dos canciones distintas, ahora eliges cuál en vez de añadir la equivocada.",
+                fr: "Collection : la recherche traite le I majuscule et le l minuscule comme la même lettre et cherche aussi les titres originaux et les sources ; les nouvelles maps apparaissent en premier dans Toutes ; si un nombre est l'ID de deux chansons différentes, tu choisis au lieu d'ajouter la mauvaise.",
+                ru: "Коллекция: поиск считает заглавную I и строчную l одной буквой и ищет также по оригинальным названиям и источникам; новые карты стоят первыми во «Всех песнях»; если число — ID двух разных песен, теперь можно выбрать, а не получить не ту."
+            },
+            {
+                zh: "網頁版在本站下載的圖會自動算「已下載」，不用再上傳 osu!.db（還是可以手動選）；拿掉了「標出這頁有遊玩的圖」和收藏密碼。",
+                "zh-Hans": "网页版在本站下载的图会自动算「已下载」，不用再上传 osu!.db（还是可以手动选）；拿掉了「标出这页有游玩的图」和收藏密码。",
+                en: "Maps you download from this site now count as downloaded automatically, no osu!.db upload needed (you can still pick it by hand); “mark played maps on this page” and the collection password are gone.",
+                ja: "このサイトでダウンロードした譜面は自動で「ダウンロード済み」になり、osu!.db のアップロードは不要になりました（手動で選ぶこともできます）。「このページのプレイ済み譜面に印をつける」とコレクションのパスワードはなくなりました。",
+                ko: "이 사이트에서 다운로드한 맵은 자동으로 '다운로드됨'이 되어 osu!.db를 올릴 필요가 없어요(직접 고를 수도 있어요). '이 페이지의 플레이한 맵 표시'와 컬렉션 비밀번호는 없앴어요.",
+                de: "Auf dieser Seite heruntergeladene Maps gelten jetzt automatisch als heruntergeladen, ohne osu!.db-Upload (du kannst sie weiterhin manuell wählen); „Gespielte Maps markieren“ und das Sammlungspasswort sind entfernt.",
+                es: "Los mapas que descargas en este sitio cuentan como descargados automáticamente, sin subir osu!.db (aún puedes elegirlo a mano); se eliminaron «marcar mapas jugados» y la contraseña de la colección.",
+                fr: "Les maps téléchargées sur ce site comptent automatiquement comme téléchargées, sans envoyer osu!.db (tu peux toujours le choisir à la main) ; « marquer les maps jouées » et le mot de passe de collection ont disparu.",
+                ru: "Карты, скачанные с этого сайта, теперь автоматически считаются скачанными — загружать osu!.db не нужно (можно выбрать вручную); убраны «отметить сыгранные карты» и пароль коллекции."
+            },
+            {
+                zh: "探索的模式、狀態、語言下拉選單加上了模式圖示、Ranked／Loved 圖示和國旗。",
+                "zh-Hans": "探索的模式、状态、语言下拉菜单加上了模式图示、Ranked／Loved 图示和国旗。",
+                en: "Explore's mode, status and language menus now show mode icons, Ranked/Loved icons and flags.",
+                ja: "探索のモード・ステータス・言語のメニューに、モードアイコン、Ranked／Loved アイコン、国旗がつきました。",
+                ko: "탐색의 모드·상태·언어 메뉴에 모드 아이콘, Ranked/Loved 아이콘, 국기가 붙었어요.",
+                de: "Die Menüs für Modus, Status und Sprache unter Entdecken zeigen jetzt Modus-Symbole, Ranked/Loved-Symbole und Flaggen.",
+                es: "Los menús de modo, estado e idioma de Explorar muestran ahora iconos de modo, iconos Ranked/Loved y banderas.",
+                fr: "Les menus mode, statut et langue d'Explorer affichent maintenant les icônes de mode, de Ranked/Loved et les drapeaux.",
+                ru: "В «Обзоре» меню режима, статуса и языка теперь с иконками режимов, Ranked/Loved и флагами."
+            },
+            {
+                zh: "網站的讚改成要登入 osu!，每個帳號一次；收藏廣場發布的收藏會在你的收藏變動時自動更新。",
+                "zh-Hans": "网站的赞改成要登录 osu!，每个账号一次；收藏广场发布的收藏会在你的收藏变动时自动更新。",
+                en: "Liking the site now needs an osu! sign-in, once per account; a collection published to the gallery updates by itself when your collection changes.",
+                ja: "サイトへのいいねは osu! ログインが必要になり、1 アカウント 1 回です。コレクション広場に公開したコレクションは、あなたのコレクションが変わると自動で更新されます。",
+                ko: "사이트 좋아요는 osu! 로그인이 필요하고 계정당 한 번이에요. 컬렉션 광장에 공개한 컬렉션은 내 컬렉션이 바뀌면 자동으로 업데이트돼요.",
+                de: "Für ein Like der Seite brauchst du jetzt eine osu!-Anmeldung, einmal pro Konto; eine in der Galerie veröffentlichte Sammlung aktualisiert sich selbst, wenn sich deine Sammlung ändert.",
+                es: "Dar me gusta al sitio requiere ahora iniciar sesión en osu!, una vez por cuenta; una colección publicada en la galería se actualiza sola cuando cambia tu colección.",
+                fr: "Aimer le site demande maintenant une connexion osu!, une fois par compte ; une collection publiée dans la galerie se met à jour toute seule quand ta collection change.",
+                ru: "Лайк сайту теперь требует входа через osu!, один раз на аккаунт; коллекция, опубликованная в галерее, обновляется сама, когда меняется твоя коллекция."
+            }
+        ]
+    },
+    {
         date: '2026-12-05',
         items: [
             {

@@ -16,7 +16,11 @@ exports.handler = async (event) => {
 
     try {
         const ua = { 'User-Agent': 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)' };
-        let res = await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/cover@2x.jpg`, { headers: ua });
+        // ?size=full: the map's whole background (fullsize.jpg, usually 16:9) for square crops
+        // (收藏預覽圖 歌單): the wide cover strip cut to a square loses the characters' heads.
+        const full = (event.queryStringParameters || {}).size === 'full';
+        let res = full ? await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/fullsize.jpg`, { headers: ua }) : { ok: false };
+        if (!res.ok) res = await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/cover@2x.jpg`, { headers: ua });
         if (!res.ok) res = await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/cover.jpg`, { headers: ua });
         if (!res.ok) {
             return { statusCode: res.status, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' }, body: 'Failed to fetch cover' };
