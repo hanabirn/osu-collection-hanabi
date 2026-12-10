@@ -81,6 +81,7 @@ I18N.ko = {
     local_db_none: '이 파일에서 비트맵을 찾지 못했습니다',
     local_db_done: '로컬 데이터베이스와 비교 완료: {n}개 비트맵셋 발견',
     local_db_matched_title: '이미 로컬 osu!.db에 있습니다',
+
     osu_dl_filter_all: "다운로드: 전체", osu_dl_filter_have: "다운로드함 ({n})", osu_dl_filter_missing: "다운로드 안 함 ({n})", batch_dl_app_hint: "osu! Songs 폴더에 저장했어요. osu!가 켜져 있으면 바로, 아니면 다음에 켤 때 가져와요.",
     dcol_loading: "osu! 컬렉션을 읽는 중…", dcol_running: "osu!가 켜져 있어요: 쓰려면 osu!를 닫아 주세요", dcol_closed: "osu!가 꺼져 있어요, 쓸 수 있어요", dcol_summary: "osu! 컬렉션 {a}개 · 사이트 분류 {b}개", dcol_last: "마지막으로 쓴 시각 {when}", dcol_none: "osu!에 아직 collection.db가 없어요. 쓰면 새로 만들어요.", dcol_col_name: "컬렉션 이름", dcol_col_site: "사이트", dcol_col_state: "상태", dcol_only_site: "사이트에만", dcol_only_osu: "osu!에만 (유지)", dcol_more_site: "사이트가 {n}개 더", dcol_more_osu: "osu!가 {n}개 더", dcol_same: "같음", dcol_tick: "“{name}” 가져오기", dcol_open_btn: "osu! 컬렉션 동기화", dcol_btn_title: "osu! 컬렉션: 분류와 비교해 가져오거나 osu!에 쓰기", dcol_tick_all: "osu! 컬렉션 모두 선택", dcol_unknown: "난이도 {n}개는 이 컴퓨터에 없어요 (다운로드 안 한 맵)", dcol_import_btn: "← 체크한 것을 osu!에서 가져오기 ({n})", dcol_write_btn: "osu!에 쓰기 ({n}) →", dcol_delete_btn: "🗑 osu!에서 삭제 ({n})", dcol_delete_confirm: "이 {n}개 컬렉션을 osu!에서 삭제할까요?\n{list}\n목록만 지워지고 맵은 osu!에 남아요. 먼저 자동으로 백업해요.", dcol_delete_done: "osu!에서 컬렉션 {n}개를 삭제했어요.", dcol_tick_hint: "처리할 컬렉션이나 분류를 체크하세요: osu!에 있는 건 가져오거나 삭제, 사이트에 있는 건 osu!에 쓸 수 있어요.", dcol_need_close: "먼저 osu!를 닫아 주세요 (종료할 때 컬렉션 파일을 덮어써요).", dcol_backups: "백업 {n}개", dcol_restore: "복원", dcol_no_backups: "아직 백업이 없어요 (처음 쓰기 전에 자동으로 만들어요)", dcol_write_confirm: "사이트의 분류 {n}개를 osu! 컬렉션에 쓸까요?\n같은 이름의 컬렉션은 사이트 내용으로 바뀌고, 나머지는 그대로예요. 먼저 자동으로 백업해요.", dcol_write_done: "osu!에 썼어요 ({n}개 컬렉션). osu!를 열면 보여요.", dcol_write_fail: "쓰지 못했어요: {err}", dcol_restore_confirm: "osu! 컬렉션을 {when} 백업으로 되돌릴까요?\n지금 컬렉션은 먼저 백업해요.", dcol_restore_done: "{when} 백업으로 되돌렸어요.", dcol_manual: "파일로 하기 (.db / .osdb 가져오기, 내보내기)",
     osu_all_songs: '전체 곡', osu_fav: '즐겨찾기', osu_empty_collection: '비트맵이 없습니다', osu_empty_hint: '위에 ID를 입력하세요!', osu_empty_banner_hint: '비트맵을 모으면 컬렉션 위쪽에 내 커버 이미지로 만든 배너가 나타납니다.',
@@ -175,6 +176,7 @@ I18N.ko = {
     osu_recent_title: '최근 플레이', osu_top_title: '베스트 플레이',
     osu_plays_empty_recent: '최근 24시간 동안 플레이 기록이 없습니다', osu_plays_empty_best: '베스트 플레이 데이터가 없습니다',
     pp_compare_title: '두 플레이어 PP 비교', pp_compare_placeholder_a: '플레이어 A: 유저명 또는 ID', pp_compare_placeholder_b: '플레이어 B: 유저명 또는 ID', pp_compare_btn: '비교', pp_compare_topplays_title: 'Top Play 비교', pp_compare_topplays_empty: '이 모드에는 기록이 없습니다',
+    osu_id_ambiguous: '이 숫자는 서로 다른 두 곡의 ID입니다. 어느 곡을 추가할까요?', osu_id_as_set: '비트맵 세트 ID (beatmapsets/ 뒤의 숫자)', osu_id_as_map: '난이도 ID',
     osu_search_placeholder: '곡명 또는 아티스트로 검색...', osu_search_empty: '일치하는 비트맵을 찾을 수 없습니다',
     osu_sort_default: '기본 정렬', osu_sort_rating_desc: '난이도 (높은순)', osu_sort_rating_asc: '난이도 (낮은순)',
     osu_view_label: '보기 방식', osu_view_cards: '카드', osu_view_wall: '커버 월', osu_group_label: '그룹', osu_group_none: '그룹 없음', osu_group_artist: '아티스트별', 

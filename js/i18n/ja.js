@@ -175,6 +175,7 @@ I18N.ja = {
     osu_recent_title: '最近のプレイ', osu_top_title: 'ベストプレイ',
     osu_plays_empty_recent: '過去24時間のプレイ記録がありません', osu_plays_empty_best: 'ベストプレイのデータがありません',
     pp_compare_title: '2人のPP比較', pp_compare_placeholder_a: 'プレイヤーA：ユーザー名またはID', pp_compare_placeholder_b: 'プレイヤーB：ユーザー名またはID', pp_compare_btn: '比較する', pp_compare_topplays_title: 'Top Play 比較', pp_compare_topplays_empty: 'このモードには記録がありません',
+    osu_id_ambiguous: 'この番号は2つの別の曲のIDです。どちらを追加しますか？', osu_id_as_set: 'ビートマップセットID（beatmapsets/ の後の番号）', osu_id_as_map: '難易度ID',
     osu_search_placeholder: '曲名またはアーティストで検索...', osu_search_empty: '該当するビートマップが見つかりません',
     osu_sort_default: 'デフォルト順', osu_sort_rating_desc: '星評価（高い順）', osu_sort_rating_asc: '星評価（低い順）',
     osu_view_label: '表示方法', osu_view_cards: 'カード', osu_view_wall: 'ジャケット一覧', osu_group_label: 'グループ', osu_group_none: 'グループなし', osu_group_artist: 'アーティスト別', 

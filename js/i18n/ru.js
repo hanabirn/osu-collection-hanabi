@@ -175,6 +175,7 @@ I18N.ru = {
     osu_recent_title: 'Недавние игры', osu_top_title: 'Лучшие игры',
     osu_plays_empty_recent: 'Нет игр за последние 24 часа', osu_plays_empty_best: 'Нет данных о лучших играх',
     pp_compare_title: 'Сравнение двух игроков', pp_compare_placeholder_a: 'Игрок A: имя или ID', pp_compare_placeholder_b: 'Игрок B: имя или ID', pp_compare_btn: 'Сравнить', pp_compare_topplays_title: 'Сравнение лучших результатов', pp_compare_topplays_empty: 'Нет результатов в этом режиме',
+    osu_id_ambiguous: 'Это число — ID двух разных песен. Какую добавить?', osu_id_as_set: 'ID набора (число после beatmapsets/)', osu_id_as_map: 'ID сложности',
     osu_search_placeholder: 'Поиск по названию или автору...', osu_search_empty: 'Битмапы не найдены',
     osu_sort_default: 'По умолчанию', osu_sort_rating_desc: 'Звёзды (по убыванию)', osu_sort_rating_asc: 'Звёзды (по возрастанию)',
     osu_view_label: 'Вид', osu_view_cards: 'Карточки', osu_view_wall: 'Стена обложек', osu_group_label: 'Группировка', osu_group_none: 'Без группировки', osu_group_artist: 'По исполнителю', 

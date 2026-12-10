@@ -133,6 +133,7 @@ I18N.zh = {
     osu_recent_title: '最近遊玩', osu_top_title: '最佳成績',
     osu_plays_empty_recent: '最近 24 小時內沒有遊玩紀錄', osu_plays_empty_best: '沒有最佳成績資料',
     pp_compare_title: '雙人 PP 對比', pp_compare_placeholder_a: '玩家 A：用戶名或 ID', pp_compare_placeholder_b: '玩家 B：用戶名或 ID', pp_compare_btn: '比較', pp_compare_topplays_title: 'Top Play 對比', pp_compare_topplays_empty: '這個模式沒有成績',
+    osu_id_ambiguous: '這個數字同時是兩首不同歌的 ID，你要加哪一首？', osu_id_as_set: '圖組 ID（網址 beatmapsets/ 後面的數字）', osu_id_as_map: '難度 ID',
     osu_search_placeholder: '搜尋曲名或作者...', osu_search_empty: '找不到符合的 Beatmap',
     osu_sort_default: '預設排序', osu_sort_rating_desc: '星數（高到低）', osu_sort_rating_asc: '星數（低到高）',
     osu_view_label: '顯示方式', osu_view_cards: '卡片', osu_view_wall: '封面牆', osu_group_label: '分組', osu_group_none: '不分組', osu_group_artist: '依歌手分組', 

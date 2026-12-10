@@ -693,39 +693,11 @@ async function sha256(str) {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
 }
 
-function getOsuPassword() { return localStorage.getItem('osu_password_hash'); }
-
-async function setOsuPassword(pw) {
-    localStorage.setItem('osu_password_hash', await sha256(pw));
-}
-
-function hasOsuPassword() { return !!getOsuPassword(); }
-
-let osuPasswordVerifiedThisSession = false;
-
-async function verifyOsuPassword() {
-    if (!hasOsuPassword() || osuPasswordVerifiedThisSession) return true;
-    const pw = prompt(t('osu_password_prompt'));
-    if (pw === null) return false;
-    const hash = await sha256(pw);
-    if (hash !== getOsuPassword()) {
-        alert(t('osu_password_wrong'));
-        return false;
-    }
-    osuPasswordVerifiedThisSession = true;
-    return true;
-}
-
-async function setupOsuPassword() {
-    if (!await verifyOsuPassword()) return;
-    const pw = prompt(t('osu_set_password'));
-    if (pw === null || pw === '') return;
-    const pw2 = prompt(t('osu_confirm_password'));
-    if (pw !== pw2) { alert(t('osu_password_mismatch')); return; }
-    await setOsuPassword(pw);
-    osuPasswordVerifiedThisSession = true;
-    alert(t('osu_password_set'));
-}
+/* The collection password (2026-12) is gone: import/export moved behind osu!
+   sign-in, so there was nothing left for it to guard. A hash set earlier is
+   dropped so nobody is asked for a password they can no longer change. */
+try { localStorage.removeItem('osu_password_hash'); } catch {}
+async function verifyOsuPassword() { return true; }
 
 function copyBeatmapId(setId, event) {
     event.stopPropagation();
@@ -2897,8 +2869,8 @@ async function checkImportFromHash() {
 }
 
 function parseOsuInput(input) {
-    const urlMatch = input.match(/osu\.ppy\.sh\/(?:beatmaps?|beatmapsets?)\/(\d+)/);
-    if (urlMatch) return { type: 'url', id: urlMatch[1], isSet: input.includes('beatmapsets') };
+    const urlMatch = input.match(/osu\.ppy\.sh\/(beatmapsets?|beatmaps?|s|b)\/(\d+)/);
+    if (urlMatch) return { type: 'url', id: urlMatch[2], isSet: /^(beatmapsets?|s)$/.test(urlMatch[1]) };
     if (/^\d+$/.test(input.trim())) return { type: 'id', id: input.trim(), isSet: false };
     return null;
 }
@@ -2942,6 +2914,21 @@ async function osuFetchOnce(params, timeoutMs) {
     return data;
 }
 
+/* A bare number that is a set id of one song and a difficulty id of another:
+   show both under the input as two buttons, each adds its own set. */
+function showOsuIdChoice(status, setBm, mapBm) {
+    const opt = (bm, label, extra) => {
+        const sid = parseInt(bm.beatmapset_id);
+        return `<button type="button" class="osu-id-pick" onclick="addOsuBeatmap(${sid}, { isSet: true })">
+            <img src="https://assets.ppy.sh/beatmaps/${sid}/covers/list@2x.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+            <span class="osu-id-pick-txt"><b>${escHtml(bm.artist)} - ${escHtml(bm.title)}</b>
+            <small>${escHtml(label)}${extra ? ' · ' + escHtml(extra) : ''}</small></span></button>`;
+    };
+    status.style.color = '#f59e0b';
+    status.innerHTML = `<div class="osu-id-choice"><div class="osu-id-choice-q">${escHtml(t('osu_id_ambiguous'))}</div>
+        ${opt(setBm, t('osu_id_as_set'), '')}${opt(mapBm, t('osu_id_as_map'), `[${mapBm.version}]`)}</div>`;
+}
+
 /* opts.isSet: explicitId is a beatmapset id (cards in the catalog, mappools,
    trending, chat). A bare number is otherwise tried as a beatmap
    (difficulty) id first, and a set id that happens to also be some other
@@ -2968,20 +2955,28 @@ async function addOsuBeatmap(explicitId, opts = {}) {
     try {
         let beatmaps = [];
 
-        if (parsed.isSet || parsed.type === 'url' && raw.includes('beatmapsets')) {
+        if (parsed.isSet) {
             beatmaps = await osuFetch(`s=${parsed.id}`);
-        }
-
-        // A set id that found nothing is not a difficulty id to retry with.
-        if (beatmaps.length === 0 && !parsed.isSet) {
+        } else if (parsed.type === 'url') {
+            // .../beatmaps/<difficulty id> or /b/<id>
             const byMap = await osuFetch(`b=${parsed.id}`);
-            if (byMap.length > 0) {
-                beatmaps = await osuFetch(`s=${byMap[0].beatmapset_id}`);
+            if (byMap.length > 0) beatmaps = await osuFetch(`s=${byMap[0].beatmapset_id}`);
+        } else {
+            // A bare number can be a set id (the number in a beatmapsets/ link,
+            // what visitors usually paste) or a difficulty id, and the same
+            // number is often both, for two different songs. Look up both; if
+            // they are different songs, let the visitor pick.
+            const [bySet, byMap] = await Promise.all([
+                osuFetch(`s=${parsed.id}`).catch(() => []),
+                osuFetch(`b=${parsed.id}`).catch(() => []),
+            ]);
+            const mapSetId = byMap.length > 0 ? parseInt(byMap[0].beatmapset_id) : 0;
+            if (bySet.length > 0 && mapSetId && mapSetId !== parseInt(bySet[0].beatmapset_id)) {
+                showOsuIdChoice(status, bySet[0], byMap[0]);
+                return;
             }
-        }
-
-        if (beatmaps.length === 0 && !parsed.isSet) {
-            beatmaps = await osuFetch(`s=${parsed.id}`);
+            if (bySet.length > 0) beatmaps = bySet;
+            else if (mapSetId) beatmaps = await osuFetch(`s=${mapSetId}`);
         }
 
         if (beatmaps.length === 0) {
@@ -4020,6 +4015,15 @@ function renderOsuCollection() {
             }
             return false;
         });
+    }
+    if (!OSU_MODES.includes(osuCurrentTab)) {
+        // Each mode array is newest-first on its own, but flattening them puts
+        // every Standard set ahead of every Taiko one, so a new Taiko map landed
+        // far down 全部歌曲. Order by addedAt across modes instead (sets saved
+        // before addedAt existed keep their order, after the dated ones).
+        sets = sets.map((s, i) => [s, i])
+            .sort((a, b) => (b[0].addedAt || '').localeCompare(a[0].addedAt || '') || a[1] - b[1])
+            .map(p => p[0]);
     } else {
         // A set is stored under exactly one mode array (whichever the API
         // reported for its first difficulty at add-time), but a crossover
@@ -4043,12 +4047,15 @@ function renderOsuCollection() {
 
     const notes = getOsuSetNotes();
     if (osuSearchQuery) {
-        const q = osuSearchQuery.toLowerCase();
+        // Capital I and small l look the same in most fonts ("XIchedelic" read
+        // as "Xlchedelic"), so they count as one letter. Romanized / unicode
+        // titles and the source are searched too.
+        const fold = v => String(v || '').toLowerCase().replace(/l/g, 'i');
+        const q = fold(osuSearchQuery);
         sets = sets.filter(s =>
-            s.title.toLowerCase().includes(q) ||
-            s.artist.toLowerCase().includes(q) ||
-            s.creator.toLowerCase().includes(q) ||
-            (notes[s.beatmapset_id] && notes[s.beatmapset_id].note.toLowerCase().includes(q))
+            [s.title, s.artist, s.creator, s.title_unicode, s.artist_unicode, s.source]
+                .some(v => v && fold(v).includes(q)) ||
+            (notes[s.beatmapset_id] && fold(notes[s.beatmapset_id].note).includes(q))
         );
     }
 
@@ -5865,8 +5872,6 @@ function applyLoggedInOsuUser() {
     loginBtn.style.display = user ? 'none' : '';
     pill.style.display = user ? '' : 'none';
     if (typeof queueFitSiteHeader === 'function') queueFitSiteHeader();
-    const checkPlayedBtn = document.getElementById('osu-check-played-btn');
-    if (checkPlayedBtn) checkPlayedBtn.style.display = user ? '' : 'none';
     const profileImportBtn = document.getElementById('osu-import-profile-btn');
     if (profileImportBtn) profileImportBtn.style.display = user ? '' : 'none';
     const heroCta = document.getElementById('collection-hero-cta');

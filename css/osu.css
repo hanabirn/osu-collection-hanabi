@@ -8584,3 +8584,15 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
     .rh-mrow .rh-map { grid-area: map; } .rh-mwhen { grid-area: when; min-width: 0; } .rh-mrow .rh-acc { grid-area: acc; } .rh-mrow .rh-rank { grid-area: rank; } .rh-mrow .rh-play { grid-area: play; }
     .rh-mmode, .rh-mrow .rh-mods { display: none; }
 }
+
+/* ID 或 osu! 網址: a bare number that is two different songs -> pick one */
+.osu-id-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.osu-id-choice-q { flex: 1 0 100%; font-weight: 600; }
+.osu-id-pick { display: flex; align-items: center; gap: 10px; flex: 1 1 280px; min-width: 0; padding: 6px 10px 6px 6px;
+    border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: rgba(255,255,255,.04); color: inherit;
+    text-align: left; cursor: pointer; font: inherit; }
+.osu-id-pick:hover { border-color: var(--accent, #ff66aa); background: rgba(255,102,170,.08); }
+.osu-id-pick img { width: 72px; height: 24px; object-fit: cover; border-radius: 6px; flex: none; }
+.osu-id-pick-txt { display: flex; flex-direction: column; min-width: 0; }
+.osu-id-pick-txt b { color: #f3f3f3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osu-id-pick-txt small { color: #a99bb5; }
