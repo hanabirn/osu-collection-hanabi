@@ -1,9 +1,9 @@
 /* ===== "Like / share this site" — the small row under the header tagline.
 
-   The like count is cumulative and server-backed
-   (netlify/functions/site-likes.js -> Netlify Blobs). A visitor can like or
-   un-like; the current choice is remembered in localStorage so the button
-   keeps its state on return visits, and toggling off decrements the total.
+   The like count is server-backed (netlify/functions/site-likes.js). A like
+   needs osu! sign-in and counts once per osu! account; the server says
+   whether this account has liked. Likes from before 2026-12 (per browser)
+   stay in the total as its starting count.
    Sharing uses the native Web Share sheet where available (mobile) and
    falls back to copying the URL (desktop).
 
@@ -13,19 +13,20 @@
 (function () {
     'use strict';
 
-    var LIKED_KEY = 'site_liked_v1';
     var ENDPOINT = '/.netlify/functions/site-likes';
     var countEl, likeBtn;
     var currentCount = null;   // last known server total, or null if unknown
+    var liked = false;         // this osu! account's like (from the server)
 
-    function hasLiked() {
-        try { return localStorage.getItem(LIKED_KEY) === '1'; } catch (e) { return false; }
-    }
-    function rememberLiked(liked) {
-        try {
-            if (liked) localStorage.setItem(LIKED_KEY, '1');
-            else localStorage.removeItem(LIKED_KEY);
-        } catch (e) { /* private mode — fine */ }
+    // Since 2026-12 a like needs osu! sign-in and counts once per account
+    // (netlify/functions/site-likes.js). The old per-browser flag is dropped.
+    try { localStorage.removeItem('site_liked_v1'); } catch (e) { /* fine */ }
+    function token() { return typeof getOsuAuthToken === 'function' ? getOsuAuthToken() : null; }
+    function authHeaders(extra) {
+        var h = extra || {};
+        var tk = token();
+        if (tk) h.Authorization = 'Bearer ' + tk;
+        return h;
     }
 
     function renderCount(n) {
@@ -50,27 +51,43 @@
     }
 
     function loadCount() {
-        fetch(ENDPOINT, { method: 'GET' })
+        fetch(ENDPOINT, { method: 'GET', headers: authHeaders() })
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { if (d && typeof d.likes === 'number') renderCount(d.likes); })
+            .then(function (d) {
+                if (!d) return;
+                if (typeof d.likes === 'number') renderCount(d.likes);
+                liked = d.liked === true;
+                setLikedState(liked);
+            })
             .catch(function () { /* offline / no backend */ });
     }
 
     function toggleLike() {
-        var nextLiked = !hasLiked();
-        rememberLiked(nextLiked);
+        if (!token()) {
+            if (typeof showShareToast === 'function') showShareToast(t('site_like_login_required'));
+            return;
+        }
+        var nextLiked = !liked;
+        liked = nextLiked;
         setLikedState(nextLiked);
-        // Optimistic count nudge (only when we actually have a number to nudge).
         if (currentCount != null) renderCount(currentCount + (nextLiked ? 1 : -1));
         bump();
         fetch(ENDPOINT, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ liked: nextLiked })
         })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { if (d && typeof d.likes === 'number') { renderCount(d.likes); bump(); } })
-            .catch(function () { /* keep the local toggle state anyway */ });
+            .then(function (r) {
+                if (r.status === 401 && typeof showShareToast === 'function') showShareToast(t('site_like_login_required'));
+                return r.json().catch(function () { return null; });
+            })
+            .then(function (d) {
+                if (!d) return;
+                if (typeof d.likes === 'number') renderCount(d.likes);
+                if (typeof d.liked === 'boolean') { liked = d.liked; setLikedState(liked); }
+                else { liked = false; setLikedState(false); }
+            })
+            .catch(function () { /* keep the local state */ });
     }
 
     function shareSite() {
@@ -94,14 +111,16 @@
 
     // Called from the inline onclick= handlers in index.html.
     window.toggleSiteLike = toggleLike;
+    window.refreshSiteLike = loadCount;
     window.shareSite = shareSite;
 
     function init() {
         countEl = document.getElementById('site-like-count');
         likeBtn = document.getElementById('site-like-btn');
         if (!likeBtn) return;
-        setLikedState(hasLiked());
         loadCount();
+        // signing in or out changes whose like it is
+        window.addEventListener('storage', function (e) { if (e.key && /osu/i.test(e.key)) loadCount(); });
     }
 
     if (document.readyState === 'loading') {

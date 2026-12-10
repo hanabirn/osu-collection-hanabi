@@ -726,6 +726,7 @@ function downloadBeatmapset(setId, event) {
         return;
     }
     window.open(`https://mirror.hinamizawa.ai/d/${setId}?no_video=true&redirect=true`, '_blank');
+    if (typeof markSiteDownloaded === 'function') markSiteDownloaded(setId);
 }
 
 /* Same mirror as downloadBeatmapset(), but fetched as a blob and saved via a
@@ -754,6 +755,7 @@ async function fetchBeatmapsetBlob(setId, filenameBase, retriesLeft = 2) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
+    if (typeof markSiteDownloaded === 'function') markSiteDownloaded(setId);
 }
 
 // desktop app: where the downloaded maps went (osu!stable's Songs, osu!lazer or both; js/desktop-lazer.js)
@@ -5877,6 +5879,7 @@ function applyLoggedInOsuUser() {
     const heroCta = document.getElementById('collection-hero-cta');
     if (heroCta) heroCta.hidden = !!user;
     if (typeof renderCloudSkinsList === 'function') renderCloudSkinsList();
+    if (typeof refreshSiteLike === 'function') refreshSiteLike();
     if (typeof updateChatLoginUI === 'function') updateChatLoginUI();
     if (typeof updateDmLoginUI === 'function') updateDmLoginUI();
     if (!user) return;

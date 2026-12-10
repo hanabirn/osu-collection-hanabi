@@ -467,8 +467,6 @@
                                     <button class="osu-refresh-all" data-needs-sets onclick="openStatsDashboardModal()" data-i18n-title="stats_dashboard_btn_title" title="看收藏的星數 / 模式 / mapper 分佈圖表" data-icon="barChart3"></button>
                                     <button class="osu-refresh-all" onclick="openCollectionToolsModal()" data-i18n-title="ctools_btn_title" title="從你的 osu! 帳號生成分類，並做健康檢查" data-icon="sparkles"></button>
                                     <button class="osu-refresh-all" id="osu-import-profile-btn" onclick="importFromOsuProfile()" data-i18n-title="osu_profile_import_btn_title" title="一鍵帶入你 osu! 帳號的最愛 / 常玩（需登入）" data-icon="star" style="display:none;"></button>
-                                    <button class="osu-refresh-all" data-needs-sets onclick="document.getElementById('osu-local-db-file').click()" data-i18n-title="local_db_btn_title" title="上傳 osu!.db，標出哪些圖你本機已經下載過（僅 osu! stable）" data-icon="upload"></button>
-                                    <button class="osu-refresh-all" data-needs-sets onclick="copyLocalDbPath()" data-i18n-title="local_db_copy_path_title" title="複製 osu!.db 的路徑，貼到檔案選擇視窗的「檔案名稱」欄位就能直接跳過去" data-icon="copy"></button>
                                 </div>
                             </div>
                         </div>
@@ -477,6 +475,7 @@
                                 <button class="btn" id="osu-batch-dl-missing-btn" onclick="batchDownloadMissingSets()" style="display:none;"></button>
                                 <p class="pp-calc-hint" data-needs-sets data-i18n="batch_dl_hint">下載多個檔案時，瀏覽器通常會跳出「允許這個網站下載多個檔案」的提示——請按允許，否則第二個檔案開始會被瀏覽器擋下。</p>
                                 <p id="osu-batch-dl-status" class="status"></p>
+                                <p class="local-db-manual"><span data-i18n="local_db_auto_note">在本站下載的圖會自動標成「已下載」。</span> <button type="button" class="linklike" onclick="document.getElementById('osu-local-db-file').click()" data-i18n="local_db_manual_btn">手動選 osu!.db</button></p>
                             </div>
                         </div>
                     </details>

@@ -37,11 +37,15 @@ function updatePublishButtonLabel() {
     const label = document.getElementById('publish-collection-label');
     if (!label) return;
     const at = getLastPublishedAt();
-    label.textContent = at ? t('publish_update_btn') : t('publish_btn');
+    label.textContent = t('publish_btn');
     // The one-line status bar: whether (as far as this browser knows) your
     // collection is up, and since when; 取消發布 only when there is something to take down.
+    // Once published, the gallery copy follows the collection by itself (cloud
+    // sync -> collections-publish refreshPublished), so there is no 更新 button.
     const status = document.getElementById('gallery-publish-status');
-    if (status) status.textContent = at ? t('gallery_publish_on', { date: String(at).slice(0, 10) }) : t('gallery_publish_off');
+    if (status) status.textContent = at ? t('gallery_publish_auto', { date: String(at).slice(0, 10) }) : t('gallery_publish_off');
+    const pub = document.getElementById('publish-collection-btn');
+    if (pub) pub.hidden = !!at;
     document.getElementById('gallery-publish-dot')?.classList.toggle('on', !!at);
     const unpub = document.getElementById('unpublish-collection-btn');
     if (unpub) unpub.hidden = !at;

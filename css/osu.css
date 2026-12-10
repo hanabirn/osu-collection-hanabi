@@ -8596,3 +8596,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .osu-id-pick-txt { display: flex; flex-direction: column; min-width: 0; }
 .osu-id-pick-txt b { color: #f3f3f3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .osu-id-pick-txt small { color: #a99bb5; }
+
+/* 工具: in the browser, maps downloaded here count as downloaded; osu!.db is only a manual extra */
+.local-db-manual { margin: 6px 0 0; font-size: 12px; color: #a99bb5; line-height: 1.5; }
+.local-db-manual .linklike { background: none; border: 0; padding: 0; color: var(--accent, #ff66aa); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

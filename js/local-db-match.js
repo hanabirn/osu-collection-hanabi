@@ -23,6 +23,29 @@ const LOCAL_DB_SYNCED_KEY = 'osu_local_db_synced_at';
 
 let osuLocalDbIds = null; // Set<number> | null until first load/sync
 
+/* Maps downloaded from this site in the browser (2026-12): a web page can't
+   look into the osu! folder, so every set the visitor downloads here counts
+   as downloaded by itself, with no osu!.db needed. Kept apart from the
+   osu!.db list so a new osu!.db pick doesn't forget them. */
+const SITE_DL_IDS_KEY = 'osu_site_dl_ids';
+function loadSiteDownloadIds() {
+    try { const raw = localStorage.getItem(SITE_DL_IDS_KEY); return new Set(raw ? JSON.parse(raw) : []); }
+    catch { return new Set(); }
+}
+function markSiteDownloaded(setId) {
+    setId = Number(setId);
+    if (!(setId > 0) || window.osuDesktop) return; // the app reads osu! itself
+    const ids = loadSiteDownloadIds();
+    if (ids.has(setId)) return;
+    ids.add(setId);
+    try { localStorage.setItem(SITE_DL_IDS_KEY, JSON.stringify(Array.from(ids))); } catch { /* full: this visit only */ }
+    loadLocalDbIds().add(setId);
+    if (typeof renderOsuCollection === 'function') {
+        clearTimeout(markSiteDownloaded.timer); // a batch download marks many in a row
+        markSiteDownloaded.timer = setTimeout(renderOsuCollection, 400);
+    }
+}
+
 function loadLocalDbIds() {
     if (osuLocalDbIds) return osuLocalDbIds;
     try {
@@ -31,6 +54,7 @@ function loadLocalDbIds() {
     } catch {
         osuLocalDbIds = new Set();
     }
+    if (!window.osuDesktop) for (const id of loadSiteDownloadIds()) osuLocalDbIds.add(id);
     return osuLocalDbIds;
 }
 
@@ -207,11 +231,12 @@ function handleLocalDbFile(event) {
             toast(t('local_db_none'));
             return;
         }
-        osuLocalDbIds = parsed.ids;
         try {
             localStorage.setItem(LOCAL_DB_IDS_KEY, JSON.stringify(Array.from(parsed.ids)));
             localStorage.setItem(LOCAL_DB_SYNCED_KEY, String(Date.now()));
         } catch { /* storage full/unavailable — matching still works for this session */ }
+        osuLocalDbIds = null; // osu!.db list + this site's downloads, read again
+        loadLocalDbIds();
         toast(t('local_db_done', { n: parsed.ids.size }));
         if (typeof renderOsuCollection === 'function') renderOsuCollection();
     };
@@ -287,7 +312,7 @@ async function syncLocalDbFromApp() {
 if (osuDesktopDb) {
     // the 上傳 osu!.db / 複製路徑 buttons have nothing to do here
     document.addEventListener('DOMContentLoaded', () => {
-        for (const b of document.querySelectorAll('[onclick*="osu-local-db-file"], [onclick*="copyLocalDbPath"]')) b.style.display = 'none';
+        for (const b of document.querySelectorAll('[onclick*="osu-local-db-file"], [onclick*="copyLocalDbPath"], .local-db-manual')) b.style.display = 'none';
         syncLocalDbFromApp();
     });
     window.addEventListener('focus', () => syncLocalDbFromApp());
