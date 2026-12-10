@@ -9093,3 +9093,38 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 /* 工具: in the browser, maps downloaded here count as downloaded; osu!.db is only a manual extra */
 .local-db-manual { margin: 6px 0 0; font-size: 12px; color: #a99bb5; line-height: 1.5; }
 .local-db-manual .linklike { background: none; border: 0; padding: 0; color: var(--accent, #ff66aa); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Icon dropdowns (js/icon-select.js): 探索 > 找圖 mode / status / language.
+   The native <select> stays inside, hidden; the button looks like the selects beside it. */
+.isel { position: relative; flex: 0 1 auto; min-width: 124px; max-width: 210px; }
+.isel-native { position: absolute !important; inset: 0; width: 100% !important; min-width: 0 !important; opacity: 0; pointer-events: none; }
+.isel-btn { width: 100%; display: flex; align-items: center; gap: 7px; padding: 8px 10px 8px 11px; border-radius: var(--r-ctl);
+    border: var(--line) solid var(--border-input); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--fs-13);
+    cursor: pointer; text-align: left; transition: border-color var(--dur), box-shadow var(--dur); }
+.isel-btn:hover { border-color: var(--border-strong); }
+.isel-btn:focus-visible, .isel.open .isel-btn { outline: none; border-color: var(--accent-light-purple); box-shadow: 0 0 15px rgba(192,132,252,0.25); }
+.isel-btn.isel-set { border-color: rgba(var(--pink-rgb), .45); }
+.isel-tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isel-ic { flex: none; display: inline-grid; place-items: center; }
+.isel-ic:empty { display: none; }
+.isel-ic .mode-icon-inline { width: 16px; height: 16px; }
+.isel-caret { flex: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; opacity: .7; transition: transform var(--dur-fast); }
+.isel.open .isel-caret { transform: rotate(180deg); }
+.isel-list { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: 280px; max-height: 320px; overflow-y: auto;
+    padding: 4px; border-radius: 10px; background: var(--bg-modal, #241f23); border: 1px solid var(--border-strong); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+.isel-opt { width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 0; border-radius: 7px; background: none; color: var(--text);
+    font: inherit; font-size: var(--fs-13); text-align: left; cursor: pointer; white-space: nowrap; }
+.isel-opt:hover, .isel-opt.act { background: rgba(255,255,255,.07); }
+.isel-opt.on { background: rgba(var(--pink-rgb), .16); color: #fff; }
+.isel-opt .isel-ic { width: 20px; }
+.isel-opt .isel-ic .mode-icon-inline { width: 18px; height: 18px; }
+.isel-flag { width: 20px; height: 14px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,.14); display: block; }
+.isel-flag--icon { box-shadow: none; display: grid; place-items: center; color: var(--text-dim); }
+.isel-flag--icon .icon-svg, .isel-flag--icon svg { width: 15px; height: 15px; }
+.isel-st { display: grid; place-items: center; }
+.isel-st svg { width: 16px; height: 16px; }
+.isel-st.is-ranked { color: #7cd4ff; }
+.isel-st.is-loved { color: #ff8bcd; }
+.isel-st.is-loved svg { fill: currentColor; }
+/* phones: the long 建立此分類的收藏 label (German / Russian / French) wraps instead of running past the panel */
+@media (max-width: 640px) { #catalog-create-collection-btn { max-width: 100%; white-space: normal; text-align: center; } }

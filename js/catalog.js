@@ -463,11 +463,11 @@ function rebuildCatalogFacetSelects() {
     const langSel = document.getElementById('catalog-lang-filter');
     if (langSel) {
         const langOption = (id, count) => {
-            if (id === 'unknown') return `<option value="unknown">🌐 ${t('lang_unknown')} (${count})</option>`;
+            // flags are drawn as images by js/icon-select.js (Windows has no flag emoji)
+            if (id === 'unknown') return `<option value="unknown">${t('lang_unknown')} (${count})</option>`;
             const e = OSU_LANGUAGES[id];
             const name = e ? t(e.key) : String(id);
-            const flag = e ? e.flag : '🌐';
-            return `<option value="${escHtml(String(id))}">${flag} ${escHtml(name)} (${count})</option>`;
+            return `<option value="${escHtml(String(id))}">${escHtml(name)} (${count})</option>`;
         };
         const langs = f.languages || [];
         let html = `<option value="all">${t('osu_lang_filter_all')}</option>`;
