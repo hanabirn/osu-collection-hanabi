@@ -204,11 +204,8 @@ html.yw-open { overflow: hidden; }
 .yw-note { bottom: -10cqw; font-size: calc(9cqw * var(--s)); color: rgba(255,255,255,.35); font-style: normal; animation: ywRise 7s linear var(--k) infinite; }
 @keyframes ywRise { 0% { transform: translate(0, 0) rotate(-10deg); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(6cqw, -100cqw) rotate(12deg); } 100% { transform: translate(-4cqw, -200cqw) rotate(-8deg); opacity: 0; } }
 
-    background: repeating-conic-gradient(rgba(255,255,255,.13) 0 6deg, transparent 6deg 18deg);
-    -webkit-mask: radial-gradient(circle, #000 0, transparent 60%); mask: radial-gradient(circle, #000 0, transparent 60%); animation: ywTurn 40s linear infinite; }
 @keyframes ywBlink { 0%, 100% { opacity: .1; transform: scale(.7); } 50% { opacity: .8; transform: scale(1); } }
 
-    clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); filter: blur(2cqw); }
 @keyframes ywFloat { 0%, 100% { opacity: 0; transform: translateY(0); } 50% { opacity: .8; transform: translateY(-8cqw); } }
 
 
