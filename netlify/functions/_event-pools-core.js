@@ -26,6 +26,9 @@ const CACHE_KEY = 'event:beatmaps';
 const WIKI_BASE = 'https://raw.githubusercontent.com/ppy/osu-wiki/master/wiki/Tournaments';
 const UA = 'osu-collection-hanabi/1.0 (+https://github.com/hanabirn/osu-collection-hanabi)';
 const RESOLVE_CHUNK = 50;
+// The free Workers plan allows 50 outside requests per call: stay well under it.
+const MAX_PAGES_PER_RUN = 15;
+const MAX_LOOKUPS_PER_RUN = 25;
 const PARSE_VERSION = 1;
 
 /* Tournaments found by scanning every osu! wiki tournament page (2026-12-10)
@@ -172,7 +175,10 @@ async function runEventCrawl(budgetMs) {
     let error = null;
 
     try {
-        const todo = EVENT_WIKI.filter((t) => !state.pageHashes[t.folder] || Date.now() - (state.lastSweepAt || 0) > 7 * 86400000);
+        const stale = Date.now() - (state.lastSweepAt || 0) > 7 * 86400000;
+        if (stale) state.swept = {};
+        state.swept ||= {};
+        const todo = EVENT_WIKI.filter((t) => !state.swept[t.folder]).slice(0, MAX_PAGES_PER_RUN);
         for (let i = 0; i < todo.length && Date.now() - start < budgetMs * 0.5; i += 8) {
             const chunk = todo.slice(i, i + 8);
             const pages = await Promise.all(chunk.map(async (t) => {
@@ -184,6 +190,7 @@ async function runEventCrawl(budgetMs) {
                 }
             }));
             for (const { t, md } of pages) {
+                state.swept[t.folder] = true;
                 if (!md) continue;
                 const hash = crypto.createHash('sha1').update(md).digest('hex');
                 if (state.pageHashes[t.folder] === hash) continue;
@@ -198,11 +205,12 @@ async function runEventCrawl(budgetMs) {
                 }
             }
         }
-        if (parsed || !state.lastSweepAt) state.lastSweepAt = Date.now();
+        if (stale) state.lastSweepAt = Date.now();
 
         if (state.resolveQueue.length) {
             const token = await getOsuToken();
-            while (state.resolveQueue.length && Date.now() - start < budgetMs) {
+            let lookups = 0;
+            while (state.resolveQueue.length && Date.now() - start < budgetMs && lookups++ < MAX_LOOKUPS_PER_RUN) {
                 const batch = state.resolveQueue.slice(0, RESOLVE_CHUNK);
                 const res = await fetch(`https://osu.ppy.sh/api/v2/beatmaps?${batch.map((id) => `ids[]=${id}`).join('&')}`, {
                     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },

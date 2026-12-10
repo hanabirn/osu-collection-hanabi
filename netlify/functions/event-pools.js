@@ -3,7 +3,7 @@
    their star spread (see _event-pools-core.js). Each call also moves the
    pool crawl along a little (at most once a minute), so the first calls
    after a deploy fill the star ratings without a secret-gated trigger. */
-const { runEventCrawl, buildSummary, STATE_KEY } = require('./_event-pools-core');
+const { runEventCrawl, buildSummary, STATE_KEY, EVENT_WIKI } = require('./_event-pools-core');
 const { getWcMappoolsStore } = require('./_blobs-store');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -15,7 +15,8 @@ exports.handler = async (event) => {
     try {
         const state = (await getWcMappoolsStore().get(STATE_KEY, { type: 'json' })) || {};
         let crawl = null;
-        const due = !state.lastRunAt || (state.resolveQueue || []).length || Date.now() - (state.lastSweepAt || 0) > 7 * 86400000;
+        const swept = Object.keys(state.swept || {}).length;
+        const due = !state.lastRunAt || (state.resolveQueue || []).length || swept < EVENT_WIKI.length || Date.now() - (state.lastSweepAt || 0) > 7 * 86400000;
         if (due && Date.now() - (state.lastRunAt || 0) > CRAWL_GAP_MS) crawl = await runEventCrawl(8000);
         const summary = await buildSummary();
         return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ crawl, queueLeft: crawl ? crawl.queueLeft : (state.resolveQueue || []).length, summary }) };
