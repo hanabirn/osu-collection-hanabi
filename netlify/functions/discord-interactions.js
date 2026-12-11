@@ -570,7 +570,8 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
     }
     // length · BPM · the map numbers (with the mods) on their own line in a dark code box, as on Bathbot
     // (owner 2026-12-11); the stars are in the title
-    const mapLine = '`' + [L.fmtLen(len), `${trimNum(bpm, 0)} BPM`, attrLine].filter(Boolean).join(' · ') + '`';
+    // length and BPM keep their emoji look (owner 2026-12-11); CS/AR/OD/HP on their own line in a code box, like Bathbot
+    const mapLine = [`${L.INFO_EMOJI.len} ${L.fmtLen(len)}`, `${L.INFO_EMOJI.bpm} ${trimNum(bpm, 0)} BPM`].join(' · ') + (attrLine ? '\n`' + attrLine + '`' : '');
     // "5.14★ → 6.80★" when the mods change the stars (owner 2026-12-11)
     const starsNm = ex && ex.starsNm != null ? ex.starsNm : (bm.difficulty_rating || null);
     const starTxt = stars == null ? '' : starsNm != null && Math.abs(starsNm - stars) >= 0.005
