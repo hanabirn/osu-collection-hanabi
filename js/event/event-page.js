@@ -443,11 +443,22 @@
         }).join('');
         const open = S.altOpen && !alts[S.altOpen] ? ALT_SERVERS.find(([k]) => k === S.altOpen) : null;
         const form = open ? `<div class="ev-altform">
-              <ol><li>${L(`把驗證碼貼到你在 ${open[1]} 的個人頁（userpage）並存檔：`, `Put this code on your ${open[1]} userpage and save it:`)} <code>${S.altCode || '…'}</code>${S.altCode ? ` <button type="button" class="ev-mini" data-copy="${S.altCode}">${L('複製', 'Copy')}</button>` : ''}</li>
+              <ol><li>${L('複製這組驗證碼：', 'Copy this code:')} <code>${S.altCode || '…'}</code>${S.altCode ? ` <button type="button" class="ev-mini" data-copy="${S.altCode}">${L('複製', 'Copy')}</button>` : ''}</li>
+              <li>${altWhere(open[0])}</li>
               <li>${L(`輸入你在 ${open[1]} 上的名字，按驗證（驗證好之後可以把驗證碼刪掉）`, `Enter your name on ${open[1]} and verify (you can remove the code afterwards)`)}</li></ol>
               <div class="ev-signup-row"><input type="text" maxlength="32" id="ev-altname" placeholder="${L(`${open[1]} 上的名字`, `Your name on ${open[1]}`)}" value="${esc(S.altName || '')}"><button type="button" class="ev-btn pink" data-altgo="${open[0]}">${L('驗證', 'Verify')}</button><span class="ev-msg" id="ev-alt-msg"></span></div></div>` : '';
         return `<div class="ev-alts"><div class="ev-signup-row"><b>🔗 ${L('私服帳號', 'Private servers')}</b>${rows}</div>
             <small>${L('在 Akatsuki 或 Mamestagram 用不同的名字玩？綁定之後，用那個名字打的重播也能交。Relax、Autopilot 一樣不算。', 'Play on Akatsuki or Mamestagram under another name? Bind it, and replays played with that name count too. Relax and Autopilot still don\u0027t.')}</small>${form}</div>`;
+    }
+    // where each server keeps the "about me" text the code goes in (Mamestagram: owner's screenshot 2026-12-11)
+    function altWhere(k) {
+        const link = (url, label) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`;
+        if (k === 'mamestagram') {
+            const site = link('https://web.mamesosu.net', 'web.mamesosu.net');
+            return L(`打開 ${site}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔`, `Open ${site}, click your name at the top right to open your profile, press "Edit" next to "ABOUT ME" further down, paste the code there and save`);
+        }
+        const site = link('https://akatsuki.gg', 'akatsuki.gg');
+        return L(`打開 ${site}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔`, `Open ${site}, go to "Userpage" in your Settings, paste the code there and save`);
     }
     async function altPost(alt) {
         const u = authed();

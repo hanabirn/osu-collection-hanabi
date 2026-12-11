@@ -326,12 +326,14 @@
   "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Envío automático: en la app, cada partida en los mapas de esta ronda se envía sola (solo cuenta la mejor)",
   "解除": "Desvincular",
   "綁定 {0}": "Vincular {0}",
-  "把驗證碼貼到你在 {0} 的個人頁（userpage）並存檔：": "Pon este código en tu página de perfil (userpage) de {0} y guárdala:",
   "輸入你在 {0} 上的名字，按驗證（驗證好之後可以把驗證碼刪掉）": "Escribe tu nombre en {0} y verifica (después puedes quitar el código)",
   "{0} 上的名字": "Tu nombre en {0}",
   "驗證": "Verificar",
   "私服帳號": "Servidores privados",
   "在 Akatsuki 或 Mamestagram 用不同的名字玩？綁定之後，用那個名字打的重播也能交。Relax、Autopilot 一樣不算。": "¿Juegas en Akatsuki o Mamestagram con otro nombre? Vincúlalo y las repeticiones con ese nombre también cuentan. Relax y Autopilot siguen sin contar.",
-  "驗證中…": "Verificando…"
+  "驗證中…": "Verificando…",
+  "複製這組驗證碼：": "Copia este código:",
+  "打開 {0}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔": "Abre {0}, haz clic en tu nombre arriba a la derecha para ir a tu perfil, pulsa «Edit» junto a «ABOUT ME» más abajo, pega el código y guarda",
+  "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Abre {0}, ve a «Userpage» en tus ajustes (Settings), pega el código y guarda"
  }
 }
