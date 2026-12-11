@@ -457,7 +457,7 @@
             const site = link('https://web.mamesosu.net', 'web.mamesosu.net');
             return L(`打開 ${site}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔`, `Open ${site}, click your name at the top right to open your profile, press "Edit" next to "ABOUT ME" further down, paste the code there and save`);
         }
-        const site = link('https://akatsuki.gg', 'akatsuki.gg');
+        const site = link('https://akatsuki.gg/settings/userpage', 'akatsuki.gg'); // straight to the editor (checked with the owner's account 2026-12-11)
         return L(`打開 ${site}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔`, `Open ${site}, go to "Userpage" in your Settings, paste the code there and save`);
     }
     async function altPost(alt) {
