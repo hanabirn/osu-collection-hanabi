@@ -352,7 +352,9 @@
         const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)}</td><td class="orank">${p.rank ? `#${fmt(p.rank)}` : ''}</td>`;
         const whoTh = `<th>${L('玩家', 'Player')}</th><th class="orank">${L('osu! 排名', 'osu! rank')}</th>`;
         const each = (p) => p.rounds.map((r, i) => `${localRound(i) || ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
-        const style = cols.length <= LB_FIT || S.lbAll ? 'all' : 'latest';
+        // phones (owner 2026-12-12): only the latest round and the total fit, the rest is under 看每一輪
+        const fit = window.matchMedia('(max-width: 760px)').matches ? 1 : LB_FIT;
+        const style = cols.length <= fit || S.lbAll ? 'all' : 'latest';
         let table;
         if (style === 'all') {
             table = `<table class="ev-lb"><thead><tr><th>#</th>${whoTh}${cols.map((i) => `<th>${rname(i)}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
@@ -364,7 +366,7 @@
               ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}" title="${esc(each(p))}"><td class="rk">${i + 1}</td>${who(p)}<td>${fmt(p.rounds[last].sum)}</td><td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
         }
-        const toggle = cols.length > LB_FIT && (style === 'latest' || S.lbAll) ? `<button class="ev-lbtoggle" data-lball>${S.lbAll ? L('✕ 關閉', '✕ Close') : L(`看每一輪（${cols.length}）`, `Every round (${cols.length})`)}</button>` : '';
+        const toggle = cols.length > fit && (style === 'latest' || S.lbAll) ? `<button class="ev-lbtoggle" data-lball>${S.lbAll ? L('✕ 關閉', '✕ Close') : L(`看每一輪（${cols.length}）`, `Every round (${cols.length})`)}</button>` : '';
         const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.test ? L('測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。', 'Test round scores show here after the next scoring run (hourly). Right after handing in you see the score worked out in your browser.') : d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
             : table;
         return `<div class="ev-panel${S.lbAll ? ' ev-lb-wide' : ''}"><div class="ev-ptitle">${L('排行榜・活動分數', 'Leaderboard · event score')}<span>${note}</span>${toggle}</div><div class="ev-lbscroll">${body}</div></div>`;

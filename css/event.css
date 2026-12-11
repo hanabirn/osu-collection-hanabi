@@ -366,3 +366,4 @@ table.ev-extable td:first-child { white-space: nowrap; }
 .ev-pzlist { padding-right: 8px; }
 @media (max-width: 760px) { .ev-pzlist > div:has(.c1) { grid-template-columns: minmax(0, 8.8em) minmax(0, 1fr) auto; gap: 8px; } .ev-pzlist .ev-flag { margin-right: 3px; } .ev-pzlist .c2 { white-space: normal; line-height: 1.3; } }
 @media (max-width: 760px) { .ev-tabs { flex-wrap: wrap; row-gap: 0; } .ev-tabs button { padding: 7px 10px; font-size: 13px; } }
+@media (max-width: 760px) { .ev-lb .orank { display: none; } }
