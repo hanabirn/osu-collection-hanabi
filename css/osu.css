@@ -9134,3 +9134,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .mp-side-img.is-flag { aspect-ratio: 4 / 3; width: auto; object-fit: cover; }
 .mp-table.mp-table th.mp-th-side { text-align: right; }
 .mp-th-side .mp-side { justify-content: flex-end; }
+
+/* 賽事 (owner 2026-12-11: empty sides): the page uses the wide width like the other card pages, and each source's
+   list is two cards across on a wide screen (each column scrolls in its own box as before) */
+@media (min-width: 1280px) {
+    #page-tournaments .tournaments-columns .news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+}

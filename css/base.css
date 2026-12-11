@@ -1378,6 +1378,7 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 :root[data-section="skin-screenshots"] .site-main,
 :root[data-section="lookup"] .site-main,
 :root[data-section="mp"] .site-main,
+:root[data-section="tournaments"] .site-main,
 :root[data-section="howto"] .site-main,
 :root[data-section="chat"] .site-main,
 :root[data-section="mappools"] .site-main,
