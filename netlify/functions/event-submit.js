@@ -25,7 +25,7 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
     const auth = event.headers.authorization || event.headers.Authorization || '';
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
-    if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）' });
+    if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
     const store = getEventStore();
 
     try {
@@ -43,50 +43,50 @@ exports.handler = async (event) => {
 
         // the file
         const text = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('latin1') : event.body || '';
-        if (!text || text.length > (MAX_OSR_BYTES * 4) / 3 + 8) return reply(413, { error: '檔案太大或是空的' });
+        if (!text || text.length > (MAX_OSR_BYTES * 4) / 3 + 8) return reply(413, { error: '檔案太大或是空的', error_en: 'The file is too big or empty' });
         const bytes = new Uint8Array(Buffer.from(text.trim(), 'base64'));
         let h;
-        try { h = parseOsrHeader(bytes); } catch { return reply(400, { error: '這不是 osu! 的重播檔（.osr），或檔案壞掉了' }); }
+        try { h = parseOsrHeader(bytes); } catch { return reply(400, { error: '這不是 osu! 的重播檔（.osr），或檔案壞掉了', error_en: 'This is not an osu! replay (.osr), or the file is damaged' }); }
         const mode = MODES[h.mode];
 
         // who
         if (h.player.toLowerCase() !== String(user.username || '').toLowerCase()) {
-            return reply(403, { error: `這份重播是 ${h.player} 打的，只能交自己的重播` });
+            return reply(403, { error: `這份重播是 ${h.player} 打的，只能交自己的重播`, error_en: `This replay was played by ${h.player}: you can only hand in your own` });
         }
 
         // when: a round must be open now, and the replay played inside it
         const round = roundAt(Date.now());
-        if (!round) return reply(409, { error: '現在沒有開放中的回合' });
+        if (!round) return reply(409, { error: '現在沒有開放中的回合', error_en: 'No round is open right now' });
         const win = roundWindow(round);
         if (!(h.playedAt >= win.from && h.playedAt <= win.to)) {
-            return reply(422, { error: '這局不是在這一輪的時間內打的（看重播檔裡記錄的時間）' });
+            return reply(422, { error: '這局不是在這一輪的時間內打的（看重播檔裡記錄的時間）', error_en: 'This play was not made during this round (by the time saved in the replay)' });
         }
 
         // which map: the player's own mode and group, this round
         const me = await store.get(playerKey(user.id), { type: 'json' });
         const signed = me && me.modes && me.modes[mode] && me.modes[mode].group;
-        if (!signed) return reply(403, { error: `你還沒報名 ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]} 模式` });
+        if (!signed) return reply(403, { error: `你還沒報名 ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]} 模式`, error_en: `You have not signed up for ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]}` });
         const [pool, roster] = await Promise.all([
             store.get(`${SEASON.id}/pool.json`, { type: 'json' }),
             store.get(`${SEASON.id}/roster.json`, { type: 'json' }),
         ]);
         const group = playGroup(mode, signed, roster); // a group under 3 players plays the other's pool
-        if (!pool) return reply(503, { error: '圖池還沒準備好，請稍後再試' });
+        if (!pool) return reply(503, { error: '圖池還沒準備好，請稍後再試', error_en: 'The pool is not ready yet, please try again later' });
         const pick = (pool.maps[h.beatmapMd5] || []).find((x) => x.mode === mode && x.group === group && x.round === round);
-        if (!pick) return reply(422, { error: '這張圖不在你這一組這一輪的圖池裡（也可能是譜面更新過，請重新下載）' });
+        if (!pick) return reply(422, { error: '這張圖不在你這一組這一輪的圖池裡（也可能是譜面更新過，請重新下載）', error_en: 'This map is not in your group\u0027s pool for this round (or the map was updated: download it again)' });
 
         // mods
-        if (!(h.mods & NF)) return reply(422, { error: '每張圖都要開 NF' });
-        if (!h.lazer && !(h.mods & SCORE_V2)) return reply(422, { error: 'osu!stable 要開 ScoreV2' });
+        if (!(h.mods & NF)) return reply(422, { error: '每張圖都要開 NF', error_en: 'NF is required on every map' });
+        if (!h.lazer && !(h.mods & SCORE_V2)) return reply(422, { error: 'osu!stable 要開 ScoreV2', error_en: 'ScoreV2 is required on osu!stable' });
         const why = modProblem(pick.slot, h.mode, h.mods);
-        if (why) return reply(422, { error: why });
+        if (why) return reply(422, { error: why.zh, error_en: why.en });
 
         // keep it (the same replay twice is fine: nothing changes)
         const subs = me.subs || [];
         const dup = subs.find((s) => s.replayMd5 === h.replayMd5);
         if (dup) return reply(200, { ok: true, again: true, sub: dup });
         if (subs.filter((s) => s.round === round && s.mode === mode).length >= MAX_SUBS_PER_ROUND) {
-            return reply(429, { error: '這一輪交太多次了' });
+            return reply(429, { error: '這一輪交太多次了', error_en: 'Too many replays handed in this round' });
         }
         await store.set(`${SEASON.id}/replays/${user.id}/${h.replayMd5}.osr`, bytes);
         const sub = {
@@ -100,6 +100,6 @@ exports.handler = async (event) => {
         return reply(200, { ok: true, sub });
     } catch (err) {
         console.error('[event-submit]', err);
-        return reply(500, { error: '伺服器出錯了，請稍後再試' });
+        return reply(500, { error: '伺服器出錯了，請稍後再試', error_en: 'Server error, please try again later' });
     }
 };

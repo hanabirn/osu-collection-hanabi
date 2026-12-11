@@ -39,6 +39,8 @@
         return stops[0][1];
     };
     const day = (t) => new Date(t).toLocaleDateString(zh() ? 'zh-TW' : 'en-GB', { month: zh() ? 'numeric' : 'short', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
+    // the server sends each message in Chinese (error) and English (error_en)
+    const errText = (data, status) => (zh() ? data.error : data.error_en || data.error) || `HTTP ${status}`;
     const localScores = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch { return {}; } };
 
     const S = { mode: null, group: null, view: 'pool', data: null, mine: null, roster: null, loading: false, timer: null };
@@ -57,7 +59,7 @@
     async function getJSON(path, opts) {
         const res = await fetch(API + path, opts);
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status });
+        if (!res.ok) throw Object.assign(new Error(errText(data, res.status)), { status: res.status });
         return data;
     }
     async function loadMine() {
@@ -143,6 +145,7 @@
             <div class="ev-seg" data-k="group">${['A', 'B'].map((g) => `<button data-v="${g}" class="${g === S.group ? 'on' : ''}" ${d.mergedInto && d.mergedInto[g] !== g ? `disabled title="${L('人數不到 3 人，已併到另一組', 'Fewer than 3 players: merged into the other group')}"` : ''}>${groupName(S.mode, g)}</button>`).join('')}</div>
             <div class="ev-cd">${cdText}</div>
           </div>
+          <div class="ev-lang">🌐 ${L('第一期活動只先支援中文和英文，下一期會加入更多語言。', 'Season 1 is in Chinese and English only. More languages are coming next season.')}</div>
           <div class="ev-timeline">${ROUND_ZH.map((_, i) => {
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
@@ -160,7 +163,7 @@
         const d = S.data;
         const picks = d.pool[round - 1];
         const rn = roundName(round - 1);
-        const maps = !picks ? `<div class="ev-empty">${before ? L('圖池在第一輪開始時（' + day(d.start) + ' 00:00 UTC）公開。先報名吧！', 'The pool is revealed when round 1 opens (' + day(d.start) + ' 00:00 UTC). Sign up meanwhile!') : L('這一輪的圖池還沒準備好', 'This round’s pool is not ready yet')}</div>`
+        const maps = !picks ? `<div class="ev-empty">${before ? L('圖池在第一輪開始時（' + day(d.start) + ' 00:00 UTC）公開。先報名吧！', 'The pool is revealed when round 1 opens (' + day(d.start) + ' 00:00 UTC). Sign up meanwhile!') : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
                 const v = withMod(p, S.mode), best = myBest(p, round);
                 const objs = S.mode === 'mania' ? `${(p.circles || 0) + (p.holds || 0)} ${L('個音符', 'notes')}` : `${(p.circles || 0) + (p.sliders || 0) + (p.spinners || 0)} ${L('個物件', 'objects')}`;
@@ -177,7 +180,7 @@
         return `<div class="ev-grid">
           <div class="ev-panel">
             <div class="ev-ptitle"><div>${rn} ${L('圖池', 'pool')} · ${groupName(S.mode, S.group)}</div><span>${L('每張算最好的一次 · 紅色／藍色是開 mod 後的數值', 'Your best play on each map counts · red / blue: values with the mod')}</span></div>
-            <div class="ev-note">ⓘ ${L('這裡的分數都是<b>活動分數</b>：網站讀你的重播檔，用活動統一的公式重新算出來的，<b>不是你遊戲裡（本機）顯示的分數</b>，兩個會不一樣。', 'Every score here is an <b>event score</b>: worked out from your replay with the event’s own formula, <b>not the score your game showed</b>. The two differ.')} <button class="ev-link" data-goto="why">${L('為什麼？', 'Why?')}</button></div>
+            <div class="ev-note">ⓘ ${L('這裡的分數都是<b>活動分數</b>：網站讀你的重播檔，用活動統一的公式重新算出來的，<b>不是你遊戲裡（本機）顯示的分數</b>，兩個會不一樣。', 'Every score here is an <b>event score</b>: worked out from your replay with the event\u0027s own formula, <b>not the score your game showed</b>. The two differ.')} <button class="ev-link" data-goto="why">${L('為什麼？', 'Why?')}</button></div>
             <div class="ev-maplist">${maps}</div>
           </div>
           <div class="ev-side">${leaderboard()}${myPanel(round, picks)}${signupPanel()}${dropZone()}</div>
@@ -190,7 +193,7 @@
         const rows = d.standings || [];
         const cols = Array.from({ length: d.closed }, (_, i) => i);
         const note = d.closed ? L(`到 ${ROUND_ZH[d.closed - 1]}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
-        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round’s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
+        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
             : `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th>${cols.map((i) => `<th>${zh() ? ROUND_ZH[i] : ROUND_CODE[i]}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
               ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}"><td class="rk">${i + 1}</td><td>${flag(p.cc)} ${esc(p.username)} ${p.rank ? `<span style="color:var(--text-faint)">#${fmt(p.rank)}</span>` : ''}</td>${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
@@ -226,7 +229,7 @@
         const why = !d.now ? L('回合開放時才能交成績', 'You can hand in replays while a round is open')
             : !authed() ? L('登入並報名後才能交成績', 'Sign in and sign up to hand in replays')
             : L('報名後才能交成績', 'Sign up to hand in replays');
-        return `<div class="ev-drop ${ok ? '' : 'off'}" data-drop><b>${L('把重播檔（.osr）拖到這裡交成績', 'Drop your replays (.osr) here')}</b>${ok ? L('也可以點這裡選檔案 · 一次可以放好幾個', 'or click to pick files · several at once is fine') + `<br><span style="color:var(--text-faint)">${L('交出後會顯示活動分數和遊戲裡的分數，兩個不一樣是正常的', 'You will see the event score and your game’s score: they differ, that’s expected')}</span>` : why}
+        return `<div class="ev-drop ${ok ? '' : 'off'}" data-drop><b>${L('把重播檔（.osr）拖到這裡交成績', 'Drop your replays (.osr) here')}</b>${ok ? L('也可以點這裡選檔案 · 一次可以放好幾個', 'or click to pick files · several at once is fine') + `<br><span style="color:var(--text-faint)">${L('交出後會顯示活動分數和遊戲裡的分數，兩個不一樣是正常的', 'You will see the event score and your game\u0027s score: they differ, that\u0027s expected')}</span>` : why}
           <span style="color:var(--text-faint);font-size:12px">${L('stable 的重播自動存在 osu! 資料夾的 Data\\r；lazer 請在結算畫面匯出', 'stable saves replays in your osu! folder under Data\\r; on lazer, export from the results screen')}</span></div>`;
     }
 
@@ -296,15 +299,15 @@
     const INFO_EN = {
         sub: 'osu!, Taiko, Catch and Mania are separate contests; you can sign up for several',
         cols: `<div class="ev-col"><h3>🗓️ How it runs</h3><ol>
-            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit. When round 1 opens (Dec 16, 00:00 UTC), a group with fewer than 3 players plays the other group’s pool all season and is ranked with it; later sign-ups for that group go there too.</li>
+            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit. When round 1 opens (Dec 16, 00:00 UTC), a group with fewer than 3 players plays the other group\u0027s pool all season and is ranked with it; later sign-ups for that group go there too.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
-            <li><b>Play and hand in</b>: download the round’s 5 maps, play, then drop your replays (.osr) on the event page. Until the round closes you can keep improving; your best play on each map counts.</li>
-            <li><b>Results</b>: everyone’s scores for a round appear when the next round opens; until then you see only your own.</li>
+            <li><b>Play and hand in</b>: download the round\u0027s 5 maps, play, then drop your replays (.osr) on the event page. Until the round closes you can keep improving; your best play on each map counts.</li>
+            <li><b>Results</b>: everyone\u0027s scores for a round appear when the next round opens; until then you see only your own.</li>
             <li><b>The end</b>: after the Grand Finals close, the final standings and prizes are announced.</li></ol></div>
           <div class="ev-col"><h3>📋 Rules</h3><ul>
             <li><b>osu!stable</b>: <b>ScoreV2 + NF</b> are required.</li>
-            <li><b>osu!lazer</b>: <b>NF</b>; <b>Classic (CL)</b> is recommended, its judging is closer to the site’s. DT at its default speed, no mod settings changed.</li>
+            <li><b>osu!lazer</b>: <b>NF</b>; <b>Classic (CL)</b> is recommended, its judging is closer to the site\u0027s. DT at its default speed, no mod settings changed.</li>
             <li><b>Mods per slot</b>: NM no mod; HD / HR / DT that mod; FM one of HD, HR, HDHR, FL, EZ, EZFL (not no mod).</li>
             <li><b>Mania</b>: 4K only. MR (mirror), FI (Fade In), FL and HD may be added on any map, for no bonus; HR and DT are not allowed.</li>
             <li><b>NF on every map</b>, in every mode.</li>
@@ -312,10 +315,10 @@
             <li>One player, one osu! account. No playing for someone else, no cheats or modified clients.</li>
             <li>The owner checks replays. Bad scores are removed; serious cases are disqualified.</li></ul></div>
           <div class="ev-col"><h3>🧮 Scoring</h3>
-            <div>The <b>event score</b> is worked out by the site from your replay with the event’s own formula. <b>It is not your in-game score.</b> Rankings and prizes use the event score only.</div>
+            <div>The <b>event score</b> is worked out by the site from your replay with the event\u0027s own formula. <b>It is not your in-game score.</b> Rankings and prizes use the event score only.</div>
             <ul style="margin-top:8px">
-              <li><b>Per map</b>: at most 1,000,000 = 700,000 for combo + 300,000 for accuracy, times the mod multiplier. osu! follows ScoreV2 (accuracy¹⁰); in Taiko, Catch and Mania combo counts more gently, so one or two misses don’t cost too much.</li>
-              <li><b>A round</b> = the event scores of its 5 maps added up; <b>the total</b> = all 35 maps of the 7 rounds. A map you didn’t hand in scores 0.</li>
+              <li><b>Per map</b>: at most 1,000,000 = 700,000 for combo + 300,000 for accuracy, times the mod multiplier. osu! follows ScoreV2 (accuracy¹⁰); in Taiko, Catch and Mania combo counts more gently, so one or two misses don\u0027t cost too much.</li>
+              <li><b>A round</b> = the event scores of its 5 maps added up; <b>the total</b> = all 35 maps of the 7 rounds. A map you didn\u0027t hand in scores 0.</li>
               <li>Equal totals play a tiebreaker map.</li></ul>
             ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ (FM only)', '1.75'], ['Mania MR / FI / FL / HD', '1.00']])}
             <div class="ev-small">Two mods multiply, e.g. HDHR ×1.166, EZFL ×1.96.</div></div>
@@ -324,14 +327,14 @@
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.</li>
             <li><b>Taking part</b>: hand in at least one round. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
             <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) are left out of the draws.</div></div>`,
-        why: `<h3>How is the event score worked out? Why isn’t it my game’s score?</h3>
+        why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>
           <p><b>How:</b> your replay (.osr) records every key press and where your cursor was. The site judges every object again from it, then scores with the event formula: 700,000 × combo + 300,000 × accuracy, times the mod multiplier. After you hand in you see both scores; if they differ a lot, the owner watches the replay.</p>
-          <div><b>Why it differs from the game:</b> stable and lazer each score their own way (lazer’s NF even halves the score), so the same play shows different numbers in each. The event doesn’t use the game’s number, so yours will differ a little. That’s expected.
+          <div><b>Why it differs from the game:</b> stable and lazer each score their own way (lazer\u0027s NF even halves the score), so the same play shows different numbers in each. The event doesn\u0027t use the game\u0027s number, so yours will differ a little. That\u0027s expected.
             <table><tr><td>Example: one lazer play (one replay)</td><td>Game</td><td>Event</td></tr><tr><td>With NF</td><td>393,590</td><td><b>667,165</b></td></tr><tr><td>Had it been without NF</td><td>~787,000</td><td><b>667,165</b></td></tr><tr><td>The same play on stable, V2 + NF</td><td>~650,000–690,000</td><td><b>667,165</b></td></tr></table>
-            <span style="color:var(--text-faint);font-size:12px">lazer’s NF halves the score, stable’s with V2 doesn’t, so the game’s number can differ twofold; the event score is the same all three times. (“~” is worked out: lazer without NF ×2; for stable, about ±3%, what we measured in osu! mode. Taiko, Catch and Mania are about 10% off stable.)</span></div>`,
-        poolsrc: `<div><h4>🎲 Where the maps come from</h4>All of them were <b>played in real past tournaments</b>: tournaments on the osu! wiki that list a rank range, and community-collected tournament pools (World Cups only when maps run short: they are very hard). Only tournaments for your group’s rank range are used.</div>
-          <div><h4>How a round is drawn</h4>Each tournament stage goes to the round of the same name (Qualifiers, RO64 and RO128 count as Warmup). Every round draws 1 map per category, within ±0.5★ of the round’s centre, so each round is harder than the last, and no map comes twice. The whole pool was drawn and fixed before the start; each round is revealed when it opens.</div>
+            <span style="color:var(--text-faint);font-size:12px">lazer\u0027s NF halves the score, stable\u0027s with V2 doesn\u0027t, so the game\u0027s number can differ twofold; the event score is the same all three times. (“~” is worked out: lazer without NF ×2; for stable, about ±3%, what we measured in osu! mode. Taiko, Catch and Mania are about 10% off stable.)</span></div>`,
+        poolsrc: `<div><h4>🎲 Where the maps come from</h4>All of them were <b>played in real past tournaments</b>: tournaments on the osu! wiki that list a rank range, and community-collected tournament pools (World Cups only when maps run short: they are very hard). Only tournaments for your group\u0027s rank range are used.</div>
+          <div><h4>How a round is drawn</h4>Each tournament stage goes to the round of the same name (Qualifiers, RO64 and RO128 count as Warmup). Every round draws 1 map per category, within ±0.5★ of the round\u0027s centre, so each round is harder than the last, and no map comes twice. The whole pool was drawn and fixed before the start; each round is revealed when it opens.</div>
           <div><h4>The categories</h4><span class="ev-slot NM">NM</span> no mod　<span class="ev-slot HD">HD</span> <span class="ev-slot HR">HR</span> <span class="ev-slot DT">DT</span> that mod　<span class="ev-slot FM">FM</span> free mod (early pools rarely have FM, so Warmup has 2 NM instead)<br>Mania 4K: <span class="ev-slot RC">RC</span> mostly single notes (rice)　<span class="ev-slot LN">LN</span> mostly long notes　<span class="ev-slot HB">HB</span> hybrid　<span class="ev-slot SV">SV</span> changing scroll speed; RC is the biggest category in tournament pools, so each round has 2.</div>`,
     };
 
@@ -353,9 +356,10 @@
         const drop = el.querySelector('[data-drop]');
         if (drop && !drop.classList.contains('off')) {
             drop.addEventListener('click', () => picker().click());
-            drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+            // stopPropagation: the site's own "drop a replay anywhere to watch it" must not open the player too
+            drop.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); });
             drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-            drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); handIn(e.dataTransfer.files); });
+            drop.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); handIn(e.dataTransfer.files); });
         }
     }
 
@@ -406,7 +410,7 @@
         const replay = window.replayFormats.parseOsr(buf);
         const res = await fetch(`https://osu.direct/api/osu/${encodeURIComponent(pick.id)}`);
         const text = res.ok ? await res.text() : '';
-        if (!text.includes('[HitObjects]')) throw new Error(L('下載不到這張圖的 .osu 檔', 'Could not download this map’s .osu file'));
+        if (!text.includes('[HitObjects]')) throw new Error(L('下載不到這張圖的 .osu 檔', 'Could not download this map\u0027s .osu file'));
         const map = window.replayFormats.parseOsuFile(text);
         return { replay, r: window.eventScore.eventScoreOf(map, replay) };
     }
@@ -456,7 +460,7 @@
                 const data = await resp.json().catch(() => ({}));
                 x.replay = header;
                 x.pick = data.sub ? picks.find((p) => p.id === data.sub.beatmapId) || { id: data.sub.beatmapId, setId: 0, title: `#${data.sub.beatmapId}`, version: '', slot: data.sub.slot } : null;
-                if (!resp.ok) { x.error = data.error || `HTTP ${resp.status}`; x.wait = null; draw(); continue; }
+                if (!resp.ok) { x.error = errText(data, resp.status); x.wait = null; draw(); continue; }
                 x.ok = true; x.again = !!data.again;
                 try {
                     const { r } = await scoreLocally(buf.buffer.slice(0), x.pick);
@@ -474,6 +478,18 @@
         S.mine = null;
         load();
     }
+
+    // on this page, a replay dropped anywhere is handed in (when hand-in is open), not played:
+    // capture phase, so the site's own "drop a replay to watch it" (js/replay/player.js) never sees it
+    document.addEventListener('drop', (e) => {
+        const page = document.getElementById('page-event');
+        const zone = root() && root().querySelector('[data-drop]:not(.off)');
+        const files = e.dataTransfer && [...(e.dataTransfer.files || [])].filter((f) => /\.osr$/i.test(f.name));
+        if (!page || page.style.display === 'none' || !zone || !files || !files.length) return;
+        e.preventDefault(); e.stopPropagation();
+        zone.classList.remove('over');
+        handIn(files);
+    }, true);
 
     window.ensureEventPage = function ensureEventPage() {
         if (!root()) return;

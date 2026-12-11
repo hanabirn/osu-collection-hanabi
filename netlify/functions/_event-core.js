@@ -96,8 +96,8 @@ function modNames(bits) {
 /* Does the replay's mods fit the slot? NF is required everywhere (checked
    separately), and so is ScoreV2 on stable. NC counts as DT and PF as SD.
    Mania may add MR, FI, FL, HD and nothing else. FM: one of HD, HR, HDHR,
-   FL, EZ, EZFL. Returns null when fine, else the reason (Chinese, shown to
-   the player). */
+   FL, EZ, EZFL. Returns null when fine, else the reason shown to the player,
+   { zh, en } (season 1 is in Chinese and English). */
 const FM_OK = [['HD'], ['HR'], ['HD', 'HR'], ['FL'], ['EZ'], ['EZ', 'FL']];
 const SLOT_MODS = { NM: [], HD: ['HD'], HR: ['HR'], DT: ['DT'] };
 const NEVER = ['RX', 'AT', 'AP', 'SO', 'HT', 'TD'];
@@ -105,18 +105,21 @@ function modProblem(slot, mode, bits) {
     let core = modNames(bits).filter((m) => m !== 'NF' && m !== 'SD' && m !== 'PF');
     core = core.map((m) => (m === 'NC' ? 'DT' : m)).filter((m, i, a) => a.indexOf(m) === i);
     const bad = core.filter((m) => NEVER.includes(m));
-    if (bad.length) return `不能開 ${bad.join('、')}`;
+    if (bad.length) return { zh: `不能開 ${bad.join('、')}`, en: `${bad.join(', ')} is not allowed` };
     const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
     const name = (a) => a.join('') || '不開 mod';
+    const nameEn = (a) => a.join('') || 'no mod';
     if (mode === 3) {
         core = core.filter((m) => !['MR', 'FI', 'FL', 'HD'].includes(m));
-        return core.length ? `Mania 不能開 ${core.join('、')}` : null;
+        return core.length ? { zh: `Mania 不能開 ${core.join('、')}`, en: `${core.join(', ')} is not allowed in Mania` } : null;
     }
-    if (slot === 'FM') return FM_OK.some((x) => same(x, core)) ? null : `FM 要選 HD、HR、HDHR、FL、EZ、EZFL 其中一種（這局是 ${name(core)}）`;
+    if (slot === 'FM') return FM_OK.some((x) => same(x, core)) ? null : { zh: `FM 要選 HD、HR、HDHR、FL、EZ、EZFL 其中一種（這局是 ${name(core)}）`, en: `FM needs one of HD, HR, HDHR, FL, EZ, EZFL (this play: ${nameEn(core)})` };
     const want = SLOT_MODS[slot];
     if (!want) return null; // TB and anything new: not limited here
     if (same(want, core)) return null;
-    return want.length ? `${slot} 格要開 ${name(want)}（這局是 ${name(core)}）` : `${slot} 格不能開 mod（這局開了 ${name(core)}）`;
+    return want.length
+        ? { zh: `${slot} 格要開 ${name(want)}（這局是 ${name(core)}）`, en: `${slot} needs ${nameEn(want)} (this play: ${nameEn(core)})` }
+        : { zh: `${slot} 格不能開 mod（這局開了 ${name(core)}）`, en: `${slot} takes no mod (this play: ${nameEn(core)})` };
 }
 
 /* A group with fewer than 3 players is merged into the other one (owner's

@@ -49,13 +49,13 @@ exports.handler = async (event) => {
 
         const auth = event.headers.authorization || event.headers.Authorization || '';
         const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
-        if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）' });
-        if (Date.now() > roundWindow(SEASON.rounds).to) return reply(409, { error: '這一期活動已經結束了' });
+        if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
+        if (Date.now() > roundWindow(SEASON.rounds).to) return reply(409, { error: '這一期活動已經結束了', error_en: 'This season is over' });
 
         let body;
         try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'Bad request' }); }
         const modes = [...new Set((Array.isArray(body.modes) ? body.modes : []).filter((m) => API_MODE[m]))];
-        if (!modes.length) return reply(400, { error: '請至少選一個模式' });
+        if (!modes.length) return reply(400, { error: '請至少選一個模式', error_en: 'Pick at least one mode' });
 
         const me = (await store.get(playerKey(user.id), { type: 'json' })) || { id: String(user.id), username: user.username, modes: {}, subs: [] };
         let cc = me.cc || '';
@@ -76,6 +76,6 @@ exports.handler = async (event) => {
         return reply(200, { ok: true, me: { id: me.id, username: me.username, cc: me.cc, modes: me.modes } });
     } catch (err) {
         console.error('[event-register]', err);
-        return reply(500, { error: '伺服器出錯了，請稍後再試' });
+        return reply(500, { error: '伺服器出錯了，請稍後再試', error_en: 'Server error, please try again later' });
     }
 };
