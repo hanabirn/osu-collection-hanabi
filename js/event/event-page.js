@@ -511,7 +511,7 @@
           <div class="ev-col"><h3>🏆 獎品</h3><ul>
             <li><b>冠軍獎</b>：osu!、Taiko、Catch、Mania 每個模式的每一組，總決賽結束後的總分第 1 名各一位（最多 8 位，不是每一輪都發）。四選一：<br>・osu!supporter 1 個月<br>・獎金 4 美元<br>・約 4 美元的 Steam 遊戲<br>・留到下一期，跟下一期的獎品累積</li>
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。</li>
-            <li><b>參加獎</b>：至少交過一輪成績就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
+            <li><b>參加獎</b>：至少有一張圖交了成績（有計分）就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
             <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍獎的玩家不參加抽籤（任何一個模式拿到冠軍都一樣）。</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
           <p><b>只要打得一樣，分數就一樣。</b>同一張圖、同樣的 300／100／50／miss、同樣的 combo，不管你用 osu!stable 還是 osu!lazer、有沒有開 NF，活動分數都會一模一樣。</p>
@@ -554,7 +554,7 @@
           <div class="ev-col"><h3>🏆 Prizes</h3><ul>
             <li><b>Champion</b>: first place by total after the Grand Finals, in each group of each mode (up to 8 players; not per round). Pick one:<br>· 1 month of osu!supporter<br>· US$4<br>· a Steam game of about US$4<br>· carry it over to the next season</li>
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.</li>
-            <li><b>Taking part</b>: hand in at least one round. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
+            <li><b>Taking part</b>: at least one map with a counted score. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
             <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) are left out of the draws.</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>
