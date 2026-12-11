@@ -655,6 +655,21 @@ function createWindow() {
     return win;
 }
 
+/* Updates (installed copies only): electron-updater looks at this repo's published GitHub Releases (package.json
+   build.publish; a new release is made only when the owner says so). A newer version downloads in the background
+   and installs when the app closes; Windows shows its own notice. The installer is not code-signed (owner's
+   decision 2026-12-11), so there is no publisher check. */
+function checkForUpdate() {
+    if (!app.isPackaged) return;
+    try {
+        const { autoUpdater } = require('electron-updater');
+        autoUpdater.autoInstallOnAppQuit = true;
+        autoUpdater.on('error', (err) => console.error('[update]', err && err.message));
+        autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+        setInterval(() => autoUpdater.checkForUpdatesAndNotify().catch(() => {}), 6 * 3600 * 1000);
+    } catch (err) { console.error('[update]', err && err.message); }
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
     // the browser opens osu-collection://… (sign-in done): Windows starts the app again with the link, and that copy hands it here
@@ -675,6 +690,7 @@ else {
         watchReplays(win);
         watchLazer(win);
         if ((await inboxFiles()).length) sendToLazer(); // maps still waiting for lazer from last time
+        checkForUpdate();
     });
     app.on('window-all-closed', () => app.quit());
 }

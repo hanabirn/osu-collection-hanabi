@@ -7,12 +7,79 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron . --site=http://localhost:8080"
+    "dev": "electron . --site=http://localhost:8080",
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "realm": "^20.2.0"
-  }
+  },
+  "build": {
+    "appId": "xyz.hanabirn.app",
+    "productName": "Hanabi",
+    "copyright": "Hanabi — a fan site; osu! is a trademark of ppy Pty Ltd",
+    "directories": {
+      "output": "dist-app"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/realm/prebuilds/android/**",
+      "!node_modules/realm/prebuilds/apple/**",
+      "!node_modules/realm/binding/**",
+      "!node_modules/realm/bindgen/**",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/{test,tests,__tests__,docs,example,examples}/**"
+    ],
+    "asarUnpack": [
+      "node_modules/realm/prebuilds/node/**"
+    ],
+    "protocols": [
+      {
+        "name": "Hanabi sign-in",
+        "schemes": [
+          "osu-collection"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hanabi",
+      "artifactName": "Hanabi-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "hanabirn",
+        "repo": "osu-collection-hanabi",
+        "releaseType": "draft"
+      }
+    ],
+    "npmRebuild": false
+  },
+  "author": "Hanabi"
 }
