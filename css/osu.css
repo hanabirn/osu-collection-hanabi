@@ -9144,3 +9144,31 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 /* 最佳成績 / 最近遊玩 / 成績歷史: the grade as stable's rank letter, no coloured square (owner 2026-12-11) */
 .osu-recent-rank.is-icon { background: none; border-radius: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
 .osu-recent-rank.is-icon img { display: block; height: 100%; width: auto; max-width: none; }
+
+/* 依實力推薦 (owner 2026-12-11, option A): three rows, right at the level / warm-up / a step up, five cards each
+   with a reason tag; 換一批 per row. Phones: each row scrolls sideways instead of making the page long. */
+.recs-rows { display: flex; flex-direction: column; gap: 14px; }
+.recs-row-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; min-width: 0; }
+.recs-row-h b { font-size: var(--fs-14); white-space: nowrap; }
+.recs-row-h b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--c); }
+.recs-row.is-fit { --c: #6ee7b7; }
+.recs-row.is-warm { --c: #60a5fa; }
+.recs-row.is-push { --c: #f472b6; }
+.recs-range { font-size: var(--fs-12); color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.recs-more { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border, rgba(255, 255, 255, 0.12)); background: none; color: var(--text-secondary); font-size: var(--fs-12); cursor: pointer; white-space: nowrap; }
+.recs-more:hover { color: var(--text); border-color: var(--c); }
+/* the old single grid's rules (#lookup-recs-list ...) would lay the three rows side by side: the list is a column again,
+   still scrolling inside its own box */
+.lookup-dash-right #lookup-recs-list.recs-rows, #lookup-recs-list.recs-rows { display: flex; flex-direction: column; grid-template-columns: none; }
+#lookup-recs-list.recs-rows > .recs-row { display: block; }
+.recs-rows .recs-cards.osu-collection { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+#lookup-recs-list.recs-rows .osu-card { height: 140px; }
+#lookup-recs-list.recs-rows .catalog-card-meta { flex-wrap: nowrap; overflow: hidden; }
+#lookup-recs-list.recs-rows .catalog-card-meta > span:not(:first-child) { display: none; }
+.recs-rows .recs-cards .home-empty { grid-column: 1 / -1; margin: 0; }
+.recs-why { position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 64px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; font-size: var(--fs-11, 11px); font-weight: 600; color: #111; background: var(--c, #f472b6); }
+.recs-rows .osu-card .card-add-btn { z-index: 4; }
+@media (max-width: 900px) {
+    .recs-rows .recs-cards.osu-collection { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(200px, 62%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+    .recs-rows .recs-cards > * { scroll-snap-align: start; }
+}

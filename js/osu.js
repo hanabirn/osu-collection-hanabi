@@ -4829,6 +4829,41 @@ let skillRecsObserver = null;
 function setRecsSub(el, key, params) { el.dataset.i18nKey = key; el.dataset.i18nParams = JSON.stringify(params || {}); el.textContent = t(key, params); }
 function refreshRecsSub() { const el = document.getElementById('lookup-recs-sub'); if (el && el.dataset.i18nKey) el.textContent = t(el.dataset.i18nKey, JSON.parse(el.dataset.i18nParams || '{}')); }
 let skillRecsReq = 0;
+/* 依實力推薦, three rows (owner 2026-12-11): each level keeps its pool of maps, 換一批 shows the next ones */
+let skillRecsState = null;
+/* why a map is suggested: one of the best scores' mappers, then their genre, then their language */
+function recsWhy(it, like) {
+    if (like.creators.has(String(it.creator || '').toLowerCase())) return { key: 'recs_why_mapper', n: it.creator, w: 3 };
+    if (like.genre && it.genre_id === like.genre) return { key: 'recs_why_genre', w: 1 };
+    if (like.language && it.language_id === like.language) return { key: 'recs_why_lang', w: 1 };
+    return null;
+}
+const RECS_PER_ROW = 4;
+function recsPick(lv) {
+    // maps not shown yet, those with a reason first, a little shuffled; when all were shown, start over
+    let left = lv.pool.filter((x) => !lv.shown.has(x.it.id));
+    if (left.length < RECS_PER_ROW) { lv.shown.clear(); left = lv.pool.slice(); }
+    const pick = left.map((x) => ({ x, r: (x.why ? x.why.w : 0) + Math.random() * 1.5 })).sort((a, b) => b.r - a.r).slice(0, RECS_PER_ROW).map((y) => y.x);
+    pick.forEach((x) => lv.shown.add(x.it.id));
+    lv.now = pick;
+}
+function renderSkillRecs(onlyIdx) {
+    const list = document.getElementById('lookup-recs-list');
+    const st = skillRecsState;
+    if (!list || !st) return;
+    st.levels.forEach((lv, i) => { if (onlyIdx == null || onlyIdx === i) recsPick(lv); });
+    const card = (x) => {
+        const html = catalogCardHtml(x.it, st.skip);
+        if (!x.why) return html;
+        const why = `<span class="recs-why" title="${escHtml(t(x.why.key, { n: x.why.n || '' }))}">${escHtml(t(x.why.key, { n: x.why.n || '' }))}</span>`;
+        return html.replace('<div class="osu-card-info">', why + '<div class="osu-card-info">');
+    };
+    list.innerHTML = st.levels.map((lv, i) => `<section class="recs-row is-${lv.key.slice(5)}">
+        <div class="recs-row-h"><b>${escHtml(t(lv.key))}</b><span class="recs-range">${lv.lo.toFixed(1)}–${lv.hi.toFixed(1)}★</span>
+            ${lv.pool.length > RECS_PER_ROW ? `<button type="button" class="recs-more" onclick="renderSkillRecs(${i})">${icon('refreshCw')}${escHtml(t('recs_more'))}</button>` : ''}</div>
+        <div class="recs-cards osu-collection">${lv.now.length ? lv.now.map(card).join('') : `<p class="home-empty">${escHtml(t('recs_row_empty'))}</p>`}</div>
+    </section>`).join('');
+}
 function loadSkillRecommendations(userId, mode) {
     const box = document.getElementById('lookup-recs');
     const list = document.getElementById('lookup-recs-list');
@@ -4854,14 +4889,32 @@ function loadSkillRecommendations(userId, mode) {
             const hi = q(0.75) + 0.2;
             const skip = new Set(OSU_MODES.flatMap((m) => (getOsuCollection()[m] || []).map((x) => x.beatmapset_id)));
             maps.forEach((m) => skip.add(Number(m.beatmapset_id)));
-            const params = new URLSearchParams({ sort: 'ranked_desc', page: '0', pageSize: '40', mode: String(mode), starMin: lo.toFixed(2), starMax: hi.toFixed(2) });
-            const data = await catalogFetchLocal(params);
-            if (stale()) return;
-            const picks = (data.items || []).filter((it) => !skip.has(it.id)).slice(0, 5);
-            setRecsSub(sub, 'recs_sub', { lo: lo.toFixed(1), hi: hi.toFixed(1) });
-            list.innerHTML = picks.length
-                ? picks.map((it) => catalogCardHtml(it, skip)).join('')
-                : `<p class="home-empty">${escHtml(t('catalog_empty'))}</p>`;
+            // what the best scores have in common: their mappers, and their most common genre and language
+            const top = (key) => { const n = new Map(); for (const m of maps) { const v = Number(m[key]); if (v > 0) n.set(v, (n.get(v) || 0) + 1); } let best = 0, k = null; for (const [v, c] of n) if (c > best) { best = c; k = v; } return best >= 2 ? k : null; };
+            const like = { creators: new Set(maps.map((m) => String(m.creator || '').toLowerCase()).filter(Boolean)), genre: top('genre_id'), language: top('language_id') };
+            // three levels (owner 2026-12-11, option A): right at the level, a warm-up below it, a step above it
+            const levels = [
+                { key: 'recs_fit', lo, hi },
+                { key: 'recs_warm', lo: Math.max(0, lo - 1.0), hi: Math.max(0.1, lo - 0.05) },
+                { key: 'recs_push', lo: hi + 0.05, hi: hi + 0.8 },
+            ];
+            const taken = new Set();
+            for (const lv of levels) {
+                const pool = [];
+                for (let page = 0; page < 4; page++) {
+                    const params = new URLSearchParams({ sort: 'ranked_desc', page: String(page), pageSize: '50', mode: String(mode), starMin: lv.lo.toFixed(2), starMax: lv.hi.toFixed(2) });
+                    const data = await catalogFetchLocal(params);
+                    // a set whose hardest difficulty is far above the row belongs to a harder row
+                    for (const it of data.items || []) if (!skip.has(it.id) && !taken.has(it.id) && !(it.star_max > lv.hi + 0.6)) { pool.push(it); taken.add(it.id); }
+                    if ((data.items || []).length < 50) break;
+                }
+                if (stale()) return;
+                lv.pool = pool.map((it) => ({ it, why: recsWhy(it, like) }));
+                lv.shown = new Set();
+            }
+            skillRecsState = { levels, skip };
+            setRecsSub(sub, 'recs_sub3', { lo: lo.toFixed(1), hi: hi.toFixed(1) });
+            renderSkillRecs();
         } catch (e) {
             if (stale()) return;
             console.error('Skill recommendations failed:', e);
