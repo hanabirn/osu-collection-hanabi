@@ -249,7 +249,10 @@
             else if (!r || r.failed) body = `<small>${L('現在查不到排名，報名時會再查一次', 'Could not look up your rank now; it is checked again when you sign up')}</small>`;
             else if (r.rank) body = `<div class="ev-rank">#${fmt(r.rank)}</div><div>→ ${g(r.group)}</div>`;
             else body = `<div class="ev-warn">${L('偵測不到你在這個模式的排名', 'No rank found in this mode')}</div><small>${L(`可能還沒在 ${m.label} 打過排名圖，或太久沒玩。報名的話會分到`, `Maybe you haven't played ranked ${m.label} maps, or not for a long time. Signing up puts you in`)}</small><div>${g('B')}</div>`;
-            return `<label class="ev-mcard ${me ? 'done' : ''}">${me ? '' : `<input type="checkbox" value="${m.key}" ${m.key === S.mode ? 'checked' : ''}>`}<span class="ev-mname"><img src="${m.icon}" alt="">${m.label}</span>${body}</label>`;
+            // test round: the owner picks the group (a signed-up mode switches at once)
+            const cur = (me && me.group) || (S.tgroups && S.tgroups[m.key]) || (r && r.group) || 'B';
+            const tg = d.test ? `<div class="ev-tg">${L('測試組別', 'Test group')}：${['A', 'B'].map((x) => `<button type="button" class="ev-mini ${x === cur ? 'on' : ''}" data-tg="${m.key}:${x}">${groupName(m.key, x)}</button>`).join('')}</div>` : '';
+            return `<label class="ev-mcard ${me ? 'done' : ''}">${me ? '' : `<input type="checkbox" value="${m.key}" ${m.key === S.mode ? 'checked' : ''}>`}<span class="ev-mname"><img src="${m.icon}" alt="">${m.label}</span>${body}${tg}</label>`;
         }).join('');
         const all = MODES.every((m) => signed[m.key]);
         const any = MODES.some((m) => signed[m.key]);
@@ -279,15 +282,16 @@
     function dropZone() {
         const d = S.data;
         const ok = d.now && authed() && S.mine && S.mine.modes && S.mine.modes[S.mode];
+        const closed = !d.test && Date.now() >= d.start; // the test round's sign-up never closes
         const why = !d.now ? L('回合開放時才能交成績', 'You can hand in replays while a round is open')
             : !authed() ? L('登入並報名後才能交成績', 'Sign in and sign up to hand in replays')
-            : Date.now() >= d.start ? L(`你沒有報名 ${MODES.find((m) => m.key === S.mode).label}（報名已經截止）`, `You are not signed up for ${MODES.find((m) => m.key === S.mode).label} (sign-up has closed)`)
+            : closed ? L(`你沒有報名 ${MODES.find((m) => m.key === S.mode).label}（報名已經截止）`, `You are not signed up for ${MODES.find((m) => m.key === S.mode).label} (sign-up has closed)`)
             : L(`報名 ${MODES.find((m) => m.key === S.mode).label} 之後才能交成績`, `Sign up for ${MODES.find((m) => m.key === S.mode).label} to hand in replays`);
         return `<div class="ev-drop ${ok ? '' : 'off'}" data-drop><span class="ev-drop-icon">⬆</span>
           <div><b>${L('交成績：把重播檔（.osr）拖到這裡，或點這裡選檔案', 'Hand in: drop your replays (.osr) here, or click to pick them')}</b>
           <span>${ok ? L('一次可以放好幾個 · 交出後會顯示活動分數和遊戲裡的分數，兩個不一樣是正常的', 'Several at once is fine · you will see the event score and the game\u0027s score; they differ, that\u0027s expected') : why}</span>
           <small>${L('stable 的重播自動存在 osu! 資料夾的 Data\\r；lazer 請在結算畫面匯出', 'stable saves replays in your osu! folder under Data\\r; on lazer, export from the results screen')}</small></div>
-          ${ok ? '' : (!authed() || Date.now() >= d.start ? '' : `<button class="ev-btn pink" data-view="info">${L('去報名', 'Sign up')} →</button>`)}</div>`;
+          ${ok ? '' : (!authed() || closed ? '' : `<button class="ev-btn pink" data-view="info">${L('去報名', 'Sign up')} →</button>`)}</div>`;
     }
 
     /* ---------- owner review (站長檢查), owner only: netlify/functions/event-review.js ---------- */
@@ -528,6 +532,18 @@
             setTimeout(() => { b.textContent = L('複製', 'Copy'); }, 1500);
         }));
         el.querySelectorAll('[data-dl]').forEach((b) => b.addEventListener('click', (e) => { if (typeof downloadBeatmapset === 'function') downloadBeatmapset(Number(b.dataset.dl), e); }));
+        el.querySelectorAll('[data-tg]').forEach((b) => b.addEventListener('click', async (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const [mode, g] = b.dataset.tg.split(':');
+            S.tgroups = { ...(S.tgroups || {}), [mode]: g };
+            const signedUp = S.mine && S.mine.modes && S.mine.modes[mode];
+            if (!signedUp) { render(); return; }
+            const u = authed();
+            try {
+                await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ modes: [mode], groups: { [mode]: g } }) });
+                S.mine = null; S.group = g; await load();
+            } catch (err) { const msg = document.getElementById('ev-signup-msg'); if (msg) { msg.className = 'ev-msg bad'; msg.textContent = err.message; } }
+        }));
         const su = el.querySelector('[data-signup]');
         if (su) su.addEventListener('click', signup);
         const drop = el.querySelector('[data-drop]');
@@ -547,7 +563,7 @@
         if (!modes.length) { msg.className = 'ev-msg bad'; msg.textContent = L('請至少勾一個模式', 'Tick at least one mode'); return; }
         msg.className = 'ev-msg'; msg.textContent = L('報名中…', 'Signing up…');
         try {
-            await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ modes }) });
+            await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ modes, groups: S.test ? S.tgroups || {} : undefined }) });
             S.mine = null; S.group = null; S.mode = modes[0];
             await load();
             const m2 = document.getElementById('ev-signup-msg');

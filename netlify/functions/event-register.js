@@ -78,12 +78,15 @@ exports.handler = async (event) => {
 
         const me = (await store.get(playerKey(user.id), { type: 'json' })) || { id: String(user.id), username: user.username, modes: {}, subs: [] };
         let cc = me.cc || '';
+        // the owner's test round: the owner picks the group (and may switch), to try both groups' pools
+        const pickGroup = (mode) => (SEASON.test && body.groups && ['A', 'B'].includes(body.groups[mode]) ? body.groups[mode] : null);
         for (const mode of modes) {
+            if (me.modes[mode] && pickGroup(mode)) { me.modes[mode].group = pickGroup(mode); continue; }
             if (me.modes[mode]) continue; // signed up already: keeps its group
-            const u = await osuUser(user.id, mode);
+            const u = pickGroup(mode) ? await osuUser(user.id, mode).catch(() => ({})) : await osuUser(user.id, mode); // test round with a picked group: a failed rank lookup does not stop it
             const rank = (u.statistics && u.statistics.global_rank) || null;
             cc = (u.country_code || cc || '').toLowerCase();
-            me.modes[mode] = { group: groupOf(mode, rank), rank, at: Date.now() };
+            me.modes[mode] = { group: pickGroup(mode) || groupOf(mode, rank), rank, at: Date.now() };
             me.username = u.username || me.username;
         }
         me.cc = cc;
