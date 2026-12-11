@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "afb7df62b4",
+  "cols": "80dc8470c0",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -53,6 +53,7 @@
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Déroulement</h3><ol>",
    "            <li><b>Inscription</b> : connecte-toi avec ton compte osu! et choisis tes modes. Ton groupe suit ton rang dans ce mode au moment de l'inscription : osu! / Mania 1–4 chiffres ou 5–7 chiffres ; Taiko / Catch 1–3 chiffres ou 4–7 chiffres (recherché pour toi ; sans rang tu vas en 5–7 chiffres (Taiko / Catch : 4–7 chiffres), et la fenêtre d'inscription te le dit avant). <b>Les inscriptions ferment au début de l'événement ({START}, 00:00 UTC)</b>. Si un groupe a moins de 3 joueurs à ce moment-là, ils jouent le pool de l'autre groupe toute la saison et sont classés avec lui.</li>",
+   "            <li><b>Pas besoin de rejoindre le serveur Discord</b> : inscris-toi sur le site et c'est bon ; tu peux tout envoyer depuis le site ou l'app.</li>",
    "            <li><b>7 manches</b> : Échauffement → Seizièmes → Huitièmes → Quarts de finale → Demi-finales → Finale → Grande finale. Les noms indiquent seulement que chaque manche est plus dure que la précédente : les maps viennent de la même étape de vrais tournois. Personne n'est éliminé ; tout le monde joue les 7.</li>",
    "            <li><b>3 jours par manche</b> : ouverture le 1er jour à 00:00 UTC, clôture le 3e jour à 23:59 UTC, et la manche suivante commence aussitôt.</li>",
    "            <li><b>Jouer et envoyer</b> : télécharge les 5 maps de la manche de <b>ton groupe</b>, joue-les, puis envoie tes replays (.osr). Trois façons, comptées exactement pareil :<br>• <b>Site</b> : dépose-les dans la zone d'envoi de « Manche en cours »<br>• <b>Application de bureau Hanabi</b>{APP} : elle les envoie toute seule<br>• <b>Discord</b> : tape <code>/submit</code> sur le serveur avec le replay en pièce jointe ; le résultat arrive en message privé<br>Jusqu'à la clôture, tu peux t'améliorer ; ta meilleure partie sur chaque map compte.</li>",
@@ -82,6 +83,7 @@
    "            <li><b>Champion</b> : premier au total après la Grande finale, dans chaque groupe de chaque mode (8 joueurs au plus ; pas à chaque manche). Au choix :<br>· 1 mois d'osu!supporter<br>· 4 $ US<br>· un jeu Steam d'environ 4 $ US<br>· le reporter à la saison suivante</li>",
    "            <li><b>Assiduité</b> : envoie toutes les maps des 7 manches dans au moins un mode. <b>3 joueurs</b> sont tirés au sort, 1 mois d'osu!supporter chacun.<br>・Chaque map doit avoir un score compté : 5 maps par manche, 35 en tout ; les replays refusés ne comptent pas.<br>・Un mode suffit : inscrit en osu! et en Taiko, tu as fini toutes les maps osu! mais pas toutes celles de Taiko ? Tu es dans la liste. L'assiduité dans deux modes te met quand même une seule fois dans la liste, avec la même chance.</li>",
    "            <li><b>Participation</b> : au moins une map avec un score compté. <b>1 joueur</b> est tiré au sort pour 1 mois d'osu!supporter.</li></ul>",
+   "            <div class=\"ev-small\">🔔 Les gagnants sont prévenus par message privé dans osu!, et aussi par MP Discord s'ils ont lié leur compte osu! avec /link sur le serveur Discord. Pour récupérer un prix, contacte Hanabi sur Discord (pseudo <b>hanabihanabi</b>).</div>",
    "            <div class=\"ev-small\">Les deux tirages sont publics, après la Grande finale. Les champions (de n'importe quel mode) <b>ne participent à aucun des deux tirages</b> (assiduité et participation) : tu as déjà un prix, alors laisse les autres chances aux autres 🙏</div></div>"
   ],
   "why": [
@@ -180,7 +182,6 @@
   "你報名了：{0}": "Tu es inscrit en : {0}",
   "下一期開放報名時會在這裡公布。": "Les inscriptions à la prochaine saison s'ouvriront ici.",
   "去本輪圖池交成績": "Aller à la manche en cours et envoyer",
-  "免費參加 · 四個模式可以同時報名": "Gratuit · tu peux t'inscrire à plusieurs modes",
   "用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。": "Connecte-toi avec ton compte osu! et coche tes modes. Le site cherche <b>ton rang actuel</b> dans chaque mode et te place dans un groupe.",
   "用 osu! 登入": "Se connecter avec osu!",
   " 組": "",
@@ -334,6 +335,7 @@
   "驗證中…": "Vérification…",
   "複製這組驗證碼：": "Copie ce code :",
   "打開 {0}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔": "Ouvre {0}, clique sur ton nom en haut à droite pour ouvrir ton profil, appuie sur « Edit » à côté de « ABOUT ME » plus bas, colle le code et enregistre",
-  "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Ouvre {0}, va dans « Userpage » de tes paramètres (Settings), colle le code et enregistre"
+  "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Ouvre {0}, va dans « Userpage » de tes paramètres (Settings), colle le code et enregistre",
+  "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratuit · pas besoin du Discord · tu peux t'inscrire dans plusieurs modes"
  }
 }

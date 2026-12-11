@@ -398,7 +398,7 @@
             return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(d.start)} 00:00 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
               ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>${list ? `<div class="ev-signup">${altBlock()}</div>` : ''}</div>`;
         }
-        if (!u) return `<div class="ev-panel ev-signup-big">${head(L('免費參加 · 四個模式可以同時報名', 'Free · you can sign up for several modes'))}
+        if (!u) return `<div class="ev-panel ev-signup-big">${head(L('免費參加 · 不用加入 Discord · 四個模式可以同時報名', 'Free · no need to join the Discord · you can sign up for several modes'))}
           <div class="ev-signup ev-signup-row"><div>${L('用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。', 'Sign in with your osu! account and tick your modes. The site looks up <b>your current rank</b> in each mode and puts you in a group.')}</div>
           <a class="ev-btn pink" href="/.netlify/functions/osu-login">${L('用 osu! 登入', 'Sign in with osu!')}</a></div></div>`;
         const signed = (S.mine && S.mine.modes) || {};
@@ -782,6 +782,7 @@
         sub: 'osu!、Taiko、Catch、Mania 四個模式各自比，可以同時報名好幾個模式',
         cols: `<div class="ev-col"><h3>🗓️ 流程</h3><ol>
             <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的排名分組：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
+            <li><b>不用加入 Discord 伺服器</b>：在網站報名就能參加，交成績也可以全部在網站或 App 完成。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
             <li><b>打圖、交成績</b>：下載<b>你這一組</b>本輪的 5 張圖，打完交重播檔（.osr）。三種交法，算分完全一樣：<br>・<b>網站</b>：拖進活動頁「本輪圖池」的交成績框<br>・<b>Hanabi 桌面 App</b>{APP_ZH}：打完自動交<br>・<b>Discord</b>：在伺服器打 <code>/submit</code> 附上重播檔，結果會私訊給你<br>截止前可以一直刷新成績，只算每張最好的一次。</li>
@@ -811,6 +812,7 @@
             <li><b>冠軍獎</b>：osu!、Taiko、Catch、Mania 每個模式的每一組，總決賽結束後的總分第 1 名各一位（最多 8 位，不是每一輪都發）。四選一：<br>・osu!supporter 1 個月<br>・獎金 4 美元<br>・約 4 美元的 Steam 遊戲<br>・留到下一期，跟下一期的獎品累積</li>
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。<br>・每張圖都要有算分的成績：每輪 5 張，7 輪一共 35 張，作廢的重播不算。<br>・一個模式全勤就夠了：例如報了 osu! 和 Taiko，osu! 全部打完、Taiko 沒打完，一樣可以進名單。兩個模式都全勤也只進名單一次，抽中的機會一樣。</li>
             <li><b>參加獎</b>：至少有一張圖交了成績（有計分）就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
+            <div class="ev-small">🔔 得獎的玩家會收到通知：osu! 遊戲裡的私訊；有在 Discord 伺服器用 /link 綁定 osu! 帳號的人也會收到 Discord 私訊。兌換獎品請在 Discord 找 Hanabi（使用者名稱 <b>hanabihanabi</b>）。</div>
             <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
           <p><b>只要打得一樣，分數就一樣。</b>同一張圖、同樣的 300／100／50／miss、同樣的 combo，不管你用 osu!stable 還是 osu!lazer、有沒有開 NF，活動分數都會一模一樣。</p>
@@ -826,6 +828,7 @@
         sub: 'osu!, Taiko, Catch and Mania are separate contests; you can sign up for several',
         cols: `<div class="ev-col"><h3>🗓️ How it runs</h3><ol>
             <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
+            <li><b>No need to join the Discord server</b>: sign up on the website and you are in; you can hand in everything on the website or in the app.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
             <li><b>Play and hand in</b>: download <b>your group\u0027s</b> 5 maps of the round, play, then hand in your replays (.osr). Three ways, scored exactly the same:<br>• <b>Website</b>: drop them in the hand-in box under "This round"<br>• <b>Hanabi desktop app</b>{APP_EN}: hands them in by itself<br>• <b>Discord</b>: type <code>/submit</code> in the server with the replay attached; the result comes as a DM<br>Until the round closes you can keep improving; your best play on each map counts.</li>
@@ -855,6 +858,7 @@
             <li><b>Champion</b>: first place by total after the Grand Finals, in each group of each mode (up to 8 players; not per round). Pick one:<br>· 1 month of osu!supporter<br>· US$4<br>· a Steam game of about US$4<br>· carry it over to the next season</li>
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.<br>・Every map needs a counted score: 5 maps a round, 35 in all; rejected replays do not count.<br>・One mode is enough: signed up for osu! and Taiko, finished every osu! map but not every Taiko one? You are still in. Full attendance in two modes still puts you in the list once, with the same chance.</li>
             <li><b>Taking part</b>: at least one map with a counted score. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
+            <div class="ev-small">🔔 Winners are told by a private message in osu!, and by a Discord DM too if they linked their osu! account with /link in the Discord server. To claim a prize, contact Hanabi on Discord (username <b>hanabihanabi</b>).</div>
             <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>

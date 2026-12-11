@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "afb7df62b4",
+  "cols": "80dc8470c0",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -53,6 +53,7 @@
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Cómo va</h3><ol>",
    "            <li><b>Inscripción</b>: inicia sesión con tu cuenta de osu! y elige tus modos. Tu grupo depende de tu rango en ese modo al inscribirte: osu! / Mania 1–4 cifras o 5–7 cifras; Taiko / Catch 1–3 cifras o 4–7 cifras (lo buscamos por ti; sin rango vas a 5–7 cifras (Taiko / Catch: 4–7 cifras), y la ventana de inscripción te lo dice antes). <b>La inscripción cierra al empezar el evento ({START}, 00:00 UTC)</b>. Si para entonces un grupo tiene menos de 3 jugadores, juegan el pool del otro grupo toda la temporada y se clasifican con él.</li>",
+   "            <li><b>No hace falta unirse al servidor de Discord</b>: inscríbete en la web y ya participas; puedes enviarlo todo desde la web o la app.</li>",
    "            <li><b>7 rondas</b>: Calentamiento → Dieciseisavos → Octavos → Cuartos de final → Semifinales → Final → Gran final. Los nombres solo indican que cada ronda es más difícil que la anterior: los mapas vienen de la misma fase de torneos reales. Nadie queda eliminado; todos juegan las 7.</li>",
    "            <li><b>3 días por ronda</b>: abre el día 1 a las 00:00 UTC, cierra el día 3 a las 23:59 UTC, y la siguiente empieza enseguida.</li>",
    "            <li><b>Jugar y enviar</b>: descarga los 5 mapas de la ronda de <b>tu grupo</b>, juégalos y envía tus repeticiones (.osr). Tres formas, puntuadas exactamente igual:<br>• <b>Web</b>: suéltalas en la zona de envío de «Ronda actual»<br>• <b>App de escritorio Hanabi</b>{APP}: las envía sola<br>• <b>Discord</b>: escribe <code>/submit</code> en el servidor con la repetición adjunta; el resultado llega por mensaje privado<br>Hasta que cierre la ronda puedes mejorar; cuenta tu mejor partida en cada mapa.</li>",
@@ -82,6 +83,7 @@
    "            <li><b>Campeón</b>: primero por total tras la Gran final, en cada grupo de cada modo (hasta 8 jugadores; no por ronda). A elegir:<br>· 1 mes de osu!supporter<br>· 4 US$<br>· un juego de Steam de unos 4 US$<br>· guardarlo para la siguiente temporada</li>",
    "            <li><b>Asistencia completa</b>: envía todos los mapas de las 7 rondas en al menos un modo. Se sortean <b>3 jugadores</b>, 1 mes de osu!supporter cada uno.<br>・Cada mapa necesita una puntuación válida: 5 mapas por ronda, 35 en total; las repeticiones rechazadas no cuentan.<br>・Con un modo basta: ¿inscrito en osu! y Taiko, terminaste todos los mapas de osu! pero no todos los de Taiko? Estás en la lista igual. Asistencia completa en dos modos te pone una sola vez en la lista, con la misma oportunidad.</li>",
    "            <li><b>Participación</b>: al menos un mapa con puntuación válida. Se sortea <b>1 jugador</b> para 1 mes de osu!supporter.</li></ul>",
+   "            <div class=\"ev-small\">🔔 Los ganadores reciben un mensaje privado en osu!, y también un MD de Discord si vincularon su cuenta de osu! con /link en el servidor de Discord. Para canjear un premio, contacta a Hanabi en Discord (usuario <b>hanabihanabi</b>).</div>",
    "            <div class=\"ev-small\">Los dos sorteos son públicos, tras la Gran final. Los campeones (de cualquier modo) <b>no entran en ninguno de los dos sorteos</b> (asistencia completa y participación): ya tienes un premio, así que deja las demás oportunidades para los demás 🙏</div></div>"
   ],
   "why": [
@@ -180,7 +182,6 @@
   "你報名了：{0}": "Estás inscrito en: {0}",
   "下一期開放報名時會在這裡公布。": "La inscripción para la próxima temporada se abrirá aquí.",
   "去本輪圖池交成績": "Ir a la ronda actual y enviar",
-  "免費參加 · 四個模式可以同時報名": "Gratis · puedes inscribirte en varios modos",
   "用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。": "Inicia sesión con tu cuenta de osu! y marca tus modos. La web busca <b>tu rango actual</b> en cada modo y te pone en un grupo.",
   "用 osu! 登入": "Iniciar sesión con osu!",
   " 組": "",
@@ -334,6 +335,7 @@
   "驗證中…": "Verificando…",
   "複製這組驗證碼：": "Copia este código:",
   "打開 {0}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔": "Abre {0}, haz clic en tu nombre arriba a la derecha para ir a tu perfil, pulsa «Edit» junto a «ABOUT ME» más abajo, pega el código y guarda",
-  "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Abre {0}, ve a «Userpage» en tus ajustes (Settings), pega el código y guarda"
+  "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Abre {0}, ve a «Userpage» en tus ajustes (Settings), pega el código y guarda",
+  "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratis · no hace falta el Discord · puedes inscribirte en varios modos"
  }
 }
