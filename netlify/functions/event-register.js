@@ -10,6 +10,10 @@
          the rank at sign-up is what counts. Answers { ok, me }.
    GET   the roster: { season, start, roster: { <id>: { username, cc, modes } } }.
          Anyone can read it (names, flags, ranks are public on osu! anyway).
+   GET   ?ranks with the token: the signed-in player's rank in each mode now
+         and the group it would give, { ranks: { <mode>: { rank, group } } },
+         so the page shows the group before they sign up (rank null: osu!
+         has no rank for them in that mode, e.g. never played it ranked).
 
    The roster (<season>/roster.json) is a summary for the page; each
    player's own file is the record. If two sign-ups ever land at the same
@@ -25,6 +29,7 @@ const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'applicati
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
 const API_MODE = { standard: 'osu', taiko: 'taiko', catch: 'fruits', mania: 'mania' };
 const A_BELOW = { standard: 10000, mania: 10000, taiko: 1000, catch: 1000 };
+const groupOf = (mode, rank) => (rank && rank < A_BELOW[mode] ? 'A' : 'B');
 const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 const rosterKey = () => `${SEASON.id}/roster.json`;
 
@@ -41,14 +46,25 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
     const store = getEventStore();
     try {
+        const auth = event.headers.authorization || event.headers.Authorization || '';
+        const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
+        if (event.httpMethod === 'GET' && (event.queryStringParameters || {}).ranks !== undefined) {
+            if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
+            const ranks = {};
+            await Promise.all(Object.keys(API_MODE).map(async (mode) => {
+                try {
+                    const u = await osuUser(user.id, mode);
+                    const rank = (u.statistics && u.statistics.global_rank) || null;
+                    ranks[mode] = { rank, group: groupOf(mode, rank) };
+                } catch { ranks[mode] = { rank: null, group: null, failed: true }; }
+            }));
+            return reply(200, { ranks });
+        }
         if (event.httpMethod === 'GET') {
             const roster = (await store.get(rosterKey(), { type: 'json' })) || {};
             return reply(200, { season: SEASON.id, start: SEASON.start, roster });
         }
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
-
-        const auth = event.headers.authorization || event.headers.Authorization || '';
-        const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
         if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
         if (Date.now() > roundWindow(SEASON.rounds).to) return reply(409, { error: '這一期活動已經結束了', error_en: 'This season is over' });
 
@@ -64,7 +80,7 @@ exports.handler = async (event) => {
             const u = await osuUser(user.id, mode);
             const rank = (u.statistics && u.statistics.global_rank) || null;
             cc = (u.country_code || cc || '').toLowerCase();
-            me.modes[mode] = { group: rank && rank < A_BELOW[mode] ? 'A' : 'B', rank, at: Date.now() };
+            me.modes[mode] = { group: groupOf(mode, rank), rank, at: Date.now() };
             me.username = u.username || me.username;
         }
         me.cc = cc;

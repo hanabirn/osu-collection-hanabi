@@ -82,11 +82,31 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-empty { color: var(--text-faint); font-size: 13px; padding: 14px; text-align: center; }
 .ev-sum { display: flex; gap: 18px; padding: 0 14px 12px; font-size: 13px; color: var(--text-dim); flex-wrap: wrap; }
 .ev-sum b { font: 700 18px var(--ev-display); display: block; color: var(--text); }
-.ev-drop { border: 2px dashed var(--border-strong); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; color: var(--text-dim); padding: 14px; cursor: pointer; font-size: 13px; }
-.ev-drop b { color: var(--text); font: 600 14px var(--ev-display); }
-.ev-drop.over { border-color: var(--pink); background: rgba(var(--pink-rgb), .08); }
-.ev-drop.off { cursor: default; opacity: .6; }
 
+/* hand-in: one row above the first map */
+.ev-drop { display: flex; align-items: center; gap: 14px; margin: 0 14px 10px; padding: 12px 16px; border: 2px dashed rgba(var(--pink-rgb), .55); border-radius: 12px; background: rgba(var(--pink-rgb), .06); color: var(--text-dim); font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s; }
+.ev-drop > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ev-drop b { color: var(--text); font: 600 15px var(--ev-display); }
+.ev-drop small { color: var(--text-faint); font-size: 12px; }
+.ev-drop-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); color: #fff; font-size: 20px; font-weight: 700; }
+.ev-drop:hover, .ev-drop.over { border-color: var(--pink); background: rgba(var(--pink-rgb), .14); }
+.ev-drop.off { cursor: default; border-color: var(--border-strong); background: var(--surface-1); }
+.ev-drop.off .ev-drop-icon { background: var(--surface-2); color: var(--text-faint); }
+/* sign-up block, top of the rules view */
+.ev-signup-big { border-color: rgba(var(--pink-rgb), .45); background: linear-gradient(180deg, rgba(var(--pink-rgb), .08), transparent 70%), var(--surface-1); }
+.ev-signup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ev-mcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ev-mcard { position: relative; display: flex; text-align: left; align-items: flex-start; flex-direction: column; gap: 3px; padding: 10px 12px 11px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-2); cursor: pointer; color: var(--text-dim); font-size: 12.5px; line-height: 1.45; min-width: 0; }
+.ev-mcard:has(input:checked) { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink) inset; }
+.ev-mcard.done { border-color: var(--good); cursor: default; }
+.ev-mcard input { position: absolute; top: 11px; right: 11px; width: 17px; height: 17px; accent-color: var(--pink); }
+.ev-mname { display: flex; align-items: center; gap: 7px; font: 600 15px var(--ev-display); color: var(--text); padding-right: 24px; }
+.ev-mname img { width: 20px; height: 20px; filter: brightness(0) invert(1); opacity: .85; }
+.ev-rank { font: 700 18px var(--ev-display); color: var(--text); }
+.ev-grp { color: var(--pink); }
+.ev-ok { color: var(--good); font-weight: 600; }
+.ev-warn { color: var(--warn); font-weight: 600; }
+.ev-mcard small, .ev-signup > small { color: var(--text-faint); font-size: 12px; }
 .ev-signup { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-dim); }
 .ev-signup .ev-modes { display: flex; flex-wrap: wrap; gap: 8px; }
 .ev-signup label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; color: var(--text); }
@@ -155,6 +175,8 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
     .ev-poolsrc { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
+    .ev-mcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ev-drop { margin: 0 10px 10px; }
     .ev-timeline { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
     .ev-tl { flex: 0 0 118px; scroll-snap-align: start; }
     .ev-tl b { white-space: normal; }
