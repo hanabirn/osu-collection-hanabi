@@ -33,7 +33,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { SEASON, MODES } = require('../netlify/functions/_event-core.js');
+const { SEASON, MODES, playGroup } = require('../netlify/functions/_event-core.js');
 
 const BUCKET = 'osu-event';
 const WRANGLER = 'wrangler@4.162.0';
@@ -137,7 +137,7 @@ for (const mode of MODES) {
         const rows = [];
         for (const [id, p] of Object.entries(players)) {
             const reg = p.modes && p.modes[mode];
-            if (!reg || reg.group !== group) continue;
+            if (!reg || playGroup(mode, reg.group, roster) !== group) continue; // merged groups rank together
             const rounds = picksByRound.map((picks, ri) => {
                 const maps = picks.map((pk) => {
                     let best = null;
@@ -150,7 +150,7 @@ for (const mode of MODES) {
                 });
                 return { maps, sum: maps.reduce((a, m) => a + (m ? m.score : 0), 0), played: maps.filter(Boolean).length };
             });
-            rows.push({ id, username: p.username, cc: p.cc, rank: reg.rank, rounds, total: rounds.reduce((a, r) => a + r.sum, 0) });
+            rows.push({ id, username: p.username, cc: p.cc, rank: reg.rank, signedGroup: reg.group, rounds, total: rounds.reduce((a, r) => a + r.sum, 0) });
         }
         rows.sort((a, b) => b.total - a.total);
         standings[mode][group] = rows;

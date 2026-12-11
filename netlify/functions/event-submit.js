@@ -12,7 +12,7 @@
    re-scores every kept replay before the results are shown. */
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
-const { SEASON, MODES, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
+const { SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not a dump
@@ -57,9 +57,13 @@ exports.handler = async (event) => {
 
         // which map: the player's own mode and group, this round
         const me = await store.get(playerKey(user.id), { type: 'json' });
-        const group = me && me.modes && me.modes[mode] && me.modes[mode].group;
-        if (!group) return reply(403, { error: `你還沒報名 ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]} 模式` });
-        const pool = await store.get(`${SEASON.id}/pool.json`, { type: 'json' });
+        const signed = me && me.modes && me.modes[mode] && me.modes[mode].group;
+        if (!signed) return reply(403, { error: `你還沒報名 ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]} 模式` });
+        const [pool, roster] = await Promise.all([
+            store.get(`${SEASON.id}/pool.json`, { type: 'json' }),
+            store.get(`${SEASON.id}/roster.json`, { type: 'json' }),
+        ]);
+        const group = playGroup(mode, signed, roster); // a group under 3 players plays the other's pool
         if (!pool) return reply(503, { error: '圖池還沒準備好，請稍後再試' });
         const pick = (pool.maps[h.beatmapMd5] || []).find((x) => x.mode === mode && x.group === group && x.round === round);
         if (!pick) return reply(422, { error: '這張圖不在你這一組這一輪的圖池裡（也可能是譜面更新過，請重新下載）' });

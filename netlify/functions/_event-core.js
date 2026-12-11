@@ -119,4 +119,26 @@ function modProblem(slot, mode, bits) {
     return want.length ? `${slot} 格要開 ${name(want)}（這局是 ${name(core)}）` : `${slot} 格不能開 mod（這局開了 ${name(core)}）`;
 }
 
-module.exports = { SEASON, MODES, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };
+/* A group with fewer than 3 players is merged into the other one (owner's
+   decision 2026-12-10). The two groups play different pools, so this is
+   settled once, when round 1 opens, from who had signed up before then:
+   the small group's players play the other group's pool all season and are
+   ranked with it, and anyone signing up later whose group was merged goes
+   there too. If both groups are under 3, everyone goes to the bigger one
+   (A on a tie). Before the start nothing is merged.
+   roster: { <id>: { modes: { <mode>: { group, at } } } } (roster.json). */
+const MIN_GROUP = 3;
+function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
+    if (now < season.start) return group;
+    const n = { A: 0, B: 0 };
+    for (const p of Object.values(roster || {})) {
+        const m = p.modes && p.modes[mode];
+        if (m && m.at < season.start && n[m.group] != null) n[m.group]++;
+    }
+    if (n.A < MIN_GROUP && n.B < MIN_GROUP) return n.A >= n.B ? 'A' : 'B';
+    if (n.A < MIN_GROUP) return 'B';
+    if (n.B < MIN_GROUP) return 'A';
+    return group;
+}
+
+module.exports = { SEASON, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };

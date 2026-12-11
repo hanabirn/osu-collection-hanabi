@@ -2,6 +2,7 @@
 
    GET ?mode=standard|taiko|catch|mania&group=A|B
    -> { season, start, rounds, roundDays, now: <open round or null>,
+        mergedInto: { A, B } (the group each one plays in: differs when merged),
         pool: [ [pick × 5] for each round that has opened ],
         closed: <rounds whose results are out>, scoredAt,
         standings: [ { id, username, cc, rank, rounds: [ { sum, maps } ] (closed rounds only), total } ] }
@@ -11,7 +12,7 @@
    run after that, so the last uploads are in. Until then the page says the
    round is being worked out. Each pick carries what the page needs (no md5). */
 const { getEventStore } = require('./_blobs-store');
-const { SEASON, MODES, roundAt, roundWindow } = require('./_event-core');
+const { SEASON, MODES, playGroup, roundAt, roundWindow } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' };
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
@@ -27,10 +28,13 @@ exports.handler = async (event) => {
         const open = roundAt(now);
         // rounds that have opened so far (all of them once the season is over)
         const opened = now < SEASON.start ? 0 : open || SEASON.rounds;
-        const [pool, res] = await Promise.all([
+        const [pool, res, roster] = await Promise.all([
             store.get(`${SEASON.id}/pool.json`, { type: 'json' }),
             store.get(`${SEASON.id}/results/standings.json`, { type: 'json' }),
+            store.get(`${SEASON.id}/roster.json`, { type: 'json' }),
         ]);
+        // a group merged into the other (under 3 players at the start) shows nothing of its own
+        const mergedInto = { A: playGroup(mode, 'A', roster, now), B: playGroup(mode, 'B', roster, now) };
         const picks = (pool && pool.rounds[mode] && pool.rounds[mode][group]) || [];
         const shown = picks.slice(0, opened).map((round) => round.map(({ md5, ...p }) => p));
 
@@ -44,7 +48,7 @@ exports.handler = async (event) => {
 
         return reply(200, {
             season: SEASON.id, start: SEASON.start, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
-            now: open, pool: shown, closed, scoredAt: res ? res.at : null, standings,
+            now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings,
         });
     } catch (err) {
         console.error('[event-results]', err);
