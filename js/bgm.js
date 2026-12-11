@@ -219,7 +219,7 @@
             actx = new AudioContext();
             const src = actx.createMediaElementSource(audio);
             an = actx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.8; freq = new Uint8Array(an.frequencyBinCount);
-            gain = actx.createGain(); gain.gain.value = prefs.vol; audio.volume = 1; // the gain sets the volume from here on
+            gain = actx.createGain(); gain.gain.value = level(prefs.vol); audio.volume = 1; // the gain sets the volume from here on
             src.connect(an); an.connect(gain); gain.connect(actx.destination);
         } catch { actx = null; an = null; }
     }
@@ -236,11 +236,16 @@
             setTimeout(() => { if (!audio.paused || cur) audioGraph(); }, 300);
         }, 200);
     }
+    /* The slider is how loud it sounds, not the raw level: hearing is logarithmic, so a straight slider sounded
+       nearly full at its middle (owner 2026-12-11). Cubed, like most players: the middle is 1/8 of full (about
+       -18 dB), the default. */
+    const level = (v) => Math.max(0, Math.min(1, v)) ** 3;
     function ramp(v, ms) {
+        v = level(v);
         if (!gain) { audio.volume = v; return; }
         const g = gain.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + ms / 1000);
     }
-    audio.volume = prefs.vol;
+    audio.volume = level(prefs.vol);
     let fadeT = 0;
     function fadePause() { clearTimeout(fadeT); ramp(0, 450); fadeT = setTimeout(() => audio.pause(), 470); }
     function fadePlay() { clearTimeout(fadeT); graphSoon(); ramp(0, 0); origPlay.call(audio).then(() => ramp(prefs.vol, 900)).catch(() => {}); }

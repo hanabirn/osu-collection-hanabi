@@ -9128,3 +9128,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .isel-st.is-loved svg { fill: currentColor; }
 /* phones: the long 建立此分類的收藏 label (German / Russian / French) wraps instead of running past the panel */
 @media (max-width: 640px) { #catalog-create-collection-btn { max-width: 100%; white-space: normal; text-align: center; } }
+
+/* 比賽分析, round 3 (owner 2026-12-11): flags were drawn at each country's own shape, so the US flag looked
+   stretched; now all at 4:3 like the rest of the site. The two score columns' headings sit right, over the numbers. */
+.mp-side-img.is-flag { aspect-ratio: 4 / 3; width: auto; object-fit: cover; }
+.mp-table.mp-table th.mp-th-side { text-align: right; }
+.mp-th-side .mp-side { justify-content: flex-end; }

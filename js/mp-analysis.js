@@ -144,7 +144,7 @@ function mpSideLabel(info, color, short) {
 }
 function mpSideImg(info, big) {
     const cls = big ? 'mp-side-img is-big' : 'mp-side-img';
-    if (info.kind === 'country') return `<img class="${cls} is-flag" src="https://flagcdn.com/${escHtml(info.cc.toLowerCase())}.svg" alt="" onerror="this.remove()">`;
+    if (info.kind === 'country') return `<img class="${cls} is-flag" src="https://flagcdn.com/80x60/${escHtml(info.cc.toLowerCase())}.png" alt="" onerror="this.remove()">`;
     if (info.kind === 'team' && info.img) return `<img class="${cls} is-team" src="${escHtml(info.img)}" alt="" onerror="this.remove()">`;
     if (info.kind === 'player' && info.img) return `<img class="${cls} is-avatar" src="${escHtml(info.img)}" alt="" onerror="this.remove()">`;
     if (info.kind === 'players' && big && info.avatars.length) return `<span class="mp-avs">${info.avatars.map((a) => `<img src="${escHtml(a)}" alt="" onerror="this.remove()">`).join('')}</span>`;
