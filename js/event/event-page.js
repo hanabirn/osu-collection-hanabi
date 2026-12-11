@@ -290,17 +290,34 @@
         </div>`;
     }
 
+    // more rounds than fit (owner 2026-12-12: at season end the total was scrolled out of sight):
+    // the latest round + the total; 看每一輪 floats the whole table over the page (owner chose A)
+    const LB_FIT = 3;
     function leaderboard() {
         const d = S.data;
         const u = authed();
         const rows = d.standings || [];
         const cols = Array.from({ length: d.closed }, (_, i) => i);
+        const rname = (i) => (S.data.test ? L('測試', 'Test') : zh() ? ROUND_ZH[i] : ROUND_CODE[i]);
         const note = d.test ? L('測試回合', 'Test round') : d.closed ? L(`到 ${ROUND_ZH[d.closed - 1]}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
-        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.test ? L('測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。', 'Test round scores show here after the next scoring run (hourly). Right after handing in you see the score worked out in your browser.') : d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
-            : `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th>${cols.map((i) => `<th>${S.data.test ? L('測試', 'Test') : zh() ? ROUND_ZH[i] : ROUND_CODE[i]}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
-              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}"><td class="rk">${i + 1}</td><td>${flag(p.cc)} ${esc(p.username)} ${p.rank ? `<span style="color:var(--text-faint)">#${fmt(p.rank)}</span>` : ''}</td>${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
+        const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)} ${p.rank ? `<span style="color:var(--text-faint)">#${fmt(p.rank)}</span>` : ''}</td>`;
+        const each = (p) => p.rounds.map((r, i) => `${zh() ? ROUND_ZH[i] : ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
+        const style = cols.length <= LB_FIT || S.lbAll ? 'all' : 'latest';
+        let table;
+        if (style === 'all') {
+            table = `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th>${cols.map((i) => `<th>${rname(i)}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
+              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}"><td class="rk">${i + 1}</td>${who(p)}${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
-        return `<div class="ev-panel"><div class="ev-ptitle">${L('排行榜・活動分數', 'Leaderboard · event score')}<span>${note}</span></div><div class="ev-lbscroll">${body}</div></div>`;
+        } else {
+            const last = cols.length - 1;
+            table = `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th><th>${rname(last)}</th><th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
+              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}" title="${esc(each(p))}"><td class="rk">${i + 1}</td>${who(p)}<td>${fmt(p.rounds[last].sum)}</td><td class="tot">${fmt(p.total)}</td></tr>`).join('')}
+              </tbody></table>`;
+        }
+        const toggle = cols.length > LB_FIT && (style === 'latest' || S.lbAll) ? `<button class="ev-lbtoggle" data-lball>${S.lbAll ? L('✕ 關閉', '✕ Close') : L(`看每一輪（${cols.length}）`, `Every round (${cols.length})`)}</button>` : '';
+        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.test ? L('測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。', 'Test round scores show here after the next scoring run (hourly). Right after handing in you see the score worked out in your browser.') : d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
+            : table;
+        return `<div class="ev-panel${S.lbAll ? ' ev-lb-wide' : ''}"><div class="ev-ptitle">${L('排行榜・活動分數', 'Leaderboard · event score')}<span>${note}</span>${toggle}</div><div class="ev-lbscroll">${body}</div></div>`;
     }
 
     function myPanel(round, picks) {
@@ -730,6 +747,7 @@
             S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
             render(); load(); if (S.test || isOwner()) loadReview();
         }));
+        el.querySelectorAll('[data-lball]').forEach((b) => b.addEventListener('click', () => { S.lbAll = !S.lbAll; render(); }));
         el.querySelectorAll('[data-sim]').forEach((b) => b.addEventListener('click', simToggle));
         el.querySelectorAll('[data-simplay]').forEach((b) => b.addEventListener('click', simPlay));
         el.querySelectorAll('[data-simstep]').forEach((b) => b.addEventListener('click', () => simGo(S.sim.t + Number(b.dataset.simstep) * SIM_STEP)));

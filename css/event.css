@@ -347,3 +347,12 @@ table.ev-extable td:first-child { white-space: nowrap; }
 .ev-sim-phases button.sub { color: var(--text-dim); font-size: 11px; padding: 0 7px; }
 .ev-sim-phases button.on { background: #7dd3fc; border-color: #7dd3fc; color: #082f49; font-weight: 700; }
 .ev-sim-msg { padding: 6px 10px; border-radius: 8px; background: rgba(255, 196, 0, .12); color: var(--warn); }
+
+/* 排行榜 when the rounds don't fit (owner 2026-12-12) */
+.ev-lbtoggle { margin-left: 8px; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+.ev-lbtoggle:hover { border-color: var(--accent-pink, #f472b6); }
+.ev-lb td.who { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+/* 看每一輪: the whole table floats over the page, wide enough for all 7 rounds and the total */
+.ev-panel.ev-lb-wide { background: #17171c; position: fixed; top: 9vh; left: 50%; transform: translateX(-50%); width: min(1100px, 94vw); max-height: 82vh; z-index: 60; display: flex; flex-direction: column; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6), 0 20px 60px rgba(0, 0, 0, .5); }
+.ev-panel.ev-lb-wide .ev-lbscroll { max-height: none; flex: 1 1 auto; }
+.ev-panel.ev-lb-wide .ev-lb td.who { max-width: 260px; }
