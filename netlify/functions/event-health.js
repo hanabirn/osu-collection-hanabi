@@ -1,0 +1,129 @@
+/* Server event health check (伺服器活動監控), owner 2026-12-11.
+
+   Run once an hour by the Worker's 5-minute schedule (worker/index.js), from a day before the season
+   starts to two days after it ends. Looks for what would go wrong without anyone noticing:
+     - the pool is missing, or this round's maps are missing for a mode / group
+     - the scoring job (GitHub Actions, scripts/event-score.mjs) has not run for a while
+       (its results/heartbeat.json is old: GitHub sometimes skips scheduled runs)
+     - hand-ins failing: server errors, or many players refused for the same reason
+       (counted by event-submit.js per hour in stats/<hour>.json)
+     - new flagged replays waiting in 站長檢查
+   Problems go to the owner as a Discord DM (the bot's DM, like discord-servers.js), each one again at
+   most every 6 hours while it lasts, plus a note when it is gone. Nothing is sent when all is well.
+
+   GET with the owner's token: the same report as JSON, nothing sent (?test for the test round;
+   &notify to send the DM now, to try it). */
+const { verifyAuthToken } = require('./_auth-token');
+const { getEventStore } = require('./_blobs-store');
+const { getEnv } = require('./_cf-env');
+const { SEASON, TEST_SEASON, OWNER_OSU_ID, MODES, roundAt } = require('./_event-core');
+
+const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
+const HOUR = 3600000, DAY = 86400000;
+const REPEAT = 6 * HOUR; // a problem that lasts is said again this often
+const STALE = 2.5 * HOUR; // the scoring runs hourly
+const SITE = 'https://osu.hanabirn.xyz';
+
+async function notifyOwner(text) {
+    const env = getEnv() || {};
+    const token = env.DISCORD_BOT_TOKEN || process.env.DISCORD_BOT_TOKEN;
+    const owner = env.DISCORD_OWNER_ID || process.env.DISCORD_OWNER_ID;
+    if (!token || !owner) return false;
+    const ch = await fetch('https://discord.com/api/v10/users/@me/channels', {
+        method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipient_id: owner }),
+    }).then((r) => (r.ok ? r.json() : null));
+    if (!ch || !ch.id) return false;
+    const r = await fetch(`https://discord.com/api/v10/channels/${ch.id}/messages`, {
+        method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }),
+    });
+    return r.ok;
+}
+
+const ago = (ms) => (ms < HOUR ? `${Math.round(ms / 60000)} 分鐘` : `${(ms / HOUR).toFixed(1)} 小時`);
+
+// what is wrong now: [{ key, text }] (key: the same problem keeps its key from hour to hour)
+async function check(season, now = Date.now()) {
+    const store = getEventStore();
+    const out = [];
+    const end = season.start + season.rounds * season.roundDays * DAY;
+    const round = roundAt(now, season);
+
+    const pool = await store.get(`${season.id}/pool.json`, { type: 'json' }).catch(() => null);
+    if (!pool) out.push({ key: 'pool', text: `圖池檔（${season.id}/pool.json）不見了或讀不到：開賽後圖池會出不來` });
+    else if (round) {
+        const miss = [];
+        for (const m of MODES) for (const g of ['A', 'B']) {
+            const picks = pool.rounds && pool.rounds[m] && pool.rounds[m][g] && pool.rounds[m][g][round - 1];
+            if (!picks || !picks.length) miss.push(`${m} ${g}`);
+        }
+        if (miss.length) out.push({ key: `pool-r${round}`, text: `第 ${round} 輪開了，但這些模式／組別沒有圖：${miss.join('、')}` });
+    }
+
+    // scoring: only matters once a round has opened (and for a day after the end, for the last results)
+    if (now >= season.start && now <= end + DAY) {
+        const hb = await store.get(`${season.id}/results/heartbeat.json`, { type: 'json' }).catch(() => null);
+        const last = hb ? hb.at : 0;
+        if (now - last > STALE) out.push({ key: 'scoring', text: last ? `算分已經 ${ago(now - last)}沒有跑了（GitHub Actions 的 Event score；可以到 GitHub 手動按 Run workflow）` : '算分還沒跑過（GitHub Actions 的 Event score）' });
+        if (hb && hb.pending) out.push({ key: `pending-${hb.pending}`, text: `站長檢查有 ${hb.pending} 份被標記的重播等你看：${SITE}/#event`, soft: true });
+    }
+
+    // hand-ins in the last two hours
+    const hours = [now - HOUR, now].map((t) => new Date(t).toISOString().slice(0, 13));
+    let ok = 0; const fail = {};
+    for (const h of hours) {
+        const st = await store.get(`${season.id}/stats/${h}.json`, { type: 'json' }).catch(() => null);
+        if (!st) continue;
+        ok += st.ok || 0;
+        for (const [k, n] of Object.entries(st.fail || {})) fail[k] = (fail[k] || 0) + n;
+    }
+    const failed = Object.values(fail).reduce((a, b) => a + b, 0);
+    const server = Object.entries(fail).filter(([k]) => /^5/.test(k)).reduce((a, [, n]) => a + n, 0);
+    if (server) out.push({ key: 'submit-5xx', text: `最近兩小時交成績有 ${server} 次伺服器錯誤（500）：可能有 bug` });
+    for (const [k, n] of Object.entries(fail)) {
+        if (/^5/.test(k)) continue;
+        if (n >= 5 && n >= (ok + failed) * 0.4) out.push({ key: `submit-${k}`, text: `最近兩小時有 ${n} 次交成績被拒絕，原因都是「${k.replace(/^\d+ /, '')}」（成功 ${ok} 次）：可能是 bug，或圖池的圖被更新了` });
+    }
+    return { season: season.id, round, now, problems: out, submits: { ok, fail } };
+}
+
+// the hourly run: tell the owner what is new (or back again after REPEAT), and what has cleared
+async function runHealth(now = Date.now(), season = SEASON) {
+    const end = season.start + season.rounds * season.roundDays * DAY;
+    if (now < season.start - DAY || now > end + 2 * DAY) return { skipped: 'outside the season' };
+    const store = getEventStore();
+    const report = await check(season, now);
+    const stateKey = `${season.id}/health-state.json`;
+    const state = (await store.get(stateKey, { type: 'json' }).catch(() => null)) || { sent: {} };
+    const now2 = report.problems.map((p) => p.key);
+    const say = report.problems.filter((p) => !state.sent[p.key] || now - state.sent[p.key] > REPEAT);
+    const cleared = Object.keys(state.sent).filter((k) => !now2.includes(k) && !/^pending-/.test(k));
+    const lines = [];
+    if (say.length) lines.push(`⚠️ 伺服器活動監控（${season.id}${report.round ? `，第 ${report.round} 輪` : ''}）`, ...say.map((p) => `• ${p.text}`));
+    if (cleared.length) lines.push(`✅ 已恢復：${cleared.map((k) => ({ scoring: '算分', pool: '圖池', 'submit-5xx': '交成績的伺服器錯誤' }[k] || k)).join('、')}`);
+    if (lines.length) await notifyOwner(lines.join('\n'));
+    const sent = {};
+    for (const p of report.problems) sent[p.key] = say.includes(p) ? now : state.sent[p.key];
+    await store.setJSON(stateKey, { at: now, sent });
+    return { said: say.length, cleared: cleared.length, problems: now2 };
+}
+
+exports.runHealth = runHealth;
+exports.handler = async (event) => {
+    const auth = event.headers.authorization || event.headers.Authorization || '';
+    const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
+    if (!user || String(user.id) !== OWNER_OSU_ID()) return reply(403, { error: '只有站長能看', error_en: 'Owner only' });
+    const q = event.queryStringParameters || {};
+    try {
+        const season = q.test !== undefined ? TEST_SEASON : SEASON;
+        if (q.run !== undefined) return reply(200, await runHealth(Date.now(), season)); // the hourly run, by hand
+        const report = await check(season);
+        if (q.notify !== undefined) report.dm = await notifyOwner(report.problems.length ? `🧪 監控測試\n${report.problems.map((p) => `• ${p.text}`).join('\n')}` : '🧪 監控測試：目前一切正常');
+        return reply(200, report);
+    } catch (err) {
+        console.error('[event-health]', err);
+        return reply(500, { error: String(err.message || err) });
+    }
+};

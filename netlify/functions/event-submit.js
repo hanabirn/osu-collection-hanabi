@@ -20,7 +20,27 @@ const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not 
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
 
 
+/* Each hand-in's outcome, counted per hour (<season>/stats/<YYYY-MM-DDTHH>.json: { ok, fail: { reason: n } }),
+   for the hourly health check (event-health.js): many people failing on the same thing is usually a bug. */
 exports.handler = async (event) => {
+    const res = await handle(event);
+    if (event.httpMethod === 'POST' && res.statusCode !== 401) {
+        try {
+            const auth = event.headers.authorization || event.headers.Authorization || '';
+            const SEASON = seasonFor(event, verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null));
+            if (SEASON) {
+                const store = getEventStore();
+                const key = `${SEASON.id}/stats/${new Date().toISOString().slice(0, 13)}.json`;
+                const st = (await store.get(key, { type: 'json' })) || { ok: 0, fail: {} };
+                if (res.statusCode < 300) st.ok++;
+                else { let why = `HTTP ${res.statusCode}`; try { why = `${res.statusCode} ${String(JSON.parse(res.body).error || '').slice(0, 70)}`; } catch { /* keep */ } st.fail[why] = (st.fail[why] || 0) + 1; }
+                await store.setJSON(key, st);
+            }
+        } catch (err) { console.error('[event-submit] stats', err); }
+    }
+    return res;
+};
+async function handle(event) {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
     const auth = event.headers.authorization || event.headers.Authorization || '';
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
@@ -104,4 +124,4 @@ exports.handler = async (event) => {
         console.error('[event-submit]', err);
         return reply(500, { error: '伺服器出錯了，請稍後再試', error_en: 'Server error, please try again later' });
     }
-};
+}

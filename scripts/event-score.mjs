@@ -197,5 +197,7 @@ putJSON('results/scored.json', scored);
 putJSON('results/standings.json', { season: SEASON.id, at: Date.now(), standings });
 putJSON('results/flags.json', { at: Date.now(), flags });
 putJSON('results/subs.json', { at: Date.now(), subs });
+// a small "the scoring ran" note for the hourly health check (netlify/functions/event-health.js)
+putJSON('results/heartbeat.json', { at: Date.now(), subs: subs.length, flagged: flags.length, pending: flags.filter((r) => !review.replays[r.replayMd5]).length });
 console.log(`scored ${fresh} new replay(s); ${flags.length} flagged for the owner`);
 fs.rmSync(work, { recursive: true, force: true });
