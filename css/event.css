@@ -255,3 +255,29 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-autotoast b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-autotoast button { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--text-dim); font-size: 18px; cursor: pointer; }
 .ev-auto-web { cursor: default; line-height: 1.5; }
+
+/* 報名名單: both groups side by side, each list scrolls in its own box */
+.ev-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 9px; background: var(--surface-2); color: var(--text-dim); font-size: 11.5px; line-height: 18px; text-align: center; }
+.ev-wbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ev-wcounts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--text-dim); font-size: 13px; }
+.ev-wcounts span { display: inline-flex; align-items: center; gap: 5px; }
+.ev-wcounts img { width: 15px; height: 15px; filter: brightness(0) invert(1); opacity: .75; }
+.ev-wcounts b { color: var(--text); }
+.ev-wq { width: 220px; max-width: 100%; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); }
+.ev-wcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ev-wcol { min-width: 0; }
+.ev-wlist { list-style: none; margin: 0; padding: 0; max-height: min(62vh, 640px); overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; align-content: start; }
+.ev-wlist li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px; border-radius: 8px; }
+.ev-wlist li:hover { background: var(--surface-2); }
+.ev-wlist li.me { background: rgba(255, 102, 170, .1); box-shadow: inset 0 0 0 1px rgba(255, 102, 170, .35); }
+.ev-wava { width: 32px; height: 32px; flex: none; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
+.ev-wflag { width: 20px; height: 14px; flex: none; border-radius: 2px; object-fit: cover; }
+.ev-wname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; text-decoration: none; }
+.ev-wname:hover { color: var(--pink); }
+.ev-wother { display: inline-flex; gap: 3px; flex: none; }
+.ev-wmode { width: 14px; height: 14px; filter: brightness(0) invert(1); opacity: .6; }
+.ev-wrank { margin-left: auto; flex: none; color: var(--text-dim); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.ev-wrank em { font-style: normal; color: var(--text-faint); }
+.ev-wnote { display: block; margin-top: 10px; color: var(--text-faint); font-size: 12px; }
+@media (max-width: 1200px) { .ev-wlist { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ev-wcols { grid-template-columns: 1fr; } .ev-wq { width: 100%; } }

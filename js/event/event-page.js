@@ -159,8 +159,8 @@
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
           }).join('')}</div>`}
-          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
-          ${S.view === 'info' ? infoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
+          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
+          ${S.view === 'info' ? infoView() : S.view === 'who' ? whoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
         </div>`;
         bind();
         // phones: the timeline scrolls sideways; start at the open round
@@ -294,6 +294,43 @@
           <span>${ok ? L('一次可以放好幾個 · 交出後會顯示活動分數和遊戲裡的分數，兩個不一樣是正常的', 'Several at once is fine · you will see the event score and the game\u0027s score; they differ, that\u0027s expected') : why}</span>
           <small>${L('stable 的重播自動存在 osu! 資料夾的 Data\\r；lazer 請在結算畫面匯出', 'stable saves replays in your osu! folder under Data\\r; on lazer, export from the results screen')}</small></div>
           ${ok ? '' : (!authed() || closed ? '' : `<button class="ev-btn pink" data-view="info">${L('去報名', 'Sign up')} →</button>`)}</div>`;
+    }
+
+    /* ---------- 報名名單: who signed up, per mode, both groups side by side (netlify/functions/event-register.js GET) ---------- */
+    async function loadRoster() {
+        if (S.rosterLoading) return;
+        S.rosterLoading = true;
+        try { S.roster = (await getJSON(withTest('event-register'))).roster || {}; } catch (err) { S.rosterErr = err.message; }
+        S.rosterLoading = false;
+        render();
+    }
+    function whoView() {
+        if (!S.roster) { if (!S.rosterLoading) loadRoster(); return `<div class="ev-panel ev-empty">${S.rosterErr ? esc(S.rosterErr) : L('載入名單中…', 'Loading the players…')}</div>`; }
+        const m = MODES.find((x) => x.key === S.mode) || MODES[0];
+        const all = Object.entries(S.roster).map(([id, p]) => ({ id, ...p }));
+        const q = (S.whoQ || '').trim().toLowerCase();
+        const inMode = all.filter((p) => p.modes && p.modes[m.key]);
+        const me = authed();
+        const row = (p) => {
+            const reg = p.modes[m.key];
+            const others = MODES.filter((x) => x.key !== m.key && p.modes[x.key]).map((x) => `<img class="ev-wmode" src="${x.icon}" alt="${x.label}" title="${x.label} · ${groupName(x.key, p.modes[x.key].group)}">`).join('');
+            const flag = p.cc && typeof flagUrl === 'function' ? `<img class="ev-wflag" src="${flagUrl(p.cc)}" alt="${esc(p.cc.toUpperCase())}" title="${esc(p.cc.toUpperCase())}" loading="lazy" onerror="this.remove()">` : '';
+            return `<li class="${me && String(me.id) === p.id ? 'me' : ''}"><img class="ev-wava" src="https://a.ppy.sh/${encodeURIComponent(p.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${flag}
+              <a class="ev-wname" href="https://osu.ppy.sh/users/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(p.username)}</a><span class="ev-wother">${others}</span>
+              <span class="ev-wrank">${reg.rank ? `#${fmt(reg.rank)}` : `<em>${L('沒有排名', 'no rank')}</em>`}</span></li>`;
+        };
+        const col = (g) => {
+            const list = inMode.filter((p) => p.modes[m.key].group === g).sort((a, b) => (a.modes[m.key].rank || 9e9) - (b.modes[m.key].rank || 9e9));
+            const shown = q ? list.filter((p) => String(p.username).toLowerCase().includes(q)) : list;
+            return `<div class="ev-panel ev-wcol"><div class="ev-ptitle">${m.label} · ${groupName(m.key, g)}${L(' 組', ' group')}<span>${L(`${list.length} 人`, `${list.length} player${list.length === 1 ? '' : 's'}`)}</span></div>
+              ${shown.length ? `<ol class="ev-wlist">${shown.map(row).join('')}</ol>` : `<div class="ev-empty">${q ? L('沒有符合的玩家', 'No player matches') : L('這一組還沒有人報名', 'Nobody in this group yet')}</div>`}</div>`;
+        };
+        const counts = MODES.map((x) => `<span><img src="${x.icon}" alt="">${x.label} <b>${all.filter((p) => p.modes && p.modes[x.key]).length}</b></span>`).join('');
+        return `<div class="ev-who">
+            <div class="ev-wbar"><span class="ev-wcounts">${L(`共 ${all.length} 人報名`, `${all.length} signed up`)} · ${counts}</span>
+              <input type="search" class="ev-wq" data-whoq value="${esc(S.whoQ || '')}" placeholder="🔍 ${L('找玩家', 'Find a player')}" autocomplete="off"></div>
+            <div class="ev-wcols">${col('A')}${col('B')}</div>
+            <small class="ev-wnote">${L('排名是報名當下的全球排名。上面切換模式；右邊的小圖示是這位玩家也報名的其他模式。一組不到 3 人的話，活動開始時會併到另一組。', 'Ranks are global ranks at sign-up. Switch the mode at the top; the small icons are the other modes a player signed up for. A group of fewer than 3 players joins the other group when the event starts.')}</small></div>`;
     }
 
     /* ---------- owner review (站長檢查), owner only: netlify/functions/event-review.js ---------- */
@@ -507,7 +544,7 @@
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'info'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
         el.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', () => {
-            S.test = !S.test; S.data = null; S.mine = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
+            S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
             render(); load(); if (S.test || isOwner()) loadReview();
         }));
         el.querySelectorAll('[data-rvf]').forEach((b) => b.addEventListener('click', () => { RV.filter = b.dataset.rvf; render(); }));
@@ -529,6 +566,11 @@
         });
         el.querySelector('[data-pickdb]')?.addEventListener('click', () => document.getElementById('osu-local-db-file')?.click());
         el.querySelector('[data-dbpath]')?.addEventListener('click', () => { if (typeof copyLocalDbPath === 'function') copyLocalDbPath(); });
+        el.querySelector('[data-whoq]')?.addEventListener('input', (e) => {
+            S.whoQ = e.target.value;
+            const pos = e.target.selectionStart; render();
+            const box = root().querySelector('[data-whoq]'); if (box) { box.focus(); box.setSelectionRange(pos, pos); }
+        });
         el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
             // the clipboard API can be refused (no focus, older app shells): fall back to a hidden text box
             const old = () => { const t = Object.assign(document.createElement('textarea'), { value: b.dataset.copy }); t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; };
@@ -547,7 +589,7 @@
             const u = authed();
             try {
                 await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ modes: [mode], groups: { [mode]: g } }) });
-                S.mine = null; S.group = g; await load();
+                S.mine = null; S.roster = null; S.group = g; await load();
             } catch (err) { const msg = document.getElementById('ev-signup-msg'); if (msg) { msg.className = 'ev-msg bad'; msg.textContent = err.message; } }
         }));
         el.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', () => { b.disabled = true; signup([b.dataset.join]); }));
@@ -571,7 +613,7 @@
         msg.className = 'ev-msg'; msg.textContent = L('報名中…', 'Signing up…');
         try {
             await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ modes, groups: S.test ? S.tgroups || {} : undefined }) });
-            S.mine = null; S.group = null; S.mode = modes[0];
+            S.mine = null; S.roster = null; S.group = null; S.mode = modes[0];
             await load();
             const m2 = document.getElementById('ev-signup-msg');
             if (m2) { m2.className = 'ev-msg ok'; m2.textContent = L('報名成功！', 'Signed up!'); }
