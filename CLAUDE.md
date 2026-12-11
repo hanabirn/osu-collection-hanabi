@@ -44,7 +44,7 @@
 - 遊戲畫面 should look and sound like osu!stable. The sources are the osu!
   wiki skinning pages and osu!lazer's legacy-skin code (ppy/osu,
   `*/Skinning/Legacy/*`), which rewrites stable. Check them before guessing.
-  Then compare with the user's own stable recordings (Desktop/<Mode> Replay).
+  Then compare with the user's own stable recordings (~/osu-錄影/<Mode> Replay in the user folder, outside OneDrive since 2026-12-10).
 - A blank (1×1) skin file hides that part. Only a missing file falls back to
   the default in assets/osu-resources/skin-legacy.
 - Testing a skin: `replayApplySkinFile(f, false)` still makes it the mode's
