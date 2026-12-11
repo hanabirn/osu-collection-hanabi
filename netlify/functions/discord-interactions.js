@@ -199,6 +199,8 @@ function scoreCardSiteUrl(origin, scoreId, apiMode) {
     return `${origin}/?scorecard=${scoreId}${apiMode ? `&m=${apiMode}` : ''}`;
 }
 
+// 🖼 score card (and the site button, which opens the same card) hidden for now (owner 2026-12-11: back once the card looks better). The card| / cardsel handlers stay for older messages
+const SHOW_CARD = false;
 const hasReplay = (x) => !!x && x.replay !== false && x.has_replay !== false;
 
 function scoreActionRow(score, apiMode, origin) {
@@ -210,14 +212,14 @@ function scoreActionRow(score, apiMode, origin) {
         if (hasReplay(score)) btns.push({ type: 2, style: 2, label: t('btn_render'), custom_id: `rend|${apiMode}|${score.id}` });
         return btns.length ? [{ type: 1, components: btns }] : [];
     }
-    if (score.id) btns.push({ type: 2, style: 1, label: t('btn_card'), custom_id: `card|${apiMode}|${score.id}` });
+    if (SHOW_CARD && score.id) btns.push({ type: 2, style: 1, label: t('btn_card'), custom_id: `card|${apiMode}|${score.id}` });
     if (setId) btns.push({ type: 2, style: 2, label: t('btn_fav'), custom_id: `fav|${setId}` });
     // 🎬 Render: only when osu! keeps this score's replay
     if (score.id && hasReplay(score)) btns.push({ type: 2, style: 2, label: t('btn_render'), custom_id: `rend|${apiMode}|${score.id}` });
     // 🆚: a video of this score against another one on the map's leaderboard
     const mapId = score.beatmap && score.beatmap.id;
     if (score.id && mapId && hasReplay(score)) btns.push({ type: 2, style: 2, label: t('btn_vs'), custom_id: `vs|${apiMode}|${score.id}|${mapId}` });
-    if (score.id && origin) btns.push({ type: 2, style: 5, label: t('btn_site'), url: scoreCardSiteUrl(origin, score.id, apiMode) });
+    if (SHOW_CARD && score.id && origin) btns.push({ type: 2, style: 5, label: t('btn_site'), url: scoreCardSiteUrl(origin, score.id, apiMode) });
     return btns.length ? [{ type: 1, components: btns }] : [];
 }
 
@@ -481,7 +483,7 @@ function topPage(u, apiMode, scores, page, sv) {
             }] });
         }
     } else if (pageScores.some((x) => x.id)) {
-        components.push({ type: 1, components: [{
+        if (SHOW_CARD) components.push({ type: 1, components: [{
             type: 3,
             custom_id: 'cardsel',
             placeholder: t('card_pick'),
@@ -1024,7 +1026,7 @@ async function cmdLeaderboard(options) {
         const mods = L.modsTag(sc.mods);
         return `${tick}#${String(i + 1).padStart(2, ' ')}${tick} ${L.gradeTag(sc.rank)} ${flag}**${name}**${mods ? ' ' + mods : ''} · ${acc} · ${L.fmtNum(sc.max_combo)}x · ${value}`;
     });
-    const components = [{ type: 1, components: [{
+    const components = SHOW_CARD ? [{ type: 1, components: [{
         type: 3,
         custom_id: 'cardsel',
         placeholder: t('card_pick'),
@@ -1032,7 +1034,7 @@ async function cmdLeaderboard(options) {
             label: `#${i + 1} ${(sc.user && sc.user.username) || sc.user_id}${sc.pp != null ? ` — ${Math.round(sc.pp)}pp` : ''}`.slice(0, 100),
             value: `|${sc.id}`,
         })),
-    }] }];
+    }] }] : [];
     const lbReplays = scores.filter((sc) => sc.id && hasReplay(sc)).slice(0, 25);
     if (lbReplays.length) {
         components.push({ type: 1, components: [{
