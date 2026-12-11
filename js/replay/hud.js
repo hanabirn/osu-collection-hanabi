@@ -7,6 +7,8 @@
     let current = null;
     // the site language's wording (js/replay/hud-strings.js, through replayText); {0}, {1}… are filled in
     const L = (zh, ...a) => { let t = window.replayText ? window.replayText(zh) : zh; a.forEach((v, i) => { t = t.split(`{${i}}`).join(v); }); return t; };
+    // text from the replay file or the map (player name, title…) is the visitor's data: never raw HTML
+    const hx = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     window.replayHud = {
         start(ctx) { if (current) current.stop(); current = run(ctx); return current; },
         // one of the designed looks ('直播風' = no theme), on the layout in use; true when it was applied
@@ -462,10 +464,10 @@
     // ---------- parts: build(el, style) returns update(S) ----------
     const B = {};
     B.player = (el, st) => {
-        if (st === 'name') { el.innerHTML = `<div style="font-size:1.3cqw;font-weight:800;text-shadow:0 0 .6cqw rgba(0,0,0,.8)">${player}${flag && flag.src ? ` <img src="${flag.src}" style="height:.9cqw">` : ''}</div>`; return () => {}; }
+        if (st === 'name') { el.innerHTML = `<div style="font-size:1.3cqw;font-weight:800;text-shadow:0 0 .6cqw rgba(0,0,0,.8)">${hx(player)}${flag && flag.src ? ` <img src="${flag.src}" style="height:.9cqw">` : ''}</div>`; return () => {}; }
         el.classList.add('card'); el.style.cssText += ';display:flex;gap:.8cqw;align-items:center;padding:.55cqw .9cqw .55cqw .55cqw';
         el.innerHTML = `<div style="width:3.3cqw;height:3.3cqw;border-radius:.6cqw;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.3cqw;color:#1a1020;background:${ava && ava.src ? `url('${ava.src}') center/cover` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}">${ava && ava.src ? '' : player.slice(0, 1)}</div>
-            <div><b style="font-size:1.05cqw;display:flex;gap:.35cqw;align-items:center">${player}${flag && flag.src ? `<img src="${flag.src}" style="height:.85cqw;border-radius:.12cqw">` : ''}</b><div class="dim" style="font-size:.72cqw;white-space:nowrap">${whoStats || modsText}</div></div>`;
+            <div><b style="font-size:1.05cqw;display:flex;gap:.35cqw;align-items:center">${hx(player)}${flag && flag.src ? `<img src="${flag.src}" style="height:.85cqw;border-radius:.12cqw">` : ''}</b><div class="dim" style="font-size:.72cqw;white-space:nowrap">${whoStats || modsText}</div></div>`;
         return () => {};
     };
     const ppLine = '<div class="dim ppl" style="font-size:.8cqw;margin-top:.25cqw;text-align:center"><b style="color:#fde68a;font-size:1.1cqw" class="tn ppv">–</b> pp</div>';
@@ -624,9 +626,9 @@
             el.classList.add('card'); el.style.cssText += ';width:15cqw;padding:.5cqw .6cqw;display:grid;gap:.3cqw;font-size:.78cqw';
             el.innerHTML = `<div class="up" style="display:flex;justify-content:space-between;gap:.5cqw;padding:0 .45cqw"></div><div class="mine" style="display:flex;justify-content:space-between;gap:.5cqw;padding:.3cqw .45cqw;border-radius:.45cqw;background:linear-gradient(90deg,rgba(var(--acc-a),.55),rgba(var(--acc-a),.1))"></div><div class="dn" style="display:flex;justify-content:space-between;gap:.5cqw;padding:0 .45cqw"></div>`;
             const up = el.querySelector('.up'), mine = el.querySelector('.mine'), dn = el.querySelector('.dn'); let lastPos = -1;
-            const line = (e, place, d) => e ? `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="dim">#${place}</span> ${e.name}</span><b class="tn" style="color:${d < 0 ? '#fca5a5' : '#86efac'}">${d < 0 ? '−' : '+'}${Math.abs(d).toLocaleString()}</b>` : '<span class="dim">—</span>';
+            const line = (e, place, d) => e ? `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="dim">#${place}</span> ${hx(e.name)}</span><b class="tn" style="color:${d < 0 ? '#fca5a5' : '#86efac'}">${d < 0 ? '−' : '+'}${Math.abs(d).toLocaleString()}</b>` : '<span class="dim">—</span>';
             return (S) => { const above = board[S.pos - 1], below = board[S.pos]; up.innerHTML = line(above, S.pos, S.score - (above ? above.score : 0)); dn.innerHTML = line(below, S.pos + 2, S.score - (below ? below.score : 0));
-                mine.innerHTML = `<span><b>#${S.pos + 1}</b> ${player}</span><b class="tn">${S.score.toLocaleString()}</b>`; if (lastPos >= 0 && S.pos < lastPos && !S.jumped) { mine.classList.remove('pass'); void mine.offsetWidth; mine.classList.add('pass'); } lastPos = S.pos; };
+                mine.innerHTML = `<span><b>#${S.pos + 1}</b> ${hx(player)}</span><b class="tn">${S.score.toLocaleString()}</b>`; if (lastPos >= 0 && S.pos < lastPos && !S.jumped) { mine.classList.remove('pass'); void mine.offsetWidth; mine.classList.add('pass'); } lastPos = S.pos; };
         }
         const stb = st === 'stable';
         el.style.cssText += `;width:${stb ? 12 : 13.5}cqw;height:14cqw`; if (stb) el.classList.add('stb');
@@ -648,7 +650,7 @@
             return (S) => { pie.style.background = `conic-gradient(rgba(255,255,255,.75) 0 ${S.prog * 100}%, rgba(0,0,0,.25) 0)`; tt.textContent = '-' + fmt(t1 - Math.max(t0, S.t)); };
         }
         el.classList.add('card', 'mapc'); const sid = 'm' + Math.random().toString(36).slice(2, 7);
-        el.innerHTML = `<div class="cov" style="background-image:${coverVar}"><div class="t"><b>${meta.Title || ''}</b><span>${meta.Version || ''} · mapped by ${meta.Creator || ''}</span></div></div>
+        el.innerHTML = `<div class="cov" style="background-image:${coverVar}"><div class="t"><b>${hx(meta.Title || '')}</b><span>${hx(meta.Version || '')} · mapped by ${hx(meta.Creator || '')}</span></div></div>
             <div class="row">${statChips().slice(0, 3).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span class="bpm">BPM <b class="bv">0</b></span><span style="margin-left:auto;color:#fbbf24;font-weight:800">${modsText.replace(/[^A-Z ]/g, '').trim()}</span></div>
             <svg viewBox="0 0 400 60" preserveAspectRatio="none"><defs><clipPath id="hdd${sid}"><rect class="dr" x="0" y="0" width="0" height="60"/></clipPath><linearGradient id="hdg${sid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cc)"/><stop offset="1" style="stop-color:var(--cc);stop-opacity:.12"/></linearGradient></defs>
             <path d="${curve}" fill="rgba(255,255,255,.13)"/><path d="${curve}" fill="url(#hdg${sid})" clip-path="url(#hdd${sid})"/><rect class="hd" y="0" width="2" height="60" fill="#fff"/></svg><div class="time tn"><span class="tn0"></span><span>${fmt(t1 - t0)}</span></div>`;
@@ -985,25 +987,25 @@
     }
     TB.map = {
         banner: (el) => {
-            el.innerHTML = `<div class="tban" style="background:linear-gradient(90deg,rgba(10,10,14,.78),rgba(10,10,14,.3)),${BG} center/cover"><div class="tt"><div><b class="mqx">${title}</b></div><div><span class="mqx">[${meta.Version || ''}]</span></div></div><div class="chips">${statChips().map(([k, v]) => `<div class="chip2" style="--c:${SC[k]}"><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>`;
+            el.innerHTML = `<div class="tban" style="background:linear-gradient(90deg,rgba(10,10,14,.78),rgba(10,10,14,.3)),${BG} center/cover"><div class="tt"><div><b class="mqx">${hx(title)}</b></div><div><span class="mqx">[${hx(meta.Version || '')}]</span></div></div><div class="chips">${statChips().map(([k, v]) => `<div class="chip2" style="--c:${SC[k]}"><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>`;
             marquee(el); return () => {};
         },
         labels: (el) => {
-            el.innerHTML = `<div class="tlab" style="background:linear-gradient(90deg,rgba(10,10,14,.7),rgba(10,10,14,.35)),${BG} center/cover"><div class="tt"><b class="mqx">${title}</b></div><div class="row2">${statChips().map(([k, v]) => `<span style="--c:${SC[k]}">${k}: ${v}</span>`).join('')}</div></div>`;
+            el.innerHTML = `<div class="tlab" style="background:linear-gradient(90deg,rgba(10,10,14,.7),rgba(10,10,14,.35)),${BG} center/cover"><div class="tt"><b class="mqx">${hx(title)}</b></div><div class="row2">${statChips().map(([k, v]) => `<span style="--c:${SC[k]}">${k}: ${v}</span>`).join('')}</div></div>`;
             marquee(el); return () => {};
         },
         pill: (el) => {
-            el.innerHTML = `<div class="tmp"><div class="side">length <b class="tn">${fmt(t1 - t0)}</b><br>bpm <b class="tn bp">0</b></div><div class="mid" style="background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),${BG} center/cover"><b>${title}</b><span>mapper ${meta.Creator || ''} · difficulty ${meta.Version || ''}</span></div><div class="side" style="text-align:right">CS ${map.cs} / AR ${map.ar} / OD ${map.od}<br>Star Rating <b>${starRating ? starRating.toFixed(2) : '–'}</b></div></div>`;
+            el.innerHTML = `<div class="tmp"><div class="side">length <b class="tn">${fmt(t1 - t0)}</b><br>bpm <b class="tn bp">0</b></div><div class="mid" style="background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),${BG} center/cover"><b>${hx(title)}</b><span>mapper ${hx(meta.Creator || '')} · difficulty ${hx(meta.Version || '')}</span></div><div class="side" style="text-align:right">CS ${map.cs} / AR ${map.ar} / OD ${map.od}<br>Star Rating <b>${starRating ? starRating.toFixed(2) : '–'}</b></div></div>`;
             const bp = el.querySelector('.bp'); return (S) => { bp.textContent = S.bpm; };
         },
         overlay: (el) => {
-            el.innerHTML = `<div class="tmo" style="background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.55)),${BG} center/cover"><i class="bar"></i><div class="t">${title}</div><div class="d">${(meta.Version || '').toUpperCase()} ${modsText.replace(/[^A-Z ]/g, '').trim()}</div>
+            el.innerHTML = `<div class="tmo" style="background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.55)),${BG} center/cover"><i class="bar"></i><div class="t">${hx(title)}</div><div class="d">${hx((meta.Version || '').toUpperCase())} ${modsText.replace(/[^A-Z ]/g, '').trim()}</div>
                 <div class="sts">${statChips().map(([k, v]) => `<span>${k} ${v}</span>`).join('')}<span>BPM <b class="bp tn">0</b></span>${starRating ? `<span>SR ${starRating.toFixed(2)}</span>` : ''}</div></div>`;
             const bar = el.querySelector('.bar'), bp = el.querySelector('.bp'); return (S) => { bar.style.width = `${S.prog * 100}%`; bp.textContent = S.bpm; };
         },
         strain: (el) => {
             const sid = 's' + Math.random().toString(36).slice(2, 7);
-            el.innerHTML = `<div class="tls" style="background:linear-gradient(rgba(10,10,16,.35),rgba(10,10,16,.7)),${BG} center/cover"><div class="hd"><b>${title}</b><span>mapper ${meta.Creator || ''} · difficulty ${meta.Version || ''}</span></div>
+            el.innerHTML = `<div class="tls" style="background:linear-gradient(rgba(10,10,16,.35),rgba(10,10,16,.7)),${BG} center/cover"><div class="hd"><b>${hx(title)}</b><span>mapper ${hx(meta.Creator || '')} · difficulty ${hx(meta.Version || '')}</span></div>
                 <svg viewBox="0 0 400 60" preserveAspectRatio="none"><defs><clipPath id="c${sid}"><rect class="dr" x="0" y="0" width="0" height="60"/></clipPath></defs><path d="${curve}" fill="rgba(255,255,255,.22)"/><path d="${curve}" style="fill:var(--cc);opacity:.88" clip-path="url(#c${sid})"/></svg>
                 <div class="side tn">${starRating ? `SR<b>${starRating.toFixed(2)}</b><br>` : ''}${statChips().map(([k, v]) => `${k}<b>${v}</b>`).join('<br>')}</div>
                 <div class="foot tn"><span class="pp">0pp</span>${K3.map((k, i) => `<span data-k="${k}" style="background:${k === 'MISS' ? '#e8541c' : ['#3fae4a', '#8b3fd9', '#c08a1c'][i] || '#555'}">0</span>`).join('')}</div></div>`;
@@ -1011,7 +1013,7 @@
             return (S) => { dr.setAttribute('width', S.prog * 400); if (S.pp != null) shown = ease(shown, S.pp, S.dt, 200, S.jumped); pp.textContent = `${shown.toFixed(1)}pp`; setCounts(el, S.raw); };
         },
         mini: (el) => {
-            el.innerHTML = `<div class="tatd"><div class="ring">${ringSvg('')}<span class="tn tt"></span></div><div><b>${(meta.Title || '').toUpperCase()}</b><div class="a">${meta.Artist || ''} - ${meta.Creator || ''}</div><div><span class="dtag">${meta.Version || ''}</span> <span style="font-size:.75cqw">${modsText.replace(/[^A-Z ]/g, '').trim() ? '+ ' + modsText.replace(/[^A-Z ]/g, '').trim() : ''}</span></div></div></div>`;
+            el.innerHTML = `<div class="tatd"><div class="ring">${ringSvg('')}<span class="tn tt"></span></div><div><b>${hx((meta.Title || '').toUpperCase())}</b><div class="a">${hx(meta.Artist || '')} - ${hx(meta.Creator || '')}</div><div><span class="dtag">${hx(meta.Version || '')}</span> <span style="font-size:.75cqw">${modsText.replace(/[^A-Z ]/g, '').trim() ? '+ ' + modsText.replace(/[^A-Z ]/g, '').trim() : ''}</span></div></div></div>`;
             const arc = el.querySelector('.arc'), tt = el.querySelector('.tt');
             return (S) => { arc.setAttribute('stroke-dashoffset', (106.8 * (1 - S.prog)).toFixed(2)); tt.textContent = fmt(Math.max(0, S.t - t0)); };
         },
@@ -1082,12 +1084,12 @@
     };
     TB.player = {
         banner: (el) => {
-            el.innerHTML = `<div class="tuc" style="background:linear-gradient(90deg,rgba(20,24,60,.55),rgba(20,24,60,.15)),${BG} center/cover"><div class="top"><div class="av" style="background-image:${ava && ava.src ? `url('${ava.src}')` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}"></div><div><div class="nm2">${player}</div><div class="tags">${flag && flag.src ? `<img src="${flag.src}" style="height:1cqw;border-radius:.15cqw">` : ''}${(modsText.match(/[A-Z]{2}/g) || []).map((m) => `<span>${m}</span>`).join('')}</div></div><div class="hex tn">#?</div></div>
+            el.innerHTML = `<div class="tuc" style="background:linear-gradient(90deg,rgba(20,24,60,.55),rgba(20,24,60,.15)),${BG} center/cover"><div class="top"><div class="av" style="background-image:${ava && ava.src ? `url('${ava.src}')` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}"></div><div><div class="nm2">${hx(player)}</div><div class="tags">${flag && flag.src ? `<img src="${flag.src}" style="height:1cqw;border-radius:.15cqw">` : ''}${(modsText.match(/[A-Z]{2}/g) || []).map((m) => `<span>${m}</span>`).join('')}</div></div><div class="hex tn">#?</div></div>
                 <div class="bot"><span class="gr tn">${whoNums.rank || '–'}</span><div>pp<b class="tn">${whoNums.pp || '–'}</b></div><div>country<b class="tn">${whoNums.country || '–'}</b></div></div></div>`;
             const hex = el.querySelector('.hex'); return (S) => { hex.textContent = `#${S.pos + 1}`; };
         },
         stats: (el) => {
-            el.innerHTML = `<div class="tus"><div class="av" style="background-image:${ava && ava.src ? `url('${ava.src}')` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}"></div><div><div class="nm2">${player}</div><div class="ln">Performance: ${whoNums.pp || '–'}pp</div><div class="ln">Global: ${whoNums.rank || '–'}</div><div class="ln">Country: ${whoNums.country || '–'}</div></div><div class="big tn">#?</div></div>`;
+            el.innerHTML = `<div class="tus"><div class="av" style="background-image:${ava && ava.src ? `url('${ava.src}')` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}"></div><div><div class="nm2">${hx(player)}</div><div class="ln">Performance: ${whoNums.pp || '–'}pp</div><div class="ln">Global: ${whoNums.rank || '–'}</div><div class="ln">Country: ${whoNums.country || '–'}</div></div><div class="big tn">#?</div></div>`;
             const big = el.querySelector('.big'); return (S) => { big.textContent = `#${S.pos + 1}`; };
         },
     };
