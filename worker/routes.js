@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 74
+ * 端點數: 75
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -34,6 +34,7 @@ const ROUTES = {
     "dm-send": adapt(require('../netlify/functions/dm-send').handler),
     "embed-collection": adapt(require('../netlify/functions/embed-collection').handler),
     "event-pools": adapt(require('../netlify/functions/event-pools').handler),
+    "event-submit": adapt(require('../netlify/functions/event-submit').handler),
     "feedback": adapt(require('../netlify/functions/feedback').handler),
     "gallery-comments-delete": adapt(require('../netlify/functions/gallery-comments-delete').handler),
     "gallery-comments-list": adapt(require('../netlify/functions/gallery-comments-list').handler),
