@@ -312,11 +312,14 @@
     async function loadRoster() {
         if (S.rosterLoading) return;
         S.rosterLoading = true;
-        try { S.roster = (await getJSON(withTest('event-register'))).roster || {}; } catch (err) { S.rosterErr = err.message; }
+        try { S.roster = (await getJSON(withTest('event-register'))).roster || {}; S.rosterAt = Date.now(); } catch (err) { S.rosterErr = err.message; }
         S.rosterLoading = false;
         render();
     }
     function whoView() {
+        // new sign-ups show up without reopening the page or the app: older than a minute, it is fetched again in the
+        // background (the old list stays on screen meanwhile)
+        if (S.roster && !S.rosterLoading && Date.now() - (S.rosterAt || 0) > 60000) setTimeout(loadRoster, 0);
         if (!S.roster) { if (!S.rosterLoading) loadRoster(); return `<div class="ev-panel ev-empty">${S.rosterErr ? esc(S.rosterErr) : L('載入名單中…', 'Loading the players…')}</div>`; }
         const m = MODES.find((x) => x.key === S.mode) || MODES[0];
         const all = Object.entries(S.roster).map(([id, p]) => ({ id, ...p }));
