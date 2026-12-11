@@ -9,6 +9,34 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-11',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 錄成影片快很多：聲音改成一次混好，錄一首歌的等待時間大約少了 6 成到 8 成（mania 這種音效很多的圖最明顯）。",
+                "zh-Hans": "🎬 录成视频快很多：声音改成一次混好，录一首歌的等待时间大约少了六到八成（mania 这种音效很多的图最明显）。",
+                en: "🎬 Recording a video is much faster: the sound is now mixed in one go, cutting the wait by about 60–80% (most of all on maps with many hit sounds, like mania).",
+                ja: "🎬 動画の録画がかなり速くなりました：音をまとめて一度にミックスするようにし、待ち時間がおよそ 6〜8 割短くなりました（mania のようにヒット音の多い譜面ほど効果大）。",
+                ko: "🎬 영상 녹화가 훨씬 빨라졌어요: 소리를 한 번에 섞도록 바꿔서 기다리는 시간이 약 60~80% 줄었어요(mania처럼 히트사운드가 많은 맵일수록 효과가 커요).",
+                de: "🎬 Videos aufnehmen geht viel schneller: Der Ton wird jetzt in einem Durchgang gemischt, die Wartezeit sinkt um etwa 60–80 % (am meisten bei Maps mit vielen Hitsounds wie mania).",
+                es: "🎬 Grabar un vídeo es mucho más rápido: el sonido se mezcla ahora de una vez, lo que reduce la espera entre un 60 y un 80 % (sobre todo en mapas con muchos hitsounds, como mania).",
+                fr: "🎬 Enregistrer une vidéo est bien plus rapide : le son est désormais mixé en une seule fois, l’attente baisse d’environ 60 à 80 % (surtout sur les maps avec beaucoup de hitsounds, comme en mania).",
+                ru: "🎬 Запись видео стала намного быстрее: звук теперь сводится за один проход, ожидание сократилось примерно на 60–80 % (сильнее всего на картах с большим числом хитсаундов, как в mania).",
+            },
+            {
+                zh: "/submit 在活動開始前和結束後會直接說「還沒開始（第一輪幾號開始）」或「這一期已經結束」；活動結束後 /help 也不再列出 /submit。",
+                "zh-Hans": "/submit 在活动开始前和结束后会直接说「还没开始（第一轮几号开始）」或「这一期已经结束」；活动结束后 /help 也不再列出 /submit。",
+                en: "/submit now says plainly when the event hasn't started yet (with the day round 1 opens) or when the season is over; after the event, /help no longer lists /submit.",
+                ja: "/submit はイベント開始前と終了後に「まだ始まっていません（第 1 ラウンドの開始日）」または「今期は終了しました」とはっきり表示します。終了後は /help にも /submit を載せません。",
+                ko: "/submit은 이벤트 시작 전과 종료 후에 「아직 시작 안 함(1라운드 시작 날짜)」 또는 「이번 시즌은 끝났어요」라고 바로 알려줘요. 이벤트가 끝나면 /help에도 /submit이 나오지 않아요.",
+                de: "/submit sagt jetzt klar, wenn das Event noch nicht begonnen hat (mit dem Starttag von Runde 1) oder die Saison vorbei ist; nach dem Event listet /help /submit nicht mehr.",
+                es: "/submit ahora dice claramente si el evento aún no ha empezado (con el día en que abre la ronda 1) o si la temporada ya terminó; después del evento, /help ya no muestra /submit.",
+                fr: "/submit dit maintenant clairement quand l’événement n’a pas encore commencé (avec le jour d’ouverture de la manche 1) ou quand la saison est finie ; après l’événement, /help ne liste plus /submit.",
+                ru: "/submit теперь прямо говорит, что ивент ещё не начался (с датой старта 1-го раунда) или что сезон закончился; после ивента /help больше не показывает /submit.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-11',
         items: [
             {
                 zh: "新的「伺服器活動」（社群 → 伺服器活動）：HAVE FUN !! osu! 活動第一期。用 osu! 登入就能報名，不用加入 Discord；四個模式照官方排名分組，7 輪、每輪自動抽圖池，有排行榜、抽獎名單和「模擬比賽過程」，也支援私服 Akatsuki、Mamestagram。開始日期正在 Discord 的 #announcement 投票，12/14 公布。",

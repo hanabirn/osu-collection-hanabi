@@ -2983,7 +2983,11 @@
             if (!(await VideoEncoder.isConfigSupported(vCfg)).supported) throw new Error(L('這個瀏覽器不支援錄製影片，請用最新版的 Chrome 或 Edge'));
             const SR = 48000;
             const aCfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160_000 };
-            const aacOk = (await AudioEncoder.isConfigSupported(aCfg).catch(() => ({ supported: false }))).supported;
+            let aacOk = (await AudioEncoder.isConfigSupported(aCfg).catch(() => ({ supported: false }))).supported;
+            // Chrome on Linux (the GitHub Actions recorder, scripts/render-job.mjs) has no AAC encoder: Opus there,
+            // which the recorder turns into AAC with ffmpeg afterwards (phones play AAC)
+            let aCodec = 'aac';
+            if (!aacOk && (await AudioEncoder.isConfigSupported({ ...aCfg, codec: 'opus' }).catch(() => ({ supported: false }))).supported) { aCfg.codec = 'opus'; aCodec = 'opus'; aacOk = true; }
 
             // ---- sound: music + hit sounds, mixed offline ----
             say(0);
@@ -3013,6 +3017,10 @@
                 g.gain.linearRampToValueAtTime(0, total);
             } catch { /* a silent video rather than none */ }
             if (window.replaySounds && sounds.length) {
+            // one-shot hit sounds are added into the mix afterwards (below), not as audio nodes: thousands of
+            // nodes made the offline render slower than real time (a mania map's 30 s took 28 s)
+            const shots = [];
+            let fxGain = 0;
                 const skin = savedSkins[replay.mode];
                 const bufs = new Map();
                 const loops = sounds.loops || [];
@@ -3022,17 +3030,14 @@
                 }
                 const fx = actx.createGain(); fx.gain.value = Math.max(0.05, prefs.fx) * 0.8; fx.connect(master);
                 // in seconds of the video (ev.t is in the song's ms), plus stable's lag
+                fxGain = fx.gain.value;
                 const lag = (window.replaySounds.STABLE_LAG_MS || 0) / 1000;
                 const secOf = (ms) => (ms - t0) / rate / 1000 + lag;
                 for (const ev of sounds) {
                     if (ev.t < t0 || ev.t > tPlayEnd) continue;
                     const at = secOf(ev.t);
                     for (const n of ev.names) {
-                        const b = bufs.get(n); if (!b) continue;
-                        const sn = actx.createBufferSource(); sn.buffer = b;
-                        if (ev.rate && ev.rate !== 1) sn.playbackRate.value = ev.rate;
-                        const gv = actx.createGain(); gv.gain.value = Math.max(0, Math.min(1, ev.vol));
-                        sn.connect(gv); gv.connect(fx); sn.start(at);
+                        const b = bufs.get(n); if (b) shots.push({ b, at, rate: ev.rate || 1, vol: Math.max(0, Math.min(1, ev.vol)) });
                     }
                 }
                 // held sounds: slider slides, spinnerspin (its pitch stepped every 50 ms of the song)
@@ -3051,6 +3056,23 @@
             }
             const mixed = await actx.startRendering();
             say(0.03);
+            // the hit sounds, as an AudioBufferSourceNode would play them (mono to both sides, rate by
+            // linear interpolation), into the rendered music
+            if (shots.length) {
+                const outL = mixed.getChannelData(0), outR = mixed.getChannelData(1), len = mixed.length;
+                for (const sh of shots) {
+                    const g = fxGain * sh.vol; if (!g) continue;
+                    const inL = sh.b.getChannelData(0), inR = sh.b.numberOfChannels > 1 ? sh.b.getChannelData(1) : inL;
+                    const start = Math.round(sh.at * SR), step = sh.rate * (sh.b.sampleRate / SR);
+                    const n = Math.floor((inL.length - 1) / step);
+                    for (let k = 0; k <= n; k++) {
+                        const o = start + k; if (o < 0) continue; if (o >= len) break;
+                        const x = k * step, i = x | 0, f = x - i;
+                        outL[o] += g * (inL[i] + (inL[i + 1 === inL.length ? i : i + 1] - inL[i]) * f);
+                        outR[o] += g * (inR[i] + (inR[i + 1 === inR.length ? i : i + 1] - inR[i]) * f);
+                    }
+                }
+            }
 
             // ---- the file ----
             const M4 = window.Mp4Muxer;
@@ -3058,7 +3080,7 @@
             const muxer = new M4.Muxer({
                 target, fastStart: 'in-memory',
                 video: { codec: 'avc', width: W, height: H, frameRate: FPS },
-                audio: aacOk ? { codec: 'aac', numberOfChannels: 2, sampleRate: SR } : undefined,
+                audio: aacOk ? { codec: aCodec, numberOfChannels: 2, sampleRate: SR } : undefined,
             });
             let fail = null;
             const venc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { fail = e; } });

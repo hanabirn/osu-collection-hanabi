@@ -143,18 +143,32 @@
         catch (e) { fail(e.status === 404 ? L('這個錄影連結已經失效（24 小時內有效），請在 Discord 重新按一次') : L('osu! 暫時連不上，稍後再試')); return; }
         if (job.status === 'done' && job.video) { done(job.video); return; }
         try {
-            // ak:… / ms:…: a private server's score (Akatsuki, Mamestagram), fetched from that server by replay-fetch
-            const ref = /^(ak|ms):\d+$/.test(String(job.scoreId)) ? String(job.scoreId) : `https://osu.ppy.sh/scores/${job.mode ? `${job.mode}/` : ''}${job.scoreId}`;
-            await window.loadReplayFromScore(ref);
-            if (!window.replayCurrentMeta || !document.getElementById('rp-dur')) throw new Error(L('取得重播失敗，稍後再試'));
-            // 🆚: the second score, played against the first
-            if (job.scoreIdB) {
-                const err = window.replayCompareWithScore ? await window.replayCompareWithScore(`https://osu.ppy.sh/scores/${job.mode ? `${job.mode}/` : ''}${job.scoreIdB}`) : L('取得重播失敗，稍後再試');
-                if (err) throw new Error(err);
-            }
+            await load(job);
             ready(id);
         } catch (e) { fail(e && e.message ? e.message : String(e)); }
     }
+
+    // the job's score (and the 🆚 one) opened in the player
+    async function load(job) {
+        // ak:… / ms:…: a private server's score (Akatsuki, Mamestagram), fetched from that server by replay-fetch
+        const ref = /^(ak|ms):\d+$/.test(String(job.scoreId)) ? String(job.scoreId) : `https://osu.ppy.sh/scores/${job.mode ? `${job.mode}/` : ''}${job.scoreId}`;
+        await window.loadReplayFromScore(ref);
+        if (!window.replayCurrentMeta || !document.getElementById('rp-dur')) throw new Error(L('取得重播失敗，稍後再試'));
+        // 🆚: the second score, played against the first
+        if (job.scoreIdB) {
+            const err = window.replayCompareWithScore ? await window.replayCompareWithScore(`https://osu.ppy.sh/scores/${job.mode ? `${job.mode}/` : ''}${job.scoreIdB}`) : L('取得重播失敗，稍後再試');
+            if (err) throw new Error(err);
+        }
+    }
+    /* The automatic recorder (GitHub Actions, scripts/render-job.mjs) opens the job's replay without the
+       panel, then records and uploads it itself. Resolves with the video's meta, or null when the job is done. */
+    window.replayRenderLoad = async (id) => {
+        const job = await api(id, '');
+        if (job.status === 'done') return null;
+        await load(job);
+        if (window.replayPause) window.replayPause();
+        return window.replayCurrentMeta();
+    };
 
     document.addEventListener('click', (e) => { if (panel && e.target.closest('.rj-panel [data-close]')) { panel.remove(); panel = null; } });
     window.replayRenderJob = start; // also callable by hand (testing)

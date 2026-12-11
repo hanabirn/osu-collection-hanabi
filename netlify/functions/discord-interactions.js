@@ -235,8 +235,30 @@ async function startRender(interaction, origin, apiMode, scoreId, scoreIdB) {
     const channelId = interaction.channel_id || (interaction.channel && interaction.channel.id);
     const id = crypto.randomUUID().replace(/-/g, '');
     const job = { scoreId, scoreIdB: scoreIdB || null, mode: apiMode || '', userId, channelId, appId: interaction.application_id, token: interaction.token, created: Date.now(), status: 'new' };
+    // automatic (as Bathbot): a recorder on GitHub Actions makes the video while a public "Render status"
+    // message shows how far it is (netlify/functions/_render-status.js, worker/replay-video.js)
+    const ghToken = env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
+    if (ghToken) { job.auto = true; job.lang = getLocale(); }
     try { await kv.put(`render-job:${id}`, JSON.stringify(job), { expirationTtl: 24 * 3600 }); }
     catch { return L.ephemeral(t('render_unavailable')); }
+    if (ghToken) {
+        const RS = require('./_render-status');
+        const st = { step: 'score', at: Date.now() };
+        await kv.put(RS.statusKey(id), JSON.stringify(st), { expirationTtl: 24 * 3600 }).catch(() => {});
+        const lang = job.lang;
+        const noStart = t('rs_nostart');
+        const work = RS.dispatchRecorder(ghToken, id).then(async (ok) => {
+            if (ok) return;
+            const failed = { ...st, error: noStart };
+            await kv.put(RS.statusKey(id), JSON.stringify(failed), { expirationTtl: 24 * 3600 }).catch(() => {});
+            await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(RS.statusMessage(failed, id, origin, lang)),
+            }).catch(() => {});
+        });
+        const ctx = getCtx();
+        if (ctx && ctx.waitUntil) ctx.waitUntil(work);
+        return L.json({ type: L.R.MESSAGE, data: RS.statusMessage(st, id, origin) });
+    }
     return L.json({
         type: L.R.MESSAGE,
         data: {
@@ -727,7 +749,7 @@ async function cmdRecent(options, interaction, origin, forcedMode) {
    from the same definitions Discord shows in its picker. Commands are
    clickable mentions (</name:id>) once their ids are known. */
 const HELP_GROUPS = [
-    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'leaderboard', 'versus']],
+    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'leaderboard', 'versus', 'submit']],
     ['help_sec_maps', ['map', 'mappool', 'tourneypool']],
     ['help_sec_collections', ['collection', 'gallery', 'collect-channel', 'follow', 'unfollow', 'following', 'skin']],
     ['help_sec_settings', ['unlink', 'language', 'help']],
@@ -752,6 +774,13 @@ async function cmdHelp(interaction) {
     const { commands } = require('./_discord-commands');
     const byName = Object.fromEntries(commands.map((c) => [c.name, c]));
     const ids = await loadCommandIds(interaction.application_id);
+    // /submit only while an event takes scores (until its last round ends)
+    let eventOver = false;
+    try {
+        const core = require('./_event-core');
+        await core.loadSeasonStart(require('./_blobs-store').getEventStore());
+        eventOver = core.seasonOver(Date.now());
+    } catch { /* listed */ }
     const lang = getLocale();
     const dl = DISCORD_LOCALE[lang] || lang;
     const mention = (name) => (ids[name] ? `</${name}:${ids[name]}>` : `\`/${name}\``);
@@ -762,6 +791,7 @@ async function cmdHelp(interaction) {
         value: names.map((n) => {
             if (n === '#short') return `${['rs', 'rt', 'rc', 'rm'].map(mention).join(' ')} — ${t('help_recent_short')}`;
             const c = byName[n];
+            if (n === 'submit' && eventOver) return '';
             return c ? `${mention(n)} — ${desc(c)}` : '';
         }).filter(Boolean).join('\n').slice(0, 1024),
     }));
@@ -1882,4 +1912,4 @@ async function handleInteraction(event) {
 }
 
 // for local previews of the embeds (scripts, tests); not used by the bot
-exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf };
+exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf, startRender };

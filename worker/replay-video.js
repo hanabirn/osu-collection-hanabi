@@ -26,6 +26,63 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 });
 
 const jobKey = (id) => `render-job:${id}`;
+const RS = require('../netlify/functions/_render-status');
+
+/* The automatic recorder (.github/workflows/render.yml on main) proves itself with GitHub's own OIDC
+   token (RS256, checked against GitHub's published keys): no password to keep anywhere. */
+const OIDC_ISS = 'https://token.actions.githubusercontent.com';
+const OIDC_AUD = 'hanabi-render';
+let jwks = null, jwksAt = 0;
+const b64u = (x) => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((x.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function githubKey(kid, fresh) {
+    if (fresh || !jwks || Date.now() - jwksAt > 3600e3) {
+        const r = await fetch(`${OIDC_ISS}/.well-known/jwks`);
+        if (r.ok) { jwks = (await r.json()).keys || []; jwksAt = Date.now(); }
+    }
+    return (jwks || []).find((k) => k.kid === kid) || null;
+}
+async function isRecorder(request) {
+    try {
+        const h = request.headers.get('authorization') || '';
+        const parts = h.startsWith('Bearer ') ? h.slice(7).split('.') : [];
+        if (parts.length !== 3) return false;
+        const dec = (x) => JSON.parse(new TextDecoder().decode(b64u(x)));
+        const head = dec(parts[0]), pl = dec(parts[1]);
+        if (head.alg !== 'RS256' || pl.iss !== OIDC_ISS || pl.aud !== OIDC_AUD || pl.repository !== RS.REPO) return false;
+        if (pl.workflow_ref !== `${RS.REPO}/.github/workflows/${RS.WORKFLOW}@refs/heads/main`) return false;
+        if (!pl.exp || pl.exp * 1000 < Date.now()) return false;
+        const jwk = (await githubKey(head.kid)) || (await githubKey(head.kid, true));
+        if (!jwk) return false;
+        const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+        return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+    } catch { return false; }
+}
+
+// the status message: its id (asked once, while the interaction's token lasts), then edited with the bot token
+async function readStatus(env, id) { try { return await env.KV_RESP_CACHE.get(RS.statusKey(id), 'json'); } catch { return null; } }
+const saveStatus = (env, id, st) => env.KV_RESP_CACHE.put(RS.statusKey(id), JSON.stringify(st), { expirationTtl: JOB_TTL });
+const tokenFresh = (job) => job.appId && job.token && Date.now() - job.created < 14.5 * 60 * 1000;
+async function editStatus(env, job, id, st, origin) {
+    const body = JSON.stringify(RS.statusMessage(st, id, origin, job.lang));
+    if (!st.msg && tokenFresh(job)) {
+        const r = await fetch(`https://discord.com/api/v10/webhooks/${job.appId}/${job.token}/messages/@original`).catch(() => null);
+        if (r && r.ok) { st.msg = (await r.json()).id; await saveStatus(env, id, st); }
+    }
+    if (st.msg && env.DISCORD_BOT_TOKEN && job.channelId) {
+        const r = await fetch(`https://discord.com/api/v10/channels/${job.channelId}/messages/${st.msg}`, {
+            method: 'PATCH', headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'Content-Type': 'application/json' }, body,
+        }).catch(() => null);
+        if (r && r.ok) return true;
+    }
+    // where the bot isn't in the server (a user-installed app): the interaction's own message, while its token lasts
+    if (tokenFresh(job)) {
+        const r = await fetch(`https://discord.com/api/v10/webhooks/${job.appId}/${job.token}/messages/@original`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body,
+        }).catch(() => null);
+        return !!(r && r.ok);
+    }
+    return false;
+}
 async function readJob(env, id) {
     if (!ID_RE.test(id || '') || !env.KV_RESP_CACHE) return null;
     try { return await env.KV_RESP_CACHE.get(jobKey(id), 'json'); } catch { return null; }
@@ -149,16 +206,18 @@ async function serveR2(request, env, key, type, maxAge) {
 }
 
 // the message that brings the video into the channel the button was pressed in
-async function postToDiscord(env, job, pageUrl) {
+async function postToDiscord(env, job, pageUrl, replyTo) {
     // the /v/ page: Discord turns its Open Graph tags into a video embed (map,
     // player and mods in its title), larger than the player a bare .mp4 gets
-    const body = JSON.stringify({ content: `${pageUrl} 🎬 <@${job.userId}>`, allowed_mentions: { users: [String(job.userId)] } });
-    // the bot's own message in the channel (works however long the render took)
+    const msg = { content: `${pageUrl} 🎬 <@${job.userId}>`, allowed_mentions: { users: [String(job.userId)], replied_user: false } };
+    const body = JSON.stringify(msg);
+    // the bot's own message in the channel (works however long the render took); with the automatic
+    // recorder, a reply to its "Render status" message (as Bathbot's)
     if (env.DISCORD_BOT_TOKEN && job.channelId) {
         const res = await fetch(`https://discord.com/api/v10/channels/${job.channelId}/messages`, {
             method: 'POST',
             headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'Content-Type': 'application/json' },
-            body,
+            body: replyTo ? JSON.stringify({ ...msg, message_reference: { message_id: replyTo, fail_if_not_exists: false } }) : body,
         }).catch(() => null);
         if (res && res.ok) return true;
     }
@@ -186,20 +245,41 @@ async function serveRenderApi(request, env, url) {
     }
     if (!env.R2_REPLAYS) return json(503, { error: 'Storage unavailable' });
     if (job.status === 'done') return json(409, { error: 'Already rendered', video: `${origin}/video/${id}.mp4` });
+    // the automatic recorder and the visitor's own browser may both be at it: each has its own upload
+    const recorder = await isRecorder(request);
+    const who = recorder ? 'gha' : 'web';
+    job.uploads = job.uploads || {};
+    const uploadId = job.uploads[who] || (who === 'web' ? job.uploadId : null);
+
+    // the recorder's progress → the status message
+    if (action === 'progress' && request.method === 'POST') {
+        if (!recorder) return json(403, { error: 'Recorder only' });
+        const d = await request.json().catch(() => ({}));
+        const st = (await readStatus(env, id)) || {};
+        if (st.step === 'done') return json(200, { ok: true });
+        st.step = RS.STEPS.includes(d.step) ? d.step : st.step || 'score';
+        st.pct = typeof d.pct === 'number' ? Math.max(0, Math.min(1, d.pct)) : null;
+        st.error = d.error ? String(d.error).slice(0, 200) : null;
+        st.at = Date.now();
+        await saveStatus(env, id, st);
+        await editStatus(env, job, id, st, origin);
+        return json(200, { ok: true });
+    }
 
     if (action === 'start' && request.method === 'POST') {
+        // each its own multipart upload (they never mix: only the one completed first becomes the video)
         const up = await env.R2_REPLAYS.createMultipartUpload(key, { httpMetadata: { contentType: 'video/mp4' } });
-        job.uploadId = up.uploadId;
+        job.uploads[who] = up.uploadId;
         job.status = 'uploading';
         await saveJob(env, id, job);
         return json(200, { ok: true });
     }
     if (action === 'part' && request.method === 'PUT') {
         const n = Number(url.searchParams.get('n'));
-        if (!job.uploadId || !Number.isInteger(n) || n < 1 || n > MAX_PARTS) return json(400, { error: 'Bad part' });
+        if (!uploadId || !Number.isInteger(n) || n < 1 || n > MAX_PARTS) return json(400, { error: 'Bad part' });
         const len = Number(request.headers.get('content-length') || 0);
         if (!len || len > MAX_PART) return json(413, { error: 'Part too large' });
-        const up = env.R2_REPLAYS.resumeMultipartUpload(key, job.uploadId);
+        const up = env.R2_REPLAYS.resumeMultipartUpload(key, uploadId);
         const part = await up.uploadPart(n, request.body);
         return json(200, { partNumber: part.partNumber, etag: part.etag });
     }
@@ -210,22 +290,28 @@ async function serveRenderApi(request, env, url) {
         return json(200, { ok: true });
     }
     if (action === 'complete' && request.method === 'POST') {
-        if (!job.uploadId) return json(400, { error: 'Not started' });
+        if (!uploadId) return json(400, { error: 'Not started' });
         const data = await request.json().catch(() => null);
         const parts = data && Array.isArray(data.parts) ? data.parts.filter((p) => Number.isInteger(p.partNumber) && typeof p.etag === 'string').slice(0, MAX_PARTS) : [];
         if (!parts.length) return json(400, { error: 'No parts' });
-        const up = env.R2_REPLAYS.resumeMultipartUpload(key, job.uploadId);
+        const up = env.R2_REPLAYS.resumeMultipartUpload(key, uploadId);
+        // the other one may have finished meanwhile: then this one is dropped
+        const again = await readJob(env, id);
+        if (again && again.status === 'done') { await up.abort().catch(() => {}); return json(409, { error: 'Already rendered', video: `${origin}/video/${id}.mp4` }); }
         await up.complete(parts);
         const videoUrl = `${origin}/video/${id}.mp4`;
         job.status = 'done';
-        delete job.uploadId;
+        delete job.uploadId; delete job.uploads;
         const m0 = (data && data.meta) || {};
         // kept for the /v/{id} page's preview
         job.meta = { playerB: String(m0.playerB || '').slice(0, 40), accB: Number(m0.accB), artist: String(m0.artist || '').slice(0, 80), stars: Number(m0.stars) || 0, title: String(m0.title || '').slice(0, 120), version: String(m0.version || '').slice(0, 80), player: String(m0.player || '').slice(0, 40), mods: String(m0.mods || '').slice(0, 30), acc: Number(m0.acc), setId: Number(m0.setId) || 0 };
         // before the link goes out: Discord reads the page the moment it is posted
         try { await env.R2_REPLAYS.put(`video/${id}.json`, JSON.stringify(job.meta), { httpMetadata: { contentType: 'application/json' } }); } catch { /* the page falls back to the job */ }
         await saveJob(env, id, job);
-        const posted = await postToDiscord(env, job, `${origin}/v/${id}`);
+        // the status message says it is done, and the video is posted as a reply to it
+        let st = job.auto ? await readStatus(env, id) : null;
+        if (st) { st = { ...st, step: 'done', pct: null, error: null, at: Date.now() }; await saveStatus(env, id, st); await editStatus(env, job, id, st, origin); }
+        const posted = await postToDiscord(env, job, `${origin}/v/${id}`, st && st.msg);
         delete job.token; // not needed any more
         await saveJob(env, id, job);
         return json(200, { video: videoUrl, posted });

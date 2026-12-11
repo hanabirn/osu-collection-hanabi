@@ -269,6 +269,16 @@ const S = {
     help_sec_scores: { en: 'Players & scores', zh: '玩家與成績', zhs: '玩家与成绩', ja: 'プレイヤーとスコア', fr: 'Joueurs et scores', de: 'Spieler & Scores', ru: 'Игроки и результаты', es: 'Jugadores y puntuaciones', ko: '플레이어와 기록' },
     help_sec_maps: { en: 'Beatmaps & mappools', zh: '圖譜與圖池', zhs: '谱面与图池', ja: '譜面とマッププール', fr: 'Beatmaps et mappools', de: 'Beatmaps & Mappools', ru: 'Карты и маппулы', es: 'Mapas y mappools', ko: '비트맵과 맵풀' },
     help_sec_collections: { en: 'Collections & skins', zh: '收藏與皮膚', zhs: '收藏与皮肤', ja: 'コレクションとスキン', fr: 'Collections et skins', de: 'Sammlungen & Skins', ru: 'Коллекции и скины', es: 'Colecciones y skins', ko: '컬렉션과 스킨' },
+    rs_title: {en: "Render status",zh: "錄影進度",zhs: "录制进度",ja: "録画の状況",fr: "État de l’enregistrement",de: "Aufnahmestatus",ru: "Статус записи",es: "Estado de la grabación",ko: "녹화 상태"},
+    rs_score: {en: "Requesting score",zh: "取得成績",zhs: "获取成绩",ja: "スコアを取得",fr: "Récupération du score",de: "Score abrufen",ru: "Получение рекорда",es: "Obteniendo la puntuación",ko: "기록 가져오기"},
+    rs_wait: {en: "waiting for a free recorder (about 30 s)",zh: "等待錄影機器（約 30 秒）",zhs: "等待录制机器（约 30 秒）",ja: "録画マシンを待っています（約 30 秒）",fr: "attente d’un enregistreur libre (environ 30 s)",de: "warte auf einen freien Rekorder (etwa 30 s)",ru: "ждём свободный рекордер (около 30 с)",es: "esperando un grabador libre (unos 30 s)",ko: "녹화 머신 대기 중 (약 30초)"},
+    rs_replay: {en: "Preparing replay",zh: "準備重播",zhs: "准备回放",ja: "リプレイを準備",fr: "Préparation du replay",de: "Replay vorbereiten",ru: "Подготовка повтора",es: "Preparando la repetición",ko: "리플레이 준비"},
+    rs_render: {en: "Rendering",zh: "錄影中",zhs: "录制中",ja: "録画中",fr: "Enregistrement",de: "Aufnahme",ru: "Запись",es: "Grabando",ko: "녹화 중"},
+    rs_upload: {en: "Uploading",zh: "上傳",zhs: "上传",ja: "アップロード",fr: "Envoi",de: "Hochladen",ru: "Загрузка",es: "Subiendo",ko: "업로드"},
+    rs_done: {en: "Done! The video is below.",zh: "好了！影片在下面。",zhs: "好了！视频在下面。",ja: "完了！動画は下にあります。",fr: "Terminé ! La vidéo est juste en dessous.",de: "Fertig! Das Video ist unten.",ru: "Готово! Видео ниже.",es: "¡Listo! El vídeo está abajo.",ko: "완료! 영상은 아래에 있어요."},
+    rs_failed: {en: "Recording failed: {e}",zh: "錄影失敗：{e}",zhs: "录制失败：{e}",ja: "録画に失敗しました：{e}",fr: "L’enregistrement a échoué : {e}",de: "Aufnahme fehlgeschlagen: {e}",ru: "Запись не удалась: {e}",es: "La grabación falló: {e}",ko: "녹화 실패: {e}"},
+    rs_nostart: {en: "the recorder could not start",zh: "錄影機器沒辦法啟動",zhs: "录制机器无法启动",ja: "録画マシンを起動できませんでした",fr: "l’enregistreur n’a pas pu démarrer",de: "der Rekorder konnte nicht starten",ru: "рекордер не запустился",es: "el grabador no pudo iniciarse",ko: "녹화 머신을 시작할 수 없었어요"},
+    rs_self: {en: "Record it yourself (your skin)",zh: "自己錄（用你的皮膚）",zhs: "自己录（用你的皮肤）",ja: "自分で録画（自分のスキン）",fr: "L’enregistrer soi-même (son skin)",de: "Selbst aufnehmen (eigener Skin)",ru: "Записать самому (свой скин)",es: "Grabarlo tú (tu skin)",ko: "직접 녹화 (내 스킨)"},
     help_sec_settings: { en: 'Account & settings', zh: '帳號與設定', zhs: '账号与设置', ja: 'アカウントと設定', fr: 'Compte et réglages', de: 'Konto & Einstellungen', ru: 'Аккаунт и настройки', es: 'Cuenta y ajustes', ko: '계정과 설정' },
 };
 

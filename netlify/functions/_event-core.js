@@ -82,6 +82,8 @@ function roundAt(t, season = SEASON) {
     const r = Math.floor((t - season.start) / (season.roundDays * 86400000)) + 1;
     return r <= season.rounds ? r : null;
 }
+// after the last round (submitting is over: /submit says so, /help no longer lists it)
+function seasonOver(t, season = SEASON) { return t >= season.start + season.rounds * season.roundDays * 86400000; }
 function roundWindow(r, season = SEASON) {
     const from = season.start + (r - 1) * season.roundDays * 86400000;
     return { from, to: from + season.roundDays * 86400000 - 1 };
@@ -188,4 +190,4 @@ function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
     return group;
 }
 
-module.exports = { SEASON, TEST_SEASON, START_VOTE, setSeasonStart, loadSeasonStart, startDecided, OWNER_OSU_ID, seasonFor, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };
+module.exports = { SEASON, TEST_SEASON, START_VOTE, setSeasonStart, loadSeasonStart, startDecided, OWNER_OSU_ID, seasonFor, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, seasonOver, parseOsrHeader, modNames, modProblem };

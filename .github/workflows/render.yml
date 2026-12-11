@@ -1,0 +1,52 @@
+# The automatic 🎬 recorder (as Bathbot's): the Discord bot starts this with a render job's id
+# (netlify/functions/_render-status.js dispatchRecorder). scripts/render-job.mjs records the replay
+# in a headless Chrome with the site's own recorder and uploads it; the bot posts it in Discord.
+# Free: this repo is public, so GitHub Actions minutes cost nothing.
+#
+# No secrets: the recorder proves itself to the site with GitHub's OIDC token (id-token: write),
+# which worker/replay-video.js checks against GitHub's keys (this file, on main).
+name: Render
+
+run-name: Render
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Render job id
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # the job id stays out of the public logs
+      - name: Hide the job id
+        env:
+          JOB: ${{ inputs.job }}
+        run: echo "::add-mask::$JOB"
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      # the recorder uses Node 22's built-in WebSocket
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # ffmpeg (sound → AAC) installs while the replay is being recorded
+      - name: Install ffmpeg in the background
+        run: (sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg > /tmp/ffmpeg.log 2>&1; touch /tmp/ffmpeg.ready) &
+
+      - name: Record and upload
+        env:
+          JOB: ${{ inputs.job }}
+          SITE: https://osu.hanabirn.xyz
+          FFMPEG_READY: /tmp/ffmpeg.ready
+        run: node scripts/render-job.mjs

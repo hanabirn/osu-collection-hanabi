@@ -13,7 +13,7 @@
    re-scores every kept replay before the results are shown. */
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
-const { seasonFor, TEST_SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
+const { seasonFor, TEST_SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, seasonOver, parseOsrHeader, modNames, modProblem } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not a dump
@@ -92,7 +92,12 @@ async function handle(event) {
 
         // when: a round must be open now, and the replay played inside it
         const round = roundAt(Date.now(), SEASON);
-        if (!round) return reply(409, { error: '現在沒有開放中的回合', error_en: 'No round is open right now' });
+        if (!round) {
+            const md = (ms) => { const x = new Date(ms); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+            if (Date.now() < SEASON.start) return reply(409, { error: `活動還沒開始：第一輪在 ${md(SEASON.start)} 00:00 UTC 開始`, error_en: `The event hasn't started yet: round 1 opens on ${md(SEASON.start)} at 00:00 UTC` });
+            if (seasonOver(Date.now(), SEASON)) return reply(409, { error: '這一期活動已經結束，不再收成績了，謝謝參加！', error_en: 'This season of the event is over and no more scores are taken. Thanks for playing!' });
+            return reply(409, { error: '現在沒有開放中的回合', error_en: 'No round is open right now' });
+        }
         const win = roundWindow(round, SEASON);
         if (!(h.playedAt >= win.from && h.playedAt <= win.to)) {
             return reply(422, { error: '這局不是在這一輪的時間內打的（看重播檔裡記錄的時間）', error_en: 'This play was not made during this round (by the time saved in the replay)' });
