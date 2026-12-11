@@ -56,7 +56,7 @@
     #site-intro .si-name { display: flex; font: 800 46px/1 var(--font-display, "Space Grotesk"), system-ui, sans-serif; color: #fff; letter-spacing: .02em; }
     #site-intro .si-name span { display: inline-block; opacity: 0; }
     #site-intro .si-sub { margin-top: -6px; font: 600 15px/1.3 system-ui, "Segoe UI", "Microsoft JhengHei", sans-serif; color: rgba(255,255,255,.62); letter-spacing: .04em; opacity: 0; text-align: center; padding: 0 16px; }
-    #site-intro.si-out { transition: opacity .45s ease, filter .45s ease; opacity: 0; filter: blur(6px); pointer-events: none; }
+    #site-intro.si-out { transition: opacity .33s ease, filter .33s ease; opacity: 0; filter: blur(6px); pointer-events: none; }
     #site-intro.si-skip { transition: opacity .18s ease; opacity: 0; } /* keeps catching the pointer so the skip click never lands on the page */
     @media (max-width: 600px) {
       #site-intro .si-modes { gap: 16px; } #site-intro .si-modes svg { width: 48px; height: 48px; }
@@ -71,8 +71,11 @@
         el.querySelector('.si-sub').textContent = SUB[lang];
         document.body.prepend(el);
 
+        // The whole intro runs at this share of the times written below (shortened 2026-12-10: 0.6 = about 2.5 s in all);
+        // the sound plays faster by the same amount (pitch kept), so its hits stay on the beats.
+        const K = 0.6;
         const anims = [];
-        const A = (node, frames, opt) => { anims.push(node.animate(frames, { fill: 'forwards', easing: 'cubic-bezier(.2,.8,.2,1)', ...opt })); };
+        const A = (node, frames, opt) => { anims.push(node.animate(frames, { fill: 'forwards', easing: 'cubic-bezier(.2,.8,.2,1)', ...opt, delay: (opt.delay || 0) * K, duration: opt.duration * K })); };
         const icons = [...el.querySelectorAll('.si-modes svg')];
         const stage = el.querySelector('.si-stage');
         const logo = el.querySelector('.si-logo');
@@ -123,11 +126,11 @@
         try { vol = parseFloat(localStorage.getItem('osu_preview_volume')); } catch { /* ignore */ }
         if (!(vol >= 0 && vol <= 1)) vol = 0.4;
         let audio = null;
-        if (vol > 0) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; }
+        if (vol > 0) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; audio.preservesPitch = true; audio.playbackRate = 1 / K; }
 
         let done = false;
         const timers = [];
-        const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+        const later = (fn, ms) => timers.push(setTimeout(fn, ms * K));
         const run = () => {
             if (done) return;
             el.dataset.start = String(Date.now()); // when the beat starts (tests line a recording up with the sound)
@@ -156,7 +159,7 @@
         };
         if (audio) {
             audio.play().then(() => start(true), () => start(false));
-            later(() => start(false), 900);
+            timers.push(setTimeout(() => start(false), 900));
         } else start(false);
 
         const finish = (cls) => {
@@ -170,7 +173,7 @@
                 const a = audio, v0 = a.volume, t0 = performance.now();
                 const iv = setInterval(() => { const k = (performance.now() - t0) / 180; if (k >= 1) { clearInterval(iv); a.pause(); } else a.volume = v0 * (1 - k); }, 20);
             }
-            setTimeout(() => { cancelAnimationFrame(raf); anims.forEach((a) => a.cancel()); el.remove(); }, cls === 'si-skip' ? 200 : 480);
+            setTimeout(() => { cancelAnimationFrame(raf); anims.forEach((a) => a.cancel()); el.remove(); }, cls === 'si-skip' ? 200 : 360);
         };
         const onKey = () => finish('si-skip');
         el.addEventListener('pointerdown', (e) => { e.preventDefault(); finish('si-skip'); });

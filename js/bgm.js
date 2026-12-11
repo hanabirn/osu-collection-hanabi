@@ -223,6 +223,19 @@
             src.connect(an); an.connect(gain); gain.connect(actx.destination);
         } catch { actx = null; an = null; }
     }
+    // While the opening intro (js/site-intro.js) is on screen its own sound is just starting, and a first AudioContext made
+    // then waited about 1.6 s for the sound device and froze the page (the app plays at once, measured 2026-12-10; made
+    // later it takes ~10 ms). So the music starts on the plain <audio> and goes through Web Audio once the intro is gone.
+    let graphWait = 0;
+    function graphSoon() {
+        if (actx || !document.getElementById('site-intro')) return audioGraph();
+        if (graphWait) return;
+        graphWait = setInterval(() => {
+            if (document.getElementById('site-intro')) return;
+            clearInterval(graphWait); graphWait = 0;
+            setTimeout(() => { if (!audio.paused || cur) audioGraph(); }, 300);
+        }, 200);
+    }
     function ramp(v, ms) {
         if (!gain) { audio.volume = v; return; }
         const g = gain.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + ms / 1000);
@@ -230,7 +243,7 @@
     audio.volume = prefs.vol;
     let fadeT = 0;
     function fadePause() { clearTimeout(fadeT); ramp(0, 450); fadeT = setTimeout(() => audio.pause(), 470); }
-    function fadePlay() { clearTimeout(fadeT); audioGraph(); ramp(0, 0); origPlay.call(audio).then(() => ramp(prefs.vol, 900)).catch(() => {}); }
+    function fadePlay() { clearTimeout(fadeT); graphSoon(); ramp(0, 0); origPlay.call(audio).then(() => ramp(prefs.vol, 900)).catch(() => {}); }
 
     // ---------- other sounds on the page: the music steps aside, then comes back ----------
     // song previews (new Audio, never in the page), the how-to video (<video> with its own controls), the replay
@@ -264,7 +277,7 @@
 
     async function playAt(p, push = true) {
         if (!queue.length || busy) return;
-        busy = true; userPaused = false; audioGraph();
+        busy = true; userPaused = false; graphSoon();
         try {
             for (let tries = 0; tries < 8; tries++) {
                 pos = ((p % order.length) + order.length) % order.length;
