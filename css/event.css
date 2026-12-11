@@ -281,3 +281,14 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-wnote { display: block; margin-top: 10px; color: var(--text-faint); font-size: 12px; }
 @media (max-width: 1200px) { .ev-wlist { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .ev-wcols { grid-template-columns: 1fr; } .ev-wq { width: 100%; } }
+.ev-wmodes { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-wmodebtn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-dim); font-size: 15px; font-weight: 600; cursor: pointer; }
+.ev-wmodebtn img { width: 18px; height: 18px; filter: brightness(0) invert(1); opacity: .7; }
+.ev-wmodebtn b { min-width: 24px; padding: 0 7px; border-radius: 9px; background: rgba(255, 255, 255, .08); color: var(--text); font-size: 13px; line-height: 20px; text-align: center; }
+.ev-wmodebtn:hover { color: var(--text); border-color: var(--pink); }
+.ev-wmodebtn.on { color: #fff; border-color: var(--pink); background: rgba(255, 102, 170, .18); }
+.ev-wmodebtn.on img { opacity: 1; }
+.ev-wmodebtn.on b { background: var(--pink); color: #fff; }
+.ev-wsum { color: var(--text-dim); font-size: 14px; margin-right: auto; }
+.ev-wsum b { color: var(--text); font-size: 16px; }
+.ev-wsum small { color: var(--text-faint); font-size: 12px; margin-left: 4px; }

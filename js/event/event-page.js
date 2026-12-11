@@ -337,9 +337,12 @@
             return `<div class="ev-panel ev-wcol"><div class="ev-ptitle">${m.label} · ${groupName(m.key, g)}${L(' 組', ' group')}<span>${L(`${list.length} 人`, `${list.length} player${list.length === 1 ? '' : 's'}`)}</span></div>
               ${shown.length ? `<ol class="ev-wlist">${shown.map(row).join('')}</ol>` : `<div class="ev-empty">${q ? L('沒有符合的玩家', 'No player matches') : L('這一組還沒有人報名', 'Nobody in this group yet')}</div>`}</div>`;
         };
-        const counts = MODES.map((x) => `<span><img src="${x.icon}" alt="">${x.label} <b>${all.filter((p) => p.modes && p.modes[x.key]).length}</b></span>`).join('');
+        // big mode buttons with their counts; the chosen mode's total and each group's count beside them
+        const modeBtns = MODES.map((x) => `<button type="button" class="ev-wmodebtn ${x.key === m.key ? 'on' : ''}" data-wmode="${x.key}"><img src="${x.icon}" alt="">${x.label}<b>${all.filter((p) => p.modes && p.modes[x.key]).length}</b></button>`).join('');
+        const nG = (g) => inMode.filter((p) => p.modes[m.key].group === g).length;
+        const sum = `<span class="ev-wsum">${L(`${m.label} 共 <b>${inMode.length}</b> 人`, `${m.label}: <b>${inMode.length}</b> player${inMode.length === 1 ? '' : 's'}`)} · ${groupName(m.key, 'A')}${L('組', ' group')} <b>${nG('A')}</b> · ${groupName(m.key, 'B')}${L('組', ' group')} <b>${nG('B')}</b><small>${L(`（全部模式共 ${all.length} 人報名）`, ` (${all.length} signed up in all)`)}</small></span>`;
         return `<div class="ev-who">
-            <div class="ev-wbar"><span class="ev-wcounts">${L(`共 ${all.length} 人報名`, `${all.length} signed up`)} · ${counts}</span>
+            <div class="ev-wbar"><div class="ev-wmodes">${modeBtns}</div>${sum}
               <input type="search" class="ev-wq" data-whoq value="${esc(S.whoQ || '')}" placeholder="🔍 ${L('找玩家', 'Find a player')}" autocomplete="off"></div>
             <div class="ev-wcols">${col('A')}${col('B')}</div>
             <small class="ev-wnote">${L('排名是報名當下的全球排名。上面切換模式；右邊的小圖示是這位玩家也報名的其他模式。一組不到 3 人的話，活動開始時會併到另一組。', 'Ranks are global ranks at sign-up. Switch the mode at the top; the small icons are the other modes a player signed up for. A group of fewer than 3 players joins the other group when the event starts.')}</small></div>`;
@@ -578,6 +581,7 @@
         });
         el.querySelector('[data-pickdb]')?.addEventListener('click', () => document.getElementById('osu-local-db-file')?.click());
         el.querySelector('[data-dbpath]')?.addEventListener('click', () => { if (typeof copyLocalDbPath === 'function') copyLocalDbPath(); });
+        el.querySelectorAll('[data-wmode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.wmode; S.group = null; render(); }));
         el.querySelector('[data-whoq]')?.addEventListener('input', (e) => {
             S.whoQ = e.target.value;
             const pos = e.target.selectionStart; render();
