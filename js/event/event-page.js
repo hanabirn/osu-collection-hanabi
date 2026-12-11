@@ -482,7 +482,7 @@
 
     // the desktop app's download (GitHub Releases of this repo; the newest release's installer). APP_OUT turns the
     // link on once v0.1.0 is published (owner approves each release); before that the page says "coming soon".
-    const APP_OUT = false;
+    const APP_OUT = true;
     const APP_URL = 'https://github.com/hanabirn/osu-collection-hanabi/releases/latest/download/Hanabi-Setup.exe';
 
     /* ---------- rules ---------- */
