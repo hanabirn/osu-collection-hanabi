@@ -253,13 +253,14 @@
             // test round: the owner picks the group (a signed-up mode switches at once)
             const cur = (me && me.group) || (S.tgroups && S.tgroups[m.key]) || (r && r.group) || 'B';
             const tg = d.test ? `<div class="ev-tg">${L('測試組別', 'Test group')}：${['A', 'B'].map((x) => `<button type="button" class="ev-mini ${x === cur ? 'on' : ''}" data-tg="${m.key}:${x}">${groupName(m.key, x)}</button>`).join('')}</div>` : '';
-            return `<label class="ev-mcard ${me ? 'done' : ''}">${me ? '' : `<input type="checkbox" value="${m.key}" ${m.key === S.mode ? 'checked' : ''}>`}<span class="ev-mname"><img src="${m.icon}" alt="">${m.label}</span>${body}${tg}</label>`;
+            const btn = me ? '' : `<button type="button" class="ev-btn pink ev-mjoin" data-join="${m.key}">${L(`報名 ${m.label}`, `Sign up for ${m.label}`)}</button>`;
+            return `<div class="ev-mcard ${me ? 'done' : ''}"><span class="ev-mname"><img src="${m.icon}" alt="">${m.label}</span>${body}${tg}${btn}</div>`;
         }).join('');
         const all = MODES.every((m) => signed[m.key]);
         const any = MODES.some((m) => signed[m.key]);
         return `<div class="ev-panel ev-signup-big">${head(L(`${esc(u.username)} · 網站自動查你每個模式現在的排名來分組`, `${esc(u.username)} · your group in each mode follows your current rank there`))}
           <div class="ev-signup"><div class="ev-mcards">${cards}</div>
-            <div class="ev-signup-row">${all ? `<span>${L('四個模式都報名好了！', 'You are signed up for all four modes!')}</span>` : `<button class="ev-btn pink" data-signup>${L('報名勾選的模式', 'Sign up for the ticked modes')}</button>`}
+            <div class="ev-signup-row">${all ? `<span>${L('四個模式都報名好了！', 'You are signed up for all four modes!')}</span>` : MODES.filter((m) => !signed[m.key]).length > 1 ? `<button class="ev-btn" data-signup>${L(`全部報名（剩下的 ${MODES.filter((m) => !signed[m.key]).length} 個模式）`, `Sign up for all (the ${MODES.filter((m) => !signed[m.key]).length} modes left)`)}</button>` : ''}
               <span class="ev-msg" id="ev-signup-msg"></span>
               ${any && d.now ? `<button class="ev-btn" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>
             <small>${L('分組以報名當下的排名為準，之後排名變了也不會換組。', 'The rank when you sign up decides your group; it does not change later.')}</small></div></div>`;
@@ -549,8 +550,9 @@
                 S.mine = null; S.group = g; await load();
             } catch (err) { const msg = document.getElementById('ev-signup-msg'); if (msg) { msg.className = 'ev-msg bad'; msg.textContent = err.message; } }
         }));
+        el.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', () => { b.disabled = true; signup([b.dataset.join]); }));
         const su = el.querySelector('[data-signup]');
-        if (su) su.addEventListener('click', signup);
+        if (su) su.addEventListener('click', () => signup());
         const drop = el.querySelector('[data-drop]');
         if (drop && !drop.classList.contains('off')) {
             drop.addEventListener('click', (e) => { if (!e.target.closest('button')) picker().click(); });
@@ -561,10 +563,10 @@
         }
     }
 
-    async function signup() {
+    async function signup(only) {
         const u = authed();
         const msg = document.getElementById('ev-signup-msg');
-        const modes = [...root().querySelectorAll('.ev-mcard input:checked')].map((x) => x.value);
+        const modes = Array.isArray(only) ? only : MODES.map((m) => m.key).filter((k) => !(S.mine && S.mine.modes && S.mine.modes[k]));
         if (!modes.length) { msg.className = 'ev-msg bad'; msg.textContent = L('請至少勾一個模式', 'Tick at least one mode'); return; }
         msg.className = 'ev-msg'; msg.textContent = L('報名中…', 'Signing up…');
         try {
@@ -575,6 +577,7 @@
             if (m2) { m2.className = 'ev-msg ok'; m2.textContent = L('報名成功！', 'Signed up!'); }
         } catch (err) {
             msg.className = 'ev-msg bad'; msg.textContent = err.message;
+            root().querySelectorAll('[data-join]').forEach((b) => { b.disabled = false; });
         }
     }
 

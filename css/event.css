@@ -100,10 +100,11 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-signup-big.closed { border-color: var(--border-strong); background: var(--surface-1); }
 .ev-signup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ev-mcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.ev-mcard { position: relative; display: flex; text-align: left; align-items: flex-start; flex-direction: column; gap: 3px; padding: 10px 12px 11px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-2); cursor: pointer; color: var(--text-dim); font-size: 12.5px; line-height: 1.45; min-width: 0; }
-.ev-mcard:has(input:checked) { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink) inset; }
+.ev-mcard { position: relative; display: flex; text-align: left; align-items: flex-start; flex-direction: column; gap: 3px; padding: 10px 12px 11px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-2); color: var(--text-dim); font-size: 12.5px; line-height: 1.45; min-width: 0; }
 .ev-mcard.done { border-color: var(--good); cursor: default; }
-.ev-mcard input { position: absolute; top: 11px; right: 11px; width: 17px; height: 17px; accent-color: var(--pink); }
+.ev-mjoin { margin-top: auto; align-self: stretch; }
+.ev-mcard > .ev-mjoin { position: relative; top: 4px; }
+.ev-mcard .ev-mname + * { margin-top: 0; }
 .ev-mname { display: flex; align-items: center; gap: 7px; font: 600 15px var(--ev-display); color: var(--text); padding-right: 24px; }
 .ev-mname img { width: 20px; height: 20px; filter: brightness(0) invert(1); opacity: .85; }
 .ev-rank { font: 700 18px var(--ev-display); color: var(--text); }
