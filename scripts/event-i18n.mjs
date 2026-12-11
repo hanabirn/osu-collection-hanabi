@@ -18,7 +18,7 @@ import * as acorn from 'acorn';
 import * as OpenCC from 'opencc-js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru']; // keep in step with EV_LANGS in js/event/event-page.js
+const LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru', 'es', 'de']; // keep in step with EV_LANGS in js/event/event-page.js
 const CJK = /[㐀-鿿]/;
 
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);

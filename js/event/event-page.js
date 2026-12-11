@@ -27,7 +27,7 @@
     const LOCAL_KEY = 'hanabi-event-s1-scores'; // replay md5 -> the score this browser worked out
 
     const LANG = () => (typeof siteLang === 'string' && siteLang) || 'zh';
-    const EV_LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru']; // the languages with a js/event/i18n/<lang>.js
+    const EV_LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru', 'es', 'de']; // the languages with a js/event/i18n/<lang>.js
     const DICTS = (window.EVENT_I18N = window.EVENT_I18N || {});
     const dict = () => DICTS[LANG()] || null;
     const zh = () => LANG() === 'zh'; // Traditional, the text written in the code
@@ -67,7 +67,7 @@
         dictLoading[lang] = true;
         const sc = document.createElement('script');
         sc.src = `js/event/i18n/${lang}.js`;
-        sc.onload = () => render();
+        sc.onload = () => (S.sim ? load() : render()); // the simulation's data has words in it
         sc.onerror = () => { dictLoading[lang] = false; };
         document.head.appendChild(sc);
     }
@@ -97,6 +97,7 @@
     const S = { test: false, mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null, whoAll: true }; // whoAll: 報名名單 opens on 全部
     // where the visitor was (test round, tab, mode, group) survives a reload in this browser tab, e.g. a new site
     // version: the owner in the test round was sent back to the real event and thought the sign-ups were gone
+    let drawnLang = null; // the language the data was loaded in (the simulation's made-up data has words)
     const PLACE = 'hanabi-event-place';
     try {
         const p = JSON.parse(sessionStorage.getItem(PLACE)) || {};
@@ -139,6 +140,7 @@
         try { S.mine = (await getJSON('event-submit?me', { headers: { Authorization: `Bearer ${u.token}` } })).me; } catch { S.mine = null; }
     }
     async function load() {
+        drawnLang = LANG();
         S.loading = true;
         S.prizes = null;
         try {
@@ -212,7 +214,7 @@
         S.test = false; S.sim = { t: 0, playing: false }; S.data = null; S.mine = null; S.roster = null; S.group = 'A';
         render();
         try { await simScript(); await window.eventSim.ready(); } catch { S.sim = null; render(); return; }
-        window.eventSim.setOwner(me() || { id: '990000000', username: L('你（模擬）', 'You (simulated)') });
+        window.eventSim.setOwner(me() || { id: '990000000', username: () => L('你（模擬）', 'You (simulated)') }); // a function: the name follows a language change
         S.sim.t = window.eventSim.START - 2 * 86400000;
         S.view = 'pool';
         load();
@@ -1182,5 +1184,10 @@
         }, 1000);
     };
     // a language switch redraws (js/i18n.js calls refreshDynamicContent)
-    window.refreshEventPage = () => { if (S.data) render(); };
+    // a language change: the simulation's made-up data carries words (the stand-in's name), so it is made again
+    window.refreshEventPage = () => {
+        if (!S.data) return;
+        if (S.sim && drawnLang !== LANG()) { load(); return; }
+        render();
+    };
 })();

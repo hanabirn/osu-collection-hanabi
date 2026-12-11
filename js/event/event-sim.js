@@ -122,7 +122,7 @@
     const refused = (zh) => Object.assign(new Error(zh ? '模擬模式不會真的報名或交成績（都是假的資料）' : 'The simulation does not sign up or hand in anything (it is all made up)'), { status: 400 });
     window.eventSim = {
         START, ROUNDS, DAYS, END, roundStart, roundEnd, SCORED_AFTER, ready,
-        setOwner(u) { owner = u ? { id: String(u.id), username: u.username || 'owner', cc: 'TW', modes: Object.fromEntries(MODES.map((m) => [m, { group: 'A', rank: 5000, at: START - 5 * DAY }])), skill: 0.7, keen: 0.85 } : null; },
+        setOwner(u) { owner = u ? { id: String(u.id), get username() { return typeof u.username === 'function' ? u.username() : u.username || 'owner'; }, cc: 'TW', modes: Object.fromEntries(MODES.map((m) => [m, { group: 'A', rank: 5000, at: START - 5 * DAY }])), skill: 0.7, keen: 0.85 } : null; },
         // what the server would answer at time t
         async answer(path, opts, t, zh) {
             await ready();
