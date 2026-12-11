@@ -85,3 +85,7 @@
   there, also without remote debugging): the app opens it in the visitor's
   browser with a one-time nonce, app-login.html hands it back through
   `osu-collection://`. Never try to get past that check.
+- Releasing the app (ask the owner first, every time): bump desktop/package.json version, `npm run dist` in
+  desktop/, write desktop/release-notes/<version>.md (Chinese, a line `---`, English), then
+  `npm run app:release` (`--dry` to preview). It makes the GitHub release (installed apps update from it) and the
+  bot posts the notes in "Have Fun !" #my-website-update-inform only (not #announcement).
