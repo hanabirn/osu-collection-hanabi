@@ -432,12 +432,13 @@
     /* 私服帳號 (owner 2026-12-11): a signed-up player who plays on Akatsuki or Mamestagram under another name binds it,
        so replays played there count (event-register.js, body.alt). Proof: a code on their userpage on that server. */
     const ALT_SERVERS = [['akatsuki', 'Akatsuki'], ['mamestagram', 'Mamestagram']];
+    const ALT_PROFILE = { akatsuki: (id) => `https://akatsuki.gg/u/${id}`, mamestagram: (id) => `https://web.mamesosu.net/profile/${id}` };
     function altBlock() {
         if (!S.sim && !authed()) return '';
         const alts = (S.mine && S.mine.alts) || {};
         const rows = ALT_SERVERS.map(([k, label]) => {
             const a = alts[k];
-            if (a) return `<span class="ev-alt done">${label}：<b>${esc(a.name)}</b> ✓ <button type="button" class="ev-mini" data-altrm="${k}">${L('解除', 'Unbind')}</button></span>`;
+            if (a) return `<span class="ev-alt done">${label}：<a href="${ALT_PROFILE[k](encodeURIComponent(a.id))}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a> ✓ <button type="button" class="ev-mini" data-altrm="${k}">${L('解除', 'Unbind')}</button></span>`;
             return `<button type="button" class="ev-mini ${S.altOpen === k ? 'on' : ''}" data-alt="${k}">${L(`綁定 ${label}`, `Bind ${label}`)}</button>`;
         }).join('');
         const open = S.altOpen && !alts[S.altOpen] ? ALT_SERVERS.find(([k]) => k === S.altOpen) : null;

@@ -39,7 +39,7 @@ const SERVERS = {
     mamestagram: {
         label: 'Mamestagram',
         site: 'https://mamesosu.net',
-        profile: null, // not checked: the site blocks bots
+        profile: (id) => `https://web.mamesosu.net/profile/${id}`,
         async user(name) {
             const j = await getJSON(`https://api.mamesosu.net/v1/get_player_info?scope=info&name=${encodeURIComponent(name)}`);
             const i = j && j.player && j.player.info;
