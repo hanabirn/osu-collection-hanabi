@@ -30,7 +30,7 @@
     const fmt = (n) => Math.round(n).toLocaleString('en-US');
     const roundName = (i) => (zh() ? `${ROUND_ZH[i]} <em class="ev-rc">${ROUND_CODE[i]}</em>` : ROUND_FULL[i]);
     const groupName = (mode, g) => L(`${GROUPS[mode][g === 'B' ? 1 : 0]} 位數`, `${GROUPS[mode][g === 'B' ? 1 : 0]} digit`);
-    const flag = (cc) => (cc ? `<img class="ev-flag" src="https://flagcdn.com/${esc(cc)}.svg" alt="">` : '');
+    const flag = (cc) => (cc ? `<img class="ev-flag" src="https://flagcdn.com/${esc(String(cc).toLowerCase())}.svg" alt="">` : '');
     const me = () => (typeof getLoggedInOsuUser === 'function' ? getLoggedInOsuUser() : null);
     const authed = () => { const u = me(); return u && u.id && u.token ? u : null; };
     const starColor = (s) => {
@@ -300,17 +300,18 @@
         const cols = Array.from({ length: d.closed }, (_, i) => i);
         const rname = (i) => (S.data.test ? L('測試', 'Test') : zh() ? ROUND_ZH[i] : ROUND_CODE[i]);
         const note = d.test ? L('測試回合', 'Test round') : d.closed ? L(`到 ${ROUND_ZH[d.closed - 1]}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
-        const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)} ${p.rank ? `<span style="color:var(--text-faint)">#${fmt(p.rank)}</span>` : ''}</td>`;
+        const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)}</td><td class="orank">${p.rank ? `#${fmt(p.rank)}` : ''}</td>`;
+        const whoTh = `<th>${L('玩家', 'Player')}</th><th class="orank">${L('osu! 排名', 'osu! rank')}</th>`;
         const each = (p) => p.rounds.map((r, i) => `${zh() ? ROUND_ZH[i] : ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
         const style = cols.length <= LB_FIT || S.lbAll ? 'all' : 'latest';
         let table;
         if (style === 'all') {
-            table = `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th>${cols.map((i) => `<th>${rname(i)}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
+            table = `<table class="ev-lb"><thead><tr><th>#</th>${whoTh}${cols.map((i) => `<th>${rname(i)}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
               ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}"><td class="rk">${i + 1}</td>${who(p)}${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
         } else {
             const last = cols.length - 1;
-            table = `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th><th>${rname(last)}</th><th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
+            table = `<table class="ev-lb"><thead><tr><th>#</th>${whoTh}<th>${rname(last)}</th><th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
               ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}" title="${esc(each(p))}"><td class="rk">${i + 1}</td>${who(p)}<td>${fmt(p.rounds[last].sum)}</td><td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
         }

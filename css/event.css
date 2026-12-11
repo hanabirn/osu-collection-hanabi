@@ -356,3 +356,5 @@ table.ev-extable td:first-child { white-space: nowrap; }
 .ev-panel.ev-lb-wide { background: #17171c; position: fixed; top: 9vh; left: 50%; transform: translateX(-50%); width: min(1100px, 94vw); max-height: 82vh; z-index: 60; display: flex; flex-direction: column; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6), 0 20px 60px rgba(0, 0, 0, .5); }
 .ev-panel.ev-lb-wide .ev-lbscroll { max-height: none; flex: 1 1 auto; }
 .ev-panel.ev-lb-wide .ev-lb td.who { max-width: 260px; }
+.ev-lb .orank { color: var(--text-faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+.ev-lb th.orank { font-size: 11px; }
