@@ -240,6 +240,7 @@ function handleLocalDbFile(event) {
         loadLocalDbIds();
         toast(t('local_db_done', { n: parsed.ids.size }));
         if (typeof renderOsuCollection === 'function') renderOsuCollection();
+        if (typeof refreshEventPage === 'function') refreshEventPage();
     };
     reader.readAsArrayBuffer(file);
 }

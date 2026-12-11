@@ -191,6 +191,7 @@
             <div class="ev-ptitle"><div>${rn} ${L('圖池', 'pool')} · ${groupName(S.mode, S.group)}</div><span>${L('每張算最好的一次 · 紅色／藍色是開 mod 後的數值', 'Your best play on each map counts · red / blue: values with the mod')}</span></div>
             <div class="ev-note">ⓘ ${L('這裡的分數都是<b>活動分數</b>：網站讀你的重播檔，用活動統一的公式重新算出來的，<b>不是你遊戲裡（本機）顯示的分數</b>，兩個會不一樣。', 'Every score here is an <b>event score</b>: worked out from your replay with the event\u0027s own formula, <b>not the score your game showed</b>. The two differ.')} <button class="ev-link" data-goto="why">${L('為什麼？', 'Why?')}</button></div>
             ${picks ? dropZone() : ''}
+            ${picks && !window.osuDesktop ? haveNote() : ''}
             <div class="ev-maplist">${maps}</div>
           </div>
           <div class="ev-side">${leaderboard()}${myPanel(round, picks)}</div>
@@ -268,6 +269,13 @@
         if (S.view === 'info') render();
     }
 
+    // In a browser the page can't look into the osu! folder: say what 已下載 means here, and let the visitor pick osu!.db
+    function haveNote() {
+        const at = (() => { try { return Number(localStorage.getItem('osu_local_db_synced_at')) || 0; } catch { return 0; } })();
+        const when = at ? ` ${L('（上次選：', '(last picked ')}${new Date(at).toLocaleDateString(zh() ? 'zh-TW' : 'en-GB')}${L('）', ')')}` : '';
+        return `<div class="ev-havenote">ⓘ ${L('用瀏覽器開時，「✓ 已下載」只認得在本站下載過的圖。選你的 osu!.db 可以檢查你已經有哪些圖（檔案只在你的瀏覽器裡讀，不會上傳；lazer 沒有這個檔）', 'In a browser, "✓ Downloaded" only knows maps you downloaded from this site. Pick your osu!.db to check which maps you already have (it is read in your browser only, never uploaded; lazer has no such file)')}${when}
+            <button class="ev-mini" data-pickdb>${L('選擇 osu!.db…', 'Choose osu!.db…')}</button><button class="ev-mini" data-dbpath title="${esc(typeof LOCAL_DB_PATH === 'string' ? LOCAL_DB_PATH : '')}">${L('複製檔案位置', 'Copy its location')}</button></div>`;
+    }
     function dropZone() {
         const d = S.data;
         const ok = d.now && authed() && S.mine && S.mine.modes && S.mine.modes[S.mode];
@@ -509,6 +517,8 @@
         }));
         const rq = el.querySelector('.ev-rvq');
         if (rq) rq.addEventListener('input', () => { RV.q = rq.value; const pos = rq.selectionStart; render(); const n = root().querySelector('.ev-rvq'); n.focus(); n.setSelectionRange(pos, pos); });
+        el.querySelector('[data-pickdb]')?.addEventListener('click', () => document.getElementById('osu-local-db-file')?.click());
+        el.querySelector('[data-dbpath]')?.addEventListener('click', () => { if (typeof copyLocalDbPath === 'function') copyLocalDbPath(); });
         el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
             // the clipboard API can be refused (no focus, older app shells): fall back to a hidden text box
             const old = () => { const t = Object.assign(document.createElement('textarea'), { value: b.dataset.copy }); t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; };
