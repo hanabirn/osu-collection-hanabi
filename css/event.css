@@ -292,3 +292,14 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-wsum { color: var(--text-dim); font-size: 14px; margin-right: auto; }
 .ev-wsum b { color: var(--text); font-size: 16px; }
 .ev-wsum small { color: var(--text-faint); font-size: 12px; margin-left: 4px; }
+
+/* owner review: prize draw lists */
+.ev-pzwrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 14px 10px; }
+.ev-pz { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); min-width: 0; }
+.ev-pzh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.ev-pzh .ev-mini { margin-left: auto; }
+.ev-pzlist { margin-top: 8px; max-height: calc(100vh - 420px); min-height: 120px; overflow: auto; font-size: 13px; }
+.ev-pzlist > div { padding: 4px 0; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-pzlist a { color: var(--text); text-decoration: none; }
+.ev-pzlist .dim { color: var(--text-faint); }
+@media (max-width: 760px) { .ev-pzwrap { grid-template-columns: 1fr; } }

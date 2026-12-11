@@ -199,6 +199,31 @@ putJSON('results/scored.json', scored);
 putJSON('results/standings.json', { season: SEASON.id, at: Date.now(), standings });
 putJSON('results/flags.json', { at: Date.now(), flags });
 putJSON('results/subs.json', { at: Date.now(), subs });
+/* the prize draws' lists, for the owner's review page (owner 2026-12-11: made by the scoring, not by hand).
+   Champion: first by total in each group of each mode (after the Grand Finals; before that, whoever leads now).
+   Full attendance: in at least one mode, every map of every round so far has a counted score.
+   Taking part: at least one counted score. Champions are left out of both draws; disqualified players aren't in the
+   standings at all, and rejected replays don't count. */
+{
+    const DAYMS = 86400000;
+    const open = Math.max(0, Math.min(SEASON.rounds, Math.floor((Date.now() - SEASON.start) / (SEASON.roundDays * DAYMS)) + 1));
+    const over = Date.now() >= SEASON.start + SEASON.rounds * SEASON.roundDays * DAYMS;
+    const champions = [], champ = new Set(), full = new Map(), part = new Map();
+    const who = (row) => ({ id: row.id, username: row.username, cc: row.cc });
+    for (const [mode, byGroup] of Object.entries(standings)) for (const [group, rows] of Object.entries(byGroup)) {
+        if (rows[0] && rows[0].total > 0) { champions.push({ ...who(rows[0]), mode, group, total: rows[0].total }); champ.add(rows[0].id); }
+        for (const row of rows) {
+            const shown = row.rounds.slice(0, open);
+            const maps = row.rounds.reduce((a, r) => a + r.played, 0);
+            if (maps) { const x = part.get(row.id) || { ...who(row), maps: 0, modes: [] }; x.maps += maps; x.modes.push(mode); part.set(row.id, x); }
+            if (open && shown.length === open && shown.every((r) => r.maps.length && r.played === r.maps.length)) {
+                const x = full.get(row.id) || { ...who(row), modes: [] }; x.modes.push(mode); full.set(row.id, x);
+            }
+        }
+    }
+    const list = (m) => [...m.values()].filter((x) => !champ.has(x.id)).sort((a, b) => String(a.username).localeCompare(String(b.username)));
+    putJSON('results/prizes.json', { at: Date.now(), open, over, champions, full: list(full), part: list(part) });
+}
 // a small "the scoring ran" note for the hourly health check (netlify/functions/event-health.js)
 putJSON('results/heartbeat.json', { at: Date.now(), subs: subs.length, flagged: flags.length, pending: flags.filter((r) => !review.replays[r.replayMd5]).length });
 console.log(`scored ${fresh} new replay(s); ${flags.length} flagged for the owner`);

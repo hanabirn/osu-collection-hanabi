@@ -429,14 +429,31 @@
             <div class="ev-seg">${F('todo', L('待處理', 'To check'))}${F('flagged', L('被標記', 'Flagged'))}${F('ok', L('通過', 'OK'))}${F('reject', L('作廢', 'Rejected'))}${F('all', L('全部成績', 'All'))}</div>
             <div class="ev-seg">${['all', 'standard', 'taiko', 'catch', 'mania'].map((m) => `<button data-rvm="${m}" class="${RV.mode === m ? 'on' : ''}">${m === 'all' ? L('全部模式', 'All modes') : MODE_LABEL[m]}</button>`).join('')}</div>
             <input class="ev-rvq" placeholder="${L('找玩家', 'Find a player')}" value="${esc(RV.q)}">
+            <button data-rvf="prizes" class="ev-btn ${RV.filter === 'prizes' ? 'pink' : ''}">🎁 ${L('抽獎名單', 'Prize draws')}</button>
             <button class="ev-btn" data-rvreload>↻ ${L('重新整理', 'Reload')}</button>
             ${RV.msg ? `<span class="ev-msg bad">${esc(RV.msg)}</span>` : ''}
           </div>
           ${dqs.length ? `<div class="ev-rvdq">${L('已取消資格', 'Disqualified')}：${dqs.map((p) => `<b>${esc(p.name)}</b> <button class="ev-mini" data-rvdq="${p.id}">${L('恢復', 'Reinstate')}</button>`).join('　')}</div>` : ''}
           <div class="ev-small" style="padding:0 14px 8px">${L('被標記 = 算分失敗，或網站重新判定的結果跟遊戲差超過 2%（可能是判定差異，也可能是改過的重播）。✓ 通過：照常計分；✗ 作廢：這份重播不算分。「計入中」= 這份是他這張圖目前最好的一次。', 'Flagged = scoring failed, or the site judged it more than 2% differently from the game (a judging difference, or an edited replay). ✓ OK: counts as usual; ✗ Rejected: this replay never counts. "counts" = currently their best on that map.')}</div>
-          <div class="ev-rvscroll">${rows.length ? `<table class="ev-rv"><thead><tr><th>${L('玩家', 'Player')}</th><th>${L('模式・輪・格', 'Mode · round')}</th><th>${L('圖', 'Map')}</th><th>${L('活動分數', 'Event')}</th><th>${L('遊戲分數', 'Game')}</th><th>${L('準確率', 'Acc')}</th><th>Combo ${L('活動／遊戲', 'event / game')}</th><th>Mod</th><th>${L('打的時間／交出', 'Played / handed in')} (UTC)</th><th>${L('原因', 'Why')}</th><th>${L('狀態', 'State')}</th><th></th></tr></thead><tbody>${body}</tbody></table>`
-              : `<div class="ev-empty">${RV.filter === 'todo' ? L('沒有待處理的成績 🎉', 'Nothing to check 🎉') : L('沒有符合的成績', 'Nothing here')}</div>`}</div>
+          ${RV.filter === 'prizes' ? prizeLists(RV.data.prizes, MODE_LABEL) : `<div class="ev-rvscroll">${rows.length ? `<table class="ev-rv"><thead><tr><th>${L('玩家', 'Player')}</th><th>${L('模式・輪・格', 'Mode · round')}</th><th>${L('圖', 'Map')}</th><th>${L('活動分數', 'Event')}</th><th>${L('遊戲分數', 'Game')}</th><th>${L('準確率', 'Acc')}</th><th>Combo ${L('活動／遊戲', 'event / game')}</th><th>Mod</th><th>${L('打的時間／交出', 'Played / handed in')} (UTC)</th><th>${L('原因', 'Why')}</th><th>${L('狀態', 'State')}</th><th></th></tr></thead><tbody>${body}</tbody></table>`
+              : `<div class="ev-empty">${RV.filter === 'todo' ? L('沒有待處理的成績 🎉', 'Nothing to check 🎉') : L('沒有符合的成績', 'Nothing here')}</div>`}</div>`}
         </div>`;
+    }
+
+    // the prize draws' lists (scripts/event-score.mjs writes them each hour)
+    function prizeLists(P, MODE_LABEL) {
+        if (!P) return `<div class="ev-empty">${L('下一次算分後才會有名單', 'The lists appear after the next scoring run')}</div>`;
+        const GL = (mode, g) => (mode === 'taiko' || mode === 'catch' ? (g === 'A' ? '1–3' : '4–7') : g === 'A' ? '1–4' : '5–7') + L(' 位數', ' digit');
+        const who = (x) => `${flag(x.cc)} <a href="https://osu.ppy.sh/users/${esc(x.id)}" target="_blank" rel="noopener"><b>${esc(x.username)}</b></a>`;
+        const modes = (x) => `<span class="dim">${x.modes.map((m) => MODE_LABEL[m] || m).join('・')}</span>`;
+        const col = (title, note, items, line, key) => `<div class="ev-pz"><div class="ev-pzh"><b>${title}</b> <span class="ev-count">${items.length}</span>${key && items.length ? `<button class="ev-mini" data-rvcopy="${key}">${L('複製名單', 'Copy list')}</button>` : ''}</div>
+            <div class="ev-small">${note}</div><div class="ev-pzlist">${items.length ? items.map((x) => `<div>${line(x)}</div>`).join('') : `<div class="dim">${L('目前沒有', 'Nobody yet')}</div>`}</div></div>`;
+        const so = P.over ? '' : L(`（到目前開放的 ${P.open} 輪為止，暫定）`, P.open === 1 ? ' (round 1 so far, provisional)' : ` (rounds 1–${P.open} so far, provisional)`);
+        return `<div class="ev-pzwrap">
+          ${col(L('🏆 冠軍', '🏆 Champions') + (P.over ? '' : L('（目前第 1 名，暫定）', ' (leading now, provisional)')), L('每個模式每一組的總分第 1 名，不參加抽籤', 'First by total in each group of each mode; left out of the draws'), P.champions, (x) => `${who(x)} <span class="dim">${MODE_LABEL[x.mode] || x.mode} ${GL(x.mode, x.group)} · ${fmt(x.total)}</span>`)}
+          ${col(L('📅 全勤獎', '📅 Full attendance') + so, L('至少一個模式，每一輪的每張圖都有計分的成績 · 抽 3 位', 'Every map of every round in at least one mode · 3 drawn'), P.full, (x) => `${who(x)} ${modes(x)}`, 'full')}
+          ${col(L('🎟 參加獎', '🎟 Taking part'), L('至少有一張圖有計分的成績 · 抽 1 位', 'At least one counted score · 1 drawn'), P.part, (x) => `${who(x)} ${modes(x)} <span class="dim">· ${x.maps} ${L('張', x.maps === 1 ? 'map' : 'maps')}</span>`, 'part')}
+        </div><div class="ev-small" style="padding:0 14px 10px">${L('作廢的重播不算、取消資格的玩家不在名單裡。名單每小時算分時更新，最後算分', 'Rejected replays do not count; disqualified players are left out. Updated with each hourly scoring; last')} ${new Date(P.at).toLocaleString(zh() ? 'zh-TW' : 'en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })} (UTC)</div>`;
     }
 
     /* ---------- rules ---------- */
@@ -567,6 +584,12 @@
             render(); load(); if (S.test || isOwner()) loadReview();
         }));
         el.querySelectorAll('[data-rvf]').forEach((b) => b.addEventListener('click', () => { RV.filter = b.dataset.rvf; render(); }));
+        el.querySelectorAll('[data-rvcopy]').forEach((b) => b.addEventListener('click', () => {
+            const P = RV.data && RV.data.prizes; if (!P) return;
+            const text = P[b.dataset.rvcopy].map((x) => x.username).join('\n');
+            const done = () => { b.textContent = '✓ ' + L('已複製', 'Copied'); };
+            (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); });
+        }));
         el.querySelectorAll('[data-rvm]').forEach((b) => b.addEventListener('click', () => { RV.mode = b.dataset.rvm; render(); }));
         el.querySelectorAll('[data-rvreload]').forEach((b) => b.addEventListener('click', () => { RV.data = null; render(); }));
         el.querySelectorAll('[data-rvset]').forEach((b) => b.addEventListener('click', () => { const [md5, d] = b.dataset.rvset.split('|'); rvPost({ replayMd5: md5, decision: d || null }); }));

@@ -38,11 +38,12 @@ exports.handler = async (event) => {
             return reply(200, { osr: Buffer.from(bytes).toString('base64') });
         }
         if (event.httpMethod === 'GET') {
-            const [subs, review] = await Promise.all([
+            const [subs, review, prizes] = await Promise.all([
                 store.get(`${SEASON.id}/results/subs.json`, { type: 'json' }),
                 store.get(reviewKey(), { type: 'json' }),
+                store.get(`${SEASON.id}/results/prizes.json`, { type: 'json' }).catch(() => null),
             ]);
-            return reply(200, { subs: (subs && subs.subs) || [], scoredAt: (subs && subs.at) || null, review: review || { replays: {}, players: {} } });
+            return reply(200, { subs: (subs && subs.subs) || [], scoredAt: (subs && subs.at) || null, review: review || { replays: {}, players: {} }, prizes: prizes || null });
         }
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
