@@ -171,8 +171,8 @@
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
           }).join('')}</div>`}
-          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
-          ${S.view === 'info' ? infoView() : S.view === 'who' ? whoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
+          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
+          ${S.view === 'info' ? infoView() : S.view === 'score' ? scoreView() : S.view === 'who' ? whoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
         </div>`;
         bind();
         // phones: the timeline scrolls sideways; start at the open round
@@ -497,12 +497,28 @@
         return `<div style="display:flex;flex-direction:column;gap:14px">
           ${signupBlock()}
           <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span></div>
-          <div class="ev-cols">${T.cols.split('{START}').join(day(d.start)).split('{APP_ZH}').join(APP_OUT ? `（Windows，<a href="${APP_URL}">免費下載</a>）` : '（即將推出）').split('{APP_EN}').join(APP_OUT ? ` (Windows, <a href="${APP_URL}">free download</a>)` : ' (coming soon)')}</div>
-          <div class="ev-why" id="ev-why">${T.why}</div>
-          ${examplesBlock()}
+          <div class="ev-cols ev-cols3">${infoCols(T).filter((_, i) => i !== 2).join('')}</div>
           ${d.test ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
             <div class="ev-poolsrc">${T.poolsrc}</div></div>`}
+        </div>`;
+    }
+
+    // the four rule columns (流程, 規則, 計分, 獎品), placeholders filled in
+    function infoCols(T) {
+        const html = T.cols.split('{START}').join(day(S.data.start))
+            .split('{APP_ZH}').join(APP_OUT ? `（Windows，<a href="${APP_URL}">免費下載</a>）` : '（即將推出）')
+            .split('{APP_EN}').join(APP_OUT ? ` (Windows, <a href="${APP_URL}">free download</a>)` : ' (coming soon)');
+        return html.split('<div class="ev-col">').filter((x) => x.trim()).map((x) => '<div class="ev-col">' + x);
+    }
+
+    // 🧮 計分方式 (owner 2026-12-11: the rules page was too long): the scoring column, why it differs from the game, examples
+    function scoreView() {
+        const T = zh() ? INFO_ZH : INFO_EN;
+        return `<div style="display:flex;flex-direction:column;gap:14px">
+          <div class="ev-info-head"><h2>🧮 ${L('計分方式', 'How scoring works')}</h2><span style="color:var(--text-faint);font-size:13px">${L('排名和獎品只看活動分數，不是遊戲裡的分數', 'Rankings and prizes use the event score, not your in-game score')}</span></div>
+          <div class="ev-scoretop">${infoCols(T)[2]}<div class="ev-why ev-why2" id="ev-why">${T.why}</div></div>
+          ${examplesBlock()}
         </div>`;
     }
 
@@ -627,7 +643,7 @@
             load();
         }));
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
-        el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'info'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
+        el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'score'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
         el.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', () => {
             S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
             render(); load(); if (S.test || isOwner()) loadReview();

@@ -322,3 +322,10 @@ table.ev-extable td { padding: 6px 8px; border-bottom: 1px solid var(--border); 
 table.ev-extable td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.ev-extable td.dim { color: var(--text-faint); }
 table.ev-extable td:first-child { white-space: nowrap; }
+
+/* 活動說明 without the scoring column: three columns; 🧮 計分方式: scoring column + the "why" box side by side */
+.ev-cols.ev-cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ev-scoretop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+.ev-why.ev-why2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ev-why.ev-why2 > :first-child { grid-column: 1 / -1; }
+@media (max-width: 900px) { .ev-cols.ev-cols3, .ev-scoretop, .ev-why.ev-why2 { grid-template-columns: minmax(0, 1fr); } }
