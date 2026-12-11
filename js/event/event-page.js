@@ -716,6 +716,7 @@
         if (!mine || !mine.round || !modes) return; // no round open, or not signed up
         // this round's maps for each signed-up mode (the group it really plays in, after any merge)
         const want = new Map(); // map md5 -> { mode index, pick }
+        const elsewhere = new Map(); // the other group's maps (not merged): md5 -> { mode index, pick, group, mine }
         let win = null;
         for (const [i, m] of MODES.entries()) {
             const reg = modes[m.key];
@@ -726,6 +727,11 @@
             const from = d.start + (mine.round - 1) * d.roundDays * 86400000;
             win = { from, to: from + d.roundDays * 86400000 - 1 };
             for (const p of (d.pool && d.pool[mine.round - 1]) || []) if (p.md5) want.set(p.md5, { mode: i, pick: p });
+            const play = g || reg.group, other = play === 'A' ? 'B' : 'A';
+            if (d.mergedInto && d.mergedInto[other] === other) {
+                const o = await (await fetch(q(`event-results?mode=${m.key}&group=${other}`), auth)).json().catch(() => null);
+                for (const p of (o && o.pool && o.pool[mine.round - 1]) || []) if (p.md5) elsewhere.set(p.md5, { mode: i, pick: p, group: other, mine: play });
+            }
         }
         if (!want.size || !win) return;
         const season = mine.season;
@@ -753,6 +759,17 @@
             }
         }
         if (rows.length && root() && S.test === test) { S.mine = null; load(); }
+        // a play of the other group's map: it can't count, say so once (not marked done: in the test round the
+        // owner may switch group, and then it is handed in)
+        const all = doneOf(), wk = `${season}:warned`, warned = new Set(all[wk] || []);
+        for (const r of (await D.replays())) {
+            const x = r && r[0] && !warned.has(r[0]) && !done.has(r[0]) && elsewhere.get(r[2]);
+            if (!x || x.mode !== r[1] || String(r[3] || '').toLowerCase() !== name || !(r[14] >= win.from && r[14] <= win.to)) continue;
+            warned.add(r[0]);
+            const mk = MODES[x.mode].key;
+            autoToast(false, `${x.pick.title} [${x.pick.version}]`, L(`這張是 ${groupName(mk, x.group)}組的圖，你在 ${groupName(mk, x.mine)}組，不會算分。請打你這一組的圖池`, `This map is in the ${groupName(mk, x.group)} group's pool; you are in ${groupName(mk, x.mine)}, so it does not count. Play your own group's pool`), test);
+        }
+        if (warned.size !== (all[wk] || []).length) { all[wk] = [...warned].slice(-3000); try { localStorage.setItem(DONE_KEY, JSON.stringify(all)); } catch { /* full */ } }
     }
     function autoToast(ok, title, line, test) {
         document.querySelector('.ev-autotoast')?.remove();
