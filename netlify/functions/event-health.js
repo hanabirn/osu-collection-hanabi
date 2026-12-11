@@ -66,7 +66,7 @@ async function check(season, now = Date.now()) {
     if (now >= season.start && now <= end + DAY) {
         const hb = await store.get(`${season.id}/results/heartbeat.json`, { type: 'json' }).catch(() => null);
         const last = hb ? hb.at : 0;
-        if (now - last > STALE) out.push({ key: 'scoring', text: last ? `算分已經 ${ago(now - last)}沒有跑了（GitHub Actions 的 Event score；可以到 GitHub 手動按 Run workflow）` : '算分還沒跑過（GitHub Actions 的 Event score）' });
+        if (now - last > STALE) out.push({ key: 'scoring', text: last ? `算分已經 ${ago(now - last)}沒有跑了（GitHub Actions 的 Event score；備援也沒叫起來，請到 GitHub 手動按 Run workflow，或檢查 GH_DISPATCH_TOKEN 是否過期）` : '算分還沒跑過（GitHub Actions 的 Event score）' });
         if (hb && hb.pending) out.push({ key: `pending-${hb.pending}`, text: `站長檢查有 ${hb.pending} 份被標記的重播等你看：${SITE}/#event`, soft: true });
     }
 
@@ -87,6 +87,34 @@ async function check(season, now = Date.now()) {
         if (n >= 5 && n >= (ok + failed) * 0.4) out.push({ key: `submit-${k}`, text: `最近兩小時有 ${n} 次交成績被拒絕，原因都是「${k.replace(/^\d+ /, '')}」（成功 ${ok} 次）：可能是 bug，或圖池的圖被更新了` });
     }
     return { season: season.id, round, now, problems: out, submits: { ok, fail } };
+}
+
+/* Backup for the scoring job: GitHub skips scheduled runs when it is busy (on 2026-12-11 none of the hourly runs
+   came). When the newest results are older than KICK_AFTER, ask GitHub to run the workflow now (workflow_dispatch,
+   a fine-grained token with Actions read/write on this repo only, in the Worker secret GH_DISPATCH_TOKEN, made
+   by the owner). At most once in KICK_EVERY. While the season or the test round is on. */
+const KICK_AFTER = 75 * 60000, KICK_EVERY = 50 * 60000;
+const REPO = 'hanabirn/osu-collection-hanabi', WORKFLOW = 'event-score.yml';
+async function kickScoring(now = Date.now()) {
+    const env = getEnv() || {};
+    const token = env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
+    if (!token) return { kicked: false, why: 'no token' };
+    const on = (x) => now >= x.start && now <= x.start + x.rounds * x.roundDays * DAY + DAY;
+    if (!on(SEASON) && !on(TEST_SEASON)) return { kicked: false, why: 'nothing running' };
+    const store = getEventStore();
+    const hb = await Promise.all([SEASON, TEST_SEASON].filter(on).map((x) => store.get(`${x.id}/results/heartbeat.json`, { type: 'json' }).catch(() => null)));
+    const last = Math.max(0, ...hb.map((h) => (h && h.at) || 0));
+    if (now - last < KICK_AFTER) return { kicked: false, why: 'fresh', last };
+    const k = (await store.get('health-kick.json', { type: 'json' }).catch(() => null)) || {};
+    if (k.at && now - k.at < KICK_EVERY) return { kicked: false, why: 'kicked recently', last };
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'hanabi-worker', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main' }),
+    });
+    await store.setJSON('health-kick.json', { at: now, status: r.status });
+    if (!r.ok) console.error('[event-health] dispatch', r.status, await r.text().catch(() => ''));
+    return { kicked: r.ok, status: r.status, last };
 }
 
 // the hourly run: tell the owner what is new (or back again after REPEAT), and what has cleared
@@ -111,6 +139,7 @@ async function runHealth(now = Date.now(), season = SEASON) {
 }
 
 exports.runHealth = runHealth;
+exports.kickScoring = kickScoring;
 exports.handler = async (event) => {
     const auth = event.headers.authorization || event.headers.Authorization || '';
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
@@ -119,6 +148,7 @@ exports.handler = async (event) => {
     try {
         const season = q.test !== undefined ? TEST_SEASON : SEASON;
         if (q.run !== undefined) return reply(200, await runHealth(Date.now(), season)); // the hourly run, by hand
+        if (q.kick !== undefined) return reply(200, await kickScoring()); // the scoring backup, by hand
         const report = await check(season);
         if (q.notify !== undefined) report.dm = await notifyOwner(report.problems.length ? `🧪 監控測試\n${report.problems.map((p) => `• ${p.text}`).join('\n')}` : '🧪 監控測試：目前一切正常');
         return reply(200, report);

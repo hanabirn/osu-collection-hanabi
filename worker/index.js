@@ -36,7 +36,7 @@ const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { announceChangelog } = require('./changelog-announce');
 const { expireDue } = require('../netlify/functions/_discord-expire');
-const { runHealth } = require('../netlify/functions/event-health');
+const { runHealth, kickScoring } = require('../netlify/functions/event-health');
 
 const FN_PREFIX = '/.netlify/functions/';
 
@@ -106,6 +106,8 @@ export default {
             ctx.waitUntil(expireDue(env).then((r) => console.log('按鈕過期:', r)).catch((err) => console.error('按鈕過期失敗:', err?.stack || err)));
             const min = new Date(event.scheduledTime || Date.now()).getUTCMinutes();
             // once an hour (:45): the server event's health check, a DM to the owner only when something is wrong
+            // and at :15, the scoring backup: GitHub is asked to run the scoring when its results are over 75 minutes old
+            if (min === 15) ctx.waitUntil(runWithEnv(env, ctx, () => kickScoring()).then((r) => console.log('算分備援:', JSON.stringify(r))).catch((err) => console.error('算分備援失敗:', err?.stack || err)));
             if (min === 45) ctx.waitUntil(runWithEnv(env, ctx, () => runHealth()).then((r) => console.log('活動監控:', JSON.stringify(r))).catch((err) => console.error('活動監控失敗:', err?.stack || err)));
             if (min !== 20 && min !== 50) return;
             cron = '20,50 * * * *';
