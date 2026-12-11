@@ -499,10 +499,33 @@
           <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span></div>
           <div class="ev-cols">${T.cols.split('{START}').join(day(d.start)).split('{APP_ZH}').join(APP_OUT ? `（Windows，<a href="${APP_URL}">免費下載</a>）` : '（即將推出）').split('{APP_EN}').join(APP_OUT ? ` (Windows, <a href="${APP_URL}">free download</a>)` : ' (coming soon)')}</div>
           <div class="ev-why" id="ev-why">${T.why}</div>
+          ${examplesBlock()}
           ${d.test ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
             <div class="ev-poolsrc">${T.poolsrc}</div></div>`}
         </div>`;
+    }
+
+    /* Worked examples: the owner's own test-round plays (stable, ScoreV2 + NF; owner asked 2026-12-11), one per
+       mode. Parts: combo part (out of 700,000), accuracy part (out of 300,000), times the mod multiplier. */
+    function examplesBlock() {
+        const X = [
+            ['osu!', 'NM', 'Kakushigoto [Insane]', '', 88.28, 221826, 86278, '1.00', 308104, 294163,
+                ['活動照 ScoreV2 算，跟遊戲很接近', 'The event follows ScoreV2, so it is close to the game']],
+            ['Taiko', 'HR', "Dragons [MM's Taiko]", '', 90.29, 303977, 180022, '1.10', 532399, 728711,
+                ['遊戲的 Taiko 分數很看重 combo；活動的 combo 算得比較寬鬆，準確率用 5 次方', 'The game&#39;s taiko score leans hard on combo; the event counts combo more gently, accuracy to the 5th power']],
+            ['Catch', 'DT', 'Million of Bravery [Platter]', '', 99.39, 574059, 298172, '1.20', 1046677, 929446,
+                ['DT ×1.20，所以超過 100 萬', 'DT ×1.20, so it goes past a million']],
+            ['Mania', 'LN', 'FREE [[4K] Euphoric [edit]]', '', 99.35, 635367, 298035, '1.00', 933402, 974404,
+                ['遊戲的 Mania 分數幾乎只看準確率；活動是 combo 70%＋準確率 30%', 'The game&#39;s mania score is almost all accuracy; the event is 70% combo + 30% accuracy']],
+        ];
+        const rows = X.map(([mode, slot, map, , acc, cp, ap, mult, ev, game, why]) => `<tr><td><b>${mode}</b> <span class="ev-slot ${slot}">${slot}</span> ${esc(map)}</td>
+            <td class="num">${acc.toFixed(2)}%</td><td class="num">${fmt(cp)}</td><td class="num">${fmt(ap)}</td><td class="num">×${mult}</td>
+            <td class="num"><b>${fmt(ev)}</b></td><td class="num dim">${fmt(game)}</td><td class="dim">${zh() ? why[0] : why[1]}</td></tr>`).join('');
+        return `<div class="ev-panel ev-ex"><div class="ev-ptitle">🧮 ${L('實際例子：站長在測試回合打的成績', 'Real examples: the owner&#39;s own test-round plays')}<span>${L('osu!stable，ScoreV2 + NF', 'osu!stable, ScoreV2 + NF')}</span></div>
+          <div class="ev-small" style="padding:0 14px 6px">${L('活動分數 =（combo 分 + 準確率分）× mod 倍率。網站重新判定出來的 300／100／miss 數跟遊戲<b>完全一樣</b>，只是換成分數的公式不同，所以兩個數字不一樣是正常的。', 'Event score = (combo part + accuracy part) × mod multiplier. The site&#39;s 300 / 100 / miss counts are <b>the same</b> as the game&#39;s; only the formula that turns them into a score differs, so the two numbers differ, and that&#39;s expected.')}</div>
+          <div style="overflow-x:auto;padding:0 6px 8px"><table class="ev-extable"><tr><th>${L('模式・格・圖', 'Mode · slot · map')}</th><th>${L('準確率', 'Accuracy')}</th><th>${L('combo 分（最多 70 萬）', 'Combo part (max 700,000)')}</th><th>${L('準確率分（最多 30 萬）', 'Accuracy part (max 300,000)')}</th><th>${L('mod 倍率', 'Mods')}</th><th>${L('活動分數', 'Event score')}</th><th>${L('遊戲裡的分數', 'In-game score')}</th><th>${L('為什麼不一樣', 'Why they differ')}</th></tr>${rows}</table></div>
+          <div class="ev-small" style="padding:0 14px 10px">${L('combo 分看你一路連了多長：越早斷、斷越多次，掉得越多（osu! 照 ScoreV2，所以掉得比較兇）。準確率分：osu! 是準確率的 10 次方，Taiko 5 次方，Catch 和 Mania 直接用準確率。', 'The combo part rewards long combos: the earlier and more often you break, the more you lose (osu! follows ScoreV2, so it drops faster). Accuracy part: osu! uses accuracy to the 10th power, taiko to the 5th, catch and mania as it is.')}</div></div>`;
     }
 
     const MULT_TABLE = (rows) => `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>×${b}</td></tr>`).join('')}</table>`;
