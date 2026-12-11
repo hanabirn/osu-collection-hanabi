@@ -135,8 +135,8 @@
         const now = d.now; // open round or null
         const before = Date.now() < d.start;
         const shownRound = now || (before ? 1 : d.rounds);
-        const cdText = before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} ${left(d.start)}</b>`
-            : now ? `<small>${L(ROUND_ZH[now - 1], ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} ${left(roundEnd(now) + 1)}${L('', ' left')}</b>`
+        const cdText = before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
+            : now ? `<small>${L(ROUND_ZH[now - 1], ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
             : `<small>${L('第一期已經結束', 'Season 1 is over')}</small><b>${L('感謝參加！', 'Thanks for playing!')}</b>`;
         const signed = (S.mine && S.mine.modes) || {};
         el.innerHTML = `<div class="ev">
@@ -215,8 +215,16 @@
     function signupBlock() {
         const u = authed();
         const d = S.data;
-        const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>`;
+        const open = Date.now() < d.start; // sign-up closes when the event starts (owner 2026-12-10)
+        const due = open ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
+        const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>${due}`;
         if (Date.now() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
+        if (!open) {
+            const mine = (S.mine && S.mine.modes) || {};
+            const list = MODES.filter((m) => mine[m.key]).map((m) => `${m.label} · ${groupName(m.key, mine[m.key].group)}`).join('、');
+            return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(d.start)} 00:00 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
+              ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div></div>`;
+        }
         if (!u) return `<div class="ev-panel ev-signup-big">${head(L('免費參加 · 四個模式可以同時報名', 'Free · you can sign up for several modes'))}
           <div class="ev-signup ev-signup-row"><div>${L('用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。', 'Sign in with your osu! account and tick your modes. The site looks up <b>your current rank</b> in each mode and puts you in a group.')}</div>
           <a class="ev-btn pink" href="/.netlify/functions/osu-login">${L('用 osu! 登入', 'Sign in with osu!')}</a></div></div>`;
@@ -240,7 +248,7 @@
           <div class="ev-signup"><div class="ev-mcards">${cards}</div>
             <div class="ev-signup-row">${all ? `<span>${L('四個模式都報名好了！', 'You are signed up for all four modes!')}</span>` : `<button class="ev-btn pink" data-signup>${L('報名勾選的模式', 'Sign up for the ticked modes')}</button>`}
               <span class="ev-msg" id="ev-signup-msg"></span>
-              ${any ? `<button class="ev-btn" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>
+              ${any && d.now ? `<button class="ev-btn" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>
             <small>${L('分組以報名當下的排名為準，之後排名變了也不會換組。', 'The rank when you sign up decides your group; it does not change later.')}</small></div></div>`;
     }
 
@@ -257,12 +265,13 @@
         const ok = d.now && authed() && S.mine && S.mine.modes && S.mine.modes[S.mode];
         const why = !d.now ? L('回合開放時才能交成績', 'You can hand in replays while a round is open')
             : !authed() ? L('登入並報名後才能交成績', 'Sign in and sign up to hand in replays')
+            : Date.now() >= d.start ? L(`你沒有報名 ${MODES.find((m) => m.key === S.mode).label}（報名已經截止）`, `You are not signed up for ${MODES.find((m) => m.key === S.mode).label} (sign-up has closed)`)
             : L(`報名 ${MODES.find((m) => m.key === S.mode).label} 之後才能交成績`, `Sign up for ${MODES.find((m) => m.key === S.mode).label} to hand in replays`);
         return `<div class="ev-drop ${ok ? '' : 'off'}" data-drop><span class="ev-drop-icon">⬆</span>
           <div><b>${L('交成績：把重播檔（.osr）拖到這裡，或點這裡選檔案', 'Hand in: drop your replays (.osr) here, or click to pick them')}</b>
           <span>${ok ? L('一次可以放好幾個 · 交出後會顯示活動分數和遊戲裡的分數，兩個不一樣是正常的', 'Several at once is fine · you will see the event score and the game\u0027s score; they differ, that\u0027s expected') : why}</span>
           <small>${L('stable 的重播自動存在 osu! 資料夾的 Data\\r；lazer 請在結算畫面匯出', 'stable saves replays in your osu! folder under Data\\r; on lazer, export from the results screen')}</small></div>
-          ${ok ? '' : (!authed() || !d.now ? '' : `<button class="ev-btn pink" data-view="info">${L('去報名', 'Sign up')} →</button>`)}</div>`;
+          ${ok ? '' : (!authed() || Date.now() >= d.start ? '' : `<button class="ev-btn pink" data-view="info">${L('去報名', 'Sign up')} →</button>`)}</div>`;
     }
 
     /* ---------- rules ---------- */
@@ -280,7 +289,7 @@
         return `<div style="display:flex;flex-direction:column;gap:14px">
           ${signupBlock()}
           <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span></div>
-          <div class="ev-cols">${T.cols}</div>
+          <div class="ev-cols">${T.cols.split('{START}').join(day(d.start))}</div>
           <div class="ev-why" id="ev-why">${T.why}</div>
           <div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
@@ -292,7 +301,7 @@
     const INFO_ZH = {
         sub: 'osu!、Taiko、Catch、Mania 四個模式各自比，可以同時報名好幾個模式',
         cols: `<div class="ev-col"><h3>🗓️ 流程</h3><ol>
-            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的排名分組：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。第一輪開始時（12/16 00:00 UTC），如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名；之後才報名、原本會分到這一組的人也一樣。</li>
+            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的排名分組：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
             <li><b>打圖、交成績</b>：下載本輪 5 張圖，打完把重播檔（.osr）拖進活動頁。截止前可以一直刷新成績，只算每張最好的一次。</li>
@@ -333,7 +342,7 @@
     const INFO_EN = {
         sub: 'osu!, Taiko, Catch and Mania are separate contests; you can sign up for several',
         cols: `<div class="ev-col"><h3>🗓️ How it runs</h3><ol>
-            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). When round 1 opens (Dec 16, 00:00 UTC), a group with fewer than 3 players plays the other group\u0027s pool all season and is ranked with it; later sign-ups for that group go there too.</li>
+            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
             <li><b>Play and hand in</b>: download the round\u0027s 5 maps, play, then drop your replays (.osr) on the event page. Until the round closes you can keep improving; your best play on each map counts.</li>
@@ -531,7 +540,14 @@
         if (!root()) return;
         if (!S.data && !S.loading) { render(); load(); } else render();
         clearInterval(S.timer);
-        S.timer = setInterval(() => { if (document.getElementById('page-event')?.style.display !== 'none') { const cd = root().querySelector('.ev-cd'); if (cd && S.data) render(); } }, 60000);
+        // countdowns tick every 20 s without redrawing (a redraw would drop ticked boxes);
+        // when one reaches zero (sign-up closes, a round opens or closes) the page reloads its data
+        S.timer = setInterval(() => {
+            if (!root() || document.getElementById('page-event')?.style.display === 'none') return;
+            let due = false;
+            root().querySelectorAll('[data-left]').forEach((x) => { const t = Number(x.dataset.left); if (Date.now() >= t) due = true; x.textContent = left(t); });
+            if (due && !S.loading) load();
+        }, 20000);
     };
     // a language switch redraws (js/i18n.js calls refreshDynamicContent)
     window.refreshEventPage = () => { if (S.data) render(); };

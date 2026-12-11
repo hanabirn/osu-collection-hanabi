@@ -94,6 +94,10 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-drop.off .ev-drop-icon { background: var(--surface-2); color: var(--text-faint); }
 /* sign-up block, top of the rules view */
 .ev-signup-big { border-color: rgba(var(--pink-rgb), .45); background: linear-gradient(180deg, rgba(var(--pink-rgb), .08), transparent 70%), var(--surface-1); }
+.ev-due { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: -4px 14px 12px; padding: 9px 14px; border-radius: 10px; background: rgba(var(--pink-rgb), .12); color: var(--text); font-size: 14px; }
+.ev-due b { color: var(--pink); font: 700 20px var(--ev-display); }
+.ev-due small { color: var(--text-dim); font-size: 12px; }
+.ev-signup-big.closed { border-color: var(--border-strong); background: var(--surface-1); }
 .ev-signup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ev-mcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .ev-mcard { position: relative; display: flex; text-align: left; align-items: flex-start; flex-direction: column; gap: 3px; padding: 10px 12px 11px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-2); cursor: pointer; color: var(--text-dim); font-size: 12.5px; line-height: 1.45; min-width: 0; }
@@ -107,7 +111,7 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-ok { color: var(--good); font-weight: 600; }
 .ev-warn { color: var(--warn); font-weight: 600; }
 .ev-mcard small, .ev-signup > small { color: var(--text-faint); font-size: 12px; }
-.ev-signup { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-dim); }
+.ev-signup { text-align: left; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-dim); }
 .ev-signup .ev-modes { display: flex; flex-wrap: wrap; gap: 8px; }
 .ev-signup label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; color: var(--text); }
 .ev-signup label.done { border-color: var(--good); }

@@ -16,13 +16,14 @@
      <season>/replays/<osuId>/<replayMd5>.osr   the uploaded file, unchanged
      <season>/results/<mode>-<group>-r<round>.json   official scores, written by the job */
 
-// Season 1 starts Wednesday 2026-12-16 00:00 UTC (owner's decision,
-// 2026-12-10): 7 rounds of 3 days, the last closes 2027-01-05 23:59 UTC.
+// Season 1 starts Friday 2026-12-18 00:00 UTC (owner's decision,
+// 2026-12-10; first planned for 12-16): 7 rounds of 3 days, the last closes
+// 2027-01-07 23:59 UTC. Sign-up closes when it starts (owner, 2026-12-10).
 // The Worker variable EVENT_START (ms since 1970, UTC) overrides it, which
 // is how a local test (wrangler dev --var) opens a round today.
 const SEASON = {
     id: 's1',
-    get start() { return Number(process.env.EVENT_START) || Date.UTC(2026, 11, 16); },
+    get start() { return Number(process.env.EVENT_START) || Date.UTC(2026, 11, 18); },
     rounds: 7,
     roundDays: 3,
     seed: 'hanabi-2026',
@@ -126,8 +127,7 @@ function modProblem(slot, mode, bits) {
    decision 2026-12-10). The two groups play different pools, so this is
    settled once, when round 1 opens, from who had signed up before then:
    the small group's players play the other group's pool all season and are
-   ranked with it, and anyone signing up later whose group was merged goes
-   there too. If both groups are under 3, everyone goes to the bigger one
+   ranked with it (sign-up closes at the start, so nobody joins later). If both groups are under 3, everyone goes to the bigger one
    (A on a tie). Before the start nothing is merged.
    roster: { <id>: { modes: { <mode>: { group, at } } } } (roster.json). */
 const MIN_GROUP = 3;

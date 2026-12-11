@@ -66,7 +66,8 @@ exports.handler = async (event) => {
         }
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
         if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
-        if (Date.now() > roundWindow(SEASON.rounds).to) return reply(409, { error: '這一期活動已經結束了', error_en: 'This season is over' });
+        // sign-up closes when round 1 opens (owner's decision 2026-12-10)
+        if (Date.now() >= SEASON.start) return reply(409, { error: '報名已經截止了（活動開始時截止）', error_en: 'Sign-up has closed (it closes when the event starts)' });
 
         let body;
         try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'Bad request' }); }
