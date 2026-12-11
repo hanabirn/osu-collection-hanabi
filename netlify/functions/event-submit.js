@@ -13,7 +13,7 @@
    re-scores every kept replay before the results are shown. */
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
-const { seasonFor, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
+const { seasonFor, TEST_SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not a dump
@@ -43,10 +43,14 @@ exports.handler = async (event) => {
 async function handle(event) {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
     const auth = event.headers.authorization || event.headers.Authorization || '';
-    const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
-    if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
+    // the Discord bot's /submit (discord-interactions.js) calls this function directly with viaDiscord: there is no
+    // sign-in, the player is the one named in the replay (signed up). Only code can set it, not an HTTP request.
+    const viaDiscord = event.viaDiscord === true;
+    let user = viaDiscord ? null : verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
+    if (!user && !viaDiscord) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
     const store = getEventStore();
-    const SEASON = seasonFor(event, user); // ?test: the owner's test round
+    // ?test: the owner's test round (from the bot: only when the Discord user is the owner, event.discordOwner)
+    const SEASON = viaDiscord ? (event.discordOwner && event.queryStringParameters && event.queryStringParameters.test !== undefined ? TEST_SEASON : seasonFor({}, null)) : seasonFor(event, user);
     if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
     const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 
@@ -72,6 +76,12 @@ async function handle(event) {
         const mode = MODES[h.mode];
 
         // who
+        if (viaDiscord) {
+            const roster = (await store.get(`${SEASON.id}/roster.json`, { type: 'json' })) || {};
+            const id = Object.keys(roster).find((k) => String(roster[k].username || '').toLowerCase() === h.player.toLowerCase());
+            if (!id) return reply(403, { error: `重播裡的玩家 ${h.player} 還沒在網站上報名`, error_en: `The player in this replay, ${h.player}, has not signed up on the website` });
+            user = { id, username: roster[id].username };
+        }
         if (h.player.toLowerCase() !== String(user.username || '').toLowerCase()) {
             return reply(403, { error: `這份重播是 ${h.player} 打的，只能交自己的重播`, error_en: `This replay was played by ${h.player}: you can only hand in your own` });
         }

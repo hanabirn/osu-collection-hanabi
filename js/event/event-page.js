@@ -469,7 +469,7 @@
             <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的排名分組：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
-            <li><b>打圖、交成績</b>：下載本輪 5 張圖，打完把重播檔（.osr）拖進活動頁。截止前可以一直刷新成績，只算每張最好的一次。</li>
+            <li><b>打圖、交成績</b>：下載<b>你這一組</b>本輪的 5 張圖，打完交重播檔（.osr）。三種交法，算分完全一樣：<br>・<b>網站</b>：拖進活動頁「本輪圖池」的交成績框<br>・<b>Hanabi 桌面 App</b>（即將推出）：打完自動交<br>・<b>Discord</b>：在伺服器打 <code>/submit</code> 附上重播檔，結果會私訊給你<br>截止前可以一直刷新成績，只算每張最好的一次。</li>
             <li><b>公布</b>：這一輪大家的成績在下一輪開始時一起公布，之前只看得到自己的。</li>
             <li><b>結束</b>：總決賽截止後公布最後名次、頒發獎品。</li></ol></div>
           <div class="ev-col"><h3>📋 規則</h3><ul>
@@ -479,6 +479,8 @@
             <li><b>Mania</b>：只有 4K。每張都可以自己加 MR（鏡像）、FI（Fade In）、FL、HD，加了不會多分；不能開 HR、DT。</li>
             <li><b>每張圖都要開 NF</b>（所有模式）。</li>
             <li>成績要在那一輪的時間內打的（看重播檔裡的時間）。</li>
+            <li>只算<b>你這一組、這一輪</b>的圖：打到另一組的圖池不會算分。</li>
+            <li>只能交自己打的重播：重播檔上的玩家名稱要跟你報名的 osu! 帳號一樣。活動期間請不要改 osu! 名字，改名前打的重播會對不上。</li>
             <li>一個人一個 osu! 帳號，不能代打、不能用外掛或改過的程式。</li>
             <li>重播檔站長都會檢查，有問題的成績不算，嚴重的取消資格。</li></ul></div>
           <div class="ev-col"><h3>🧮 計分</h3>
@@ -510,7 +512,7 @@
             <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
-            <li><b>Play and hand in</b>: download the round\u0027s 5 maps, play, then drop your replays (.osr) on the event page. Until the round closes you can keep improving; your best play on each map counts.</li>
+            <li><b>Play and hand in</b>: download <b>your group\u0027s</b> 5 maps of the round, play, then hand in your replays (.osr). Three ways, scored exactly the same:<br>• <b>Website</b>: drop them in the hand-in box under "This round"<br>• <b>Hanabi desktop app</b> (coming soon): hands them in by itself<br>• <b>Discord</b>: type <code>/submit</code> in the server with the replay attached; the result comes as a DM<br>Until the round closes you can keep improving; your best play on each map counts.</li>
             <li><b>Results</b>: everyone\u0027s scores for a round appear when the next round opens; until then you see only your own.</li>
             <li><b>The end</b>: after the Grand Finals close, the final standings and prizes are announced.</li></ol></div>
           <div class="ev-col"><h3>📋 Rules</h3><ul>
@@ -520,6 +522,8 @@
             <li><b>Mania</b>: 4K only. MR (mirror), FI (Fade In), FL and HD may be added on any map, for no bonus; HR and DT are not allowed.</li>
             <li><b>NF on every map</b>, in every mode.</li>
             <li>A play must be made during its round (the time in the replay).</li>
+            <li>Only <b>your own group\u0027s maps of this round</b> count: plays of the other group\u0027s pool score nothing.</li>
+            <li>Hand in only your own plays: the player name in the replay must match the osu! account you signed up with. Please don\u0027t change your osu! name during the event: replays played before a rename won\u0027t match.</li>
             <li>One player, one osu! account. No playing for someone else, no cheats or modified clients.</li>
             <li>The owner checks replays. Bad scores are removed; serious cases are disqualified.</li></ul></div>
           <div class="ev-col"><h3>🧮 Scoring</h3>

@@ -60,6 +60,9 @@ const LOC = {
     cmd_follow: { en: 'Get a DM when someone updates their published collection', 'zh-TW': '有人更新已發佈的收藏時私訊通知你', 'zh-CN': '有人更新已发布的收藏时私信通知你', ja: '公開コレクションの更新時に DM で通知', fr: 'Recevoir un MP quand quelqu\'un met à jour sa collection', de: 'DM erhalten, wenn jemand seine Sammlung aktualisiert', ru: 'Получать ЛС при обновлении чужой опубликованной коллекции', 'es-ES': 'Recibir un MD cuando alguien actualice su colección publicada', ko: '누군가 공개 컬렉션을 업데이트하면 DM 받기' },
     cmd_unfollow: { en: 'Stop following a publisher', 'zh-TW': '取消追蹤某位發佈者', 'zh-CN': '取消关注某位发布者', ja: '発行者のフォローを解除', fr: 'Ne plus suivre un auteur', de: 'Einem Ersteller nicht mehr folgen', ru: 'Отписаться от автора', 'es-ES': 'Dejar de seguir a un autor', ko: '게시자 팔로우 해제' },
     cmd_following: { en: 'List the publishers you follow', 'zh-TW': '列出你追蹤中的發佈者', 'zh-CN': '列出你关注中的发布者', ja: 'フォロー中の発行者一覧', fr: 'Lister les auteurs que tu suis', de: 'Ersteller auflisten, denen du folgst', ru: 'Список авторов, на которых вы подписаны', 'es-ES': 'Listar los autores que sigues', ko: '팔로우 중인 게시자 목록' },
+    cmd_submit: { en: 'Server event: hand in a replay (.osr); the result comes as a DM', 'zh-TW': '伺服器活動：交重播檔（.osr），結果會私訊給你', 'zh-CN': '服务器活动：交回放文件（.osr），结果会私信给你', ja: 'サーバーイベント：リプレイ（.osr）を提出、結果は DM で届きます', fr: 'Événement du serveur : remettre un replay (.osr), résultat en MP', de: 'Server-Event: Replay (.osr) einreichen, Ergebnis per DM', ru: 'Событие сервера: сдать реплей (.osr), результат придёт в ЛС', 'es-ES': 'Evento del servidor: entrega un replay (.osr), el resultado llega por MD', ko: '서버 이벤트: 리플레이(.osr) 제출, 결과는 DM으로' },
+    opt_submit_replay: { en: 'Your replay file (.osr)', 'zh-TW': '你的重播檔（.osr）', 'zh-CN': '你的回放文件（.osr）', ja: 'リプレイファイル（.osr）', fr: 'Ton fichier replay (.osr)', de: 'Deine Replay-Datei (.osr)', ru: 'Файл реплея (.osr)', 'es-ES': 'Tu archivo de replay (.osr)', ko: '리플레이 파일(.osr)' },
+    opt_submit_test: { en: 'Owner only: the test round', 'zh-TW': '只有站長：測試回合', 'zh-CN': '仅站长：测试回合', ja: '管理者のみ：テストラウンド', fr: 'Propriétaire seulement : manche de test', de: 'Nur Betreiber: Testrunde', ru: 'Только владелец: тестовый раунд', 'es-ES': 'Solo el dueño: ronda de prueba', ko: '운영자 전용: 테스트 라운드' },
     opt_follow_query: { en: 'Publisher name or collection ID', 'zh-TW': '發佈者名稱或收藏 ID', 'zh-CN': '发布者名称或收藏 ID', ja: '発行者名またはコレクション ID', fr: "Nom d'auteur ou ID de collection", de: 'Name oder Sammlungs-ID des Erstellers', ru: 'Имя автора или ID коллекции', 'es-ES': 'Nombre del autor o ID de la colección', ko: '게시자 이름 또는 컬렉션 ID' },
 };
 
@@ -92,6 +95,10 @@ const commands = [
     { name: 'top', ...d('cmd_top'), options: [usernameOpt, modeOpt, { type: 4, name: 'index', required: false, ...d('opt_top_index') }] },
     { name: 'map', ...d('cmd_map'), options: [{ type: 3, name: 'query', required: true, ...d('opt_map_query') }] },
     { name: 'leaderboard', ...d('cmd_leaderboard'), options: [{ type: 3, name: 'query', required: true, ...d('opt_map_query') }, modeOpt] },
+    {
+        name: 'submit', ...d('cmd_submit'),
+        options: [{ type: 11, name: 'replay', required: true, ...d('opt_submit_replay') }, { type: 5, name: 'test', required: false, ...d('opt_submit_test') }],
+    },
     {
         name: 'mappool', ...d('cmd_mappool'),
         options: [

@@ -229,6 +229,70 @@ async function cmdVersus(options, interaction, origin) {
     return startRender(interaction, origin, a.mode || b.mode || '', a.id, b.id);
 }
 
+/* /submit (伺服器活動): hand in a replay file to the server event, like dropping it on the event page.
+   Owner 2026-12-11: the result goes to the player as a DM, never into the channel. The first answer is a
+   private "thinking…" (only the invoker sees it); it then says "sent to your DMs", or holds the result itself
+   when the DM can't be sent (DMs closed). The player is the one named in the replay, who must have signed up
+   on the website (event-submit.js, viaDiscord). Chinese or English, by the invoker's Discord language. */
+function cmdSubmit(options, interaction) {
+    const att = interaction.data && interaction.data.resolved && interaction.data.resolved.attachments
+        && interaction.data.resolved.attachments[L.optVal(options, 'replay')];
+    const zh = /^zh/i.test(interaction.locale || '');
+    const tr = (a, b) => (zh ? a : b);
+    if (!att || !/\.osr$/i.test(att.filename || '')) return L.ephemeral(tr('請附上一個 osu! 重播檔（.osr）。', 'Attach one osu! replay file (.osr).'));
+    if (att.size > 4 * 1024 * 1024) return L.ephemeral(tr('檔案太大了。', 'The file is too big.'));
+    const env = getEnv() || {};
+    const ownerDiscord = env.DISCORD_OWNER_ID || process.env.DISCORD_OWNER_ID;
+    const uid = L.invokerId(interaction);
+    const test = !!L.optVal(options, 'test') && ownerDiscord && String(uid) === String(ownerDiscord);
+    const work = submitInto(interaction, att, tr, test);
+    const ctx = getCtx();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work);
+    return L.json({ type: L.R.DEFERRED_MESSAGE, data: { flags: L.EPHEMERAL } });
+}
+
+async function submitInto(interaction, att, tr, test) {
+    const hook = `https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
+    const say = (content) => fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => null);
+    let text;
+    try {
+        const r = await fetch(att.url);
+        if (!r.ok) throw new Error(`download ${r.status}`);
+        const b64 = Buffer.from(await r.arrayBuffer()).toString('base64');
+        const res = await require('./event-submit').handler({ httpMethod: 'POST', headers: {}, body: b64, viaDiscord: true, discordOwner: test, queryStringParameters: test ? { test: '' } : {} });
+        const data = JSON.parse(res.body || '{}');
+        const pre = test ? '🧪 ' : '';
+        if (res.statusCode >= 300) text = `${pre}❌ ${tr('沒有交到活動', 'Not handed in')}（${att.filename}）
+${tr(data.error || '', data.error_en || data.error || '')}`;
+        else {
+            const sub = data.sub;
+            let title = `#${sub.beatmapId}`;
+            try {
+                const pool = await require('./_blobs-store').getEventStore().get(`${test ? 'test' : 's1'}/pool.json`, { type: 'json' });
+                const p = pool && (pool.rounds[sub.mode][sub.group][sub.round - 1] || []).find((x) => x.id === sub.beatmapId);
+                if (p) title = `${p.title} [${p.version}]`;
+            } catch { /* the id will do */ }
+            const mods = (sub.mods || []).join('') || 'NM';
+            text = `${pre}✅ ${data.again ? tr('這份重播之前已經交過了', 'This replay was already handed in') : tr('已交到活動', 'Handed in to the event')}
+**${title}**（${sub.slot} · ${mods}）
+${tr('遊戲分數', 'Game score')} ${Number(sub.gameScore).toLocaleString('en-US')} · ${tr('活動分數會在下一次算分（每小時）後出現在網站上', 'The event score shows on the website after the next hourly scoring')}：${L.SITE_ORIGIN}/#event`;
+        }
+    } catch (err) {
+        console.error('[discord submit]', err);
+        text = tr('交成績時出錯了，請稍後再試，或到網站交。', 'Something went wrong handing it in. Try again later, or hand it in on the website.');
+    }
+    // the result as a DM; the private reply only points to it (or holds it when the DM can't be sent)
+    const env = getEnv() || {};
+    const token = env.DISCORD_BOT_TOKEN || process.env.DISCORD_BOT_TOKEN;
+    let dm = false;
+    try {
+        const ch = await fetch('https://discord.com/api/v10/users/@me/channels', { method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient_id: L.invokerId(interaction) }) }).then((x) => (x.ok ? x.json() : null));
+        if (ch && ch.id) dm = (await fetch(`https://discord.com/api/v10/channels/${ch.id}/messages`, { method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }) })).ok;
+    } catch { dm = false; }
+    return say(dm ? tr('📬 結果已經私訊給你了。', '📬 The result is in your DMs.') : `${text}
+-# ${tr('（私訊傳不出去，可能是你關掉了伺服器成員的私訊，所以結果放在這裡，只有你看得到）', '(Your DMs could not be reached, so the result is here; only you can see it)')}`);
+}
+
 /* Answer at once ("thinking…"), then render the card and replace the
    placeholder with it: Discord allows 3 s for the first answer, the
    render takes several. */
@@ -1703,6 +1767,7 @@ async function handleInteraction(event) {
                 case 'unfollow': return await cmdUnfollow(options, interaction);
                 case 'following': return await cmdFollowing(interaction);
                 case 'mappool': return await cmdMappool(options, origin);
+                case 'submit': return cmdSubmit(options, interaction);
                 case 'tourneypool': return await cmdTourneypool(options, origin);
                 case 'skin': return await cmdSkin(options, origin);
                 case 'link': return await cmdLink(options, interaction);
