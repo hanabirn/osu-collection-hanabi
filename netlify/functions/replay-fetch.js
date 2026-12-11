@@ -7,6 +7,27 @@
    score, never in bulk, as the API's terms ask. */
 const { getOsuToken } = require('./_osu-auth');
 const { getEnv } = require('./_cf-env');
+const { SERVERS: PRIV, privScoreId } = require('./_private-scores');
+
+async function privateReplay({ server, id }) {
+    const key = `score/${server}/${id}.osr`;
+    const bucket = getEnv()?.R2_REPLAYS ?? null;
+    if (bucket) {
+        try { const hit = await bucket.get(key); if (hit) return ok(new Uint8Array(await hit.arrayBuffer()), 'store'); } catch { /* ask the server */ }
+    }
+    try {
+        const res = await fetch(PRIV[server].replayUrl(id), { headers: { 'User-Agent': 'Hanabi (osu! community site)' } });
+        if (res.status === 404) return fail(404, 'This score has no online replay');
+        if (!res.ok) return fail(502, `${PRIV[server].label} answered ${res.status}`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length < 32 || bytes[0] > 3) return fail(404, 'This score has no online replay');
+        if (bucket) { try { await bucket.put(key, bytes, { httpMetadata: { contentType: 'application/x-osu-replay' } }); } catch { /* serve it anyway */ } }
+        return ok(bytes, server);
+    } catch (err) {
+        console.error('replay-fetch private', server, err);
+        return fail(500, 'Could not get the replay');
+    }
+}
 
 const H = { 'Access-Control-Allow-Origin': '*' };
 const MODES = ['osu', 'taiko', 'fruits', 'mania'];
@@ -22,6 +43,9 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'GET, OPTIONS' }, body: '' };
     const qs = event.queryStringParameters || {};
     const id = String(qs.score || '');
+    // a private server's score (ak:123 Akatsuki, ms:456 Mamestagram; owner 2026-12-11): its own public replay download
+    const priv = privScoreId(id);
+    if (priv) return privateReplay(priv);
     if (!/^\d{1,12}$/.test(id)) return fail(400, 'Missing or invalid score id');
     const mode = MODES.includes(qs.mode) ? qs.mode : null;
     const key = mode ? `score/${mode}/${id}.osr` : `score/${id}.osr`;

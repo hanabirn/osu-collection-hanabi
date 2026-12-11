@@ -306,6 +306,7 @@
     // "https://osu.ppy.sh/scores/123", ".../scores/mania/456" (legacy) or just an id
     function scoreRef(text) {
         const s = String(text || '').trim();
+        if (/^(ak|ms):\d{1,12}$/.test(s)) return { id: s }; // a private server's score (the Discord bot's 🎬 Render)
         let m = s.match(/scores\/(osu|taiko|fruits|mania)\/(\d+)/);
         if (m) return { mode: m[1], id: m[2] };
         m = s.match(/scores\/(\d+)/) || s.match(/^(\d{5,12})$/);

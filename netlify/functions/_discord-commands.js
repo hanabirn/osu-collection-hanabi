@@ -53,6 +53,8 @@ const LOC = {
     opt_farm_mods: { en: 'Mod combo (default NM; ignored for mania)', 'zh-TW': 'mod 組合（預設 NM；mania 無 mod 加成，此選項會被忽略）', 'zh-CN': 'mod 组合（默认 NM；mania 无 mod 加成，此选项会被忽略）', ja: 'mod 構成（既定 NM、mania は無視）', fr: 'Combo de mods (défaut NM ; ignoré en mania)', de: 'Mod-Kombi (Standard NM; für mania ignoriert)', ru: 'Комбо модов (по умолч. NM; для mania игнор.)', 'es-ES': 'Combo de mods (por defecto NM; ignorado en mania)', ko: 'mod 조합 (기본 NM; mania 는 무시)' },
     opt_pp_min: { en: 'Minimum PP (for the chosen mods)', 'zh-TW': '最低 PP（依所選 mod 計算）', 'zh-CN': '最低 PP（按所选 mod 计算）', ja: '最低 PP（選択した mod 基準）', fr: 'PP minimum (pour les mods choisis)', de: 'Minimum-PP (für die gewählten Mods)', ru: 'Минимальный PP (для выбранных модов)', 'es-ES': 'PP mínimo (para los mods elegidos)', ko: '최소 PP (선택한 mod 기준)' },
     opt_pp_max: { en: 'Maximum PP (with only min given, auto = min-min×1.4)', 'zh-TW': '最高 PP（只給 min 時自動抓 min ~ min×1.4）', 'zh-CN': '最高 PP（只给 min 时自动取 min ~ min×1.4）', ja: '最高 PP（min のみ指定で自動 min ~ min×1.4）', fr: 'PP maximum (avec seul min : auto min-min×1.4)', de: 'Maximum-PP (nur min: auto min-min×1.4)', ru: 'Максимальный PP (только min: авто min-min×1.4)', 'es-ES': 'PP máximo (solo con min: auto min-min×1.4)', ko: '최대 PP (min 만 입력 시 자동 min ~ min×1.4)' },
+    opt_server: { en: 'Server: official osu! (default), Akatsuki or Mamestagram', 'zh-TW': '伺服器：官方 osu!（預設）、Akatsuki 或 Mamestagram', 'zh-CN': '服务器：官方 osu!（默认）、Akatsuki 或 Mamestagram', ja: 'サーバー：公式 osu!（既定）、Akatsuki、Mamestagram', fr: 'Serveur : osu! officiel (défaut), Akatsuki ou Mamestagram', de: 'Server: offizielles osu! (Standard), Akatsuki oder Mamestagram', ru: 'Сервер: официальный osu! (по умолч.), Akatsuki или Mamestagram', 'es-ES': 'Servidor: osu! oficial (por defecto), Akatsuki o Mamestagram', ko: '서버: 공식 osu!(기본), Akatsuki 또는 Mamestagram' },
+    opt_type: { en: 'Private servers only: Vanilla (default), Relax or Autopilot', 'zh-TW': '只限私服：一般（預設）、Relax 或 Autopilot', 'zh-CN': '仅限私服：一般（默认）、Relax 或 Autopilot', ja: 'プライベートサーバーのみ：通常（既定）、Relax、Autopilot', fr: 'Serveurs privés seulement : Vanilla (défaut), Relax ou Autopilot', de: 'Nur private Server: Vanilla (Standard), Relax oder Autopilot', ru: 'Только приватные серверы: Vanilla (по умолч.), Relax или Autopilot', 'es-ES': 'Solo servidores privados: Vanilla (por defecto), Relax o Autopilot', ko: '사설 서버 전용: 일반(기본), Relax 또는 Autopilot' },
     opt_link_username: { en: 'osu! name or ID', 'zh-TW': 'osu! 名稱或 ID', 'zh-CN': 'osu! 名称或 ID', ja: 'osu! 名または ID', fr: 'Nom ou ID osu!', de: 'osu!-Name oder ID', ru: 'Имя или ID osu!', 'es-ES': 'Nombre o ID de osu!', ko: 'osu! 이름 또는 ID' },
 
     cmd_collect_channel: { en: 'Build a .osdb collection from osu! links posted in this channel', 'zh-TW': '從這個頻道貼過的 osu! 連結組成一份 .osdb 收藏', 'zh-CN': '从这个频道贴过的 osu! 链接组成一份 .osdb 收藏', ja: 'このチャンネルの osu! リンクから .osdb コレクションを作成', fr: 'Créer une collection .osdb à partir des liens osu! de ce salon', de: 'Aus den osu!-Links in diesem Kanal eine .osdb-Sammlung bauen', ru: 'Собрать .osdb-коллекцию из ссылок osu! в этом канале', 'es-ES': 'Crear una colección .osdb con los enlaces de osu! de este canal', ko: '이 채널의 osu! 링크로 .osdb 컬렉션 만들기' },
@@ -81,18 +83,21 @@ const MODE_CHOICES = [
 ];
 const usernameOpt = { type: 3, name: 'username', required: false, ...d('opt_username') };
 const modeOpt = { type: 3, name: 'mode', required: false, choices: MODE_CHOICES, ...d('opt_mode') };
+// private servers (owner 2026-12-11): netlify/functions/_private-scores.js
+const serverOpt = { type: 3, name: 'server', required: false, choices: [{ name: 'osu! (official)', value: 'osu' }, { name: 'Akatsuki', value: 'akatsuki' }, { name: 'Mamestagram', value: 'mamestagram' }], ...d('opt_server') };
+const typeOpt = { type: 3, name: 'type', required: false, choices: [{ name: 'Vanilla', value: 'vanilla' }, { name: 'Relax', value: 'relax' }, { name: 'Autopilot', value: 'autopilot' }], ...d('opt_type') };
 
 // Option types: 3 = STRING, 4 = INTEGER, 5 = BOOLEAN.
 const commands = [
     { name: 'collection', ...d('cmd_collection'), options: [{ type: 3, name: 'query', required: true, autocomplete: true, ...d('opt_collection_query') }] },
     { name: 'gallery', ...d('cmd_gallery'), options: [{ type: 4, name: 'page', required: false, ...d('opt_page') }] },
-    { name: 'pp', ...d('cmd_pp'), options: [usernameOpt, modeOpt] },
-    { name: 'recent', ...d('cmd_recent'), options: [usernameOpt, modeOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }] },
-    { name: 'rs', ...d('cmd_rs'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }] },
-    { name: 'rt', ...d('cmd_rt'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }] },
-    { name: 'rc', ...d('cmd_rc'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }] },
-    { name: 'rm', ...d('cmd_rm'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }] },
-    { name: 'top', ...d('cmd_top'), options: [usernameOpt, modeOpt, { type: 4, name: 'index', required: false, ...d('opt_top_index') }] },
+    { name: 'pp', ...d('cmd_pp'), options: [usernameOpt, modeOpt, serverOpt, typeOpt] },
+    { name: 'recent', ...d('cmd_recent'), options: [usernameOpt, modeOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }, serverOpt, typeOpt] },
+    { name: 'rs', ...d('cmd_rs'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }, serverOpt, typeOpt] },
+    { name: 'rt', ...d('cmd_rt'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }, serverOpt, typeOpt] },
+    { name: 'rc', ...d('cmd_rc'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }, serverOpt, typeOpt] },
+    { name: 'rm', ...d('cmd_rm'), options: [usernameOpt, { type: 4, name: 'index', required: false, ...d('opt_recent_index') }, serverOpt, typeOpt] },
+    { name: 'top', ...d('cmd_top'), options: [usernameOpt, modeOpt, { type: 4, name: 'index', required: false, ...d('opt_top_index') }, serverOpt, typeOpt] },
     { name: 'map', ...d('cmd_map'), options: [{ type: 3, name: 'query', required: true, ...d('opt_map_query') }] },
     { name: 'leaderboard', ...d('cmd_leaderboard'), options: [{ type: 3, name: 'query', required: true, ...d('opt_map_query') }, modeOpt] },
     {
@@ -141,7 +146,7 @@ const commands = [
     { name: 'follow', ...d('cmd_follow'), options: [{ type: 3, name: 'query', required: true, autocomplete: true, ...d('opt_follow_query') }] },
     { name: 'unfollow', ...d('cmd_unfollow'), options: [{ type: 3, name: 'query', required: true, autocomplete: true, ...d('opt_follow_query') }] },
     { name: 'following', ...d('cmd_following') },
-    { name: 'link', ...d('cmd_link'), options: [{ type: 3, name: 'username', required: true, ...d('opt_link_username') }] },
+    { name: 'link', ...d('cmd_link'), options: [{ type: 3, name: 'username', required: true, ...d('opt_link_username') }, serverOpt] },
     { name: 'unlink', ...d('cmd_unlink') },
     {
         name: 'language', ...d('cmd_language'),

@@ -35,7 +35,8 @@ function hitLine(score, apiMode) {
     return [['300', c.n300], ['100', c.n100], ['50', c.n50], ['miss', c.misses]];
 }
 
-const modsString = (list) => list.filter((m) => m !== 'CL').join('');
+// CL and V2 change nothing in rosu's maths (V2 comes from private servers' stable scores)
+const modsString = (list) => list.filter((m) => m !== 'CL' && m !== 'V2' && m !== 'SV2').join('');
 
 /* score: an osu! API v2 score. apiMode: the ruleset it was set in.
    modList: its mods as acronyms. Returns null when the map file can't be
@@ -55,6 +56,8 @@ async function scoreExtras(score, apiMode, modList) {
         const map = keep(new rosu.Beatmap(text));
         if (map.mode !== mode) map.convert(mode, mods);
         const diff = keep(new rosu.Difficulty({ mods, lazer: false }).calculate(map));
+        // the stars with no mods too, for "5.14★ → 6.80★" (private servers don't always give them)
+        const starsNm = mods ? keep(new rosu.Difficulty({ lazer: false }).calculate(map)).stars : diff.stars;
         const perf = (args) => {
             const p = keep(new rosu.Performance({ mods, lazer: false, ...args }).calculate(diff));
             return p.pp;
@@ -101,7 +104,7 @@ async function scoreExtras(score, apiMode, modList) {
 
         return {
             pp, ppFc, ppIfPassed, progress,
-            stars: diff.stars,
+            stars: diff.stars, starsNm,
             maxCombo: diff.maxCombo,
             cs: ba.cs, ar: ba.ar, od: ba.od, hp: ba.hp,
             keys: mode === MODE_INT.mania ? Math.round(map.cs) : null,

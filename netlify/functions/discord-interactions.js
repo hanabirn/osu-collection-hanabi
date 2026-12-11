@@ -26,6 +26,7 @@ const { buildOsdb, MODE_INT } = require('./_osdb');
 const { messageWithFile } = require('./_discord-attach');
 const L = require('./_discord-lib');
 const BtnExpire = require('./_discord-expire');
+const PRIV = require('./_private-scores');
 
 const { PINK } = L;
 
@@ -68,11 +69,26 @@ async function cmdLanguage(options, interaction) {
 async function cmdLink(options, interaction) {
     const name = String(L.optVal(options, 'username') || '').trim();
     if (!name) return L.ephemeral(t('link_need_name'));
+    // a private server: its name is kept beside the osu! link (link.priv[server]), used when a command picks that server
+    const sv = serverOf(options);
+    if (sv.priv) {
+        const pu = await svUser(sv, null, name, 'osu');
+        if (!pu) return L.ephemeral(t('user_not_found', { name }));
+        const store = getDiscordBotStore();
+        const key = `link:${L.invokerId(interaction)}`;
+        const cur = (await store.get(key, { type: 'json' }).catch(() => null)) || {};
+        await store.setJSON(key, { ...cur, priv: { ...(cur.priv || {}), [sv.server]: { id: pu.id, name: pu.username } } });
+        return L.ephemeral(t('link_done_priv', { name: pu.username, server: sv.priv.label }));
+    }
     const token = await getOsuToken();
     const u = await L.resolveOsuUser(token, name, '');
     if (!u) return L.ephemeral(t('user_not_found', { name }));
-    await getDiscordBotStore().setJSON(`link:${L.invokerId(interaction)}`, {
+    const store = getDiscordBotStore();
+    const key = `link:${L.invokerId(interaction)}`;
+    const cur = (await store.get(key, { type: 'json' }).catch(() => null)) || {};
+    await store.setJSON(key, {
         osuUserId: u.id, osuUsername: u.username, linkedAt: new Date().toISOString(),
+        ...(cur.priv ? { priv: cur.priv } : {}), // private-server names stay
     });
     return L.ephemeral(t('link_done', { name: u.username, id: u.id }));
 }
@@ -83,23 +99,60 @@ async function cmdUnlink(interaction) {
 }
 
 // The osu! identity a /pp|/recent|/top call should act on: explicit arg wins,
-// else the caller's linked account.
-async function resolveWho(options, interaction) {
+// else the caller's linked account (on a private server: the name linked there, else the osu! one).
+async function resolveWho(options, interaction, sv) {
     const arg = String(L.optVal(options, 'username') || '').trim();
     if (arg) return arg;
     const link = await getLink(L.invokerId(interaction));
-    return link ? link.osuUsername : null;
+    if (!link) return null;
+    const priv = sv && sv.priv && link.priv && link.priv[sv.server];
+    return priv ? priv.name : link.osuUsername || null;
+}
+
+/* --- private servers (owner 2026-12-11): Akatsuki, Mamestagram -------- */
+// server / type options of a score command: { server: 'osu' | 'akatsuki' | 'mamestagram', type, priv }
+function serverOf(options) {
+    const name = String(L.optVal(options, 'server') || 'osu');
+    const priv = PRIV.SERVERS[name] || null;
+    const type = priv && PRIV.TYPES.includes(L.optVal(options, 'type')) ? L.optVal(options, 'type') : 'vanilla';
+    return { server: priv ? name : 'osu', type, priv };
+}
+const TYPE_LABEL = { vanilla: '', relax: 'Relax', autopilot: 'Autopilot' };
+const svLabel = (sv) => (sv && sv.priv ? [sv.priv.label, TYPE_LABEL[sv.type]].filter(Boolean).join(' · ') : '');
+const svTag = (sv) => (sv && sv.priv ? `${sv.priv.key}.${sv.type[0]}` : ''); // for a custom_id: ak.v, ms.r …
+const svFromTag = (tag) => {
+    const [k, t1] = String(tag || '').split('.');
+    const server = Object.keys(PRIV.SERVERS).find((n) => PRIV.SERVERS[n].key === k);
+    return server ? { server, priv: PRIV.SERVERS[server], type: PRIV.TYPES.find((x) => x[0] === t1) || 'vanilla' } : { server: 'osu', type: 'vanilla', priv: null };
+};
+async function svUser(sv, token, who, apiMode) {
+    if (!sv.priv) return L.resolveOsuUser(token, who, apiMode);
+    try { return await sv.priv.user(who, apiMode, sv.type); } catch (err) { console.error('[bot] private server', sv.server, err.message); return null; }
+}
+async function svScores(sv, token, userId, kind, apiMode, limit, includeFails, apiVersion) {
+    if (!sv.priv) return fetchScores(token, userId, kind, apiMode, limit, includeFails, apiVersion);
+    const list = await sv.priv.scores(userId, kind, apiMode, sv.type, limit);
+    return PRIV.withOfficialMaps(list, token); // creator, stars, status from osu! (same maps)
+}
+// a private server's profile link and its name in the footer
+function svDecorate(embed, sv, user, apiMode) {
+    if (!sv || !sv.priv || !embed) return embed;
+    if (embed.author && user) embed.author.url = sv.priv.profileUrl(user.id, apiMode, sv.type);
+    const label = svLabel(sv);
+    embed.footer = { ...(embed.footer || {}), text: [label, embed.footer && embed.footer.text].filter(Boolean).join(' · ') };
+    return embed;
 }
 
 /* --- /pp -------------------------------------------------------------- */
 
 async function cmdPp(options, interaction) {
-    const who = await resolveWho(options, interaction);
+    const sv = serverOf(options);
+    const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
     const apiMode = L.API_MODE[L.optVal(options, 'mode')] || 'osu';
 
-    const token = await getOsuToken();
-    const u = await L.resolveOsuUser(token, who, apiMode);
+    const token = sv.priv ? null : await getOsuToken();
+    const u = await svUser(sv, token, who, apiMode);
     if (!u) return L.ephemeral(t('user_not_found', { name: who }));
     const s = u.statistics || {};
     const g = s.grade_counts || {};
@@ -108,9 +161,9 @@ async function cmdPp(options, interaction) {
     const rankChart = L.rankChartUrl(rankHist);
 
     return L.message({
-        author: L.osuAuthor(u, apiMode),
-        title: `${L.modeTag(apiMode) ? L.modeTag(apiMode) + ' ' : ''}${u.username} — ${L.MODE_LABEL[apiMode]}`,
-        url: `https://osu.ppy.sh/users/${u.id}/${apiMode}`,
+        author: sv.priv ? { ...L.osuAuthor(u, apiMode), url: sv.priv.profileUrl(u.id, apiMode, sv.type) } : L.osuAuthor(u, apiMode),
+        title: `${L.modeTag(apiMode) ? L.modeTag(apiMode) + ' ' : ''}${u.username} — ${L.MODE_LABEL[apiMode]}${sv.priv ? ` (${svLabel(sv)})` : ''}`,
+        url: sv.priv ? sv.priv.profileUrl(u.id, apiMode, sv.type) : `https://osu.ppy.sh/users/${u.id}/${apiMode}`,
         color: L.rankColor(s.global_rank),
         thumbnail: u.avatar_url ? { url: u.avatar_url } : undefined,
         image: rankChart ? { url: rankChart } : undefined,
@@ -125,7 +178,7 @@ async function cmdPp(options, interaction) {
             { name: t('f_playtime'), value: playHours, inline: true },
             { name: t('f_grades'), value: `${L.GRADE_EMOJI.SS}${L.fmtNum(g.ss || 0)} ${L.GRADE_EMOJI.SSH}${L.fmtNum(g.ssh || 0)} ${L.GRADE_EMOJI.S}${L.fmtNum(g.s || 0)} ${L.GRADE_EMOJI.SH}${L.fmtNum(g.sh || 0)} ${L.GRADE_EMOJI.A}${L.fmtNum(g.a || 0)}`, inline: false },
         ],
-        footer: L.siteFooter(rankChart ? t('footer_rank_trend') : t('api_v2')),
+        footer: L.siteFooter(sv.priv ? svLabel(sv) : rankChart ? t('footer_rank_trend') : t('api_v2')),
     });
 }
 
@@ -151,6 +204,12 @@ const hasReplay = (x) => !!x && x.replay !== false && x.has_replay !== false;
 function scoreActionRow(score, apiMode, origin) {
     const setId = (score.beatmapset && score.beatmapset.id) || (score.beatmap && score.beatmap.beatmapset_id);
     const btns = [];
+    // a private server's score (ak:… / ms:…): ➕ and 🎬 only; the score card, 🆚 and the site's page read the score from osu!
+    if (PRIV.privScoreId(score.id)) {
+        if (setId) btns.push({ type: 2, style: 2, label: t('btn_fav'), custom_id: `fav|${setId}` });
+        if (hasReplay(score)) btns.push({ type: 2, style: 2, label: t('btn_render'), custom_id: `rend|${apiMode}|${score.id}` });
+        return btns.length ? [{ type: 1, components: btns }] : [];
+    }
     if (score.id) btns.push({ type: 2, style: 1, label: t('btn_card'), custom_id: `card|${apiMode}|${score.id}` });
     if (setId) btns.push({ type: 2, style: 2, label: t('btn_fav'), custom_id: `fav|${setId}` });
     // 🎬 Render: only when osu! keeps this score's replay
@@ -383,7 +442,7 @@ function topScoreEmbed(s, rank, apiMode) {
         url: bm.url || (bm.id ? `https://osu.ppy.sh/b/${bm.id}` : undefined),
         description: [
             `${L.gradeTag(s.rank)}${modStr ? ' ' + modStr : ''}${mods.length ? ` **+${mods.join('')}**` : ''} · ${acc} · **${pp}**`,
-            `${bm.difficulty_rating != null ? Number(bm.difficulty_rating).toFixed(2) : '?'}★ · ${L.ago(s.created_at)}`,
+            `${bm.difficulty_rating ? Number(bm.difficulty_rating).toFixed(2) : '?'}★ · ${L.ago(s.created_at)}`,
         ].join('\n'),
         thumbnail: { url: covers['list@2x'] || covers.list || covers.card || undefined },
         color: L.srColor(bm.difficulty_rating),
@@ -392,24 +451,36 @@ function topScoreEmbed(s, rank, apiMode) {
 
 // { id, username, avatar_url } is enough — the component path (no fresh
 // osu! API user lookup) only has that much.
-function topPage(u, apiMode, scores, page) {
+function topPage(u, apiMode, scores, page, sv) {
     const total = Math.min(scores.length, TOP_MAX);
     const pages = Math.max(1, Math.ceil(total / TOP_PER_PAGE));
     page = Math.max(0, Math.min(pages - 1, Number(page) || 0));
     const start = page * TOP_PER_PAGE;
+    const priv = sv && sv.priv;
 
     const embeds = scores.slice(start, start + TOP_PER_PAGE)
         .map((s, i) => topScoreEmbed(s, start + i + 1, apiMode));
-    if (embeds[0]) embeds[0].author = L.osuAuthor(u, apiMode);
+    if (embeds[0]) embeds[0].author = priv ? { ...L.osuAuthor(u, apiMode), url: priv.profileUrl(u.id, apiMode, sv.type) } : L.osuAuthor(u, apiMode);
     const last = embeds[embeds.length - 1];
     if (last) {
-        last.footer = L.siteFooter(`${t('top_title', { name: u.username, mode: L.MODE_LABEL[apiMode], n: total })} · ${page + 1}/${pages}`);
+        const mode = `${L.MODE_LABEL[apiMode]}${priv ? ` (${svLabel(sv)})` : ''}`;
+        last.footer = L.siteFooter(`${t('top_title', { name: u.username, mode, n: total })} · ${page + 1}/${pages}`);
     }
 
-    const cid = (p) => `top|${u.id}|${apiMode}|${Math.max(0, p)}|${encodeURIComponent(u.username)}`;
+    // a private server's page buttons carry the server instead of the name (looked up again: names can be long)
+    const cid = (p) => (priv ? `top|${u.id}|${apiMode}|${Math.max(0, p)}||${svTag(sv)}` : `top|${u.id}|${apiMode}|${Math.max(0, p)}|${encodeURIComponent(u.username)}`).slice(0, 100);
     const pageScores = scores.slice(start, start + TOP_PER_PAGE);
     const components = [];
-    if (pageScores.some((x) => x.id)) {
+    if (priv) {
+        // no score card here (it reads the score from osu!); 🎬 Render works from the server's replay
+        const withReplay = pageScores.map((x, i) => ({ x, n: start + i + 1 })).filter((o) => o.x.id && hasReplay(o.x));
+        if (withReplay.length) {
+            components.push({ type: 1, components: [{
+                type: 3, custom_id: 'rendsel', placeholder: t('render_pick'),
+                options: withReplay.map(({ x, n }) => ({ label: `#${n} ${(x.beatmapset && x.beatmapset.title) || ''} [${(x.beatmap && x.beatmap.version) || ''}]`.slice(0, 100), value: `${apiMode}|${x.id}` })),
+            }] });
+        }
+    } else if (pageScores.some((x) => x.id)) {
         components.push({ type: 1, components: [{
             type: 3,
             custom_id: 'cardsel',
@@ -497,16 +568,29 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
     } else if (bm.cs != null) {
         attrLine = mode === 'mania' ? `${Math.round(bm.cs)}K OD ${bm.accuracy} HP ${bm.drain}` : `CS ${bm.cs} AR ${bm.ar} OD ${bm.accuracy} HP ${bm.drain}`;
     }
-    // length · BPM · stars, each behind its icon, then the map numbers
-    const mapLine = [`${L.INFO_EMOJI.len} ${L.fmtLen(len)}`, `${L.INFO_EMOJI.bpm} ${trimNum(bpm, 0)} BPM`,
-        stars != null ? `${L.INFO_EMOJI.star} ${Number(stars).toFixed(2)}` : '', attrLine].filter(Boolean).join(' · ');
+    // length · BPM · the map numbers (with the mods) on their own line in a dark code box, as on Bathbot
+    // (owner 2026-12-11); the stars are in the title
+    const mapLine = '`' + [L.fmtLen(len), `${trimNum(bpm, 0)} BPM`, attrLine].filter(Boolean).join(' · ') + '`';
+    // "5.14★ → 6.80★" when the mods change the stars (owner 2026-12-11)
+    const starsNm = ex && ex.starsNm != null ? ex.starsNm : (bm.difficulty_rating || null);
+    const starTxt = stars == null ? '' : starsNm != null && Math.abs(starsNm - stars) >= 0.005
+        ? `${Number(starsNm).toFixed(2)}★ → ${Number(stars).toFixed(2)}★` : `${Number(stars).toFixed(2)}★`;
+    // mania: the MAX : 300 ratio (owner 2026-12-11)
+    let ratio = '';
+    if (mode === 'mania') {
+        try {
+            const c = require('./_score-calc').hitCounts(score, 3);
+            if (c.n300 > 0) ratio = `ratio **${(c.nGeki / c.n300).toFixed(2)}**:1`;
+            else if (c.nGeki > 0) ratio = 'ratio **∞**';
+        } catch { /* no ratio */ }
+    }
 
     const lines = [
         // ### heading: Discord sizes emojis with the text, so the grade and
         // mod badges come out larger than on a normal line.
         `### ${passed ? L.gradeTag(score.rank) : '**F**'}${modStr ? ' ' + modStr : ''} · ${L.fmtNum(score.total_score || score.score || score.legacy_total_score || 0)}`,
         [ppPart, `**${L.fmtNum(score.max_combo)}x**${maxCombo ? `/${L.fmtNum(maxCombo)}x` : ''}`, acc].join(' · '),
-        hits || `${missCount} ❌`,
+        [hits || `${missCount} ❌`, ratio].filter(Boolean).join(' · '),
         mapLine,
     ];
     if (!passed && ex && ex.progress != null) {
@@ -532,7 +616,7 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
             url: `https://osu.ppy.sh/users/${user.id}/${mode}`,
             icon_url: flagImageUrl(user.country_code) || user.avatar_url || undefined,
         } : undefined,
-        title: `${heading ? heading + ' · ' : ''}${bs.artist || ''} - ${bs.title || ''} [${bm.version || ''}]${stars != null ? ` [${Number(stars).toFixed(2)}★]` : ''}`.slice(0, 250),
+        title: `${heading ? heading + ' · ' : ''}${bs.artist || ''} - ${bs.title || ''} [${bm.version || ''}]${starTxt ? ` [${starTxt}]` : ''}`.slice(0, 250),
         url: bm.url || (bm.id ? `https://osu.ppy.sh/b/${bm.id}` : undefined),
         description: lines.filter(Boolean).join('\n'),
         thumbnail: { url: covers['list@2x'] || covers.list || covers.card || undefined },
@@ -604,18 +688,19 @@ async function fetchRankedDate(token, score) {
 }
 
 async function cmdRecent(options, interaction, origin, forcedMode) {
-    const who = await resolveWho(options, interaction);
+    const sv = serverOf(options);
+    const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
     const apiMode = forcedMode || L.API_MODE[L.optVal(options, 'mode')] || 'osu';
     const idx = Math.max(1, Math.min(50, Number(L.optVal(options, 'index')) || 1));
 
     return deferInto(interaction, async () => {
         const token = await getOsuToken();
-        const u = await L.resolveOsuUser(token, who, apiMode);
+        const u = await svUser(sv, token, who, apiMode);
         if (!u) return t('user_not_found', { name: who });
 
-        const scores = await fetchScores(token, u.id, 'recent', apiMode, 50, true, '20240529');
-        if (!scores.length) return t('recent_none', { name: u.username, mode: L.MODE_LABEL[apiMode] });
+        const scores = await svScores(sv, token, u.id, 'recent', apiMode, 50, true, '20240529');
+        if (!scores.length) return t('recent_none', { name: u.username, mode: `${L.MODE_LABEL[apiMode]}${sv.priv ? ` (${svLabel(sv)})` : ''}` });
         const at = Math.min(idx, scores.length) - 1;
         const score = scores[at];
         // Tries: this play plus the older ones right before it on the same map.
@@ -628,7 +713,7 @@ async function cmdRecent(options, interaction, origin, forcedMode) {
             scoreExtras(score, score.mode || apiMode, L.modsList(score.mods)),
             fetchRankedDate(token, score),
         ]);
-        const embed = detailedScoreEmbed(score, u, apiMode, ex, { tries, rankedDate });
+        const embed = svDecorate(detailedScoreEmbed(score, u, apiMode, ex, { tries, rankedDate }), sv, u, apiMode);
         return { embed, components: scoreActionRow(score, apiMode, origin) };
     });
 }
@@ -685,38 +770,40 @@ async function cmdHelp(interaction) {
 }
 
 async function cmdTop(options, interaction, origin) {
-    const who = await resolveWho(options, interaction);
+    const sv = serverOf(options);
+    const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
     const apiMode = L.API_MODE[L.optVal(options, 'mode')] || 'osu';
     const idxOpt = L.optVal(options, 'index');
+    const modeName = `${L.MODE_LABEL[apiMode]}${sv.priv ? ` (${svLabel(sv)})` : ''}`;
 
     // one score in detail: the same embed as /rs (deferred: it reads the map file)
     if (idxOpt != null) {
         const idx = Math.max(1, Math.min(100, Number(idxOpt) || 1));
         return deferInto(interaction, async () => {
             const token = await getOsuToken();
-            const u = await L.resolveOsuUser(token, who, apiMode);
+            const u = await svUser(sv, token, who, apiMode);
             if (!u) return t('user_not_found', { name: who });
-            const scores = await fetchScores(token, u.id, 'best', apiMode, idx, false, '20240529');
-            if (scores.length < idx) return t('top_no_nth', { name: u.username, idx, mode: L.MODE_LABEL[apiMode] });
+            const scores = await svScores(sv, token, u.id, 'best', apiMode, idx, false, '20240529');
+            if (scores.length < idx) return t('top_no_nth', { name: u.username, idx, mode: modeName });
             const score = scores[idx - 1];
             const { scoreExtras } = require('./_score-calc');
             const [ex, rankedDate] = await Promise.all([
                 scoreExtras(score, apiMode, L.modsList(score.mods)),
                 fetchRankedDate(token, score),
             ]);
-            const embed = detailedScoreEmbed(score, u, apiMode, ex, { heading: `#${idx}`, rankedDate });
+            const embed = svDecorate(detailedScoreEmbed(score, u, apiMode, ex, { heading: `#${idx}`, rankedDate }), sv, u, apiMode);
             return { embed, components: scoreActionRow(score, apiMode, origin) };
         });
     }
 
     const token = await getOsuToken();
-    const u = await L.resolveOsuUser(token, who, apiMode);
+    const u = await svUser(sv, token, who, apiMode);
     if (!u) return L.ephemeral(t('user_not_found', { name: who }));
 
-    const scores = await fetchScores(token, u.id, 'best', apiMode, TOP_MAX, false);
-    if (!scores.length) return L.ephemeral(t('top_none', { name: u.username, mode: L.MODE_LABEL[apiMode] }));
-    const v = topPage(u, apiMode, scores, 0);
+    const scores = await svScores(sv, token, u.id, 'best', apiMode, TOP_MAX, false);
+    if (!scores.length) return L.ephemeral(t('top_none', { name: u.username, mode: modeName }));
+    const v = topPage(u, apiMode, scores, 0, sv);
     return L.message(v.embeds, v.components);
 }
 
@@ -1539,7 +1626,7 @@ async function handleComponent(interaction, origin) {
     if (id.startsWith('rend|') || id === 'rendsel') {
         const raw = id === 'rendsel' ? `rend|${String(((interaction.data && interaction.data.values) || [])[0] || '')}` : id;
         const [, mode, scoreId] = raw.split('|');
-        if (!/^\d{1,20}$/.test(scoreId || '')) return L.json({ type: L.R.DEFERRED_UPDATE });
+        if (!/^\d{1,20}$/.test(scoreId || '') && !PRIV.privScoreId(scoreId)) return L.json({ type: L.R.DEFERRED_UPDATE }); // ak:… / ms:…: a private server's
         return startRender(interaction, origin, L.API_MODE[mode] ? L.API_MODE[mode] : '', scoreId);
     }
     // 🌐 under a site-update announcement: cltr|<entry id>, the picked language as the value
@@ -1573,22 +1660,28 @@ async function handleComponent(interaction, origin) {
     // /top pagination: top|<userId>|<mode>|<page>|<usernameEncoded>. No fresh
     // osu! user lookup here — the username came along in the custom_id and
     // a.ppy.sh/<id> is a stable avatar URL, so this is one osu! API call.
+    // top|<userId>|<mode>|<page>||<server tag>: a private server's (the user is looked up there again)
     if (id.startsWith('top|')) {
-        const [, userId, mode, pageS, nameEnc] = id.split('|');
+        const [, userId, mode, pageS, nameEnc, tag] = id.split('|');
         const apiMode = L.API_MODE[mode] || 'osu';
-        const username = nameEnc ? decodeURIComponent(nameEnc) : `#${userId}`;
+        const sv = svFromTag(tag);
+        let username = nameEnc ? decodeURIComponent(nameEnc) : `#${userId}`;
+        let u = { id: userId, username, avatar_url: `https://a.ppy.sh/${userId}` };
         let scores;
         try {
             const token = await getOsuToken();
-            scores = await fetchScores(token, userId, 'best', apiMode, TOP_MAX, false);
+            if (sv.priv) {
+                const pu = await svUser(sv, token, userId, apiMode);
+                if (pu) { u = pu; username = pu.username; }
+            }
+            scores = await svScores(sv, token, userId, 'best', apiMode, TOP_MAX, false);
         } catch {
             return L.updateMessage({ title: t('top_none', { name: username, mode: L.MODE_LABEL[apiMode] }), color: PINK });
         }
         if (!scores || !scores.length) {
             return L.updateMessage({ title: t('top_none', { name: username, mode: L.MODE_LABEL[apiMode] }), color: PINK });
         }
-        const u = { id: userId, username, avatar_url: `https://a.ppy.sh/${userId}` };
-        const v = topPage(u, apiMode, scores, Number(pageS) || 0);
+        const v = topPage(u, apiMode, scores, Number(pageS) || 0, sv);
         return L.updateMessage(v.embeds, v.components);
     }
 
@@ -1782,3 +1875,6 @@ async function handleInteraction(event) {
         return L.ephemeral(t('error_generic', { msg: String((err && err.message) || err).slice(0, 200) }));
     }
 }
+
+// for local previews of the embeds (scripts, tests); not used by the bot
+exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf };
