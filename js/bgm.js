@@ -438,8 +438,27 @@
         msg = L('loading'); draw();
         try { lib = await make(); } catch { lib = null; }
         if (!lib || !(lib.sets.size + lib.other.length)) { lib = null; msg = L('empty'); draw(); return false; }
-        msg = ''; buildQueue(); draw(); if (play) next();
+        msg = ''; buildQueue(); draw(); if (play) resumeOrNext();
         return true;
+    }
+    // The page reloads (a new site version, the app's 立即更新): the song that was playing goes on from where it
+    // was, not the next one. Kept per tab (sessionStorage), read once, only if fresh.
+    const RESUME = 'bgm_resume_v1';
+    function keepPlace() {
+        if (!cur || !cur.set) return;
+        try { sessionStorage.setItem(RESUME, JSON.stringify({ name: cur.set.name, t: audio.currentTime || 0, paused: audio.paused, at: Date.now() })); } catch { /* ignore */ }
+    }
+    setInterval(() => { if (cur && !audio.paused) keepPlace(); }, 3000);
+    addEventListener('pagehide', keepPlace);
+    function resumeOrNext() {
+        let r = null;
+        try { r = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME); } catch { r = null; }
+        const i = r && Date.now() - r.at < 30 * 60000 ? order.findIndex((k) => queue[k].set.name === r.name) : -1;
+        if (i < 0) return next();
+        if (r.paused) { pos = i - 1; draw(); return; } // it was paused: the play button starts that song
+        const seek = () => { try { if (r.t > 1 && r.t < (audio.duration || Infinity) - 2) audio.currentTime = r.t; } catch { /* ignore */ } };
+        audio.addEventListener('loadedmetadata', seek, { once: true });
+        playAt(i);
     }
     async function resume() {
         const h = saved; if (!h) return;

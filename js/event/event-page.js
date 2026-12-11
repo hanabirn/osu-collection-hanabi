@@ -48,6 +48,17 @@
 
     // rules first (owner 2026-12-10): visitors learn how it works and sign up before the pool
     const S = { test: false, mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null };
+    // where the visitor was (test round, tab, mode, group) survives a reload in this browser tab, e.g. a new site
+    // version: the owner in the test round was sent back to the real event and thought the sign-ups were gone
+    const PLACE = 'hanabi-event-place';
+    try {
+        const p = JSON.parse(sessionStorage.getItem(PLACE)) || {};
+        if (['info', 'who', 'pool', 'review'].includes(p.view)) S.view = p.view;
+        if (p.mode) S.mode = p.mode;
+        if (p.group) S.group = p.group;
+        S.wantTest = !!p.test; // applied once we know the visitor is the owner
+    } catch { /* fresh */ }
+    const keepPlace = () => { try { sessionStorage.setItem(PLACE, JSON.stringify({ test: S.test, view: S.view, mode: S.mode, group: S.group })); } catch { /* ignore */ } };
     const root = () => document.getElementById('event-root');
 
     /* ---------- time ---------- */
@@ -134,6 +145,7 @@
     function render() {
         const el = root();
         if (!el) return;
+        keepPlace();
         if (!S.data) {
             el.innerHTML = `<div class="ev"><div class="ev-empty">${S.loading ? L('載入中…', 'Loading…') : esc(S.error || L('活動資料載入失敗', 'Could not load the event'))}</div></div>`;
             return;
@@ -853,6 +865,8 @@
 
     window.ensureEventPage = function ensureEventPage() {
         if (!root()) return;
+        if (S.wantTest) { S.wantTest = false; if (isOwner()) S.test = true; }
+        if (S.view === 'review' && !isOwner()) S.view = 'info';
         if (isOwner() && !RV.data) loadReview();
         if (!S.data && !S.loading) { render(); load(); } else render();
         clearInterval(S.timer);
