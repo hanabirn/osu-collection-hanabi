@@ -17,3 +17,4 @@ worker/vendor/
 # server event: drawn pool with its secret seed (never commit)
 .event-private/
 desktop/dist-app/
+js/event/i18n/

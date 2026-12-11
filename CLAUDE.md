@@ -12,6 +12,11 @@
 - Check every language (8 locales in `js/i18n/`): German, Spanish, French and
   Russian labels run much wider than Chinese. No text may overflow or be cut.
 - Phones get one column; check about 390px wide too.
+- The event page (js/event/) writes text as `L(繁中, English)`. Other languages come from
+  `scripts/event-i18n/<lang>.json`, keyed by the Traditional sentence (zh-Hans is made by OpenCC;
+  hand fixes in `scripts/event-i18n/zh-Hans.json`). After changing any event text, run
+  `node scripts/event-i18n.mjs`: it lists sentences each language lacks or that are out of date.
+  Fill them in the same turn. A missing one shows in English.
 - Images: use covers in the shape they are shown at, at 2x resolution
   (`card@2x`, `slimcover@2x`, `cover@2x`), never a small cover stretched.
 

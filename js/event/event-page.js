@@ -7,8 +7,10 @@
    browser, with the site's replay engine (loaded on first use) and
    js/event/event-score.js; the official one comes from the hourly job
    (scripts/event-score.mjs), which runs the same code.
-   Season 1 is in Chinese and English only (owner's decision): Chinese for
-   zh / zh-Hans, English for every other site language. */
+   Languages (owner 2026-12-12: all 9 site languages, added in steps): L(繁中, English) in the code; every
+   other language comes from js/event/i18n/<lang>.js, made by scripts/event-i18n.mjs (zh-Hans from the
+   Traditional text by OpenCC, the rest from scripts/event-i18n/<lang>.json, keyed by the Traditional
+   sentence). A sentence with no translation shows in English. */
 (function () {
     const API = '/.netlify/functions/';
     const MODES = [
@@ -24,11 +26,55 @@
     const SV2 = 536870912;
     const LOCAL_KEY = 'hanabi-event-s1-scores'; // replay md5 -> the score this browser worked out
 
-    const zh = () => typeof siteLang === 'string' && /^zh/.test(siteLang);
-    const L = (a, b) => (zh() ? a : b);
+    const LANG = () => (typeof siteLang === 'string' && siteLang) || 'zh';
+    const EV_LANGS = ['zh-Hans', 'ja', 'ko']; // the languages with a js/event/i18n/<lang>.js
+    const DICTS = (window.EVENT_I18N = window.EVENT_I18N || {});
+    const dict = () => DICTS[LANG()] || null;
+    const zh = () => LANG() === 'zh'; // Traditional, the text written in the code
+    const cjk = () => /^(zh|ja|ko)/.test(LANG());
+    const LOCALE = () => ({ zh: 'zh-TW', 'zh-Hans': 'zh-CN', ja: 'ja-JP', ko: 'ko-KR', en: 'en-GB' }[LANG()] || LANG());
+    // a translation of the Traditional sentence a; keys with {0} {1} … stand for the parts filled in at run time
+    const PATS = new Map();
+    function tr(D, a) {
+        if (Object.prototype.hasOwnProperty.call(D.s, a)) return D.s[a];
+        let pats = PATS.get(D);
+        if (!pats) {
+            pats = Object.keys(D.s).filter((k) => /\{\d+\}/.test(k)).map((k) => {
+                const names = [];
+                const body = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{(\d+)\\\}/g, (_, n) => { names.push(+n); return '([\\s\\S]*?)'; });
+                return { re: new RegExp('^' + body + '$'), names, out: D.s[k], lit: k.replace(/\{\d+\}/g, '').length };
+            }).sort((x, y) => y.lit - x.lit);
+            PATS.set(D, pats);
+        }
+        for (const q of pats) {
+            const m = q.re.exec(a);
+            if (m) { const v = {}; q.names.forEach((n, i) => { v[n] = m[i + 1]; }); return q.out.replace(/\{(\d+)\}/g, (_, n) => v[n] ?? ''); }
+        }
+        return null;
+    }
+    const L = (a, b) => {
+        if (zh()) return a;
+        const D = dict();
+        const t = D ? tr(D, a) : null;
+        return t != null ? t : b;
+    };
+    // a language's file is loaded on first use; the page draws again when it is in
+    const dictLoading = {};
+    function needDict() {
+        const lang = LANG();
+        if (!EV_LANGS.includes(lang) || DICTS[lang] || dictLoading[lang]) return;
+        dictLoading[lang] = true;
+        const sc = document.createElement('script');
+        sc.src = `js/event/i18n/${lang}.js`;
+        sc.onload = () => render();
+        sc.onerror = () => { dictLoading[lang] = false; };
+        document.head.appendChild(sc);
+    }
+    // the round's own name in this language (null: use the English code or full name)
+    const localRound = (i) => (zh() ? ROUND_ZH[i] : (dict() && dict().rounds && dict().rounds[i]) || null);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => Math.round(n).toLocaleString('en-US');
-    const roundName = (i) => (zh() ? `${ROUND_ZH[i]} <em class="ev-rc">${ROUND_CODE[i]}</em>` : ROUND_FULL[i]);
+    const roundName = (i) => (localRound(i) ? `${localRound(i)} <em class="ev-rc">${ROUND_CODE[i]}</em>` : ROUND_FULL[i]);
     const groupName = (mode, g) => L(`${GROUPS[mode][g === 'B' ? 1 : 0]} 位數`, `${GROUPS[mode][g === 'B' ? 1 : 0]} digit`);
     const flag = (cc) => (cc ? `<img class="ev-flag" src="https://flagcdn.com/${esc(String(cc).toLowerCase())}.svg" alt="">` : '');
     const me = () => (typeof getLoggedInOsuUser === 'function' ? getLoggedInOsuUser() : null);
@@ -38,9 +84,9 @@
         for (let i = stops.length - 1; i >= 0; i--) if (s >= stops[i][0]) return stops[i][1];
         return stops[0][1];
     };
-    const day = (t) => new Date(t).toLocaleDateString(zh() ? 'zh-TW' : 'en-GB', { month: zh() ? 'numeric' : 'short', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
+    const day = (t) => new Date(t).toLocaleDateString(LOCALE(), { month: cjk() ? 'numeric' : 'short', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
     // the server sends each message in Chinese (error) and English (error_en)
-    const errText = (data, status) => (zh() ? data.error : data.error_en || data.error) || `HTTP ${status}`;
+    const errText = (data, status) => (zh() ? data.error : LANG() === 'zh-Hans' && dict() && data.error ? [...data.error].map((c) => dict().chars[c] || c).join('') : data.error_en || data.error) || `HTTP ${status}`;
     // already downloaded: in the app, what is in the visitor's osu! (Songs, osu!.db, lazer); in a browser,
     // maps downloaded from this site or in an osu!.db they picked (js/local-db-match.js)
     const have = (setId) => typeof isLocalDbMatched === 'function' && isLocalDbMatched(Number(setId));
@@ -121,7 +167,7 @@
         const E = window.eventSim;
         const list = [{ t: E.START - 2 * 86400000, zh: '報名中', en: 'Sign-up' }];
         for (let r = 1; r <= E.ROUNDS; r++) {
-            list.push({ t: E.roundStart(r) + 36 * 3600000, zh: ROUND_ZH[r - 1], en: ROUND_CODE[r - 1] });
+            list.push({ t: E.roundStart(r) + 36 * 3600000, zh: ROUND_ZH[r - 1], en: ROUND_CODE[r - 1], round: r - 1 });
             list.push({ t: E.roundEnd(r) + 10 * 60000, zh: '算分中', en: 'Scoring', sub: true });
         }
         list.push({ t: E.END + 86400000, zh: '賽季結束', en: 'Over' });
@@ -134,7 +180,7 @@
         const E = window.eventSim;
         if (!E) return `<div class="ev-simbar on"><span>${L('載入模擬中…', 'Loading the simulation…')}</span></div>`;
         const t = S.sim.t;
-        const when = new Date(t).toLocaleString(zh() ? 'zh-TW' : 'en-GB', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+        const when = new Date(t).toLocaleString(LOCALE(), { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
         const ph = simPhases();
         let cur = 0; ph.forEach((p, i) => { if (t >= p.t - 1) cur = i; });
         return `<div class="ev-simbar on">
@@ -144,7 +190,7 @@
               <button data-simstep="-1">${L('◀ 6 小時', '◀ 6 h')}</button><button data-simstep="1">${L('6 小時 ▶', '6 h ▶')}</button>
               <span class="ev-sim-note">${L('時間、圖池、玩家和成績都是假的，只在這個分頁；不會影響正式活動，也不會交出任何東西。', 'Time, pool, players and scores are all made up, in this tab only: the real event is untouched and nothing is handed in.')}</span></div>
             <input type="range" class="ev-sim-range" data-simrange min="${E.START - 3 * 86400000}" max="${E.END + 2 * 86400000}" step="3600000" value="${t}">
-            <div class="ev-sim-phases">${ph.map((p, i) => `<button data-simt="${p.t}" class="${i === cur ? 'on' : ''}${p.sub ? ' sub' : ''}">${esc(L(p.zh, p.en))}</button>`).join('')}</div>
+            <div class="ev-sim-phases">${ph.map((p, i) => `<button data-simt="${p.t}" class="${i === cur ? 'on' : ''}${p.sub ? ' sub' : ''}">${esc(p.round != null ? localRound(p.round) || p.en : L(p.zh, p.en))}</button>`).join('')}</div>
           </div>`;
     }
     function simNote(text) {
@@ -224,6 +270,7 @@
     function render() {
         const el = root();
         if (!el) return;
+        needDict();
         keepPlace();
         if (!S.data) {
             el.innerHTML = `<div class="ev"><div class="ev-empty">${S.loading ? L('載入中…', 'Loading…') : esc(S.error || L('活動資料載入失敗', 'Could not load the event'))}</div></div>`;
@@ -234,7 +281,7 @@
         const before = nowT() < d.start;
         const shownRound = now || (before ? 1 : d.rounds);
         const cdText = before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
-            : now ? `<small>${d.test ? L('測試回合', 'Test round') : L(ROUND_ZH[now - 1], ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
+            : now ? `<small>${d.test ? L('測試回合', 'Test round') : (localRound(now - 1) || ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
             : `<small>${L('第一期已經結束', 'Season 1 is over')}</small><b>${L('感謝參加！', 'Thanks for playing!')}</b>`;
         const signed = (S.mine && S.mine.modes) || {};
         el.innerHTML = `<div class="ev">
@@ -244,7 +291,7 @@
             <div class="ev-seg" data-k="group">${['A', 'B'].map((g) => `<button data-v="${g}" class="${g === S.group ? 'on' : ''}" ${d.mergedInto && d.mergedInto[g] !== g ? `disabled title="${L('人數不到 3 人，已併到另一組', 'Fewer than 3 players: merged into the other group')}"` : ''}>${groupName(S.mode, g)}</button>`).join('')}</div>
             <div class="ev-cd">${cdText}</div>
           </div>
-          <div class="ev-lang">🌐 ${L('第一期活動只先支援中文和英文，下一期會加入更多語言。', 'Season 1 is in Chinese and English only. More languages are coming next season.')}</div>
+          ${zh() || LANG() === 'en' || EV_LANGS.includes(LANG()) ? '' : `<div class="ev-lang">🌐 The event page is not in your language yet, so it is shown in English. More languages are coming soon.</div>`}
           ${simAllowed() ? simBar() : ''}
           ${isOwner() && !S.sim ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
           ${d.test ? '' : `<div class="ev-timeline">${ROUND_ZH.map((_, i) => {
@@ -264,7 +311,7 @@
         const d = S.data;
         const picks = d.pool[round - 1];
         const rn = S.data.test ? `🧪 ${L('測試回合', 'Test round')}` : roundName(round - 1);
-        const maps = !picks ? `<div class="ev-empty">${before ? L('圖池在第一輪開始時（' + day(d.start) + ' 00:00 UTC）公開。先報名吧！', 'The pool is revealed when round 1 opens (' + day(d.start) + ' 00:00 UTC). Sign up meanwhile!') : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
+        const maps = !picks ? `<div class="ev-empty">${before ? L(`圖池在第一輪開始時（${day(d.start)} 00:00 UTC）公開。先報名吧！`, `The pool is revealed when round 1 opens (${day(d.start)} 00:00 UTC). Sign up meanwhile!`) : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
                 const v = withMod(p, S.mode), best = myBest(p, round);
                 const objs = S.mode === 'mania' ? `${(p.circles || 0) + (p.holds || 0)} ${L('個音符', 'notes')}` : `${(p.circles || 0) + (p.sliders || 0) + (p.spinners || 0)} ${L('個物件', 'objects')}`;
@@ -299,11 +346,12 @@
         const u = authed();
         const rows = d.standings || [];
         const cols = Array.from({ length: d.closed }, (_, i) => i);
-        const rname = (i) => (S.data.test ? L('測試', 'Test') : zh() ? ROUND_ZH[i] : ROUND_CODE[i]);
-        const note = d.test ? L('測試回合', 'Test round') : d.closed ? L(`到 ${ROUND_ZH[d.closed - 1]}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
+        // column heads: Chinese names are short; other languages use the codes (RO32 …) so the table fits
+        const rname = (i) => (S.data.test ? L('測試', 'Test') : (/^zh/.test(LANG()) && localRound(i)) || ROUND_CODE[i]);
+        const note = d.test ? L('測試回合', 'Test round') : d.closed ? L(`到 ${localRound(d.closed - 1)}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
         const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)}</td><td class="orank">${p.rank ? `#${fmt(p.rank)}` : ''}</td>`;
         const whoTh = `<th>${L('玩家', 'Player')}</th><th class="orank">${L('osu! 排名', 'osu! rank')}</th>`;
-        const each = (p) => p.rounds.map((r, i) => `${zh() ? ROUND_ZH[i] : ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
+        const each = (p) => p.rounds.map((r, i) => `${localRound(i) || ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
         const style = cols.length <= LB_FIT || S.lbAll ? 'all' : 'latest';
         let table;
         if (style === 'all') {
@@ -387,7 +435,7 @@
     // In a browser the page can't look into the osu! folder: say what 已下載 means here, and let the visitor pick osu!.db
     function haveNote() {
         const at = (() => { try { return Number(localStorage.getItem('osu_local_db_synced_at')) || 0; } catch { return 0; } })();
-        const when = at ? ` ${L('（上次選：', '(last picked ')}${new Date(at).toLocaleDateString(zh() ? 'zh-TW' : 'en-GB')}${L('）', ')')}` : '';
+        const when = at ? ` ${L('（上次選：', '(last picked ')}${new Date(at).toLocaleDateString(LOCALE())}${L('）', ')')}` : '';
         return `<div class="ev-havenote">ⓘ ${L('用瀏覽器開時，「✓ 已下載」只認得在本站下載過的圖。選你的 osu!.db 可以檢查你已經有哪些圖（檔案只在你的瀏覽器裡讀，不會上傳；lazer 沒有這個檔）', 'In a browser, "✓ Downloaded" only knows maps you downloaded from this site. Pick your osu!.db to check which maps you already have (it is read in your browser only, never uploaded; lazer has no such file)')}${when}
             <button class="ev-mini" data-pickdb>${L('選擇 osu!.db…', 'Choose osu!.db…')}</button><button class="ev-mini" data-dbpath title="${esc(typeof LOCAL_DB_PATH === 'string' ? LOCAL_DB_PATH : '')}">${L('複製檔案位置', 'Copy its location')}</button></div>`;
     }
@@ -519,7 +567,7 @@
             : RV.filter === 'flagged' ? x.flagged : RV.filter === 'ok' || RV.filter === 'reject' ? rvDecision(x) === RV.filter : true)
             && (RV.mode === 'all' || x.mode === RV.mode) && (!q || String(x.username).toLowerCase().includes(q)))
             .sort((a, b) => (b.flagged - a.flagged) || (b.submittedAt - a.submittedAt));
-        const when = (t) => (t ? new Date(t).toLocaleString(zh() ? 'zh-TW' : 'en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) : '—');
+        const when = (t) => (t ? new Date(t).toLocaleString(LOCALE(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) : '—');
         const F = (k, label) => `<button data-rvf="${k}" class="${RV.filter === k ? 'on' : ''}">${label} <b>${count[k]}</b></button>`;
         const body = rows.map((x) => {
             const dcs = rvDecision(x), dq = rvDq(x.id);
@@ -531,7 +579,7 @@
             const armDq = RV.armed === `dq:${x.id}`;
             return `<tr class="${x.flagged && !dcs && !dq ? 'todo' : ''}">
               <td><div class="ev-rvp">${flag(x.cc)} <b>${esc(x.username)}</b></div><button class="ev-mini ${armDq ? 'armed' : ''}" data-rvdq="${x.id}">${dq ? L('恢復資格', 'Reinstate') : armDq ? L('再按一次確定取消資格', 'Click again to disqualify') : L('取消資格', 'Disqualify')}</button></td>
-              <td>${MODE_LABEL[x.mode] || x.mode}<br><span class="dim">${zh() ? ROUND_ZH[x.round - 1] : ROUND_CODE[x.round - 1]} · <span class="ev-slot ${esc(x.slot)}">${esc(x.slot)}</span></span></td>
+              <td>${MODE_LABEL[x.mode] || x.mode}<br><span class="dim">${localRound(x.round - 1) || ROUND_CODE[x.round - 1]} · <span class="ev-slot ${esc(x.slot)}">${esc(x.slot)}</span></span></td>
               <td class="ev-rvmap"><b>${esc(x.title || '#' + x.beatmapId)}</b><br><span class="dim">[${esc(x.version || '')}]</span></td>
               <td class="num"><b>${x.score != null ? fmt(x.score) : '—'}</b>${x.best ? `<br><span class="ev-best">★ ${L('計入中', 'counts')}</span>` : ''}</td>
               <td class="num">${x.gameScore != null ? fmt(x.gameScore) : '—'}</td>
@@ -599,7 +647,7 @@
         if (!S.prizes && !S.prizesLoading) setTimeout(loadPrizes, 0);
         const MODE_LABEL = { standard: 'osu!', taiko: 'Taiko', catch: 'Catch', mania: 'Mania' };
         const P = S.prizes;
-        const head = `<div class="ev-ptitle">🎁 ${L('抽獎名單', 'Prizes')}<span>${P ? (P.over ? L('賽季結束：最後名單', 'Season over: final lists') : P.closed ? L(`到已公布的 ${ROUND_ZH[P.closed - 1]}（${ROUND_CODE[P.closed - 1]}）為止，暫定`, `up to ${ROUND_FULL[P.closed - 1]}, provisional`) : '') : ''}</span></div>`;
+        const head = `<div class="ev-ptitle">🎁 ${L('抽獎名單', 'Prizes')}<span>${P ? (P.over ? L('賽季結束：最後名單', 'Season over: final lists') : P.closed ? L(`到已公布的 ${localRound(P.closed - 1)}（${ROUND_CODE[P.closed - 1]}）為止，暫定`, `up to ${ROUND_FULL[P.closed - 1]}, provisional`) : '') : ''}</span></div>`;
         const body = !P ? `<div class="ev-empty">${S.prizesErr ? esc(S.prizesErr) : L('載入中…', 'Loading…')}</div>`
             : !P.closed ? `<div class="ev-empty">${L('第一輪結束、成績公布後才會有名單。名單只看已經公布成績的輪次。', 'The lists appear once round 1 has closed and its results are out. They only count rounds whose results are published.')}</div>`
             : prizeLists(P, MODE_LABEL);
@@ -633,9 +681,9 @@
             const std = (r === 1 ? ['NM', 'NM', 'HD', 'HR', 'DT'] : ['NM', 'HD', 'HR', 'DT', 'FM']).map((x) => `<span class="ev-slot ${x}">${x}</span>`).join('');
             const mn = ['RC', 'RC', 'LN', 'HB', 'SV'].map((x) => `<span class="ev-slot ${x}">${x}</span>`).join('');
             const pub = r < 7 ? `${day(roundStart(r + 1))} 00:00 ${L('（下一輪開始時）', '(when the next round opens)')}` : `${day(roundEnd(r) + 1)} 00:00 ${L('（公布最後名次）', '(final standings)')}`;
-            return `<tr class="${r === d.now ? 'now' : ''}"><td>${zh() ? `${ROUND_ZH[i]} <span style="color:var(--text-faint);font-weight:400">${ROUND_FULL[i]}</span>` : ROUND_FULL[i]}</td><td>${day(roundStart(r))} 00:00</td><td>${day(roundEnd(r))} 23:59</td><td>${std}</td><td>${mn}</td><td>${pub}</td></tr>`;
+            return `<tr class="${r === d.now ? 'now' : ''}"><td>${localRound(i) ? `${localRound(i)} <span style="color:var(--text-faint);font-weight:400">${ROUND_FULL[i]}</span>` : ROUND_FULL[i]}</td><td>${day(roundStart(r))} 00:00</td><td>${day(roundEnd(r))} 23:59</td><td>${std}</td><td>${mn}</td><td>${pub}</td></tr>`;
         }).join('');
-        const T = zh() ? INFO_ZH : INFO_EN;
+        const T = info();
         loadRanks();
         return `<div style="display:flex;flex-direction:column;gap:14px">
           ${signupBlock()}
@@ -649,15 +697,15 @@
 
     // the four rule columns (流程, 規則, 計分, 獎品), placeholders filled in
     function infoCols(T) {
-        const html = T.cols.split('{START}').join(day(S.data.start))
-            .split('{APP_ZH}').join(APP_OUT ? `（Windows，<a href="${APP_URL}">免費下載</a>）` : '（即將推出）')
-            .split('{APP_EN}').join(APP_OUT ? ` (Windows, <a href="${APP_URL}">free download</a>)` : ' (coming soon)');
+        const app = APP_OUT ? L(`（Windows，<a href="${APP_URL}">免費下載</a>）`, ` (Windows, <a href="${APP_URL}">free download</a>)`) : L('（即將推出）', ' (coming soon)');
+        const html = T.cols.split('{START}').join(day(S.data.start)).split('{APP_ZH}').join(app).split('{APP_EN}').join(app).split('{APP}').join(app)
+            .split('{MULT}').join(T.mult ? MULT_TABLE(T.mult) : '');
         return html.split('<div class="ev-col">').filter((x) => x.trim()).map((x) => '<div class="ev-col">' + x);
     }
 
     // 🧮 計分方式 (owner 2026-12-11: the rules page was too long): the scoring column, why it differs from the game, examples
     function scoreView() {
-        const T = zh() ? INFO_ZH : INFO_EN;
+        const T = info();
         return `<div style="display:flex;flex-direction:column;gap:14px">
           <div class="ev-info-head"><h2>🧮 ${L('計分方式', 'How scoring works')}</h2><span style="color:var(--text-faint);font-size:13px">${L('排名和獎品只看活動分數，不是遊戲裡的分數', 'Rankings and prizes use the event score, not your in-game score')}</span></div>
           <div class="ev-scoretop">${infoCols(T)[2]}<div class="ev-why ev-why2" id="ev-why">${T.why}</div></div>
@@ -680,13 +728,14 @@
         ];
         const rows = X.map(([mode, slot, map, , acc, cp, ap, mult, ev, game, why]) => `<tr><td><b>${mode}</b> <span class="ev-slot ${slot}">${slot}</span> ${esc(map)}</td>
             <td class="num">${acc.toFixed(2)}%</td><td class="num">${fmt(cp)}</td><td class="num">${fmt(ap)}</td><td class="num">×${mult}</td>
-            <td class="num"><b>${fmt(ev)}</b></td><td class="num dim">${fmt(game)}</td><td class="dim">${zh() ? why[0] : why[1]}</td></tr>`).join('');
+            <td class="num"><b>${fmt(ev)}</b></td><td class="num dim">${fmt(game)}</td><td class="dim">${L(why[0], why[1])}</td></tr>`).join('');
         return `<div class="ev-panel ev-ex"><div class="ev-ptitle">🧮 ${L('實際例子：站長在測試回合打的成績', 'Real examples: the owner&#39;s own test-round plays')}<span>${L('osu!stable，ScoreV2 + NF', 'osu!stable, ScoreV2 + NF')}</span></div>
           <div class="ev-small" style="padding:0 14px 6px">${L('活動分數 =（combo 分 + 準確率分）× mod 倍率。網站重新判定出來的 300／100／miss 數跟遊戲<b>完全一樣</b>，只是換成分數的公式不同，所以兩個數字不一樣是正常的。', 'Event score = (combo part + accuracy part) × mod multiplier. The site&#39;s 300 / 100 / miss counts are <b>the same</b> as the game&#39;s; only the formula that turns them into a score differs, so the two numbers differ, and that&#39;s expected.')}</div>
           <div style="overflow-x:auto;padding:0 6px 8px"><table class="ev-extable"><tr><th>${L('模式・格・圖', 'Mode · slot · map')}</th><th>${L('準確率', 'Accuracy')}</th><th>${L('combo 分（最多 70 萬）', 'Combo part (max 700,000)')}</th><th>${L('準確率分（最多 30 萬）', 'Accuracy part (max 300,000)')}</th><th>${L('mod 倍率', 'Mods')}</th><th>${L('活動分數', 'Event score')}</th><th>${L('遊戲裡的分數', 'In-game score')}</th><th>${L('為什麼不一樣', 'Why they differ')}</th></tr>${rows}</table></div>
           <div class="ev-small" style="padding:0 14px 10px">${L('combo 分看你一路連了多長：越早斷、斷越多次，掉得越多（osu! 照 ScoreV2，所以掉得比較兇）。準確率分：osu! 是準確率的 10 次方，Taiko 5 次方，Catch 和 Mania 直接用準確率。', 'The combo part rewards long combos: the earlier and more often you break, the more you lose (osu! follows ScoreV2, so it drops faster). Accuracy part: osu! uses accuracy to the 10th power, taiko to the 5th, catch and mania as it is.')}</div></div>`;
     }
 
+    const info = () => (zh() ? INFO_ZH : (dict() && dict().info) || INFO_EN);
     const MULT_TABLE = (rows) => `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>×${b}</td></tr>`).join('')}</table>`;
     const INFO_ZH = {
         sub: 'osu!、Taiko、Catch、Mania 四個模式各自比，可以同時報名好幾個模式',
