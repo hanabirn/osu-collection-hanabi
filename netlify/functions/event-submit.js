@@ -23,6 +23,7 @@ const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.
 /* Each hand-in's outcome, counted per hour (<season>/stats/<YYYY-MM-DDTHH>.json: { ok, fail: { reason: n } }),
    for the hourly health check (event-health.js): many people failing on the same thing is usually a bug. */
 exports.handler = async (event) => {
+    await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
     const res = await handle(event);
     if (event.httpMethod === 'POST' && res.statusCode !== 401) {
         try {

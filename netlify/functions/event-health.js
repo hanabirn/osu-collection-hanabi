@@ -96,6 +96,7 @@ async function check(season, now = Date.now()) {
 const KICK_AFTER = 75 * 60000, KICK_EVERY = 50 * 60000;
 const REPO = 'hanabirn/osu-collection-hanabi', WORKFLOW = 'event-score.yml';
 async function kickScoring(now = Date.now()) {
+    await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
     const env = getEnv() || {};
     const token = env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
     if (!token) return { kicked: false, why: 'no token' };
@@ -119,6 +120,7 @@ async function kickScoring(now = Date.now()) {
 
 // the hourly run: tell the owner what is new (or back again after REPEAT), and what has cleared
 async function runHealth(now = Date.now(), season = SEASON) {
+    await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
     const end = season.start + season.rounds * season.roundDays * DAY;
     if (now < season.start - DAY || now > end + 2 * DAY) return { skipped: 'outside the season' };
     const store = getEventStore();

@@ -79,6 +79,9 @@ function putJSON(key, value) {
     wrangler(['r2', 'object', 'put', `${BUCKET}/${SEASON.id}/${key}`, LOCAL ? '--local' : '--remote', '--file', fileFor(key), '--ct', 'application/json']);
 }
 
+// the voted start day (owner 2026-12-11; s1/start.json, written by netlify/functions/_event-vote.js)
+if (!SEASON.test) { const st = getJSON('start.json'); if (st && st.start) core.setSeasonStart(st.start); }
+
 /* ---------- the site's replay engine, as in the browser ---------- */
 globalThis.window = globalThis;
 for (const f of ['js/replay/lzma.js', 'js/replay/curves.js', 'js/replay/formats.js', 'js/replay/std.js', 'js/replay/taiko.js', 'js/replay/catch.js', 'js/replay/mania.js', 'js/event/event-score.js']) {

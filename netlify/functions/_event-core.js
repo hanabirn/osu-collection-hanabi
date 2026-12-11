@@ -21,9 +21,31 @@
 // 2027-01-07 23:59 UTC. Sign-up closes when it starts (owner, 2026-12-10).
 // The Worker variable EVENT_START (ms since 1970, UTC) overrides it, which
 // is how a local test (wrangler dev --var) opens a round today.
+/* The start day is voted on (owner 2026-12-11): the poll in "Have Fun !" #announcement (1️⃣ 12/18, 2️⃣ 12/20, 3️⃣ 12/22,
+   4️⃣ 12/24), read by the bot at 12/14 12:00 UTC (netlify/functions/_event-vote.js): most votes wins, a tie goes to the
+   later day. The pick is kept in the event bucket as s1/start.json; each event function loads it first (loadSeasonStart).
+   Until then the start is 12/18 and the page says the date is not decided (startVote in event-results). */
+const START_VOTE = {
+    endsAt: Date.UTC(2026, 11, 14, 12),
+    days: [Date.UTC(2026, 11, 18), Date.UTC(2026, 11, 20), Date.UTC(2026, 11, 22), Date.UTC(2026, 11, 24)],
+    emojis: ['1️⃣', '2️⃣', '3️⃣', '4️⃣'],
+    channel: '1541939776071143577', // #announcement
+    message: '1581021003708891208', // the poll
+};
+let pickedStart = null; // ms, from s1/start.json
+let pickedAt = 0;
+function setSeasonStart(ms) { if (Number(ms) > 0) pickedStart = Number(ms); }
+// the vote's pick, read at most once a minute per Worker instance (a missing file: still undecided)
+async function loadSeasonStart(store) {
+    if (pickedStart || Date.now() - pickedAt < 60000) return pickedStart;
+    pickedAt = Date.now();
+    try { const j = await store.get('s1/start.json', { type: 'json' }); if (j && j.start) setSeasonStart(j.start); } catch { /* keep 12/18 */ }
+    return pickedStart;
+}
+const startDecided = () => !!(pickedStart || Number(process.env.EVENT_START));
 const SEASON = {
     id: 's1',
-    get start() { return Number(process.env.EVENT_START) || Date.UTC(2026, 11, 18); },
+    get start() { return Number(process.env.EVENT_START) || pickedStart || Date.UTC(2026, 11, 18); },
     rounds: 7,
     roundDays: 3,
     seed: 'hanabi-2026',
@@ -166,4 +188,4 @@ function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
     return group;
 }
 
-module.exports = { SEASON, TEST_SEASON, OWNER_OSU_ID, seasonFor, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };
+module.exports = { SEASON, TEST_SEASON, START_VOTE, setSeasonStart, loadSeasonStart, startDecided, OWNER_OSU_ID, seasonFor, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };

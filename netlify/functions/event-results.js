@@ -19,6 +19,7 @@ const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'applicati
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
 
 exports.handler = async (event) => {
+    await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
     if (event.httpMethod !== 'GET') return reply(405, { error: 'Method not allowed' });
     const qs = event.queryStringParameters || {};
     const mode = MODES.includes(qs.mode) ? qs.mode : 'standard';
@@ -54,7 +55,7 @@ exports.handler = async (event) => {
         }).sort((a, b) => b.total - a.total);
 
         return reply(200, {
-            season: SEASON.id, test: !!SEASON.test, start: SEASON.start, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
+            season: SEASON.id, test: !!SEASON.test, start: SEASON.start, startVote: !SEASON.test && !require('./_event-core').startDecided() ? { endsAt: require('./_event-core').START_VOTE.endsAt, days: require('./_event-core').START_VOTE.days } : null, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
             now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings,
         });
     } catch (err) {

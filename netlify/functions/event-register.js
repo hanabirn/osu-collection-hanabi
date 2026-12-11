@@ -49,6 +49,7 @@ async function osuUser(id, mode) {
 }
 
 exports.handler = async (event) => {
+    await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
     const store = getEventStore();
     try {

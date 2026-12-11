@@ -22,6 +22,7 @@ const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.
 const OWNER_OSU_ID = process.env.CHAT_OWNER_OSU_ID || '26696007';
 
 exports.handler = async (event) => {
+    await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
     const auth = event.headers.authorization || event.headers.Authorization || '';
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);

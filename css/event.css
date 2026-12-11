@@ -15,6 +15,7 @@ html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-disp
 .ev-cd small { display: block; color: var(--text-faint); font-size: 12px; }
 .ev-cd b { font: 700 20px var(--ev-display); color: var(--pink); font-variant-numeric: tabular-nums; }
 .ev-cd b.ev-tbd { font-size: 17px; }
+.ev-due-tbd a { color: var(--pink); font-weight: 700; }
 .ev-signup-big .ev-due.ev-due-tbd { white-space: normal; font-size: 12.5px; max-width: 340px; line-height: 1.35; flex: 0 1 auto; }
 .ev-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
 .ev-seg button { border: 0; background: none; color: var(--text-dim); font: 600 13px inherit; font-family: inherit; padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

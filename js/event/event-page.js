@@ -283,7 +283,7 @@
         const now = d.now; // open round or null
         const before = nowT() < d.start;
         const shownRound = now || (before ? 1 : d.rounds);
-        const cdText = before && tbd() ? `<small>${L(`開始日期投票中（${START_TBD.ends} UTC 截止）· 日期都是暫定`, `Start day vote (ends ${START_TBD.ends} UTC) · dates not final`)}</small><b class="ev-tbd">${START_TBD.days} ${L('選一天', '(one of these)')}</b>`
+        const cdText = before && tbd() ? `<small>${L(`開始日期投票中 · ${START_TBD.ends} UTC 公布 · 同票選比較晚的那天`, `Start day vote · result ${START_TBD.ends} UTC · a tie goes to the later day`)}</small><b class="ev-tbd">${START_TBD.days} ${L('選一天', '(one of these)')}</b>`
             : before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
             : now ? `<small>${d.test ? L('測試回合', 'Test round') : (localRound(now - 1) || ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
             : `<small>${L('第一期已經結束', 'Season 1 is over')}</small><b>${L('感謝參加！', 'Thanks for playing!')}</b>`;
@@ -386,17 +386,19 @@
 
     // rules view, top: sign up. The group of each mode comes from the player's rank in it now
     // (event-register ?ranks), shown before they sign up; no rank -> told so, and the group it gives.
-    /* The start date is being voted on in the Discord server (owner 2026-12-11: 12/18, 12/20, 12/22 or 12/24; vote ends 12/14 UTC).
-       While START_TBD is set the page says so and every date is marked 暫定. When the owner picks the day: move the season's
-       start (netlify/functions/_event-core.js) and set START_TBD = null. */
-    const START_TBD = { ends: '12/14', days: '12/18 · 12/20 · 12/22 · 12/24' };
-    const tbd = () => !!START_TBD && !S.data.test;
+    /* The start day is voted on in the Discord server's #announcement (owner 2026-12-11). While the server says so
+       (event-results startVote) the page says the date is not decided and marks every date 暫定; the bot reads the
+       vote at 12/14 12:00 UTC and the start moves by itself (netlify/functions/_event-vote.js). */
+    const VOTE_CHANNEL = 'https://discord.com/channels/1541884252369453218/1541939776071143577';
+    const md = (ms) => { const x = new Date(ms); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+    const tbd = () => !S.data.test && !!S.data.startVote;
+    const START_TBD = { get ends() { return `${md(S.data.startVote.endsAt)} 12:00`; }, get days() { return S.data.startVote.days.map(md).join(' · '); } };
     const startDay = () => (tbd() ? `${day(S.data.start)}${L('（暫定）', ' (not final)')}` : day(S.data.start));
     function signupBlock() {
         const u = authed();
         const d = S.data;
         const open = d.test || nowT() < d.start; // sign-up closes when the event starts (owner 2026-12-10); the test round never closes
-        const due = open && tbd() ? `<div class="ev-due ev-due-tbd">🗳️ ${L('開始日期投票中，確定後在這裡和 Discord 公布', 'Start day being voted on; announced here and on Discord')}</div>`
+        const due = open && tbd() ? `<div class="ev-due ev-due-tbd">🗳️ ${L(`開始日期投票中：到 Discord 伺服器的 <a href="${VOTE_CHANNEL}" target="_blank" rel="noopener">#announcement</a> 投票，下面的日期都是暫定`, `Vote for the start day in the Discord server's <a href="${VOTE_CHANNEL}" target="_blank" rel="noopener">#announcement</a>; the dates below are not final`)}</div>`
             : open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
         const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>${due}`;
         if (nowT() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
