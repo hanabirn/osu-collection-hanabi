@@ -16,7 +16,9 @@
    3. writes <season>/results/me/<osuId>.json (a player's own official
       scores, for their page) and <season>/results/standings.json: per mode and group, each
       player's best 活動分數 on every map of every round, round sums and
-      the total; plus <season>/results/flags.json, the replays whose judging
+      the total (the owner's review.json applied: rejected replays and
+      disqualified players left out); <season>/results/subs.json, every replay
+      for the owner's review page; plus <season>/results/flags.json, the replays whose judging
       differs from the game's own by more than 2 % (owner checks those).
 
    Nothing here is public by itself: event-results.js shows a round only
@@ -100,6 +102,9 @@ async function osuFile(beatmapId, md5) {
 const pool = getJSON('pool.json');
 if (!pool) { console.log('no pool.json yet: nothing to do'); process.exit(0); }
 const roster = getJSON('roster.json') || {};
+// the owner's decisions (event-review.js): a rejected replay never counts, a disqualified player is left out
+const review = getJSON('review.json') || { replays: {}, players: {} };
+const rejected = (md5) => review.replays[md5] && review.replays[md5].decision === 'reject';
 const scored = getJSON('results/scored.json') || {};
 const players = {};
 let fresh = 0;
@@ -141,11 +146,12 @@ for (const mode of MODES) {
         for (const [id, p] of Object.entries(players)) {
             const reg = p.modes && p.modes[mode];
             if (!reg || playGroup(mode, reg.group, roster) !== group) continue; // merged groups rank together
+            if (review.players[id] && review.players[id].dq) continue;
             const rounds = picksByRound.map((picks, ri) => {
                 const maps = picks.map((pk) => {
                     let best = null;
                     for (const sub of p.subs || []) {
-                        if (sub.round !== ri + 1 || sub.beatmapMd5 !== pk.md5 || sub.mode !== mode) continue;
+                        if (sub.round !== ri + 1 || sub.beatmapMd5 !== pk.md5 || sub.mode !== mode || rejected(sub.replayMd5)) continue;
                         const s = scored[sub.replayMd5];
                         if (s && !s.error && (!best || s.score > best.score)) best = { score: s.score, accuracy: s.accuracy, maxCombo: s.maxCombo, mods: sub.mods, client: sub.client, replayMd5: sub.replayMd5 };
                     }
@@ -159,10 +165,21 @@ for (const mode of MODES) {
         standings[mode][group] = rows;
     }
 }
+// every replay, for the owner's review page (owner only, event-review.js): official score, the map,
+// whether it is flagged (error, or judged > 2 % differently from the game) and whether it is the best on its map
+const bestOf = new Set();
+for (const byGroup of Object.values(standings)) for (const rows of Object.values(byGroup)) for (const row of rows) for (const r of row.rounds) for (const m of r.maps) if (m) bestOf.add(m.replayMd5);
+const pickOf = {};
+for (const [mode, byGroup] of Object.entries(pool.rounds)) for (const rounds of Object.values(byGroup)) for (const picks of rounds) for (const pk of picks) pickOf[pk.md5] = pk;
+const subs = [];
 for (const [id, p] of Object.entries(players)) {
     for (const sub of p.subs || []) {
-        const s = scored[sub.replayMd5];
-        if (s && (s.error || s.mismatch > FLAG_ABOVE)) flags.push({ id, username: p.username, ...sub, ...s });
+        const s = scored[sub.replayMd5] || {};
+        const pk = pickOf[sub.beatmapMd5] || {};
+        const flagged = !!(s.error || s.mismatch > FLAG_ABOVE);
+        const row = { id, username: p.username, cc: p.cc, ...sub, ...s, title: pk.title, version: pk.version, setId: pk.setId, stars: pk.stars, flagged, best: bestOf.has(sub.replayMd5) };
+        subs.push(row);
+        if (flagged) flags.push(row);
     }
 }
 
@@ -175,5 +192,6 @@ for (const id of touched) {
 putJSON('results/scored.json', scored);
 putJSON('results/standings.json', { season: SEASON.id, at: Date.now(), standings });
 putJSON('results/flags.json', { at: Date.now(), flags });
+putJSON('results/subs.json', { at: Date.now(), subs });
 console.log(`scored ${fresh} new replay(s); ${flags.length} flagged for the owner`);
 fs.rmSync(work, { recursive: true, force: true });

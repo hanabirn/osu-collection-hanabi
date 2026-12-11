@@ -151,8 +151,8 @@
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
           }).join('')}</div>
-          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button></div>
-          ${S.view === 'info' ? infoView() : poolView(shownRound, before)}
+          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
+          ${S.view === 'info' ? infoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
         </div>`;
         bind();
         // phones: the timeline scrolls sideways; start at the open round
@@ -274,6 +274,97 @@
           ${ok ? '' : (!authed() || Date.now() >= d.start ? '' : `<button class="ev-btn pink" data-view="info">${L('去報名', 'Sign up')} →</button>`)}</div>`;
     }
 
+    /* ---------- owner review (站長檢查), owner only: netlify/functions/event-review.js ---------- */
+    const OWNER_ID = '26696007'; // same account as CHAT_OWNER_OSU_ID; the server checks it again
+    const isOwner = () => { const u = authed(); return !!(u && String(u.id) === OWNER_ID); };
+    const RV = { data: null, loading: false, filter: 'todo', mode: 'all', q: '', armed: null, msg: '' };
+    const rvDecision = (x) => RV.data && RV.data.review.replays[x.replayMd5] && RV.data.review.replays[x.replayMd5].decision;
+    const rvDq = (id) => RV.data && RV.data.review.players[id] && RV.data.review.players[id].dq;
+    const rvPending = () => (RV.data ? RV.data.subs.filter((x) => x.flagged && !rvDecision(x) && !rvDq(x.id)).length : 0);
+    async function loadReview() {
+        const u = authed();
+        if (!isOwner() || RV.loading) return;
+        RV.loading = true;
+        try { RV.data = await getJSON('event-review', { headers: { Authorization: `Bearer ${u.token}` } }); RV.msg = ''; } catch (err) { RV.msg = err.message; }
+        RV.loading = false;
+        render();
+    }
+    async function rvPost(body) {
+        const u = authed();
+        try {
+            const r = await getJSON('event-review', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            RV.data.review = r.review; RV.msg = '';
+        } catch (err) { RV.msg = err.message; }
+        RV.armed = null;
+        render();
+    }
+    async function rvWatch(id, md5, btn) {
+        const u = authed();
+        btn.disabled = true; btn.textContent = '…';
+        try {
+            const r = await getJSON(`event-review?id=${encodeURIComponent(id)}&osr=${md5}`, { headers: { Authorization: `Bearer ${u.token}` } });
+            const bin = atob(r.osr), bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            if (typeof window.loadReplayFile !== 'function') throw new Error('replay player missing');
+            await window.loadReplayFile(new File([bytes], `${md5}.osr`));
+        } catch (err) { RV.msg = err.message; render(); }
+        btn.disabled = false; btn.textContent = `▶ ${L('看重播', 'Watch')}`;
+    }
+
+    function reviewView() {
+        if (!RV.data) { loadReview(); return `<div class="ev-empty">${RV.msg ? esc(RV.msg) : L('載入中…', 'Loading…')}</div>`; }
+        const all = RV.data.subs;
+        const MODE_LABEL = { standard: 'osu!', taiko: 'Taiko', catch: 'Catch', mania: 'Mania' };
+        const count = { todo: rvPending(), flagged: all.filter((x) => x.flagged).length, ok: 0, reject: 0, all: all.length };
+        for (const x of all) { const dcs = rvDecision(x); if (dcs) count[dcs]++; }
+        const dqs = Object.entries(RV.data.review.players).filter(([, v]) => v.dq).map(([id]) => ({ id, name: (all.find((x) => x.id === id) || {}).username || id }));
+        const q = RV.q.trim().toLowerCase();
+        const rows = all.filter((x) => (RV.filter === 'todo' ? x.flagged && !rvDecision(x) && !rvDq(x.id)
+            : RV.filter === 'flagged' ? x.flagged : RV.filter === 'ok' || RV.filter === 'reject' ? rvDecision(x) === RV.filter : true)
+            && (RV.mode === 'all' || x.mode === RV.mode) && (!q || String(x.username).toLowerCase().includes(q)))
+            .sort((a, b) => (b.flagged - a.flagged) || (b.submittedAt - a.submittedAt));
+        const when = (t) => (t ? new Date(t).toLocaleString(zh() ? 'zh-TW' : 'en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) : '—');
+        const F = (k, label) => `<button data-rvf="${k}" class="${RV.filter === k ? 'on' : ''}">${label} <b>${count[k]}</b></button>`;
+        const body = rows.map((x) => {
+            const dcs = rvDecision(x), dq = rvDq(x.id);
+            const why = x.error ? `<span class="bad">${L('算分失敗', 'Scoring failed')}：${esc(x.error)}</span>`
+                : x.flagged ? `<span class="warn">${L('判定跟遊戲差', 'Judged differently')} ${(x.mismatch * 100).toFixed(1)}%</span>` : '<span class="dim">—</span>';
+            const state = dq ? `<span class="ev-st reject">${L('已取消資格', 'Disqualified')}</span>`
+                : dcs === 'ok' ? `<span class="ev-st ok">✓ ${L('通過', 'OK')}</span>` : dcs === 'reject' ? `<span class="ev-st reject">✗ ${L('作廢', 'Rejected')}</span>`
+                : x.flagged ? `<span class="ev-st todo">${L('待處理', 'To check')}</span>` : `<span class="dim">${L('自動通過', 'Auto OK')}</span>`;
+            const armDq = RV.armed === `dq:${x.id}`;
+            return `<tr class="${x.flagged && !dcs && !dq ? 'todo' : ''}">
+              <td><div class="ev-rvp">${flag(x.cc)} <b>${esc(x.username)}</b></div><button class="ev-mini ${armDq ? 'armed' : ''}" data-rvdq="${x.id}">${dq ? L('恢復資格', 'Reinstate') : armDq ? L('再按一次確定取消資格', 'Click again to disqualify') : L('取消資格', 'Disqualify')}</button></td>
+              <td>${MODE_LABEL[x.mode] || x.mode}<br><span class="dim">${zh() ? ROUND_ZH[x.round - 1] : ROUND_CODE[x.round - 1]} · <span class="ev-slot ${esc(x.slot)}">${esc(x.slot)}</span></span></td>
+              <td class="ev-rvmap"><b>${esc(x.title || '#' + x.beatmapId)}</b><br><span class="dim">[${esc(x.version || '')}]</span></td>
+              <td class="num"><b>${x.score != null ? fmt(x.score) : '—'}</b>${x.best ? `<br><span class="ev-best">★ ${L('計入中', 'counts')}</span>` : ''}</td>
+              <td class="num">${x.gameScore != null ? fmt(x.gameScore) : '—'}</td>
+              <td class="num">${x.accuracy != null ? (x.accuracy * 100).toFixed(2) + '%' : '—'}</td>
+              <td class="num">${x.maxCombo != null ? x.maxCombo : '—'} / ${x.gameMaxCombo != null ? x.gameMaxCombo : '—'}</td>
+              <td>${esc((x.mods || []).join ? x.mods.join('') : x.mods)}<br><span class="dim">${x.client === 'lazer' ? 'lazer' : 'stable'}</span></td>
+              <td class="dim">${when(x.playedAt)}<br>${when(x.submittedAt)}</td>
+              <td>${why}</td>
+              <td>${state}</td>
+              <td class="ev-rvact"><button class="ev-mini" data-rvwatch="${x.id}|${x.replayMd5}">▶ ${L('看重播', 'Watch')}</button>
+                <button class="ev-mini ok ${dcs === 'ok' ? 'on' : ''}" data-rvset="${x.replayMd5}|${dcs === 'ok' ? '' : 'ok'}">✓</button>
+                <button class="ev-mini reject ${dcs === 'reject' ? 'on' : ''}" data-rvset="${x.replayMd5}|${dcs === 'reject' ? '' : 'reject'}">✗</button></td></tr>`;
+        }).join('');
+        return `<div class="ev-panel ev-review">
+          <div class="ev-ptitle">🛡 ${L('站長檢查', 'Owner review')}<span>${L('只有你看得到 · 最後算分', 'only you see this · last scored')} ${when(RV.data.scoredAt)} (UTC) · ${L('通過／作廢／取消資格會在下一次算分（每小時）後反映到排行榜', 'decisions reach the leaderboard at the next scoring run (hourly)')}</span></div>
+          <div class="ev-rvbar">
+            <div class="ev-seg">${F('todo', L('待處理', 'To check'))}${F('flagged', L('被標記', 'Flagged'))}${F('ok', L('通過', 'OK'))}${F('reject', L('作廢', 'Rejected'))}${F('all', L('全部成績', 'All'))}</div>
+            <div class="ev-seg">${['all', 'standard', 'taiko', 'catch', 'mania'].map((m) => `<button data-rvm="${m}" class="${RV.mode === m ? 'on' : ''}">${m === 'all' ? L('全部模式', 'All modes') : MODE_LABEL[m]}</button>`).join('')}</div>
+            <input class="ev-rvq" placeholder="${L('找玩家', 'Find a player')}" value="${esc(RV.q)}">
+            <button class="ev-btn" data-rvreload>↻ ${L('重新整理', 'Reload')}</button>
+            ${RV.msg ? `<span class="ev-msg bad">${esc(RV.msg)}</span>` : ''}
+          </div>
+          ${dqs.length ? `<div class="ev-rvdq">${L('已取消資格', 'Disqualified')}：${dqs.map((p) => `<b>${esc(p.name)}</b> <button class="ev-mini" data-rvdq="${p.id}">${L('恢復', 'Reinstate')}</button>`).join('　')}</div>` : ''}
+          <div class="ev-small" style="padding:0 14px 8px">${L('被標記 = 算分失敗，或網站重新判定的結果跟遊戲差超過 2%（可能是判定差異，也可能是改過的重播）。✓ 通過：照常計分；✗ 作廢：這份重播不算分。「計入中」= 這份是他這張圖目前最好的一次。', 'Flagged = scoring failed, or the site judged it more than 2% differently from the game (a judging difference, or an edited replay). ✓ OK: counts as usual; ✗ Rejected: this replay never counts. "counts" = currently their best on that map.')}</div>
+          <div class="ev-rvscroll">${rows.length ? `<table class="ev-rv"><thead><tr><th>${L('玩家', 'Player')}</th><th>${L('模式・輪・格', 'Mode · round')}</th><th>${L('圖', 'Map')}</th><th>${L('活動分數', 'Event')}</th><th>${L('遊戲分數', 'Game')}</th><th>${L('準確率', 'Acc')}</th><th>Combo ${L('活動／遊戲', 'event / game')}</th><th>Mod</th><th>${L('打的時間／交出', 'Played / handed in')} (UTC)</th><th>${L('原因', 'Why')}</th><th>${L('狀態', 'State')}</th><th></th></tr></thead><tbody>${body}</tbody></table>`
+              : `<div class="ev-empty">${RV.filter === 'todo' ? L('沒有待處理的成績 🎉', 'Nothing to check 🎉') : L('沒有符合的成績', 'Nothing here')}</div>`}</div>
+        </div>`;
+    }
+
     /* ---------- rules ---------- */
     function infoView() {
         const d = S.data;
@@ -393,6 +484,19 @@
         }));
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'info'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
+        el.querySelectorAll('[data-rvf]').forEach((b) => b.addEventListener('click', () => { RV.filter = b.dataset.rvf; render(); }));
+        el.querySelectorAll('[data-rvm]').forEach((b) => b.addEventListener('click', () => { RV.mode = b.dataset.rvm; render(); }));
+        el.querySelectorAll('[data-rvreload]').forEach((b) => b.addEventListener('click', () => { RV.data = null; render(); }));
+        el.querySelectorAll('[data-rvset]').forEach((b) => b.addEventListener('click', () => { const [md5, d] = b.dataset.rvset.split('|'); rvPost({ replayMd5: md5, decision: d || null }); }));
+        el.querySelectorAll('[data-rvwatch]').forEach((b) => b.addEventListener('click', () => { const [id, md5] = b.dataset.rvwatch.split('|'); rvWatch(id, md5, b); }));
+        el.querySelectorAll('[data-rvdq]').forEach((b) => b.addEventListener('click', () => {
+            const id = b.dataset.rvdq;
+            if (rvDq(id)) return rvPost({ player: id, dq: false });
+            if (RV.armed === `dq:${id}`) return rvPost({ player: id, dq: true }); // second click: no browser dialog
+            RV.armed = `dq:${id}`; render();
+        }));
+        const rq = el.querySelector('.ev-rvq');
+        if (rq) rq.addEventListener('input', () => { RV.q = rq.value; const pos = rq.selectionStart; render(); const n = root().querySelector('.ev-rvq'); n.focus(); n.setSelectionRange(pos, pos); });
         el.querySelectorAll('[data-dl]').forEach((b) => b.addEventListener('click', (e) => { if (typeof downloadBeatmapset === 'function') downloadBeatmapset(Number(b.dataset.dl), e); }));
         const su = el.querySelector('[data-signup]');
         if (su) su.addEventListener('click', signup);
@@ -538,6 +642,7 @@
 
     window.ensureEventPage = function ensureEventPage() {
         if (!root()) return;
+        if (isOwner() && !RV.data) loadReview();
         if (!S.data && !S.loading) { render(); load(); } else render();
         clearInterval(S.timer);
         // countdowns tick every 20 s without redrawing (a redraw would drop ticked boxes);

@@ -194,3 +194,33 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
     .ev-up-top { flex-wrap: wrap; }
     .ev-up-scores { width: 100%; justify-content: flex-end; }
 }
+
+/* ===== owner review (站長檢查), owner only ===== */
+.ev-tab-owner { color: var(--warn) !important; }
+.ev-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.ev-rvbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0 14px 10px; }
+.ev-rvbar .ev-seg b { margin-left: 3px; font-weight: 700; opacity: .75; }
+.ev-rvq { height: 32px; min-width: 150px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 13px; }
+.ev-rvdq { margin: 0 14px 10px; padding: 8px 12px; border-radius: 9px; background: rgba(255, 80, 80, .08); border: 1px solid rgba(255, 80, 80, .3); font-size: 13px; }
+.ev-rvscroll { max-height: calc(100vh - 360px); min-height: 240px; overflow: auto; margin: 0 6px 8px; }
+table.ev-rv { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.ev-rv th { position: sticky; top: 0; z-index: 1; background: var(--surface-1); text-align: left; font-weight: 600; color: var(--text-dim); padding: 6px 8px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+table.ev-rv td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+table.ev-rv td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.ev-rv tr.todo td { background: rgba(var(--pink-rgb), .05); }
+table.ev-rv .dim { color: var(--text-faint); }
+table.ev-rv .warn { color: var(--warn); }
+table.ev-rv .bad { color: var(--bad); }
+.ev-rvp { white-space: nowrap; }
+.ev-rvmap { max-width: 260px; }
+.ev-rvmap b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-best { color: var(--good); font-size: 11px; }
+.ev-st { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.ev-st.todo { background: rgba(var(--pink-rgb), .18); color: var(--pink); }
+.ev-st.ok { background: rgba(80, 200, 120, .15); color: var(--good); }
+.ev-st.reject { background: rgba(255, 80, 80, .15); color: var(--bad); }
+.ev-rvact { white-space: nowrap; }
+.ev-mini { height: 26px; padding: 0 8px; margin: 2px 2px 0 0; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 12px; cursor: pointer; }
+.ev-mini:hover { border-color: var(--pink); }
+.ev-mini.ok.on { background: var(--good); border-color: var(--good); color: #111; }
+.ev-mini.reject.on, .ev-mini.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
