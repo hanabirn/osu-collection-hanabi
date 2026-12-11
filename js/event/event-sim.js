@@ -38,7 +38,7 @@
             const rank = groupA ? Math.round((small ? 40 : 300) + r() * (small ? 950 : 9500)) : Math.round((small ? 1000 : 10000) + r() * (small ? 60000 : 400000));
             modes[m] = { group: groupA ? 'A' : 'B', rank, at: START - Math.round((2 + r() * 8) * DAY) };
         }
-        return { id: String(990000001 + i), username: name, cc: CCS[Math.floor(r() * CCS.length)], modes, skill: 0.5 + r() * 0.45, keen: 0.55 + r() * 0.45 };
+        return { id: String(990000001 + i), username: name, cc: CCS[Math.floor(r() * CCS.length)], modes, skill: 0.5 + r() * 0.45, keen: i % 8 === 3 ? 1.01 : 0.55 + r() * 0.45 }; // every 8th plays every map: the full-attendance list has someone
     });
     let owner = null; // the signed-in owner joins every mode in group A
 
