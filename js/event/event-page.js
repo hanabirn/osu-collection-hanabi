@@ -60,12 +60,14 @@
     } catch { /* fresh */ }
     const keepPlace = () => { try { sessionStorage.setItem(PLACE, JSON.stringify({ test: S.test, view: S.view, mode: S.mode, group: S.group })); } catch { /* ignore */ } };
     const root = () => document.getElementById('event-root');
+    // 🎬 模擬比賽過程 (owner 2026-12-12, js/event/event-sim.js): S.sim = { t } is a made-up clock and made-up data
+    const nowT = () => (S.sim ? S.sim.t : Date.now());
 
     /* ---------- time ---------- */
     const roundStart = (r) => S.data.start + (r - 1) * S.data.roundDays * 86400000;
     const roundEnd = (r) => roundStart(r + 1) - 1;
     function left(t) {
-        const s = Math.max(0, Math.floor((t - Date.now()) / 1000));
+        const s = Math.max(0, Math.floor((t - nowT()) / 1000));
         const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
         return L(`${d} 天 ${h} 小時 ${m} 分 ${sec} 秒`, `${d}d ${h}h ${m}m ${sec}s`);
     }
@@ -74,6 +76,7 @@
     // the owner's test round: every event call gets ?test and the owner's token (the server checks both)
     const withTest = (path) => (S.test ? `${path}${path.includes('?') ? '&' : '?'}test` : path);
     async function getJSON(path, opts = {}) {
+        if (S.sim && window.eventSim) return window.eventSim.answer(path, opts, S.sim.t, zh());
         const u = authed();
         if (S.test && u) opts = { ...opts, headers: { Authorization: `Bearer ${u.token}`, ...(opts.headers || {}) } };
         const res = await fetch(API + withTest(path), opts);
@@ -84,6 +87,7 @@
     async function loadMine() {
         const u = authed();
         S.mine = null;
+        if (S.sim) { try { S.mine = (await getJSON('event-submit?me')).me; } catch { S.mine = null; } return; }
         if (!u) return;
         try { S.mine = (await getJSON('event-submit?me', { headers: { Authorization: `Bearer ${u.token}` } })).me; } catch { S.mine = null; }
     }
@@ -107,6 +111,80 @@
             S.error = err.message;
         }
         S.loading = false;
+        render();
+    }
+
+    /* ---------- 🎬 模擬比賽過程 (owner only) ---------- */
+    const SIM_STEP = 6 * 3600000; // ▶ moves the clock 6 hours a step
+    function simPhases() {
+        const E = window.eventSim;
+        const list = [{ t: E.START - 2 * 86400000, zh: '報名中', en: 'Sign-up' }];
+        for (let r = 1; r <= E.ROUNDS; r++) {
+            list.push({ t: E.roundStart(r) + 36 * 3600000, zh: ROUND_ZH[r - 1], en: ROUND_CODE[r - 1] });
+            list.push({ t: E.roundEnd(r) + 10 * 60000, zh: '算分中', en: 'Scoring', sub: true });
+        }
+        list.push({ t: E.END + 86400000, zh: '賽季結束', en: 'Over' });
+        return list;
+    }
+    // the owner; on a local preview anyone (made-up data, nothing reaches the server)
+    const simAllowed = () => isOwner() || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    function simBar() {
+        if (!S.sim) return `<div class="ev-simbar"><button data-sim>${L('🎬 模擬比賽過程（只有站長看得到）', '🎬 Simulate the season (owner only)')}</button></div>`;
+        const E = window.eventSim;
+        if (!E) return `<div class="ev-simbar on"><span>${L('載入模擬中…', 'Loading the simulation…')}</span></div>`;
+        const t = S.sim.t;
+        const when = new Date(t).toLocaleString(zh() ? 'zh-TW' : 'en-GB', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+        const ph = simPhases();
+        let cur = 0; ph.forEach((p, i) => { if (t >= p.t - 1) cur = i; });
+        return `<div class="ev-simbar on">
+            <div class="ev-sim-row"><button data-sim>${L('← 結束模擬', '← End the simulation')}</button>
+              <b class="ev-sim-now">🎬 ${L('模擬時間', 'Simulated time')} <span>${esc(when)} (UTC)</span></b>
+              <button data-simplay class="ev-sim-play">${S.sim.playing ? L('⏸ 暫停', '⏸ Pause') : L('▶ 自動播放', '▶ Play')}</button>
+              <button data-simstep="-1">${L('◀ 6 小時', '◀ 6 h')}</button><button data-simstep="1">${L('6 小時 ▶', '6 h ▶')}</button>
+              <span class="ev-sim-note">${L('時間、圖池、玩家和成績都是假的，只在這個分頁；不會影響正式活動，也不會交出任何東西。', 'Time, pool, players and scores are all made up, in this tab only: the real event is untouched and nothing is handed in.')}</span></div>
+            <input type="range" class="ev-sim-range" data-simrange min="${E.START - 3 * 86400000}" max="${E.END + 2 * 86400000}" step="3600000" value="${t}">
+            <div class="ev-sim-phases">${ph.map((p, i) => `<button data-simt="${p.t}" class="${i === cur ? 'on' : ''}${p.sub ? ' sub' : ''}">${esc(L(p.zh, p.en))}</button>`).join('')}</div>
+          </div>`;
+    }
+    function simNote(text) {
+        const bar = root() && root().querySelector('.ev-simbar');
+        if (!bar) return;
+        let n = bar.querySelector('.ev-sim-msg');
+        if (!n) { n = document.createElement('div'); n.className = 'ev-sim-msg'; bar.appendChild(n); }
+        n.textContent = text;
+    }
+    // load the made-up season (first use only)
+    function simScript() {
+        if (window.eventSim) return Promise.resolve();
+        return new Promise((ok, fail) => { const sc = document.createElement('script'); sc.src = 'js/event/event-sim.js'; sc.onload = ok; sc.onerror = fail; document.head.appendChild(sc); });
+    }
+    async function simToggle() {
+        clearInterval(S.simTimer);
+        if (S.sim) { S.sim = null; S.data = null; S.mine = null; S.roster = null; S.group = null; S.view = 'info'; render(); load(); return; }
+        S.test = false; S.sim = { t: 0, playing: false }; S.data = null; S.mine = null; S.roster = null; S.group = 'A';
+        render();
+        try { await simScript(); await window.eventSim.ready(); } catch { S.sim = null; render(); return; }
+        window.eventSim.setOwner(me() || { id: '990000000', username: L('你（模擬）', 'You (simulated)') });
+        S.sim.t = window.eventSim.START - 2 * 86400000;
+        S.view = 'pool';
+        load();
+    }
+    function simGo(t) {
+        const E = window.eventSim;
+        if (!S.sim || !E) return;
+        S.sim.t = Math.max(E.START - 3 * 86400000, Math.min(E.END + 2 * 86400000, t));
+        S.mine = null; S.roster = null; S.data = null;
+        load();
+    }
+    function simPlay() {
+        if (!S.sim) return;
+        S.sim.playing = !S.sim.playing;
+        clearInterval(S.simTimer);
+        if (S.sim.playing) S.simTimer = setInterval(() => {
+            if (!S.sim || !S.sim.playing) return clearInterval(S.simTimer);
+            if (S.sim.t >= window.eventSim.END + 86400000) { S.sim.playing = false; clearInterval(S.simTimer); render(); return; }
+            simGo(S.sim.t + SIM_STEP);
+        }, 900);
         render();
     }
 
@@ -152,7 +230,7 @@
         }
         const d = S.data;
         const now = d.now; // open round or null
-        const before = Date.now() < d.start;
+        const before = nowT() < d.start;
         const shownRound = now || (before ? 1 : d.rounds);
         const cdText = before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
             : now ? `<small>${d.test ? L('測試回合', 'Test round') : L(ROUND_ZH[now - 1], ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
@@ -166,13 +244,14 @@
             <div class="ev-cd">${cdText}</div>
           </div>
           <div class="ev-lang">🌐 ${L('第一期活動只先支援中文和英文，下一期會加入更多語言。', 'Season 1 is in Chinese and English only. More languages are coming next season.')}</div>
-          ${isOwner() ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
+          ${simAllowed() ? simBar() : ''}
+          ${isOwner() && !S.sim ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
           ${d.test ? '' : `<div class="ev-timeline">${ROUND_ZH.map((_, i) => {
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
           }).join('')}</div>`}
-          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
-          ${S.view === 'info' ? infoView() : S.view === 'score' ? scoreView() : S.view === 'who' ? whoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
+          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() && !S.sim ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
+          ${S.view === 'info' ? infoView() : S.view === 'score' ? scoreView() : S.view === 'who' ? whoView() : S.view === 'review' && isOwner() && !S.sim ? reviewView() : poolView(shownRound, before)}
         </div>`;
         bind();
         // phones: the timeline scrolls sideways; start at the open round
@@ -237,10 +316,10 @@
     function signupBlock() {
         const u = authed();
         const d = S.data;
-        const open = d.test || Date.now() < d.start; // sign-up closes when the event starts (owner 2026-12-10); the test round never closes
+        const open = d.test || nowT() < d.start; // sign-up closes when the event starts (owner 2026-12-10); the test round never closes
         const due = open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
         const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>${due}`;
-        if (Date.now() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
+        if (nowT() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
         if (!open) {
             const mine = (S.mine && S.mine.modes) || {};
             const list = MODES.filter((m) => mine[m.key]).map((m) => `${m.label} · ${groupName(m.key, mine[m.key].group)}`).join('、');
@@ -296,7 +375,7 @@
     function dropZone() {
         const d = S.data;
         const ok = d.now && authed() && S.mine && S.mine.modes && S.mine.modes[S.mode];
-        const closed = !d.test && Date.now() >= d.start; // the test round's sign-up never closes
+        const closed = !d.test && nowT() >= d.start; // the test round's sign-up never closes
         const why = !d.now ? L('回合開放時才能交成績', 'You can hand in replays while a round is open')
             : !authed() ? L('登入並報名後才能交成績', 'Sign in and sign up to hand in replays')
             : closed ? L(`你沒有報名 ${MODES.find((m) => m.key === S.mode).label}（報名已經截止）`, `You are not signed up for ${MODES.find((m) => m.key === S.mode).label} (sign-up has closed)`)
@@ -651,6 +730,11 @@
             S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
             render(); load(); if (S.test || isOwner()) loadReview();
         }));
+        el.querySelectorAll('[data-sim]').forEach((b) => b.addEventListener('click', simToggle));
+        el.querySelectorAll('[data-simplay]').forEach((b) => b.addEventListener('click', simPlay));
+        el.querySelectorAll('[data-simstep]').forEach((b) => b.addEventListener('click', () => simGo(S.sim.t + Number(b.dataset.simstep) * SIM_STEP)));
+        el.querySelectorAll('[data-simt]').forEach((b) => b.addEventListener('click', () => simGo(Number(b.dataset.simt))));
+        el.querySelectorAll('[data-simrange]').forEach((b) => b.addEventListener('change', () => simGo(Number(b.value))));
         el.querySelectorAll('[data-rvf]').forEach((b) => b.addEventListener('click', () => { RV.filter = b.dataset.rvf; render(); }));
         el.querySelectorAll('[data-rvcopy]').forEach((b) => b.addEventListener('click', () => {
             const P = RV.data && RV.data.prizes; if (!P) return;
@@ -796,6 +880,7 @@
         const u = authed();
         const files = [...fileList].filter((f) => /\.osr$/i.test(f.name));
         if (!files.length || !u) return;
+        if (S.sim) { simNote(L('模擬模式不會交成績：這裡的成績都是假的。回到正式活動或測試回合再交。', 'The simulation does not hand anything in: its scores are made up. Go back to the real event or the test round to hand in.')); return; }
         const dlg = dialog();
         dlg.querySelector('.ev-dlg-head b').textContent = L('交成績', 'Hand in');
         dlg.querySelector('.ev-dlg-head span').textContent = L('活動分數是網站讀重播檔、用活動統一的公式重新算的，不是你遊戲裡（本機）的分數。遊戲裡的分數只放著給你對照。', 'The event score is worked out from your replay with the event formula; it is not your in-game score, which is shown only for comparison.');
@@ -978,7 +1063,7 @@
         S.timer = setInterval(() => {
             if (!root() || document.getElementById('page-event')?.style.display === 'none') return;
             let due = false;
-            root().querySelectorAll('[data-left]').forEach((x) => { const t = Number(x.dataset.left); if (Date.now() >= t) due = true; x.textContent = left(t); });
+            root().querySelectorAll('[data-left]').forEach((x) => { const t = Number(x.dataset.left); if (nowT() >= t) due = true; x.textContent = left(t); });
             if (due && !S.loading) load();
         }, 1000);
     };
