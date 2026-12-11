@@ -253,3 +253,4 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-autotoast.bad small:first-child { color: #ff8095; }
 .ev-autotoast b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-autotoast button { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--text-dim); font-size: 18px; cursor: pointer; }
+.ev-auto-web { cursor: default; line-height: 1.5; }

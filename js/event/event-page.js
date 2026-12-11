@@ -772,7 +772,8 @@
         if (D.onLazerChange) D.onLazerChange(() => setTimeout(autoScan, 1500));
     }
     function autoSwitch() {
-        if (!window.osuDesktop) return '';
+        // in a browser: hand-in stays by hand; the app (no public download yet) will do it by itself
+        if (!window.osuDesktop) return `<div class="ev-auto ev-auto-web">⚡ ${L('即將推出 Hanabi 桌面 App（Windows）：打完圖池的圖會自動交，不用自己上傳。推出後會在這裡放下載連結；用網頁手動交的成績算法完全一樣。', 'A Hanabi desktop app (Windows) is coming: it hands in your plays of the pool by itself, no uploading. The download link will be here; replays handed in on the website count exactly the same.')}</div>`;
         return `<label class="ev-auto"><input type="checkbox" data-auto ${autoOn() ? 'checked' : ''}> ⚡ ${L('自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）', 'Auto hand-in: in the app, every play of this round\u0027s maps is handed in by itself (only your best counts)')}</label>`;
     }
 
