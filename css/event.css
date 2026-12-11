@@ -134,6 +134,9 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* rules tab */
 .ev-info-head { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
 .ev-subtabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.ev-joinsrv { margin-left: auto; background: rgba(88,101,242,.16); border: 1px solid rgba(88,101,242,.55); color: #c9cdfb; border-radius: 8px; padding: 6px 12px; font: 600 13px var(--ev-display); cursor: pointer; }
+.ev-joinsrv:hover { background: rgba(88,101,242,.28); color: #fff; }
+.ev-joinsrv + .ev-subtabs { margin-left: 0; }
 .ev-subtabs button { background: var(--surface-1); border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; padding: 6px 14px; font: 600 13px var(--ev-display); cursor: pointer; }
 .ev-subtabs button:hover { color: var(--text); }
 .ev-subtabs button.on { border-color: var(--pink); color: var(--pink); background: rgba(var(--pink-rgb), .12); }
@@ -148,7 +151,7 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-signup-slim .ev-signup > div { font-size: 12.5px; }
 .ev-signup-slim .ev-due { white-space: nowrap; }
 .ev-free { color: var(--pink); }
-@media (max-width: 900px) { .ev-signup-slim { flex-wrap: wrap; } .ev-signup-slim .ev-signup { flex-wrap: wrap; } .ev-signup-slim .ev-due { white-space: normal; } .ev-signup-slim .ev-ptitle, .ev-signup-slim .ev-due, .ev-signup-slim .ev-signup { flex: 1 1 100%; min-width: 0; } .ev-subtabs { margin-left: 0; } }
+@media (max-width: 900px) { .ev-signup-slim { flex-wrap: wrap; } .ev-signup-slim .ev-signup { flex-wrap: wrap; } .ev-signup-slim .ev-due { white-space: normal; } .ev-signup-slim .ev-ptitle, .ev-signup-slim .ev-due, .ev-signup-slim .ev-signup { flex: 1 1 100%; min-width: 0; } .ev-subtabs { margin-left: 0; } .ev-joinsrv { margin-left: 0; } }
 .ev-info-head h2 { margin: 0; font: 700 17px var(--ev-display); }
 .ev-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ev-col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--text-dim); }

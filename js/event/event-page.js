@@ -731,6 +731,7 @@
         return `<div style="display:flex;flex-direction:column;gap:14px">
           ${signupBlock()}
           <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span>
+            <button type="button" class="ev-joinsrv" data-joinsrv>💬 ${L('加入 Discord 伺服器（不加入也能參加）', 'Join the Discord server (optional)')}</button>
             ${d.test ? '' : `<div class="ev-subtabs">${[['rules', `🗓️ ${L('流程・規則・獎品', 'Steps · Rules · Prizes')}`], ['sched', `📅 ${L('賽程・圖池怎麼來的', 'Schedule · Where the maps come from')}`]].map(([k, t]) => `<button type="button" data-infosub="${k}" class="${sub === k ? 'on' : ''}">${t}</button>`).join('')}</div>`}</div>
           ${sub === 'rules' ? `<div class="ev-cols ev-cols3">${infoCols(T).filter((_, i) => i !== 2).join('')}</div>` : ''}
           ${sub !== 'sched' ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
@@ -884,6 +885,7 @@
             else S.group = b.dataset.v;
             load();
         }));
+        el.querySelectorAll('[data-joinsrv]').forEach((b) => b.addEventListener('click', (e) => { if (typeof openServerJoin === 'function') openServerJoin(e, 'event'); else window.open('https://discord.gg/vVuGsm5YZF', '_blank', 'noopener'); }));
         el.querySelectorAll('[data-infosub]').forEach((b) => b.addEventListener('click', () => { S.infoSub = b.dataset.infosub; render(); }));
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'score'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));

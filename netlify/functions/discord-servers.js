@@ -173,12 +173,12 @@ exports.handler = async (event) => {
             const n = Number(await store.get(rateKey, { type: 'text' })) || 0;
             if (n >= 5) return json(429, { error: 'Too many requests this hour' });
             await store.set(rateKey, String(n + 1));
-            const entry = { at: Date.now(), discord, osuId: osuUser.id, osuName: osuUser.username, country, osuCountry: osuUser.country_code || '', signedIn: user ? user.username : null };
+            const entry = { at: Date.now(), from: body.from === 'event' ? 'event' : undefined, discord, osuId: osuUser.id, osuName: osuUser.username, country, osuCountry: osuUser.country_code || '', signedIn: user ? user.username : null };
             const joins = (await store.get('servers:joins', { type: 'json' })) || [];
             joins.unshift(entry);
             await store.setJSON('servers:joins', joins.slice(0, 300));
             const flag = (c) => (/^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65)) : '');
-            await notifyOwner(`🙋 有人要加入伺服器\nDiscord：${discord}\nosu!：${osuUser.username}（https://osu.ppy.sh/users/${osuUser.id}）\n國家／地區：${flag(country)} ${country}${country !== entry.osuCountry && entry.osuCountry ? `（osu! 上是 ${entry.osuCountry}）` : ''}`);
+            await notifyOwner(`🙋 有人要加入伺服器${body.from === 'event' ? '（從活動頁）' : ''}\nDiscord：${discord}\nosu!：${osuUser.username}（https://osu.ppy.sh/users/${osuUser.id}）\n國家／地區：${flag(country)} ${country}${country !== entry.osuCountry && entry.osuCountry ? `（osu! 上是 ${entry.osuCountry}）` : ''}`);
             return json(200, { invite: `https://discord.gg/${FEATURED_INVITE}`, osuName: osuUser.username, country });
         }
 

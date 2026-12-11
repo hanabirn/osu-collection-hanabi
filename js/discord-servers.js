@@ -193,11 +193,12 @@ if (/[?&]servers=review\b/.test(location.search)) {
    so the owner can give roles; then the invite opens ----- */
 const SRV_COUNTRIES = 'AF AL DZ AD AO AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
 function srvFlag(c) { return /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65)) : ''; }
-function openServerJoin(ev) {
+function openServerJoin(ev, from) {
     if (ev && ev.preventDefault) ev.preventDefault();
     const modal = document.getElementById('servers-join-modal');
     if (!modal) { window.open('https://discord.gg/vVuGsm5YZF', '_blank', 'noopener'); return false; }
     modal.style.display = 'flex';
+    modal.dataset.from = from === 'event' ? 'event' : ''; // the event page's button (owner 2026-12-11): the owner's DM says so
     const sel = document.getElementById('join-country');
     const lang = typeof siteLang === 'string' ? siteLang : 'en';
     let names = null;
@@ -236,7 +237,7 @@ async function submitServerJoin() {
     btn.disabled = true;
     status.textContent = '';
     try {
-        const r = await srvCall('POST', null, { action: 'join', discord, osu, country: document.getElementById('join-country').value });
+        const r = await srvCall('POST', null, { action: 'join', discord, osu, country: document.getElementById('join-country').value, from: document.getElementById('servers-join-modal').dataset.from || '' });
         status.textContent = t('join_sent');
         status.style.color = '';
         window.open(r.invite, '_blank', 'noopener');
