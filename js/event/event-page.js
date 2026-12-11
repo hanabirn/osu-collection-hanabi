@@ -718,7 +718,7 @@
             <div class="ev-small">兩個 mod 一起開就相乘，例如 HDHR ×1.166、EZFL ×1.96（Catch 的 HDHR 只算 HR ×1.10）。</div></div>
           <div class="ev-col"><h3>🏆 獎品</h3><ul>
             <li><b>冠軍獎</b>：osu!、Taiko、Catch、Mania 每個模式的每一組，總決賽結束後的總分第 1 名各一位（最多 8 位，不是每一輪都發）。四選一：<br>・osu!supporter 1 個月<br>・獎金 4 美元<br>・約 4 美元的 Steam 遊戲<br>・留到下一期，跟下一期的獎品累積</li>
-            <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。</li>
+            <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。<br>・每張圖都要有算分的成績：每輪 5 張，7 輪一共 35 張，作廢的重播不算。<br>・一個模式全勤就夠了：例如報了 osu! 和 Taiko，osu! 全部打完、Taiko 沒打完，一樣可以進名單。兩個模式都全勤也只進名單一次，抽中的機會一樣。</li>
             <li><b>參加獎</b>：至少有一張圖交了成績（有計分）就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
             <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
@@ -761,7 +761,7 @@
             <div class="ev-small">Two mods multiply, e.g. HDHR ×1.166, EZFL ×1.96 (in Catch, HDHR counts as HR ×1.10).</div></div>
           <div class="ev-col"><h3>🏆 Prizes</h3><ul>
             <li><b>Champion</b>: first place by total after the Grand Finals, in each group of each mode (up to 8 players; not per round). Pick one:<br>· 1 month of osu!supporter<br>· US$4<br>· a Steam game of about US$4<br>· carry it over to the next season</li>
-            <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.</li>
+            <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.<br>・Every map needs a counted score: 5 maps a round, 35 in all; rejected replays do not count.<br>・One mode is enough: signed up for osu! and Taiko, finished every osu! map but not every Taiko one? You are still in. Full attendance in two modes still puts you in the list once, with the same chance.</li>
             <li><b>Taking part</b>: at least one map with a counted score. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
             <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
