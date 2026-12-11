@@ -46,6 +46,8 @@ const BUCKET = 'osu-event';
 const WRANGLER = 'wrangler@4.162.0';
 const LOCAL = process.argv.includes('--local');
 const FLAG_ABOVE = 0.02;
+// the judging's version: a replay scored by an older one is scored again (2: mania uses ScoreV2's windows, 2026-12-11)
+const ENGINE = 2;
 const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
 
 if (!LOCAL) {
@@ -118,7 +120,7 @@ for (const id of Object.keys(roster)) {
     if (!p) continue;
     players[id] = p;
     for (const sub of p.subs || []) {
-        if (scored[sub.replayMd5]) continue;
+        if (scored[sub.replayMd5] && (scored[sub.replayMd5].engine || 1) >= ENGINE) continue;
         try {
             const bytes = getBytes(`replays/${id}/${sub.replayMd5}.osr`);
             if (!bytes) throw new Error('replay file missing');
@@ -127,14 +129,14 @@ for (const id of Object.keys(roster)) {
             const r = window.eventScore.eventScoreOf(map, replay, sub.slot);
             scored[sub.replayMd5] = {
                 score: r.score, accuracy: r.accuracy, maxCombo: r.maxCombo, counts: r.counts, mismatch: r.mismatch,
-                gameScore: replay.score, gameMaxCombo: replay.maxCombo, at: Date.now(),
+                gameScore: replay.score, gameMaxCombo: replay.maxCombo, at: Date.now(), engine: ENGINE,
             };
             fresh++;
             touched.add(id);
             console.log(`${p.username} ${sub.mode} r${sub.round} ${sub.slot}: ${r.score} (game ${replay.score}, judged ${(r.mismatch * 100).toFixed(1)}% differently)`);
         } catch (err) {
             // kept as an error, so it is not retried every hour; the owner sees it in flags.json
-            scored[sub.replayMd5] = { error: String(err.message || err), at: Date.now() };
+            scored[sub.replayMd5] = { error: String(err.message || err), at: Date.now(), engine: ENGINE };
             console.log(`${p.username} ${sub.replayMd5}: ${err.message}`);
         }
     }

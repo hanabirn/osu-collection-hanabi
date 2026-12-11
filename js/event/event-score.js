@@ -177,29 +177,13 @@
     const MANIA_VALUE = { MAX: 305, 300: 300, 200: 200, 100: 100, 50: 50, MISS: 0 };
     function eventScoreMania(map, replay) {
         const prep = window.replayMania.prepareMania(map, replay);
-        const w = { ...prep.w, MAX: prep.w.MAX * 1.125 };
-        const judge = (off, k) => {
-            const a = Math.abs(off);
-            for (const j of ['MAX', '300', '200', '100', '50']) if (a <= w[j] * k) return j;
-            return 'MISS';
-        };
-        const counts = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 };
-        const judged = []; // { t, r }
-        for (const n of prep.notes) {
-            if (n.hitAt == null) {
-                judged.push({ t: n.time, r: 'MISS' });
-                if (n.end != null) judged.push({ t: n.end, r: 'MISS' });
-                continue;
-            }
-            judged.push({ t: n.hitAt, r: judge(n.hitAt - n.time, 1) });
-            if (n.end != null) {
-                const off = n.releaseAt - n.end;
-                judged.push({ t: Math.max(n.releaseAt, n.hitAt), r: off >= 0 ? 'MAX' : judge(off, 1.5) });
-            }
-        }
-        judged.sort((a, b) => a.t - b.t);
+        const judged = judgeManiaV2(prep, maniaWindowsV2(map.od));
+        // the game's own counts, for the check only: stable ScoreV2 and lazer judge as above; lazer with Classic
+        // uses stable's older windows, so the closer of the two is compared
+        const alt = judgeManiaV2(prep, maniaWindowsClassic(map.od));
+        const counts = countOf(judged), altCounts = countOf(alt);
         let got = 0;
-        for (const j of judged) { counts[j.r]++; got += MANIA_VALUE[j.r]; }
+        for (const j of judged) got += MANIA_VALUE[j.r];
         const n = judged.length;
         const mods = modList(replay.mods).filter((k) => !['HD', 'FL', 'FI', 'MR'].includes(k));
         const f = MODE_FORMULA.mania;
@@ -207,7 +191,45 @@
             { MAX: replay.nGeki, 300: replay.n300, 200: replay.nKatu, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss },
             ['MAX', '300', '200', '100', '50', 'MISS'], n, f.accPow);
         res.mods = modList(replay.mods);
+        const altOff = ['MAX', '300', '200', '100', '50', 'MISS'].reduce((t, k) => t + Math.abs(altCounts[k] - res.gameCounts[k]), 0) / 2 / (n || 1);
+        if (altOff < res.mismatch) res.mismatch = altOff;
         return res;
+    }
+
+    /* Mania windows as osu!lazer has them (ManiaHitWindows: stable's ScoreV2 and lazer use the OD ranges below; lazer's
+       Classic without ScoreV2 uses stable's old ones), each floor(x) + 0.5 ms. Checked 2026-12-11 against 120 of the
+       owner's own stable ScoreV2 4K replays: median 0.5% off the game's counts (was 7.9% with the old windows).
+       A long note's tail is judged by release offset / 1.5 (TailNote.RELEASE_WINDOW_LENIENCE). Lazer also gives a
+       tail 50 after a missed head or a broken hold (DrawableHoldNoteTail.GetCappedResult); tried, it matched stable's
+       counts worse (12 vs 10 of 120 over 2%), so it is left out. The rest over 2% were LN practice packs with
+       hundreds of misses. */
+    function odRange(od, [lo, mid, hi]) { return od > 5 ? mid + (hi - mid) * (od - 5) / 5 : od < 5 ? mid - (mid - lo) * (5 - od) / 5 : mid; }
+    function maniaWindowsV2(od) {
+        const R = { MAX: [22.4, 19.4, 13.9], 300: [64, 49, 34], 200: [97, 82, 67], 100: [127, 112, 97], 50: [151, 136, 121] };
+        return Object.fromEntries(Object.entries(R).map(([k, r]) => [k, Math.floor(odRange(od, r)) + 0.5]));
+    }
+    function maniaWindowsClassic(od) {
+        const inv = Math.min(10, Math.max(0, 10 - od));
+        return { MAX: 16.5, 300: Math.floor(34 + 3 * inv) + 0.5, 200: Math.floor(67 + 3 * inv) + 0.5, 100: Math.floor(97 + 3 * inv) + 0.5, 50: Math.floor(121 + 3 * inv) + 0.5 };
+    }
+    function judgeManiaV2(prep, w) {
+        const judge = (off) => { const a = Math.abs(off); for (const j of ['MAX', '300', '200', '100', '50']) if (a <= w[j]) return j; return 'MISS'; };
+        const judged = []; // { t, r }
+        for (const n of prep.notes) {
+            if (n.hitAt == null) {
+                judged.push({ t: n.time, r: 'MISS' });
+                if (n.end != null) judged.push({ t: n.end, r: 'MISS' });
+                continue;
+            }
+            judged.push({ t: n.hitAt, r: judge(n.hitAt - n.time) });
+            if (n.end != null) judged.push({ t: Math.max(n.releaseAt, n.hitAt), r: judge((n.releaseAt - n.end) / 1.5) });
+        }
+        return judged.sort((a, b) => a.t - b.t);
+    }
+    function countOf(judged) {
+        const c = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 };
+        for (const j of judged) c[j.r]++;
+        return c;
     }
 
     // by the replay's own mode: 0 osu!, 1 taiko, 2 catch, 3 mania
