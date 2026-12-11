@@ -13,13 +13,12 @@
    re-scores every kept replay before the results are shown. */
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
-const { SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
+const { seasonFor, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not a dump
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
 
-const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 
 exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
@@ -27,6 +26,9 @@ exports.handler = async (event) => {
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
     if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
     const store = getEventStore();
+    const SEASON = seasonFor(event, user); // ?test: the owner's test round
+    if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
+    const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 
     try {
         if (event.httpMethod === 'GET') {
@@ -37,7 +39,7 @@ exports.handler = async (event) => {
             const out = me || { id: String(user.id), username: user.username, modes: {}, subs: [] };
             // the official 活動分數 of each replay, once scripts/event-score.mjs has scored it
             for (const sub of out.subs || []) if (official && official[sub.replayMd5] != null) sub.eventScore = official[sub.replayMd5];
-            return reply(200, { season: SEASON.id, round: roundAt(Date.now()), me: out });
+            return reply(200, { season: SEASON.id, round: roundAt(Date.now(), SEASON), me: out });
         }
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
@@ -55,9 +57,9 @@ exports.handler = async (event) => {
         }
 
         // when: a round must be open now, and the replay played inside it
-        const round = roundAt(Date.now());
+        const round = roundAt(Date.now(), SEASON);
         if (!round) return reply(409, { error: '現在沒有開放中的回合', error_en: 'No round is open right now' });
-        const win = roundWindow(round);
+        const win = roundWindow(round, SEASON);
         if (!(h.playedAt >= win.from && h.playedAt <= win.to)) {
             return reply(422, { error: '這局不是在這一輪的時間內打的（看重播檔裡記錄的時間）', error_en: 'This play was not made during this round (by the time saved in the replay)' });
         }
@@ -70,7 +72,7 @@ exports.handler = async (event) => {
             store.get(`${SEASON.id}/pool.json`, { type: 'json' }),
             store.get(`${SEASON.id}/roster.json`, { type: 'json' }),
         ]);
-        const group = playGroup(mode, signed, roster); // a group under 3 players plays the other's pool
+        const group = playGroup(mode, signed, roster, Date.now(), SEASON); // a group under 3 players plays the other's pool
         if (!pool) return reply(503, { error: '圖池還沒準備好，請稍後再試', error_en: 'The pool is not ready yet, please try again later' });
         const pick = (pool.maps[h.beatmapMd5] || []).find((x) => x.mode === mode && x.group === group && x.round === round);
         if (!pick) return reply(422, { error: '這張圖不在你這一組這一輪的圖池裡（也可能是譜面更新過，請重新下載）', error_en: 'This map is not in your group\u0027s pool for this round (or the map was updated: download it again)' });

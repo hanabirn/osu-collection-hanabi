@@ -1,6 +1,6 @@
 /* Server event (伺服器活動): the official 活動分數.
 
-   node scripts/event-score.mjs [--local]
+   node scripts/event-score.mjs [--local] [--test]
 
    The Worker only checks and keeps uploaded replays (10 ms of CPU a request
    is far too little to judge one; see netlify/functions/_event-core.js).
@@ -36,7 +36,11 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { SEASON, MODES, playGroup } = require('../netlify/functions/_event-core.js');
+const core = require('../netlify/functions/_event-core.js');
+const { MODES } = core;
+// --test: the owner's test round (test/ in the bucket) instead of season 1
+const SEASON = process.argv.includes('--test') ? core.TEST_SEASON : core.SEASON;
+const playGroup = (mode, group, roster) => core.playGroup(mode, group, roster, Date.now(), SEASON);
 
 const BUCKET = 'osu-event';
 const WRANGLER = 'wrangler@4.162.0';

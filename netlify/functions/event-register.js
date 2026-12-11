@@ -23,15 +23,13 @@
 const { verifyAuthToken } = require('./_auth-token');
 const { getOsuToken } = require('./_osu-auth');
 const { getEventStore } = require('./_blobs-store');
-const { SEASON, roundWindow } = require('./_event-core');
+const { seasonFor } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
 const API_MODE = { standard: 'osu', taiko: 'taiko', catch: 'fruits', mania: 'mania' };
 const A_BELOW = { standard: 10000, mania: 10000, taiko: 1000, catch: 1000 };
 const groupOf = (mode, rank) => (rank && rank < A_BELOW[mode] ? 'A' : 'B');
-const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
-const rosterKey = () => `${SEASON.id}/roster.json`;
 
 async function osuUser(id, mode) {
     const token = await getOsuToken();
@@ -48,6 +46,10 @@ exports.handler = async (event) => {
     try {
         const auth = event.headers.authorization || event.headers.Authorization || '';
         const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
+        const SEASON = seasonFor(event, user); // ?test: the owner's test round
+        if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
+        const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
+        const rosterKey = () => `${SEASON.id}/roster.json`;
         if (event.httpMethod === 'GET' && (event.queryStringParameters || {}).ranks !== undefined) {
             if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
             const ranks = {};
@@ -67,7 +69,7 @@ exports.handler = async (event) => {
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
         if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
         // sign-up closes when round 1 opens (owner's decision 2026-12-10)
-        if (Date.now() >= SEASON.start) return reply(409, { error: '報名已經截止了（活動開始時截止）', error_en: 'Sign-up has closed (it closes when the event starts)' });
+        if (!SEASON.test && Date.now() >= SEASON.start) return reply(409, { error: '報名已經截止了（活動開始時截止）', error_en: 'Sign-up has closed (it closes when the event starts)' });
 
         let body;
         try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'Bad request' }); }

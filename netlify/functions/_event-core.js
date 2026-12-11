@@ -35,6 +35,26 @@ const SCORE_V2 = 536870912;
 const NF = 1;
 
 // round r (1-based) runs roundDays days; null before the start and after the last
+/* The owner's test round (owner's request 2026-12-10): the same rules on a
+   pool of its own (drawn apart from the real one, so the owner learns no
+   real map early), open now, one long round. Every event function takes it
+   with ?test, for the owner only; its data lives under test/ and never
+   touches season 1. Sign-up never closes, groups are never merged. */
+const OWNER_OSU_ID = () => String(process.env.CHAT_OWNER_OSU_ID || '26696007');
+const TEST_SEASON = {
+    id: 'test',
+    test: true,
+    get start() { return Number(process.env.EVENT_TEST_START) || Date.UTC(2026, 11, 10); },
+    rounds: 1,
+    roundDays: 60,
+};
+// which season a request is for: ?test -> the test round, owner only (null for anyone else)
+function seasonFor(event, user) {
+    const q = (event && event.queryStringParameters) || {};
+    if (q.test === undefined) return SEASON;
+    return user && String(user.id) === OWNER_OSU_ID() ? TEST_SEASON : null;
+}
+
 function roundAt(t, season = SEASON) {
     if (t < season.start) return null;
     const r = Math.floor((t - season.start) / (season.roundDays * 86400000)) + 1;
@@ -132,7 +152,7 @@ function modProblem(slot, mode, bits) {
    roster: { <id>: { modes: { <mode>: { group, at } } } } (roster.json). */
 const MIN_GROUP = 3;
 function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
-    if (now < season.start) return group;
+    if (now < season.start || season.test) return group;
     const n = { A: 0, B: 0 };
     for (const p of Object.values(roster || {})) {
         const m = p.modes && p.modes[mode];
@@ -144,4 +164,4 @@ function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
     return group;
 }
 
-module.exports = { SEASON, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };
+module.exports = { SEASON, TEST_SEASON, OWNER_OSU_ID, seasonFor, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };

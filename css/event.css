@@ -224,3 +224,9 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-mini:hover { border-color: var(--pink); }
 .ev-mini.ok.on { background: var(--good); border-color: var(--good); color: #111; }
 .ev-mini.reject.on, .ev-mini.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* the owner's test round toggle and banner */
+.ev-testbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-dim); }
+.ev-testbar button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px dashed var(--warn); background: transparent; color: var(--warn); font-weight: 600; cursor: pointer; }
+.ev-testbar.on { padding: 9px 12px; border-radius: 10px; background: rgba(255, 196, 0, .08); border: 1px solid rgba(255, 196, 0, .4); color: var(--text); }
+.ev-testbar.on button { border-style: solid; }

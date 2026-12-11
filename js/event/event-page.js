@@ -44,7 +44,7 @@
     const localScores = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch { return {}; } };
 
     // rules first (owner 2026-12-10): visitors learn how it works and sign up before the pool
-    const S = { mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null };
+    const S = { test: false, mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null };
     const root = () => document.getElementById('event-root');
 
     /* ---------- time ---------- */
@@ -57,8 +57,12 @@
     }
 
     /* ---------- data ---------- */
-    async function getJSON(path, opts) {
-        const res = await fetch(API + path, opts);
+    // the owner's test round: every event call gets ?test and the owner's token (the server checks both)
+    const withTest = (path) => (S.test ? `${path}${path.includes('?') ? '&' : '?'}test` : path);
+    async function getJSON(path, opts = {}) {
+        const u = authed();
+        if (S.test && u) opts = { ...opts, headers: { Authorization: `Bearer ${u.token}`, ...(opts.headers || {}) } };
+        const res = await fetch(API + withTest(path), opts);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw Object.assign(new Error(errText(data, res.status)), { status: res.status });
         return data;
@@ -136,7 +140,7 @@
         const before = Date.now() < d.start;
         const shownRound = now || (before ? 1 : d.rounds);
         const cdText = before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
-            : now ? `<small>${L(ROUND_ZH[now - 1], ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
+            : now ? `<small>${d.test ? L('測試回合', 'Test round') : L(ROUND_ZH[now - 1], ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
             : `<small>${L('第一期已經結束', 'Season 1 is over')}</small><b>${L('感謝參加！', 'Thanks for playing!')}</b>`;
         const signed = (S.mine && S.mine.modes) || {};
         el.innerHTML = `<div class="ev">
@@ -147,10 +151,11 @@
             <div class="ev-cd">${cdText}</div>
           </div>
           <div class="ev-lang">🌐 ${L('第一期活動只先支援中文和英文，下一期會加入更多語言。', 'Season 1 is in Chinese and English only. More languages are coming next season.')}</div>
-          <div class="ev-timeline">${ROUND_ZH.map((_, i) => {
+          ${isOwner() ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
+          ${d.test ? '' : `<div class="ev-timeline">${ROUND_ZH.map((_, i) => {
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
-          }).join('')}</div>
+          }).join('')}</div>`}
           <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
           ${S.view === 'info' ? infoView() : S.view === 'review' && isOwner() ? reviewView() : poolView(shownRound, before)}
         </div>`;
@@ -163,7 +168,7 @@
     function poolView(round, before) {
         const d = S.data;
         const picks = d.pool[round - 1];
-        const rn = roundName(round - 1);
+        const rn = S.data.test ? `🧪 ${L('測試回合', 'Test round')}` : roundName(round - 1);
         const maps = !picks ? `<div class="ev-empty">${before ? L('圖池在第一輪開始時（' + day(d.start) + ' 00:00 UTC）公開。先報名吧！', 'The pool is revealed when round 1 opens (' + day(d.start) + ' 00:00 UTC). Sign up meanwhile!') : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
                 const v = withMod(p, S.mode), best = myBest(p, round);
@@ -194,9 +199,9 @@
         const u = authed();
         const rows = d.standings || [];
         const cols = Array.from({ length: d.closed }, (_, i) => i);
-        const note = d.closed ? L(`到 ${ROUND_ZH[d.closed - 1]}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
-        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
-            : `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th>${cols.map((i) => `<th>${zh() ? ROUND_ZH[i] : ROUND_CODE[i]}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
+        const note = d.test ? L('測試回合', 'Test round') : d.closed ? L(`到 ${ROUND_ZH[d.closed - 1]}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
+        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.test ? L('測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。', 'Test round scores show here after the next scoring run (hourly). Right after handing in you see the score worked out in your browser.') : d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
+            : `<table class="ev-lb"><thead><tr><th>#</th><th>${L('玩家', 'Player')}</th>${cols.map((i) => `<th>${S.data.test ? L('測試', 'Test') : zh() ? ROUND_ZH[i] : ROUND_CODE[i]}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
               ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}"><td class="rk">${i + 1}</td><td>${flag(p.cc)} ${esc(p.username)} ${p.rank ? `<span style="color:var(--text-faint)">#${fmt(p.rank)}</span>` : ''}</td>${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
         return `<div class="ev-panel"><div class="ev-ptitle">${L('排行榜・活動分數', 'Leaderboard · event score')}<span>${note}</span></div><div class="ev-lbscroll">${body}</div></div>`;
@@ -215,8 +220,8 @@
     function signupBlock() {
         const u = authed();
         const d = S.data;
-        const open = Date.now() < d.start; // sign-up closes when the event starts (owner 2026-12-10)
-        const due = open ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
+        const open = d.test || Date.now() < d.start; // sign-up closes when the event starts (owner 2026-12-10); the test round never closes
+        const due = open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
         const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>${due}`;
         if (Date.now() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
         if (!open) {
@@ -382,9 +387,9 @@
           <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span></div>
           <div class="ev-cols">${T.cols.split('{START}').join(day(d.start))}</div>
           <div class="ev-why" id="ev-why">${T.why}</div>
-          <div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
+          ${d.test ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
-            <div class="ev-poolsrc">${T.poolsrc}</div></div>
+            <div class="ev-poolsrc">${T.poolsrc}</div></div>`}
         </div>`;
     }
 
@@ -484,6 +489,10 @@
         }));
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'info'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
+        el.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', () => {
+            S.test = !S.test; S.data = null; S.mine = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
+            render(); load(); if (S.test || isOwner()) loadReview();
+        }));
         el.querySelectorAll('[data-rvf]').forEach((b) => b.addEventListener('click', () => { RV.filter = b.dataset.rvf; render(); }));
         el.querySelectorAll('[data-rvm]').forEach((b) => b.addEventListener('click', () => { RV.mode = b.dataset.rvm; render(); }));
         el.querySelectorAll('[data-rvreload]').forEach((b) => b.addEventListener('click', () => { RV.data = null; render(); }));
@@ -605,7 +614,7 @@
                 // the map, from the pool of any mode / group shown so far (the server checks it properly)
                 let header = null;
                 try { await loadEngine(); header = window.replayFormats.parseOsr(buf.buffer.slice(0)); } catch { throw new Error(L('這不是 osu! 的重播檔（.osr），或檔案壞掉了', 'This is not an osu! replay (.osr), or it is damaged')); }
-                const resp = await fetch(API + 'event-submit', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'text/plain' }, body: bytesToBase64(buf) });
+                const resp = await fetch(API + withTest('event-submit'), { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'text/plain' }, body: bytesToBase64(buf) });
                 const data = await resp.json().catch(() => ({}));
                 x.replay = header;
                 x.pick = data.sub ? picks.find((p) => p.id === data.sub.beatmapId) || { id: data.sub.beatmapId, setId: 0, title: `#${data.sub.beatmapId}`, version: '', slot: data.sub.slot } : null;

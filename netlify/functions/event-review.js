@@ -15,11 +15,10 @@
    leaderboard changes at its next run (hourly), not at once. */
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
-const { SEASON } = require('./_event-core');
+const { seasonFor } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
-const reviewKey = () => `${SEASON.id}/review.json`;
 const OWNER_OSU_ID = process.env.CHAT_OWNER_OSU_ID || '26696007';
 
 exports.handler = async (event) => {
@@ -28,6 +27,8 @@ exports.handler = async (event) => {
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
     if (!user || String(user.id) !== String(OWNER_OSU_ID)) return reply(403, { error: '只有站長可以看', error_en: 'Owner only' });
     const store = getEventStore();
+    const SEASON = seasonFor(event, user); // ?test: the test round's replays
+    const reviewKey = () => `${SEASON.id}/review.json`;
     try {
         const q = event.queryStringParameters || {};
         if (event.httpMethod === 'GET' && q.osr) {

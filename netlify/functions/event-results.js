@@ -12,7 +12,8 @@
    run after that, so the last uploads are in. Until then the page says the
    round is being worked out. Each pick carries what the page needs (no md5). */
 const { getEventStore } = require('./_blobs-store');
-const { SEASON, MODES, playGroup, roundAt, roundWindow } = require('./_event-core');
+const { seasonFor, MODES, playGroup, roundAt, roundWindow } = require('./_event-core');
+const { verifyAuthToken } = require('./_auth-token');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' };
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
@@ -22,10 +23,14 @@ exports.handler = async (event) => {
     const qs = event.queryStringParameters || {};
     const mode = MODES.includes(qs.mode) ? qs.mode : 'standard';
     const group = qs.group === 'B' ? 'B' : 'A';
+    // ?test: the owner's test round, with the owner's token
+    const auth = (event.headers && (event.headers.authorization || event.headers.Authorization)) || '';
+    const SEASON = seasonFor(event, qs.test !== undefined ? verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null) : null);
+    if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
     try {
         const store = getEventStore();
         const now = Date.now();
-        const open = roundAt(now);
+        const open = roundAt(now, SEASON);
         // rounds that have opened so far (all of them once the season is over)
         const opened = now < SEASON.start ? 0 : open || SEASON.rounds;
         const [pool, res, roster] = await Promise.all([
@@ -34,12 +39,13 @@ exports.handler = async (event) => {
             store.get(`${SEASON.id}/roster.json`, { type: 'json' }),
         ]);
         // a group merged into the other (under 3 players at the start) shows nothing of its own
-        const mergedInto = { A: playGroup(mode, 'A', roster, now), B: playGroup(mode, 'B', roster, now) };
+        const mergedInto = { A: playGroup(mode, 'A', roster, now, SEASON), B: playGroup(mode, 'B', roster, now, SEASON) };
         const picks = (pool && pool.rounds[mode] && pool.rounds[mode][group]) || [];
         const shown = picks.slice(0, opened).map((round) => round.map(({ md5, ...p }) => p));
 
         let closed = 0;
-        for (let r = 1; r <= SEASON.rounds; r++) if (res && res.at > roundWindow(r).to) closed = r;
+        for (let r = 1; r <= SEASON.rounds; r++) if (res && res.at > roundWindow(r, SEASON).to) closed = r;
+        if (SEASON.test && res) closed = SEASON.rounds; // the test round shows its scores right away
         const rows = (res && res.standings[mode] && res.standings[mode][group]) || [];
         const standings = rows.map((row) => {
             const rounds = row.rounds.slice(0, closed);
@@ -47,7 +53,7 @@ exports.handler = async (event) => {
         }).sort((a, b) => b.total - a.total);
 
         return reply(200, {
-            season: SEASON.id, start: SEASON.start, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
+            season: SEASON.id, test: !!SEASON.test, start: SEASON.start, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
             now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings,
         });
     } catch (err) {
