@@ -4,6 +4,7 @@
    zone right; rules on a second tab. Every class starts with ev- so nothing
    here touches the rest of the site. */
 #page-event { --ev-display: "Space Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-display: "Latin Punct", "Space Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
 .ev { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 120px); }
 .ev-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ev-top h1 { margin: 0; font: 700 21px var(--ev-display); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }

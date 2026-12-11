@@ -17,6 +17,24 @@
    giving them keyboard operability is a separate change.) */
 .explore-card:focus-visible { outline-offset: -3px; }
 
+/* Latin-script languages (owner 2026-12-12): the CJK font leads every stack and draws ’ ‘ “ ” … full-width,
+   so French "l’inscription" looked like "l’ inscription". "Latin Punct" takes only those marks from the
+   platform's Latin font; everything else is unchanged, and zh / ja / ko keep their own full-width marks. */
+@font-face {
+    font-family: "Latin Punct";
+    src: local("Segoe UI"), local("Helvetica Neue"), local("Helvetica"), local("Roboto"), local("Arial"), local("DejaVu Sans");
+    unicode-range: U+2018-201F, U+2026;
+}
+html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) body {
+    font-family: "Latin Punct", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Microsoft YaHei",
+        system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+        "Noto Sans CJK TC", sans-serif;
+}
+html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) {
+    --font-display: "Latin Punct", "Space Grotesk", "Segoe UI Variable Display", "SF Pro Display",
+        "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+
 /* No web font is loaded (see index.html) — "Noto Sans TC" leads in case the
    visitor has it installed locally, then it falls through to each
    platform's own CJK sans (PingFang / 微軟正黑 / 源ノ角ゴシック / system Noto)
