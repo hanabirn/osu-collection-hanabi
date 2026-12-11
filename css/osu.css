@@ -9140,3 +9140,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 @media (min-width: 1280px) {
     #page-tournaments .tournaments-columns .news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
 }
+
+/* 最佳成績 / 最近遊玩 / 成績歷史: the grade as stable's rank letter, no coloured square (owner 2026-12-11) */
+.osu-recent-rank.is-icon { background: none; border-radius: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.osu-recent-rank.is-icon img { display: block; height: 100%; width: auto; max-width: none; }

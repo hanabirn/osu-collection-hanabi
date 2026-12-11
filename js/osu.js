@@ -4051,6 +4051,14 @@ function calcOsuAccuracy(r, mode) {
 }
 
 const OSU_RANK_CLASS = { XH: 'ss', X: 'ss', SH: 's', S: 's', A: 'a', B: 'b', C: 'c', D: 'd', F: 'f' };
+/* A play's grade as osu!stable's own rank letter (ppy/osu-resources, CC BY-NC, credited on 資源; small copies in
+   assets/osu-resources/ranks), owner 2026-12-11: instead of a letter on a coloured square. F has no picture in
+   stable, so it keeps the letter. */
+const OSU_RANK_ICON = new Set(['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D']);
+function osuRankIcon(rank, rankClass) {
+    if (OSU_RANK_ICON.has(rank)) return `<span class="osu-recent-rank is-icon" title="${rank === 'X' ? 'SS' : rank === 'XH' ? 'SS (Silver)' : rank === 'SH' ? 'S (Silver)' : rank}"><img src="assets/osu-resources/ranks/${rank}.png" alt="${rank}" width="22" height="26"></span>`;
+    return `<span class="osu-recent-rank rank-${rankClass}">${escHtml(rank || '—')}</span>`;
+}
 
 function decodeOsuMods(bitmask) {
     bitmask = parseInt(bitmask) || 0;
@@ -4105,7 +4113,7 @@ function osuPlayItemHtml(r, mode, bm, type) {
     return `<a class="osu-recent-item" href="https://osu.ppy.sh/b/${r.beatmap_id}" target="_blank" rel="noopener noreferrer">
         <div class="osu-recent-bg" style="${osuPlayCoverStyle(bm)}"></div>
         <div class="osu-recent-overlay"></div>
-        <span class="osu-recent-rank rank-${rankClass}">${r.rank || '—'}</span>
+        ${osuRankIcon(r.rank, rankClass)}
         <div class="osu-recent-info">
             <div class="osu-recent-song">${escHtml(title)}</div>
             <div class="osu-recent-meta">${ppStr}${acc}% · ${r.maxcombo}x${modsStr} · ${dateStr}</div>
@@ -5152,7 +5160,7 @@ function gradeHistoryItemHtml(r, bm) {
     return `<a class="osu-recent-item" href="https://osu.ppy.sh/b/${r.beatmap_id}" target="_blank" rel="noopener noreferrer">
         <div class="osu-recent-bg" style="${osuPlayCoverStyle(bm)}"></div>
         <div class="osu-recent-overlay"></div>
-        <span class="osu-recent-rank rank-${rankClass}">${r.rank || '—'}</span>
+        ${osuRankIcon(r.rank, rankClass)}
         <div class="osu-recent-info">
             <div class="osu-recent-song">${escHtml(title)}</div>
             <div class="osu-recent-meta">${ppStr}${Number(r.score || 0).toLocaleString()}${modsStr} · ${dateStr}</div>
