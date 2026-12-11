@@ -31,6 +31,10 @@
   replay references) and, for lasting rules, this file, in the same turn.
   The user starts new sessions with /clear and should not have to explain
   again. Start a session from the plan file linked first in MEMORY.md.
+- Every deploy with a change visitors or bot users notice adds it to the update log
+  (js/site-changelog-data.js SITE_CHANGELOG, 9 languages; kind: 'bot' for the Discord bot) in
+  the same deploy. The bot posts new entries to #my-website-update-inform by itself; nothing in the
+  log means nothing is posted (missed 12-10 to 12-11, the owner noticed).
 - Ask before every merge / push / deploy, including follow-up fixes.
   Work on a feature branch, fast-forward `main`. Deploy is
   `npm run build` then `npx --yes wrangler@4.162.0 deploy`; pushing does not
