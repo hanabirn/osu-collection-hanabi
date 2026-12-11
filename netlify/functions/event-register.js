@@ -1,0 +1,81 @@
+/* Server event (伺服器活動): sign up for one or more modes, and the list of
+   who is in.
+
+   POST  Authorization: Bearer <osu! sign-in token>, body { modes: [...] }
+         ('standard' | 'taiko' | 'catch' | 'mania'). The group comes from the
+         player's global rank in that mode right now, from the osu! API:
+           osu! / mania   1–4 digits (#1–9,999)  -> A, otherwise B
+           taiko / catch  1–3 digits (#1–999)    -> A, otherwise B
+         (no rank yet -> B). A mode already signed up for keeps its group:
+         the rank at sign-up is what counts. Answers { ok, me }.
+   GET   the roster: { season, start, roster: { <id>: { username, cc, modes } } }.
+         Anyone can read it (names, flags, ranks are public on osu! anyway).
+
+   The roster (<season>/roster.json) is a summary for the page; each
+   player's own file is the record. If two sign-ups ever land at the same
+   moment and one is missing from the roster, scripts/event-score.mjs
+   rebuilds it from the player files. Merging a group of fewer than 3 into
+   the other happens when results are worked out, not here. */
+const { verifyAuthToken } = require('./_auth-token');
+const { getOsuToken } = require('./_osu-auth');
+const { getEventStore } = require('./_blobs-store');
+const { SEASON, roundWindow } = require('./_event-core');
+
+const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
+const API_MODE = { standard: 'osu', taiko: 'taiko', catch: 'fruits', mania: 'mania' };
+const A_BELOW = { standard: 10000, mania: 10000, taiko: 1000, catch: 1000 };
+const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
+const rosterKey = () => `${SEASON.id}/roster.json`;
+
+async function osuUser(id, mode) {
+    const token = await getOsuToken();
+    const res = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent(id)}/${API_MODE[mode]}?key=id`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`osu! user ${res.status}`);
+    return res.json();
+}
+
+exports.handler = async (event) => {
+    if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
+    const store = getEventStore();
+    try {
+        if (event.httpMethod === 'GET') {
+            const roster = (await store.get(rosterKey(), { type: 'json' })) || {};
+            return reply(200, { season: SEASON.id, start: SEASON.start, roster });
+        }
+        if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
+
+        const auth = event.headers.authorization || event.headers.Authorization || '';
+        const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
+        if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）' });
+        if (Date.now() > roundWindow(SEASON.rounds).to) return reply(409, { error: '這一期活動已經結束了' });
+
+        let body;
+        try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'Bad request' }); }
+        const modes = [...new Set((Array.isArray(body.modes) ? body.modes : []).filter((m) => API_MODE[m]))];
+        if (!modes.length) return reply(400, { error: '請至少選一個模式' });
+
+        const me = (await store.get(playerKey(user.id), { type: 'json' })) || { id: String(user.id), username: user.username, modes: {}, subs: [] };
+        let cc = me.cc || '';
+        for (const mode of modes) {
+            if (me.modes[mode]) continue; // signed up already: keeps its group
+            const u = await osuUser(user.id, mode);
+            const rank = (u.statistics && u.statistics.global_rank) || null;
+            cc = (u.country_code || cc || '').toLowerCase();
+            me.modes[mode] = { group: rank && rank < A_BELOW[mode] ? 'A' : 'B', rank, at: Date.now() };
+            me.username = u.username || me.username;
+        }
+        me.cc = cc;
+        await store.setJSON(playerKey(user.id), me);
+
+        const roster = (await store.get(rosterKey(), { type: 'json' })) || {};
+        roster[me.id] = { username: me.username, cc: me.cc, modes: me.modes };
+        await store.setJSON(rosterKey(), roster);
+        return reply(200, { ok: true, me: { id: me.id, username: me.username, cc: me.cc, modes: me.modes } });
+    } catch (err) {
+        console.error('[event-register]', err);
+        return reply(500, { error: '伺服器出錯了，請稍後再試' });
+    }
+};

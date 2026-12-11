@@ -16,12 +16,13 @@
      <season>/replays/<osuId>/<replayMd5>.osr   the uploaded file, unchanged
      <season>/results/<mode>-<group>-r<round>.json   official scores, written by the job */
 
-// Season 1. The start date is a placeholder until the owner sets it; the
-// Worker variable EVENT_START (ms since 1970, UTC) overrides it, which is
-// also how a local test (wrangler dev --var) opens a round today.
+// Season 1 starts Wednesday 2026-12-16 00:00 UTC (owner's decision,
+// 2026-12-10): 7 rounds of 3 days, the last closes 2027-01-05 23:59 UTC.
+// The Worker variable EVENT_START (ms since 1970, UTC) overrides it, which
+// is how a local test (wrangler dev --var) opens a round today.
 const SEASON = {
     id: 's1',
-    get start() { return Number(process.env.EVENT_START) || Date.UTC(2027, 0, 4); }, // Monday 00:00 UTC
+    get start() { return Number(process.env.EVENT_START) || Date.UTC(2026, 11, 16); },
     rounds: 7,
     roundDays: 3,
     seed: 'hanabi-2026',
