@@ -13,3 +13,6 @@ js/i18n/zh-Hans.js
 # Cloudflare Wrangler 的本機模擬器狀態與快取
 .wrangler
 worker/vendor/
+
+# server event: drawn pool with its secret seed (never commit)
+.event-private/

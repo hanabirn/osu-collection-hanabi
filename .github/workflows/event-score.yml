@@ -1,0 +1,43 @@
+# Server event (伺服器活動): works out the official 活動分數 of every
+# uploaded replay with the site's own replay engine, and the standings.
+# Runs here rather than in the Worker: judging a replay needs far more than
+# the free Workers plan's 10 ms of CPU. See scripts/event-score.mjs.
+#
+# Uses the same repository secrets as catalog-crawl.yml:
+#   CLOUDFLARE_API_TOKEN   token with Workers R2 Storage: Edit
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account id
+name: Event score
+
+on:
+  schedule:
+    # Every hour at :10. A round closes at 23:59:59 UTC and its results show
+    # at 00:00, so there is also a run at 00:02 to catch the last uploads.
+    - cron: '10 * * * *'
+    - cron: '2 0 * * *'
+  workflow_dispatch:
+
+# Two runs must never overlap: both would rewrite the same results.
+concurrency:
+  group: event-score
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # wrangler (used to reach R2) requires Node 22+.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Score
+        run: node scripts/event-score.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

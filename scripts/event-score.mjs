@@ -1,0 +1,170 @@
+/* Server event (伺服器活動): the official 活動分數.
+
+   node scripts/event-score.mjs [--local]
+
+   The Worker only checks and keeps uploaded replays (10 ms of CPU a request
+   is far too little to judge one; see netlify/functions/_event-core.js).
+   This runs in Node (GitHub Actions, hourly) with the site's own replay
+   engine (js/replay/*) and js/event/event-score.js, the same code the
+   visitor's browser used to show the score right after uploading:
+
+   1. reads <season>/roster.json and each player's file from the R2 bucket
+      osu-event (--local: wrangler's local copy, for testing);
+   2. scores every replay not scored yet (kept in <season>/results/scored.json,
+      so a replay is judged once), with the exact map version: the .osu is
+      downloaded from osu.ppy.sh and must have the md5 the replay names;
+   3. writes <season>/results/standings.json: per mode and group, each
+      player's best 活動分數 on every map of every round, round sums and
+      the total; plus <season>/results/flags.json, the replays whose judging
+      differs from the game's own by more than 2 % (owner checks those).
+
+   Nothing here is public by itself: event-results.js shows a round only
+   once it has closed.
+
+   Env (not --local): CLOUDFLARE_API_TOKEN (R2 edit), CLOUDFLARE_ACCOUNT_ID. */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { SEASON, MODES } = require('../netlify/functions/_event-core.js');
+
+const BUCKET = 'osu-event';
+const WRANGLER = 'wrangler@4.162.0';
+const LOCAL = process.argv.includes('--local');
+const FLAG_ABOVE = 0.02;
+const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
+
+if (!LOCAL) {
+    const missing = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'].filter((k) => !process.env[k]);
+    if (missing.length) { console.error(`::error::missing secrets: ${missing.join(', ')}`); process.exit(1); }
+}
+
+/* ---------- R2 through wrangler (as scripts/catalog-crawl.mjs) ---------- */
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'event-score-'));
+const fileFor = (key) => path.join(work, encodeURIComponent(key));
+function wrangler(args) {
+    return execFileSync('npx', ['--yes', WRANGLER, ...args], {
+        cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32',
+    });
+}
+function getBytes(key) {
+    try {
+        wrangler(['r2', 'object', 'get', `${BUCKET}/${SEASON.id}/${key}`, LOCAL ? '--local' : '--remote', '--file', fileFor(key)]);
+        return fs.readFileSync(fileFor(key));
+    } catch (err) {
+        const out = `${err.stdout || ''}${err.stderr || ''}`;
+        if (/does not exist|not found|NoSuchKey/i.test(out)) return null;
+        throw new Error(`downloading ${key} failed: ${out.trim().split('\n').slice(-3).join(' | ')}`);
+    }
+}
+const getJSON = (key) => { const b = getBytes(key); return b ? JSON.parse(b.toString('utf8')) : null; };
+function putJSON(key, value) {
+    fs.writeFileSync(fileFor(key), JSON.stringify(value));
+    wrangler(['r2', 'object', 'put', `${BUCKET}/${SEASON.id}/${key}`, LOCAL ? '--local' : '--remote', '--file', fileFor(key), '--ct', 'application/json']);
+}
+
+/* ---------- the site's replay engine, as in the browser ---------- */
+globalThis.window = globalThis;
+for (const f of ['js/replay/lzma.js', 'js/replay/curves.js', 'js/replay/formats.js', 'js/replay/std.js', 'js/replay/taiko.js', 'js/replay/catch.js', 'js/replay/mania.js', 'js/event/event-score.js']) {
+    vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+}
+
+const osuFiles = new Map();
+async function osuFile(beatmapId, md5) {
+    if (osuFiles.has(md5)) return osuFiles.get(md5);
+    for (const wait of [0, 800, 2500]) {
+        if (wait) await new Promise((r) => setTimeout(r, wait));
+        try {
+            const res = await fetch(`https://osu.ppy.sh/osu/${beatmapId}`, { headers: { 'User-Agent': UA } });
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (!res.ok || !buf.includes('[HitObjects]')) continue;
+            const got = createHash('md5').update(buf).digest('hex');
+            if (got !== md5) throw new Error(`map ${beatmapId} changed since the pool was frozen (${got} ≠ ${md5})`);
+            const map = window.replayFormats.parseOsuFile(buf.toString('utf8'));
+            osuFiles.set(md5, map);
+            return map;
+        } catch (err) { if (/changed since/.test(err.message)) throw err; }
+    }
+    throw new Error(`could not download map ${beatmapId}`);
+}
+
+/* ---------- score what is new ---------- */
+const pool = getJSON('pool.json');
+if (!pool) { console.log('no pool.json yet: nothing to do'); process.exit(0); }
+const roster = getJSON('roster.json') || {};
+const scored = getJSON('results/scored.json') || {};
+const players = {};
+let fresh = 0;
+for (const id of Object.keys(roster)) {
+    const p = getJSON(`players/${id}.json`);
+    if (!p) continue;
+    players[id] = p;
+    for (const sub of p.subs || []) {
+        if (scored[sub.replayMd5]) continue;
+        try {
+            const bytes = getBytes(`replays/${id}/${sub.replayMd5}.osr`);
+            if (!bytes) throw new Error('replay file missing');
+            const replay = window.replayFormats.parseOsr(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
+            const map = await osuFile(sub.beatmapId, sub.beatmapMd5);
+            const r = window.eventScore.eventScoreOf(map, replay);
+            scored[sub.replayMd5] = {
+                score: r.score, accuracy: r.accuracy, maxCombo: r.maxCombo, counts: r.counts, mismatch: r.mismatch,
+                gameScore: replay.score, gameMaxCombo: replay.maxCombo, at: Date.now(),
+            };
+            fresh++;
+            console.log(`${p.username} ${sub.mode} r${sub.round} ${sub.slot}: ${r.score} (game ${replay.score}, judged ${(r.mismatch * 100).toFixed(1)}% differently)`);
+        } catch (err) {
+            // kept as an error, so it is not retried every hour; the owner sees it in flags.json
+            scored[sub.replayMd5] = { error: String(err.message || err), at: Date.now() };
+            console.log(`${p.username} ${sub.replayMd5}: ${err.message}`);
+        }
+    }
+}
+
+/* ---------- standings: best per map, round sums, total ---------- */
+const standings = {}, flags = [];
+for (const mode of MODES) {
+    standings[mode] = {};
+    for (const group of ['A', 'B']) {
+        const picksByRound = (pool.rounds[mode] && pool.rounds[mode][group]) || [];
+        const rows = [];
+        for (const [id, p] of Object.entries(players)) {
+            const reg = p.modes && p.modes[mode];
+            if (!reg || reg.group !== group) continue;
+            const rounds = picksByRound.map((picks, ri) => {
+                const maps = picks.map((pk) => {
+                    let best = null;
+                    for (const sub of p.subs || []) {
+                        if (sub.round !== ri + 1 || sub.beatmapMd5 !== pk.md5 || sub.mode !== mode) continue;
+                        const s = scored[sub.replayMd5];
+                        if (s && !s.error && (!best || s.score > best.score)) best = { score: s.score, accuracy: s.accuracy, maxCombo: s.maxCombo, mods: sub.mods, client: sub.client, replayMd5: sub.replayMd5 };
+                    }
+                    return best;
+                });
+                return { maps, sum: maps.reduce((a, m) => a + (m ? m.score : 0), 0), played: maps.filter(Boolean).length };
+            });
+            rows.push({ id, username: p.username, cc: p.cc, rank: reg.rank, rounds, total: rounds.reduce((a, r) => a + r.sum, 0) });
+        }
+        rows.sort((a, b) => b.total - a.total);
+        standings[mode][group] = rows;
+    }
+}
+for (const [id, p] of Object.entries(players)) {
+    for (const sub of p.subs || []) {
+        const s = scored[sub.replayMd5];
+        if (s && (s.error || s.mismatch > FLAG_ABOVE)) flags.push({ id, username: p.username, ...sub, ...s });
+    }
+}
+
+putJSON('results/scored.json', scored);
+putJSON('results/standings.json', { season: SEASON.id, at: Date.now(), standings });
+putJSON('results/flags.json', { at: Date.now(), flags });
+console.log(`scored ${fresh} new replay(s); ${flags.length} flagged for the owner`);
+fs.rmSync(work, { recursive: true, force: true });
