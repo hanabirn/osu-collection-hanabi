@@ -52,8 +52,8 @@
     const roundEnd = (r) => roundStart(r + 1) - 1;
     function left(t) {
         const s = Math.max(0, Math.floor((t - Date.now()) / 1000));
-        const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-        return L(`${d} 天 ${h} 小時 ${m} 分`, `${d}d ${h}h ${m}m`);
+        const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
+        return L(`${d} 天 ${h} 小時 ${m} 分 ${sec} 秒`, `${d}d ${h}h ${m}m ${sec}s`);
     }
 
     /* ---------- data ---------- */
@@ -645,14 +645,14 @@
         if (isOwner() && !RV.data) loadReview();
         if (!S.data && !S.loading) { render(); load(); } else render();
         clearInterval(S.timer);
-        // countdowns tick every 20 s without redrawing (a redraw would drop ticked boxes);
+        // countdowns tick every second without redrawing (a redraw would drop ticked boxes);
         // when one reaches zero (sign-up closes, a round opens or closes) the page reloads its data
         S.timer = setInterval(() => {
             if (!root() || document.getElementById('page-event')?.style.display === 'none') return;
             let due = false;
             root().querySelectorAll('[data-left]').forEach((x) => { const t = Number(x.dataset.left); if (Date.now() >= t) due = true; x.textContent = left(t); });
             if (due && !S.loading) load();
-        }, 20000);
+        }, 1000);
     };
     // a language switch redraws (js/i18n.js calls refreshDynamicContent)
     window.refreshEventPage = () => { if (S.data) render(); };

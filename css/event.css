@@ -10,7 +10,7 @@
 .ev-season { font: 700 12px var(--ev-display); color: var(--pink); background: rgba(var(--pink-rgb), .14); border: 1px solid rgba(var(--pink-rgb), .45); padding: 2px 9px; border-radius: 999px; letter-spacing: .04em; }
 .ev-cd { margin-left: auto; text-align: right; }
 .ev-cd small { display: block; color: var(--text-faint); font-size: 12px; }
-.ev-cd b { font: 700 20px var(--ev-display); color: var(--pink); }
+.ev-cd b { font: 700 20px var(--ev-display); color: var(--pink); font-variant-numeric: tabular-nums; }
 .ev-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
 .ev-seg button { border: 0; background: none; color: var(--text-dim); font: 600 13px inherit; font-family: inherit; padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ev-seg button.on { background: var(--pink); color: #fff; }
@@ -95,7 +95,7 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* sign-up block, top of the rules view */
 .ev-signup-big { border-color: rgba(var(--pink-rgb), .45); background: linear-gradient(180deg, rgba(var(--pink-rgb), .08), transparent 70%), var(--surface-1); }
 .ev-due { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: -4px 14px 12px; padding: 9px 14px; border-radius: 10px; background: rgba(var(--pink-rgb), .12); color: var(--text); font-size: 14px; }
-.ev-due b { color: var(--pink); font: 700 20px var(--ev-display); }
+.ev-due b { color: var(--pink); font: 700 20px var(--ev-display); font-variant-numeric: tabular-nums; }
 .ev-due small { color: var(--text-dim); font-size: 12px; }
 .ev-signup-big.closed { border-color: var(--border-strong); background: var(--surface-1); }
 .ev-signup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
