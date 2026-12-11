@@ -27,7 +27,7 @@
     const LOCAL_KEY = 'hanabi-event-s1-scores'; // replay md5 -> the score this browser worked out
 
     const LANG = () => (typeof siteLang === 'string' && siteLang) || 'zh';
-    const EV_LANGS = ['zh-Hans', 'ja', 'ko']; // the languages with a js/event/i18n/<lang>.js
+    const EV_LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru']; // the languages with a js/event/i18n/<lang>.js
     const DICTS = (window.EVENT_I18N = window.EVENT_I18N || {});
     const dict = () => DICTS[LANG()] || null;
     const zh = () => LANG() === 'zh'; // Traditional, the text written in the code
@@ -55,7 +55,8 @@
     const L = (a, b) => {
         if (zh()) return a;
         const D = dict();
-        const t = D ? tr(D, a) : null;
+        // L('', ' left'): the Traditional text is empty, so is the translation (English puts the word after)
+        const t = D ? (a === '' ? '' : tr(D, a)) : null;
         return t != null ? t : b;
     };
     // a language's file is loaded on first use; the page draws again when it is in
