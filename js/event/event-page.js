@@ -475,7 +475,7 @@
           <div class="ev-col"><h3>📋 規則</h3><ul>
             <li><b>osu!stable</b>：一定要開 <b>ScoreV2 + NF</b>。</li>
             <li><b>osu!lazer</b>：開 <b>NF</b>，建議也開 <b>Classic（CL）</b>，判定會跟網站算的更接近；DT 用預設速度，mod 設定都不能改。</li>
-            <li><b>每格的 mod</b>：NM 不開 mod；HD／HR／DT 開那一個；FM 自己選 HD、HR、HDHR、FL、EZ、EZFL 其中一種，不能不開。</li>
+            <li><b>每格的 mod</b>：NM 不開 mod；HD／HR／DT 開那一個；FM 自己選 HD、HR、HDHR、FL、EZ、EZFL 其中一種，不能不開。<b>Catch</b> 的 HR、DT 格可以另外加開 HD 輔助。</li>
             <li><b>Mania</b>：只有 4K。每張都可以自己加 MR（鏡像）、FI（Fade In）、FL、HD，加了不會多分；不能開 HR、DT。</li>
             <li><b>每張圖都要開 NF</b>（所有模式）。</li>
             <li>成績要在那一輪的時間內打的（看重播檔裡的時間）。</li>
@@ -489,8 +489,8 @@
               <li><b>每張圖</b>：滿分 100 萬 = 70 萬 combo + 30 萬準確率，再乘 mod 倍率。osu! 照 ScoreV2（準確率¹⁰）；Taiko、Catch、Mania 的 combo 算得比較寬鬆，miss 一兩顆不會掉太多。</li>
               <li><b>每一輪</b> = 5 張圖的活動分數加起來；<b>總分</b> = 7 輪 35 張全部加起來。沒交的圖是 0 分。</li>
               <li>總分一樣時加打一張 TB。</li></ul>
-            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ（只有 FM）', '1.75'], ['Mania 的 MR／FI／FL／HD', '1.00']])}
-            <div class="ev-small">兩個 mod 一起開就相乘，例如 HDHR ×1.166、EZFL ×1.96。</div></div>
+            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ（只有 FM）', '1.75'], ['Mania 的 MR／FI／FL／HD', '1.00'], ['Catch 的 HD（跟 HR／DT 一起開時）', '1.00']])}
+            <div class="ev-small">兩個 mod 一起開就相乘，例如 HDHR ×1.166、EZFL ×1.96（Catch 的 HDHR 只算 HR ×1.10）。</div></div>
           <div class="ev-col"><h3>🏆 獎品</h3><ul>
             <li><b>冠軍獎</b>：osu!、Taiko、Catch、Mania 每個模式的每一組，總決賽結束後的總分第 1 名各一位（最多 8 位，不是每一輪都發）。四選一：<br>・osu!supporter 1 個月<br>・獎金 4 美元<br>・約 4 美元的 Steam 遊戲<br>・留到下一期，跟下一期的獎品累積</li>
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。</li>
@@ -518,7 +518,7 @@
           <div class="ev-col"><h3>📋 Rules</h3><ul>
             <li><b>osu!stable</b>: <b>ScoreV2 + NF</b> are required.</li>
             <li><b>osu!lazer</b>: <b>NF</b>; <b>Classic (CL)</b> is recommended, its judging is closer to the site\u0027s. DT at its default speed, no mod settings changed.</li>
-            <li><b>Mods per slot</b>: NM no mod; HD / HR / DT that mod; FM one of HD, HR, HDHR, FL, EZ, EZFL (not no mod).</li>
+            <li><b>Mods per slot</b>: NM no mod; HD / HR / DT that mod; FM one of HD, HR, HDHR, FL, EZ, EZFL (not no mod). In <b>Catch</b>, HD may be added on HR and DT maps as a help.</li>
             <li><b>Mania</b>: 4K only. MR (mirror), FI (Fade In), FL and HD may be added on any map, for no bonus; HR and DT are not allowed.</li>
             <li><b>NF on every map</b>, in every mode.</li>
             <li>A play must be made during its round (the time in the replay).</li>
@@ -532,8 +532,8 @@
               <li><b>Per map</b>: at most 1,000,000 = 700,000 for combo + 300,000 for accuracy, times the mod multiplier. osu! follows ScoreV2 (accuracy¹⁰); in Taiko, Catch and Mania combo counts more gently, so one or two misses don\u0027t cost too much.</li>
               <li><b>A round</b> = the event scores of its 5 maps added up; <b>the total</b> = all 35 maps of the 7 rounds. A map you didn\u0027t hand in scores 0.</li>
               <li>Equal totals play a tiebreaker map.</li></ul>
-            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ (FM only)', '1.75'], ['Mania MR / FI / FL / HD', '1.00']])}
-            <div class="ev-small">Two mods multiply, e.g. HDHR ×1.166, EZFL ×1.96.</div></div>
+            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ (FM only)', '1.75'], ['Mania MR / FI / FL / HD', '1.00'], ['Catch HD (with HR / DT)', '1.00']])}
+            <div class="ev-small">Two mods multiply, e.g. HDHR ×1.166, EZFL ×1.96 (in Catch, HDHR counts as HR ×1.10).</div></div>
           <div class="ev-col"><h3>🏆 Prizes</h3><ul>
             <li><b>Champion</b>: first place by total after the Grand Finals, in each group of each mode (up to 8 players; not per round). Pick one:<br>· 1 month of osu!supporter<br>· US$4<br>· a Steam game of about US$4<br>· carry it over to the next season</li>
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.</li>
@@ -677,7 +677,7 @@
         const text = res.ok ? await res.text() : '';
         if (!text.includes('[HitObjects]')) throw new Error(L('下載不到這張圖的 .osu 檔', 'Could not download this map\u0027s .osu file'));
         const map = window.replayFormats.parseOsuFile(text);
-        return { replay, r: window.eventScore.eventScoreOf(map, replay) };
+        return { replay, r: window.eventScore.eventScoreOf(map, replay, pick && pick.slot) };
     }
 
     function dialog() {

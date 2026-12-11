@@ -134,6 +134,8 @@ function modProblem(slot, mode, bits) {
         core = core.filter((m) => !['MR', 'FI', 'FL', 'HD'].includes(m));
         return core.length ? { zh: `Mania 不能開 ${core.join('、')}`, en: `${core.join(', ')} is not allowed in Mania` } : null;
     }
+    // catch: HD may be added on an HR or DT map (owner 2026-12-11; no bonus for it, js/event/event-score.js)
+    if (mode === 2 && (slot === 'HR' || slot === 'DT')) core = core.filter((m) => m !== 'HD');
     if (slot === 'FM') return FM_OK.some((x) => same(x, core)) ? null : { zh: `FM 要選 HD、HR、HDHR、FL、EZ、EZFL 其中一種（這局是 ${name(core)}）`, en: `FM needs one of HD, HR, HDHR, FL, EZ, EZFL (this play: ${nameEn(core)})` };
     const want = SLOT_MODS[slot];
     if (!want) return null; // TB and anything new: not limited here

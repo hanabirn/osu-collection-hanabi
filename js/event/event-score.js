@@ -147,7 +147,9 @@
        for accuracy; bananas add nothing. accuracy = caught / all three kinds.
        (The game's tiny droplet count can differ from ours on some maps, so
        only fruits, droplets and misses are compared with the game.) */
-    function eventScoreCatch(map, replay) {
+    // In catch, HD played together with HR or DT adds nothing (owner 2026-12-11): HD is allowed on HR and DT maps as
+    // a help, and FM's HDHR counts as HR alone (stable V2 gives it no bonus there either). HD on its own still counts.
+    function eventScoreCatch(map, replay, slot) {
         const prep = window.replayCatch.prepareCatch(map, replay);
         const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0 };
         const seq = [];
@@ -161,7 +163,9 @@
             seq.push(o.caught);
         }
         const f = MODE_FORMULA.catch;
-        return finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts,
+        const all = modList(replay.mods);
+        const mods = all.filter((k) => !(k === 'HD' && (all.includes('HR') || all.includes('DT') || all.includes('NC'))));
+        return finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, mods, counts,
             { FRUIT: replay.n300, DROP: replay.n100, MISS: replay.nMiss }, ['FRUIT', 'DROP', 'MISS'], seq.length, f.accPow);
     }
 
@@ -207,8 +211,8 @@
     }
 
     // by the replay's own mode: 0 osu!, 1 taiko, 2 catch, 3 mania
-    function eventScoreOf(map, replay) {
-        return [eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania][replay.mode](map, replay);
+    function eventScoreOf(map, replay, slot) {
+        return [eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania][replay.mode](map, replay, slot);
     }
 
     window.eventScore = { MODE_FORMULA, eventScoreOf, eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania, multiplierOf, modList, judgeV2, MULT };

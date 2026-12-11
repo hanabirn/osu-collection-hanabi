@@ -124,7 +124,7 @@ for (const id of Object.keys(roster)) {
             if (!bytes) throw new Error('replay file missing');
             const replay = window.replayFormats.parseOsr(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
             const map = await osuFile(sub.beatmapId, sub.beatmapMd5);
-            const r = window.eventScore.eventScoreOf(map, replay);
+            const r = window.eventScore.eventScoreOf(map, replay, sub.slot);
             scored[sub.replayMd5] = {
                 score: r.score, accuracy: r.accuracy, maxCombo: r.maxCombo, counts: r.counts, mismatch: r.mismatch,
                 gameScore: replay.score, gameMaxCombo: replay.maxCombo, at: Date.now(),
