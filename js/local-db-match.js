@@ -40,6 +40,7 @@ function markSiteDownloaded(setId) {
     ids.add(setId);
     try { localStorage.setItem(SITE_DL_IDS_KEY, JSON.stringify(Array.from(ids))); } catch { /* full: this visit only */ }
     loadLocalDbIds().add(setId);
+    if (typeof refreshEventPage === 'function') refreshEventPage(); // the event pool marks it 已下載
     if (typeof renderOsuCollection === 'function') {
         clearTimeout(markSiteDownloaded.timer); // a batch download marks many in a row
         markSiteDownloaded.timer = setTimeout(renderOsuCollection, 400);
@@ -308,6 +309,7 @@ async function syncLocalDbFromApp() {
         localStorage.setItem(LOCAL_DB_SYNCED_KEY, String(Date.now()));
     } catch { /* storage full: still matched for this visit */ }
     if (typeof renderOsuCollection === 'function') renderOsuCollection();
+    if (typeof refreshEventPage === 'function') refreshEventPage();
 }
 if (osuDesktopDb) {
     // the 上傳 osu!.db / 複製路徑 buttons have nothing to do here

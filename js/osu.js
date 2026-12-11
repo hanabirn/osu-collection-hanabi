@@ -731,7 +731,12 @@ function downloadBeatmapset(setId, event) {
         const set = Object.values(col).flat().find(s => s && s.beatmapset_id === setId);
         const name = set ? `${set.artist} - ${set.title}`.replace(/[\\/:*?"<>|]/g, '_').slice(0, 150) : String(setId);
         const toast = (m) => { if (typeof showShareToast === 'function') showShareToast(m); };
-        fetchBeatmapsetBlob(setId, name).then(() => toast(desktopDlHint()), () => toast(t('batch_dl_done_errors', { done: 1, failed: 1 })));
+        fetchBeatmapsetBlob(setId, name).then(() => {
+            toast(desktopDlHint());
+            // it is in osu! now (osu!.db only lists it once osu! rewrites it): count it as downloaded at once
+            if (typeof loadLocalDbIds === 'function') loadLocalDbIds().add(Number(setId));
+            if (typeof refreshEventPage === 'function') refreshEventPage();
+        }, () => toast(t('batch_dl_done_errors', { done: 1, failed: 1 })));
         return;
     }
     window.open(`https://mirror.hinamizawa.ai/d/${setId}?no_video=true&redirect=true`, '_blank');

@@ -41,6 +41,9 @@
     const day = (t) => new Date(t).toLocaleDateString(zh() ? 'zh-TW' : 'en-GB', { month: zh() ? 'numeric' : 'short', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
     // the server sends each message in Chinese (error) and English (error_en)
     const errText = (data, status) => (zh() ? data.error : data.error_en || data.error) || `HTTP ${status}`;
+    // already downloaded: in the app, what is in the visitor's osu! (Songs, osu!.db, lazer); in a browser,
+    // maps downloaded from this site or in an osu!.db they picked (js/local-db-match.js)
+    const have = (setId) => typeof isLocalDbMatched === 'function' && isLocalDbMatched(Number(setId));
     const localScores = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch { return {}; } };
 
     // rules first (owner 2026-12-10): visitors learn how it works and sign up before the pool
@@ -181,7 +184,7 @@
                   </div>
                   <div class="ev-stats">${S.mode === 'mania' ? stat(L('鍵數', 'Keys'), p.cs, v.cs, (x) => `${Math.round(x)}K`) : stat('CS', p.cs, v.cs)}${S.mode === 'mania' || S.mode === 'taiko' ? '' : stat('AR', p.ar, v.ar)}${stat('OD', p.od, v.od)}${stat('HP', p.hp, v.hp)}${stat('BPM', p.bpm, v.bpm, (x) => Math.round(x))}${stat(L('長度', 'Length'), p.length, v.length, mmss)}</div>
                   <div class="ev-score ${best == null ? 'none' : ''}">${best == null ? `<b>${L('還沒打', 'Not played')}</b>` : `<b>${fmt(best)}</b><small>${L('活動分數', 'Event score')}</small>`}</div>
-                  <div class="ev-act"><button class="ev-btn pink" data-dl="${p.setId}">${L('下載', 'Download')}</button><a class="ev-btn" href="osu://b/${p.id}">${L('在 osu! 開啟', 'Open in osu!')}</a></div></div>`;
+                  <div class="ev-act">${have(p.setId) ? `<button class="ev-btn ev-have" data-dl="${p.setId}" title="${L('你已經有這張圖了（按了會再下載一次）', 'You have this map already (click to download it again)')}">✓ ${L('已下載', 'Downloaded')}</button>` : `<button class="ev-btn pink" data-dl="${p.setId}">${L('下載', 'Download')}</button>`}<a class="ev-btn" href="osu://b/${p.id}">${L('在 osu! 開啟', 'Open in osu!')}</a></div></div>`;
             }).join('');
         return `<div class="ev-grid">
           <div class="ev-panel">
