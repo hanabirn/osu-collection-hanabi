@@ -302,7 +302,7 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-pzh .ev-mini { margin-left: auto; }
 .ev-pzlist { margin-top: 8px; max-height: calc(100vh - 420px); min-height: 120px; overflow: auto; font-size: 13px; }
 .ev-pzlist > div { padding: 4px 0; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev-pzlist a { color: var(--text); text-decoration: none; margin-right: 10px; }
+.ev-pzlist a { color: var(--text); text-decoration: none; }
 .ev-pzlist .ev-flag { margin-right: 5px; }
 .ev-pzlist .dim { color: var(--text-faint); }
 @media (max-width: 760px) { .ev-pzwrap { grid-template-columns: 1fr; } }
@@ -359,3 +359,8 @@ table.ev-extable td:first-child { white-space: nowrap; }
 .ev-panel.ev-lb-wide .ev-lb td.who { max-width: 260px; }
 .ev-lb .orank { color: var(--text-faint); font-variant-numeric: tabular-nums; font-size: 12px; }
 .ev-lb th.orank { font-size: 11px; }
+/* 抽獎名單 rows in columns, so names, modes and numbers line up (owner 2026-12-12) */
+.ev-pzlist > div:has(.c1) { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.ev-pzlist .c1, .ev-pzlist .c2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-pzlist .c3 { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-pzlist { padding-right: 8px; }
