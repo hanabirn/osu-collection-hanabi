@@ -16,7 +16,8 @@
    FL 1.12, EZ 1.75 (FM only), multiplied together.
 
    eventScoreStd(map, replay) -> { score, counts, maxCombo, accuracy, comboPart,
-   multiplier, mods, gameCounts, gameMaxCombo, mismatch } */
+   multiplier, mods, gameCounts, gameMaxCombo, mismatch }
+   eventScoreOf(map, replay) picks the mode's own (taiko, catch, mania below). */
 (function () {
     const MULT = { NF: 1, HD: 1.06, HR: 1.10, DT: 1.20, NC: 1.20, FL: 1.12, EZ: 1.75 };
     const BITS = { NF: 1, EZ: 2, TD: 4, HD: 8, HR: 16, SD: 32, DT: 64, RX: 128, HT: 256, NC: 512, FL: 1024, AT: 2048, SO: 4096, AP: 8192, PF: 16384, FI: 1048576, MR: 1073741824, CL: null };
@@ -95,5 +96,120 @@
         };
     }
 
-    window.eventScore = { eventScoreStd, multiplierOf, modList, judgeV2, MULT };
+    /* combo part from judgements in the order they happened: each hit is worth
+       weight(combo after it), over the same sum for a full combo. A gentler weight
+       than osu!'s own (the combo itself) keeps one miss from costing too much in
+       modes with many objects; picked to land near stable ScoreV2 (about ±10%,
+       from the owner's test replays 2026-12-10; to be tuned before the event):
+         taiko  weight c^0.4,      accuracy^5
+         catch  weight ln(1 + c),  accuracy^1
+         mania  weight ln(1 + c),  accuracy^1 */
+    const MODE_FORMULA = {
+        taiko: { weight: (c) => c ** 0.4, accPow: 5 },
+        catch: { weight: (c) => Math.log(1 + c), accPow: 1 },
+        mania: { weight: (c) => Math.log(1 + c), accPow: 1 },
+    };
+    function comboPartOf(list, weight) {
+        let combo = 0, got = 0, max = 0, best = 0;
+        list.forEach((hit, i) => {
+            if (hit) { combo++; got += weight(combo); } else combo = 0;
+            max += weight(i + 1);
+            best = Math.max(best, combo);
+        });
+        return { part: max ? got / max : 1, best };
+    }
+
+    function finish(acc, combo, replay, mods, counts, gameCounts, compareKeys, n, accPow) {
+        const multiplier = multiplierOf(mods);
+        const score = Math.round((700000 * combo.part + 300000 * acc ** accPow) * multiplier);
+        const off = compareKeys.reduce((a, k) => a + Math.abs((gameCounts[k] || 0) - (counts[k] || 0)), 0);
+        return {
+            score, counts, maxCombo: combo.best, accuracy: acc, comboPart: combo.part, multiplier, mods,
+            gameCounts, gameMaxCombo: replay.maxCombo, gameScore: replay.score, mismatch: off / 2 / (n || 1),
+        };
+    }
+
+    /* osu!taiko: notes only (drumrolls and swells add nothing);
+       accuracy = (GREAT + ½ OK) / notes */
+    function eventScoreTaiko(map, replay) {
+        const prep = window.replayTaiko.prepareTaiko(map, replay);
+        const counts = { 300: 0, 100: 0, MISS: 0 };
+        const seq = [];
+        for (const e of prep.events) { counts[e.result]++; seq.push(e.result !== 'MISS'); }
+        const n = seq.length;
+        const acc = n ? (counts[300] + 0.5 * counts[100]) / n : 1;
+        const f = MODE_FORMULA.taiko;
+        return finish(acc, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts,
+            { 300: replay.n300, 100: replay.n100, MISS: replay.nMiss }, ['300', '100', 'MISS'], n, f.accPow);
+    }
+
+    /* osu!catch: fruits and droplets make the combo; tiny droplets only count
+       for accuracy; bananas add nothing. accuracy = caught / all three kinds.
+       (The game's tiny droplet count can differ from ours on some maps, so
+       only fruits, droplets and misses are compared with the game.) */
+    function eventScoreCatch(map, replay) {
+        const prep = window.replayCatch.prepareCatch(map, replay);
+        const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0 };
+        const seq = [];
+        let hit = 0, total = 0;
+        for (const o of prep.flat) {
+            if (o.kind === 'banana') continue;
+            total++;
+            if (o.caught) hit++;
+            if (o.kind === 'tiny') { counts[o.caught ? 'TINY' : 'TINYMISS']++; continue; }
+            counts[o.caught ? (o.kind === 'fruit' ? 'FRUIT' : 'DROP') : 'MISS']++;
+            seq.push(o.caught);
+        }
+        const f = MODE_FORMULA.catch;
+        return finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts,
+            { FRUIT: replay.n300, DROP: replay.n100, MISS: replay.nMiss }, ['FRUIT', 'DROP', 'MISS'], seq.length, f.accPow);
+    }
+
+    /* osu!mania (ScoreV2 style): a long note is judged twice, at its head and at
+       its tail; the tail's windows are 1.5× wider and holding past the end is a
+       MAX; the MAX window is 1.125× stable's (fitted to a stable V2 replay).
+       accuracy = (305·MAX + 300·300 + 200·200 + 100·100 + 50·50) / (305 · judgements).
+       MR, FI, FL and HD add nothing. */
+    const MANIA_VALUE = { MAX: 305, 300: 300, 200: 200, 100: 100, 50: 50, MISS: 0 };
+    function eventScoreMania(map, replay) {
+        const prep = window.replayMania.prepareMania(map, replay);
+        const w = { ...prep.w, MAX: prep.w.MAX * 1.125 };
+        const judge = (off, k) => {
+            const a = Math.abs(off);
+            for (const j of ['MAX', '300', '200', '100', '50']) if (a <= w[j] * k) return j;
+            return 'MISS';
+        };
+        const counts = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 };
+        const judged = []; // { t, r }
+        for (const n of prep.notes) {
+            if (n.hitAt == null) {
+                judged.push({ t: n.time, r: 'MISS' });
+                if (n.end != null) judged.push({ t: n.end, r: 'MISS' });
+                continue;
+            }
+            judged.push({ t: n.hitAt, r: judge(n.hitAt - n.time, 1) });
+            if (n.end != null) {
+                const off = n.releaseAt - n.end;
+                judged.push({ t: Math.max(n.releaseAt, n.hitAt), r: off >= 0 ? 'MAX' : judge(off, 1.5) });
+            }
+        }
+        judged.sort((a, b) => a.t - b.t);
+        let got = 0;
+        for (const j of judged) { counts[j.r]++; got += MANIA_VALUE[j.r]; }
+        const n = judged.length;
+        const mods = modList(replay.mods).filter((k) => !['HD', 'FL', 'FI', 'MR'].includes(k));
+        const f = MODE_FORMULA.mania;
+        const res = finish(n ? got / (305 * n) : 1, comboPartOf(judged.map((j) => j.r !== 'MISS'), f.weight), replay, mods, counts,
+            { MAX: replay.nGeki, 300: replay.n300, 200: replay.nKatu, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss },
+            ['MAX', '300', '200', '100', '50', 'MISS'], n, f.accPow);
+        res.mods = modList(replay.mods);
+        return res;
+    }
+
+    // by the replay's own mode: 0 osu!, 1 taiko, 2 catch, 3 mania
+    function eventScoreOf(map, replay) {
+        return [eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania][replay.mode](map, replay);
+    }
+
+    window.eventScore = { MODE_FORMULA, eventScoreOf, eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania, multiplierOf, modList, judgeV2, MULT };
 })();
