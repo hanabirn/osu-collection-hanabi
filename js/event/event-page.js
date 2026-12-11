@@ -614,10 +614,10 @@
             <div class="ev-small">${note}</div><div class="ev-pzlist">${items.length ? items.map((x) => `<div>${line(x)}</div>`).join('') : `<div class="dim">${L('目前沒有', 'Nobody yet')}</div>`}</div></div>`;
         const so = P.over ? '' : L('（暫定）', ' (provisional)');
         return `<div class="ev-pzwrap">
-          ${col(L('🏆 冠軍', '🏆 Champions') + (P.over ? '' : L('（目前總分第 1 名，暫定）', ' (leading now, provisional)')), L('每個模式每一組的總分第 1 名，不參加抽籤', 'First by total in each group of each mode; left out of the draws'), P.champions, (x) => `${who(x)} <span class="dim">${MODE_LABEL[x.mode] || x.mode} ${GL(x.mode, x.group)} · ${fmt(x.total)}</span>`)}
+          ${col(L('🏆 冠軍', '🏆 Champions') + (P.over ? '' : L('（目前總分第 1 名，暫定）', ' (leading now, provisional)')), L('每個模式每一組的總分第 1 名。冠軍不參加全勤獎和參加獎的抽籤，把機會留給其他人', 'First by total in each group of each mode. Champions are left out of both draws: the chances go to everyone else'), P.champions, (x) => `${who(x)} <span class="dim">${MODE_LABEL[x.mode] || x.mode} ${GL(x.mode, x.group)} · ${fmt(x.total)}</span>`)}
           ${col(L('📅 全勤獎', '📅 Full attendance') + so, L('至少一個模式，每一輪的每張圖都有計分的成績 · 抽 3 位', 'Every map of every round in at least one mode · 3 drawn'), P.full, (x) => `${who(x)} ${modes(x)}`, 'full')}
           ${col(L('🎟 參加獎', '🎟 Taking part'), L('至少有一張圖有計分的成績 · 抽 1 位', 'At least one counted score · 1 drawn'), P.part, (x) => `${who(x)} ${modes(x)} <span class="dim">· ${x.maps} ${L('張', x.maps === 1 ? 'map' : 'maps')}</span>`, 'part')}
-        </div><div class="ev-small" style="padding:0 14px 10px">${L('名單只看已經公布成績的輪次，每公布一輪就跟著更新；冠軍會隨著總分變動，總決賽結束後才確定。作廢的重播不算、取消資格的玩家不在名單裡。全勤獎和參加獎在總決賽結束後公開抽籤，拿到冠軍的玩家不參加抽籤。', 'The lists count only rounds whose results are out, and update as each round is published. Champions change as totals add up and are final after the Grand Finals. Rejected replays do not count; disqualified players are left out. Full attendance and taking part are drawn in public after the Grand Finals; champions are not in the draws.')}</div>`;
+        </div><div class="ev-small" style="padding:0 14px 10px">${L('名單只看已經公布成績的輪次，每公布一輪就跟著更新；冠軍會隨著總分變動，總決賽結束後才確定。作廢的重播不算、取消資格的玩家不在名單裡。全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍的玩家已經有獎了，所以不在這兩份名單裡，請把其他得獎的機會留給其他人。', 'The lists count only rounds whose results are out, and update as each round is published. Champions change as totals add up and are final after the Grand Finals. Rejected replays do not count; disqualified players are left out. Full attendance and taking part are drawn in public after the Grand Finals. Champions already have a prize, so they are not in these two lists: the other chances go to everyone else.')}</div>`;
     }
 
     // the desktop app's download (GitHub Releases of this repo; the newest release's installer). APP_OUT turns the
@@ -720,7 +720,7 @@
             <li><b>冠軍獎</b>：osu!、Taiko、Catch、Mania 每個模式的每一組，總決賽結束後的總分第 1 名各一位（最多 8 位，不是每一輪都發）。四選一：<br>・osu!supporter 1 個月<br>・獎金 4 美元<br>・約 4 美元的 Steam 遊戲<br>・留到下一期，跟下一期的獎品累積</li>
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。</li>
             <li><b>參加獎</b>：至少有一張圖交了成績（有計分）就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
-            <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍獎的玩家不參加抽籤（任何一個模式拿到冠軍都一樣）。</div></div>`,
+            <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
           <p><b>只要打得一樣，分數就一樣。</b>同一張圖、同樣的 300／100／50／miss、同樣的 combo，不管你用 osu!stable 還是 osu!lazer、有沒有開 NF，活動分數都會一模一樣。</p>
           <p><b>怎麼做到的：</b>重播檔（.osr）記錄了你每一下按鍵和游標的位置。網站照這些重新判定每一顆，再用活動的公式算分：70 萬 × combo ＋ 30 萬 × 準確率，最後乘上 mod 倍率。交成績後兩個分數都看得到；差太多的話站長會人工看重播確認。</p>
@@ -763,7 +763,7 @@
             <li><b>Champion</b>: first place by total after the Grand Finals, in each group of each mode (up to 8 players; not per round). Pick one:<br>· 1 month of osu!supporter<br>· US$4<br>· a Steam game of about US$4<br>· carry it over to the next season</li>
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.</li>
             <li><b>Taking part</b>: at least one map with a counted score. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
-            <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) are left out of the draws.</div></div>`,
+            <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>
           <p><b>How:</b> your replay (.osr) records every key press and where your cursor was. The site judges every object again from it, then scores with the event formula: 700,000 × combo + 300,000 × accuracy, times the mod multiplier. After you hand in you see both scores; if they differ a lot, the owner watches the replay.</p>
