@@ -230,3 +230,9 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-testbar button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px dashed var(--warn); background: transparent; color: var(--warn); font-weight: 600; cursor: pointer; }
 .ev-testbar.on { padding: 9px 12px; border-radius: 10px; background: rgba(255, 196, 0, .08); border: 1px solid rgba(255, 196, 0, .4); color: var(--text); }
 .ev-testbar.on button { border-style: solid; }
+
+/* beatmap ID on each pool card: a link to the osu! website + copy */
+.ev-id { color: var(--text); font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
+.ev-id:hover { color: var(--pink); text-decoration: underline; }
+.ev-copy { margin-left: 5px; padding: 0 6px; height: 18px; line-height: 16px; border-radius: 5px; border: 1px solid var(--border-strong); background: rgba(0, 0, 0, .25); color: var(--text-dim); font-size: 11px; cursor: pointer; vertical-align: 1px; }
+.ev-copy:hover { color: var(--text); border-color: var(--pink); }

@@ -633,8 +633,12 @@ function createWindow() {
     if (settings.maximized) win.maximize();
     const keep = () => { settings.maximized = win.isMaximized(); if (!settings.maximized && !win.isMinimized()) settings.bounds = win.getBounds(); };
     win.on('resize', keep); win.on('move', keep); win.on('close', () => { keep(); saveSettings(); });
-    // links to other sites open in the visitor's own browser
+    // links to other sites open in the visitor's own browser; "open this map in osu!" (osu://b/<id>,
+    // osu://s/<id>, e.g. the event page) goes to Windows, which hands it to the osu! that registered osu://.
+    // Only those two: other osu:// links (edit, chat …) stay blocked.
+    const OSU_MAP_LINK = /^osu:\/\/[bs]\/\d+\/?$/i;
     win.webContents.setWindowOpenHandler(({ url }) => {
+        if (OSU_MAP_LINK.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
         if (isLoginUrl(url)) { startLogin(); return { action: 'deny' }; }
         try { if (INSIDE.has(new URL(url).origin)) { win.loadURL(url); return { action: 'deny' }; } } catch { /* bad url */ }
         if (/^https?:/i.test(url)) shell.openExternal(url);
@@ -643,7 +647,7 @@ function createWindow() {
     win.webContents.on('will-navigate', (e, url) => {
         if (isLoginUrl(url)) { e.preventDefault(); startLogin(); return; }
         try { if (INSIDE.has(new URL(url).origin)) return; } catch { /* bad url */ }
-        e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url);
+        e.preventDefault(); if (/^https?:/i.test(url) || OSU_MAP_LINK.test(url)) shell.openExternal(url);
     });
     // the page reloaded or left mid-batch: that batch is over
     win.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument && holding) holdImports(false); });

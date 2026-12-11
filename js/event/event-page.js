@@ -177,7 +177,7 @@
                   <div style="min-width:0">
                     <div class="ev-head"><span class="ev-slot ${esc(p.slot)}">${esc(p.slot)}</span><span class="ev-star" style="background:${starColor(p.stars)};color:${p.stars >= 6.5 ? '#ffd966' : '#111'}">${p.stars.toFixed(2)}★</span><span class="ev-t ev-ell">${esc(p.title)}</span></div>
                     <div class="ev-sub ev-ell">${esc(p.artist)} · [${esc(p.version)}]${p.creator ? ` · ${L('作圖', 'mapped by')} ${esc(p.creator)}` : ''}</div>
-                    <div class="ev-src ev-ell">${L('出自', 'from')} ${esc(p.src)} · ${objs}</div>
+                    <div class="ev-src ev-ell"><a class="ev-id" href="https://osu.ppy.sh/b/${p.id}" target="_blank" rel="noopener" title="${L('在 osu! 官網打開這張圖', 'Open this map on the osu! website')}">ID ${p.id}</a><button class="ev-copy" data-copy="${p.id}" title="${L('複製譜面 ID', 'Copy the beatmap ID')}">${L('複製', 'Copy')}</button> · ${L('出自', 'from')} ${esc(p.src)} · ${objs}</div>
                   </div>
                   <div class="ev-stats">${S.mode === 'mania' ? stat(L('鍵數', 'Keys'), p.cs, v.cs, (x) => `${Math.round(x)}K`) : stat('CS', p.cs, v.cs)}${S.mode === 'mania' || S.mode === 'taiko' ? '' : stat('AR', p.ar, v.ar)}${stat('OD', p.od, v.od)}${stat('HP', p.hp, v.hp)}${stat('BPM', p.bpm, v.bpm, (x) => Math.round(x))}${stat(L('長度', 'Length'), p.length, v.length, mmss)}</div>
                   <div class="ev-score ${best == null ? 'none' : ''}">${best == null ? `<b>${L('還沒打', 'Not played')}</b>` : `<b>${fmt(best)}</b><small>${L('活動分數', 'Event score')}</small>`}</div>
@@ -506,6 +506,14 @@
         }));
         const rq = el.querySelector('.ev-rvq');
         if (rq) rq.addEventListener('input', () => { RV.q = rq.value; const pos = rq.selectionStart; render(); const n = root().querySelector('.ev-rvq'); n.focus(); n.setSelectionRange(pos, pos); });
+        el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+            // the clipboard API can be refused (no focus, older app shells): fall back to a hidden text box
+            const old = () => { const t = Object.assign(document.createElement('textarea'), { value: b.dataset.copy }); t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; };
+            let ok = false;
+            try { await Promise.race([navigator.clipboard.writeText(b.dataset.copy), new Promise((_, no) => setTimeout(no, 800))]); ok = true; } catch { ok = old(); }
+            b.textContent = ok ? L('已複製', 'Copied') : '✗';
+            setTimeout(() => { b.textContent = L('複製', 'Copy'); }, 1500);
+        }));
         el.querySelectorAll('[data-dl]').forEach((b) => b.addEventListener('click', (e) => { if (typeof downloadBeatmapset === 'function') downloadBeatmapset(Number(b.dataset.dl), e); }));
         const su = el.querySelector('[data-signup]');
         if (su) su.addEventListener('click', signup);
