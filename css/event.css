@@ -303,3 +303,12 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-pzlist a { color: var(--text); text-decoration: none; }
 .ev-pzlist .dim { color: var(--text-faint); }
 @media (max-width: 760px) { .ev-pzwrap { grid-template-columns: 1fr; } }
+
+/* 報名名單 → 全部: one list, four columns, each player's modes as small tags */
+.ev-wlist.ev-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ev-wtags { display: inline-flex; gap: 4px; flex: none; margin-left: auto; }
+.ev-wtag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border-radius: 6px; background: var(--surface-2); color: var(--text-dim); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ev-wtag img { width: 12px; height: 12px; filter: brightness(0) invert(1); opacity: .7; }
+@media (max-width: 1500px) { .ev-wlist.ev-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .ev-wlist.ev-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ev-wlist.ev-wall { grid-template-columns: 1fr; } }

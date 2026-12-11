@@ -47,7 +47,7 @@
     const localScores = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch { return {}; } };
 
     // rules first (owner 2026-12-10): visitors learn how it works and sign up before the pool
-    const S = { test: false, mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null };
+    const S = { test: false, mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null, whoAll: true }; // whoAll: 報名名單 opens on 全部
     // where the visitor was (test round, tab, mode, group) survives a reload in this browser tab, e.g. a new site
     // version: the owner in the test round was sent back to the real event and thought the sign-ups were gone
     const PLACE = 'hanabi-event-place';
@@ -338,14 +338,35 @@
               ${shown.length ? `<ol class="ev-wlist">${shown.map(row).join('')}</ol>` : `<div class="ev-empty">${q ? L('沒有符合的玩家', 'No player matches') : L('這一組還沒有人報名', 'Nobody in this group yet')}</div>`}</div>`;
         };
         // big mode buttons with their counts; the chosen mode's total and each group's count beside them
-        const modeBtns = MODES.map((x) => `<button type="button" class="ev-wmodebtn ${x.key === m.key ? 'on' : ''}" data-wmode="${x.key}"><img src="${x.icon}" alt="">${x.label}<b>${all.filter((p) => p.modes && p.modes[x.key]).length}</b></button>`).join('');
+        const modeBtns = `<button type="button" class="ev-wmodebtn ${S.whoAll ? 'on' : ''}" data-wall>👥 ${L('全部', 'All')}<b>${all.filter((p) => p.modes && Object.keys(p.modes).length).length}</b></button>` + MODES.map((x) => `<button type="button" class="ev-wmodebtn ${!S.whoAll && x.key === m.key ? 'on' : ''}" data-wmode="${x.key}"><img src="${x.icon}" alt="">${x.label}<b>${all.filter((p) => p.modes && p.modes[x.key]).length}</b></button>`).join('');
         const nG = (g) => inMode.filter((p) => p.modes[m.key].group === g).length;
         const sum = `<span class="ev-wsum">${L(`${m.label} 共 <b>${inMode.length}</b> 人`, `${m.label}: <b>${inMode.length}</b> player${inMode.length === 1 ? '' : 's'}`)} · ${groupName(m.key, 'A')}${L('組', ' group')} <b>${nG('A')}</b> · ${groupName(m.key, 'B')}${L('組', ' group')} <b>${nG('B')}</b><small>${L(`（全部模式共 ${all.length} 人報名）`, ` (${all.length} signed up in all)`)}</small></span>`;
+        if (S.whoAll) return whoAllView(all, modeBtns, q, me);
         return `<div class="ev-who">
             <div class="ev-wbar"><div class="ev-wmodes">${modeBtns}</div>${sum}
               <input type="search" class="ev-wq" data-whoq value="${esc(S.whoQ || '')}" placeholder="🔍 ${L('找玩家', 'Find a player')}" autocomplete="off"></div>
             <div class="ev-wcols">${col('A')}${col('B')}</div>
             <small class="ev-wnote">${L('排名是報名當下的全球排名。上面切換模式；右邊的小圖示是這位玩家也報名的其他模式。一組不到 3 人的話，活動開始時會併到另一組。', 'Ranks are global ranks at sign-up. Switch the mode at the top; the small icons are the other modes a player signed up for. A group of fewer than 3 players joins the other group when the event starts.')}</small></div>`;
+    }
+
+    // 👥 everyone signed up, once each, with every mode they play and its group (owner 2026-12-11)
+    function whoAllView(all, modeBtns, q, me) {
+        const list = all.filter((p) => p.modes && Object.keys(p.modes).length).sort((a, b) => String(a.username).localeCompare(String(b.username), undefined, { sensitivity: 'base' }));
+        const shown = q ? list.filter((p) => String(p.username).toLowerCase().includes(q)) : list;
+        const row = (p) => {
+            const flag = p.cc && typeof flagUrl === 'function' ? `<img class="ev-wflag" src="${flagUrl(p.cc)}" alt="${esc(p.cc.toUpperCase())}" title="${esc(p.cc.toUpperCase())}" loading="lazy" onerror="this.remove()">` : '';
+            const modes = MODES.filter((x) => p.modes[x.key]).map((x) => { const r = p.modes[x.key]; return `<span class="ev-wtag" title="${x.label} · ${groupName(x.key, r.group)}${L(' 組', ' group')}${r.rank ? ' · #' + fmt(r.rank) : ''}"><img src="${x.icon}" alt="${x.label}">${GROUPS[x.key][r.group === 'B' ? 1 : 0]}</span>`; }).join('');
+            return `<li class="${me && String(me.id) === p.id ? 'me' : ''}"><img class="ev-wava" src="https://a.ppy.sh/${encodeURIComponent(p.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${flag}
+              <a class="ev-wname" href="https://osu.ppy.sh/users/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(p.username)}</a><span class="ev-wtags">${modes}</span></li>`;
+        };
+        const per = MODES.map((x) => `${x.label} <b>${list.filter((p) => p.modes[x.key]).length}</b>`).join(' · ');
+        return `<div class="ev-who">
+            <div class="ev-wbar"><div class="ev-wmodes">${modeBtns}</div><span class="ev-wsum">${L(`共 <b>${list.length}</b> 位玩家`, `<b>${list.length}</b> player${list.length === 1 ? '' : 's'}`)} · ${per}</span>
+              <input type="search" class="ev-wq" data-whoq value="${esc(S.whoQ || '')}" placeholder="🔍 ${L('找玩家', 'Find a player')}" autocomplete="off"></div>
+            <div class="ev-panel ev-wcol"><div class="ev-ptitle">👥 ${L('全部報名的玩家', 'Everyone signed up')}<span>${L('依名字排序', 'by name')}</span></div>
+              ${shown.length ? `<ol class="ev-wlist ev-wall">${shown.map(row).join('')}</ol>` : `<div class="ev-empty">${q ? L('沒有符合的玩家', 'No player matches') : L('還沒有人報名', 'Nobody has signed up yet')}</div>`}</div>
+            <small class="ev-wnote">${L('每位玩家後面是他報名的模式和組別（滑鼠移上去看報名時的排名）。點上面的模式可以看那個模式每一組的名單。', 'After each player: the modes they signed up for and their group (hover for the rank at sign-up). Pick a mode above for its groups.')}</small>
+        </div>`;
     }
 
     /* ---------- owner review (站長檢查), owner only: netlify/functions/event-review.js ---------- */
@@ -608,7 +629,8 @@
         });
         el.querySelector('[data-pickdb]')?.addEventListener('click', () => document.getElementById('osu-local-db-file')?.click());
         el.querySelector('[data-dbpath]')?.addEventListener('click', () => { if (typeof copyLocalDbPath === 'function') copyLocalDbPath(); });
-        el.querySelectorAll('[data-wmode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.wmode; S.group = null; render(); }));
+        el.querySelectorAll('[data-wmode]').forEach((b) => b.addEventListener('click', () => { S.whoAll = false; S.mode = b.dataset.wmode; S.group = null; render(); }));
+        el.querySelectorAll('[data-wall]').forEach((b) => b.addEventListener('click', () => { S.whoAll = true; render(); }));
         el.querySelector('[data-whoq]')?.addEventListener('input', (e) => {
             S.whoQ = e.target.value;
             const pos = e.target.selectionStart; render();
