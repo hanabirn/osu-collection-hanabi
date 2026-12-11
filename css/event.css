@@ -119,6 +119,15 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-signup label.done { border-color: var(--good); }
 .ev-msg { font-size: 12.5px; }
 .ev-msg.bad { color: var(--bad); } .ev-msg.ok { color: var(--good); }
+/* 私服帳號 binding (owner 2026-12-11) */
+.ev-alts { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.ev-alts b { color: var(--text); }
+.ev-alt.done { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); }
+.ev-alt.done b { color: var(--good); }
+.ev-altform { background: var(--bg-2, rgba(255,255,255,.03)); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.ev-altform ol { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.ev-altform code { font-size: 13px; padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.08); color: var(--text); user-select: all; }
+.ev-altform input { flex: 0 1 240px; min-width: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; }
 
 /* rules tab */
 .ev-info-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }

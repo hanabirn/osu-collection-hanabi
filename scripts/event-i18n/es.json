@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "dc3493da36",
+  "cols": "afb7df62b4",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -67,6 +67,7 @@
    "            <li>Una partida debe jugarse durante su ronda (la hora de la repetición).</li>",
    "            <li>Solo cuentan <b>los mapas de tu grupo en esta ronda</b>: las partidas del pool del otro grupo no puntúan.</li>",
    "            <li>Envía solo tus propias partidas: el nombre del jugador en la repetición debe coincidir con la cuenta de osu! con la que te inscribiste. No cambies tu nombre de osu! durante el evento: las repeticiones jugadas antes del cambio no coincidirán.</li>",
+   "            <li>Las repeticiones jugadas en los servidores privados <b>Akatsuki</b> y <b>Mamestagram</b> también cuentan, con las mismas reglas y puntuación. Si allí tu nombre es distinto al de osu!, vincula antes esa cuenta en el recuadro de inscripción (con un código en tu página de perfil de allí).</li>",
    "            <li>Un jugador, una cuenta de osu!. Nada de jugar por otro, ni trampas ni clientes modificados.</li>",
    "            <li>El organizador revisa las repeticiones. Las puntuaciones malas se retiran; los casos graves se descalifican.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Puntuación</h3>",
@@ -322,6 +323,15 @@
   "下載 App": "Descargar la app",
   "還沒有數位簽章，第一次安裝時 Windows 可能會顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。": "Aún sin firma digital: en la primera instalación Windows puede mostrar «Windows protegió su PC». Haz clic en «Más información» y luego en «Ejecutar de todas formas».",
   "即將推出 Hanabi 桌面 App（Windows）：打完圖池的圖會自動交，不用自己上傳。推出後會在這裡放下載連結；用網頁手動交的成績算法完全一樣。": "Llega una app de escritorio Hanabi (Windows): envía sola tus partidas del pool, sin subir nada. El enlace de descarga estará aquí; las repeticiones enviadas en la web cuentan exactamente igual.",
-  "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Envío automático: en la app, cada partida en los mapas de esta ronda se envía sola (solo cuenta la mejor)"
+  "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Envío automático: en la app, cada partida en los mapas de esta ronda se envía sola (solo cuenta la mejor)",
+  "解除": "Desvincular",
+  "綁定 {0}": "Vincular {0}",
+  "把驗證碼貼到你在 {0} 的個人頁（userpage）並存檔：": "Pon este código en tu página de perfil (userpage) de {0} y guárdala:",
+  "輸入你在 {0} 上的名字，按驗證（驗證好之後可以把驗證碼刪掉）": "Escribe tu nombre en {0} y verifica (después puedes quitar el código)",
+  "{0} 上的名字": "Tu nombre en {0}",
+  "驗證": "Verificar",
+  "私服帳號": "Servidores privados",
+  "在 Akatsuki 或 Mamestagram 用不同的名字玩？綁定之後，用那個名字打的重播也能交。Relax、Autopilot 一樣不算。": "¿Juegas en Akatsuki o Mamestagram con otro nombre? Vincúlalo y las repeticiones con ese nombre también cuentan. Relax y Autopilot siguen sin contar.",
+  "驗證中…": "Verificando…"
  }
 }

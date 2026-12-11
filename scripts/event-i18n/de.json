@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "dc3493da36",
+  "cols": "afb7df62b4",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -67,6 +67,7 @@
    "            <li>Ein Play muss während seiner Runde gespielt sein (die Zeit im Replay).</li>",
    "            <li>Nur <b>die Maps deiner Gruppe in dieser Runde</b> zählen: Plays auf dem Pool der anderen Gruppe bringen nichts.</li>",
    "            <li>Reiche nur eigene Plays ein: Der Spielername im Replay muss zum osu!-Konto passen, mit dem du dich angemeldet hast. Bitte ändere deinen osu!-Namen während des Events nicht: Replays von vor der Änderung passen dann nicht mehr.</li>",
+   "            <li>Replays von den privaten Servern <b>Akatsuki</b> und <b>Mamestagram</b> zählen auch, mit denselben Regeln und derselben Wertung. Heißt du dort anders als in osu!, verbinde dieses Konto zuerst im Anmeldefeld (mit einem Code auf deiner Profilseite dort).</li>",
    "            <li>Ein Spieler, ein osu!-Konto. Kein Spielen für andere, keine Cheats oder veränderten Clients.</li>",
    "            <li>Der Veranstalter prüft die Replays. Schlechte Scores werden entfernt; schwere Fälle disqualifiziert.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Wertung</h3>",
@@ -322,6 +323,15 @@
   "下載 App": "App herunterladen",
   "還沒有數位簽章，第一次安裝時 Windows 可能會顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。": "Noch nicht signiert: Bei der ersten Installation zeigt Windows vielleicht „Der Computer wurde durch Windows geschützt“. Klicke auf „Weitere Informationen“, dann auf „Trotzdem ausführen“.",
   "即將推出 Hanabi 桌面 App（Windows）：打完圖池的圖會自動交，不用自己上傳。推出後會在這裡放下載連結；用網頁手動交的成績算法完全一樣。": "Eine Hanabi-Desktop-App (Windows) kommt: Sie reicht deine Plays aus dem Pool von selbst ein, ohne Hochladen. Der Download-Link kommt hierher; auf der Website eingereichte Replays zählen genauso.",
-  "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Automatisch einreichen: In der App wird jedes Play auf den Maps dieser Runde von selbst eingereicht (nur das beste zählt)"
+  "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Automatisch einreichen: In der App wird jedes Play auf den Maps dieser Runde von selbst eingereicht (nur das beste zählt)",
+  "解除": "Trennen",
+  "綁定 {0}": "{0} verbinden",
+  "把驗證碼貼到你在 {0} 的個人頁（userpage）並存檔：": "Setz diesen Code auf deine {0}-Profilseite (Userpage) und speichere:",
+  "輸入你在 {0} 上的名字，按驗證（驗證好之後可以把驗證碼刪掉）": "Gib deinen Namen auf {0} ein und prüfe (danach kannst du den Code entfernen)",
+  "{0} 上的名字": "Dein Name auf {0}",
+  "驗證": "Prüfen",
+  "私服帳號": "Private Server",
+  "在 Akatsuki 或 Mamestagram 用不同的名字玩？綁定之後，用那個名字打的重播也能交。Relax、Autopilot 一樣不算。": "Du spielst auf Akatsuki oder Mamestagram unter anderem Namen? Verbinde ihn, dann zählen Replays mit diesem Namen auch. Relax und Autopilot zählen weiterhin nicht.",
+  "驗證中…": "Wird geprüft…"
  }
 }

@@ -78,12 +78,15 @@ async function handle(event) {
         // who
         if (viaDiscord) {
             const roster = (await store.get(`${SEASON.id}/roster.json`, { type: 'json' })) || {};
-            const id = Object.keys(roster).find((k) => String(roster[k].username || '').toLowerCase() === h.player.toLowerCase());
+            // the osu! name, or a private-server name the player bound (event-register.js, body.alt)
+            const id = Object.keys(roster).find((k) => [roster[k].username, ...Object.values(roster[k].alts || {})].some((n) => String(n || '').toLowerCase() === h.player.toLowerCase()));
             if (!id) return reply(403, { error: `重播裡的玩家 ${h.player} 還沒在網站上報名`, error_en: `The player in this replay, ${h.player}, has not signed up on the website` });
             user = { id, username: roster[id].username };
         }
-        if (h.player.toLowerCase() !== String(user.username || '').toLowerCase()) {
-            return reply(403, { error: `這份重播是 ${h.player} 打的，只能交自己的重播`, error_en: `This replay was played by ${h.player}: you can only hand in your own` });
+        const me = await store.get(playerKey(user.id), { type: 'json' });
+        const names = [user.username, ...Object.values((me && me.alts) || {}).map((a) => a.name)].map((n) => String(n || '').toLowerCase());
+        if (!names.includes(h.player.toLowerCase())) {
+            return reply(403, { error: `這份重播是 ${h.player} 打的，只能交自己的重播`, error_en: `This replay was played by ${h.player}: you can only hand in your own. Playing on Akatsuki or Mamestagram under another name? Bind that name under How it works · Sign up` });
         }
 
         // when: a round must be open now, and the replay played inside it
@@ -95,7 +98,6 @@ async function handle(event) {
         }
 
         // which map: the player's own mode and group, this round
-        const me = await store.get(playerKey(user.id), { type: 'json' });
         const signed = me && me.modes && me.modes[mode] && me.modes[mode].group;
         if (!signed) return reply(403, { error: `你還沒報名 ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]} 模式`, error_en: `You have not signed up for ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]}` });
         const [pool, roster] = await Promise.all([

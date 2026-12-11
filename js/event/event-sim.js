@@ -116,7 +116,7 @@
                     eventScore: t > x.at + 3600000 ? x.score : undefined });
             });
         }
-        return { id: owner.id, username: owner.username, cc: owner.cc, modes: owner.modes, subs };
+        return { id: owner.id, username: owner.username, cc: owner.cc, modes: owner.modes, alts: owner.alts || {}, subs };
     }
 
     const refused = (zh) => Object.assign(new Error(zh ? '模擬模式不會真的報名或交成績（都是假的資料）' : 'The simulation does not sign up or hand in anything (it is all made up)'), { status: 400 });
@@ -128,6 +128,15 @@
             await ready();
             const [name, query = ''] = path.split('?');
             const q = new URLSearchParams(query);
+            // 私服帳號 binding, made up (nothing is sent): any name verifies, so the owner can see each step
+            const alt = name === 'event-register' && opts && opts.method === 'POST' && (() => { try { return JSON.parse(opts.body).alt; } catch { return null; } })();
+            if (alt) {
+                owner.alts = owner.alts || {};
+                if (alt.action === 'code') return { code: 'hanabi-1a2b3c4d' };
+                if (alt.action === 'remove') delete owner.alts[alt.server];
+                if (alt.action === 'verify') owner.alts[alt.server] = { id: '1', name: String(alt.name || '').trim() || 'Player', at: t };
+                return { ok: true, alts: { ...owner.alts } };
+            }
             if (opts && opts.method && opts.method !== 'GET') throw refused(zh);
             if (name === 'event-results') return results(MODES.includes(q.get('mode')) ? q.get('mode') : 'standard', q.get('group') === 'B' ? 'B' : 'A', t);
             if (name === 'event-register' && q.has('ranks')) return { ranks: Object.fromEntries(MODES.map((m) => [m, { rank: 5000, group: 'A' }])) };

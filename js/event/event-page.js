@@ -396,7 +396,7 @@
             const mine = (S.mine && S.mine.modes) || {};
             const list = MODES.filter((m) => mine[m.key]).map((m) => `${m.label} · ${groupName(m.key, mine[m.key].group)}`).join('、');
             return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(d.start)} 00:00 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
-              ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div></div>`;
+              ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>${list ? `<div class="ev-signup">${altBlock()}</div>` : ''}</div>`;
         }
         if (!u) return `<div class="ev-panel ev-signup-big">${head(L('免費參加 · 四個模式可以同時報名', 'Free · you can sign up for several modes'))}
           <div class="ev-signup ev-signup-row"><div>${L('用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。', 'Sign in with your osu! account and tick your modes. The site looks up <b>your current rank</b> in each mode and puts you in a group.')}</div>
@@ -426,7 +426,31 @@
             <div class="ev-signup-row">${all ? `<span>${L('四個模式都報名好了！', 'You are signed up for all four modes!')}</span>` : MODES.filter((m) => !signed[m.key]).length > 1 ? `<button class="ev-btn" data-signup>${L(`全部報名（剩下的 ${MODES.filter((m) => !signed[m.key]).length} 個模式）`, `Sign up for all (the ${MODES.filter((m) => !signed[m.key]).length} modes left)`)}</button>` : ''}
               <span class="ev-msg" id="ev-signup-msg"></span>
               ${any && d.now ? `<button class="ev-btn" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>
-            <small>${L('分組以報名當下的排名為準，之後排名變了也不會換組。', 'The rank when you sign up decides your group; it does not change later.')}</small></div></div>`;
+            <small>${L('分組以報名當下的排名為準，之後排名變了也不會換組。', 'The rank when you sign up decides your group; it does not change later.')}</small>${any ? altBlock() : ''}</div></div>`;
+    }
+
+    /* 私服帳號 (owner 2026-12-11): a signed-up player who plays on Akatsuki or Mamestagram under another name binds it,
+       so replays played there count (event-register.js, body.alt). Proof: a code on their userpage on that server. */
+    const ALT_SERVERS = [['akatsuki', 'Akatsuki'], ['mamestagram', 'Mamestagram']];
+    function altBlock() {
+        if (!S.sim && !authed()) return '';
+        const alts = (S.mine && S.mine.alts) || {};
+        const rows = ALT_SERVERS.map(([k, label]) => {
+            const a = alts[k];
+            if (a) return `<span class="ev-alt done">${label}：<b>${esc(a.name)}</b> ✓ <button type="button" class="ev-mini" data-altrm="${k}">${L('解除', 'Unbind')}</button></span>`;
+            return `<button type="button" class="ev-mini ${S.altOpen === k ? 'on' : ''}" data-alt="${k}">${L(`綁定 ${label}`, `Bind ${label}`)}</button>`;
+        }).join('');
+        const open = S.altOpen && !alts[S.altOpen] ? ALT_SERVERS.find(([k]) => k === S.altOpen) : null;
+        const form = open ? `<div class="ev-altform">
+              <ol><li>${L(`把驗證碼貼到你在 ${open[1]} 的個人頁（userpage）並存檔：`, `Put this code on your ${open[1]} userpage and save it:`)} <code>${S.altCode || '…'}</code>${S.altCode ? ` <button type="button" class="ev-mini" data-copy="${S.altCode}">${L('複製', 'Copy')}</button>` : ''}</li>
+              <li>${L(`輸入你在 ${open[1]} 上的名字，按驗證（驗證好之後可以把驗證碼刪掉）`, `Enter your name on ${open[1]} and verify (you can remove the code afterwards)`)}</li></ol>
+              <div class="ev-signup-row"><input type="text" maxlength="32" id="ev-altname" placeholder="${L(`${open[1]} 上的名字`, `Your name on ${open[1]}`)}" value="${esc(S.altName || '')}"><button type="button" class="ev-btn pink" data-altgo="${open[0]}">${L('驗證', 'Verify')}</button><span class="ev-msg" id="ev-alt-msg"></span></div></div>` : '';
+        return `<div class="ev-alts"><div class="ev-signup-row"><b>🔗 ${L('私服帳號', 'Private servers')}</b>${rows}</div>
+            <small>${L('在 Akatsuki 或 Mamestagram 用不同的名字玩？綁定之後，用那個名字打的重播也能交。Relax、Autopilot 一樣不算。', 'Play on Akatsuki or Mamestagram under another name? Bind it, and replays played with that name count too. Relax and Autopilot still don\u0027t.')}</small>${form}</div>`;
+    }
+    async function altPost(alt) {
+        const u = authed();
+        return getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ alt }) });
     }
 
     async function loadRanks() {
@@ -760,6 +784,7 @@
             <li>成績要在那一輪的時間內打的（看重播檔裡的時間）。</li>
             <li>只算<b>你這一組、這一輪</b>的圖：打到另一組的圖池不會算分。</li>
             <li>只能交自己打的重播：重播檔上的玩家名稱要跟你報名的 osu! 帳號一樣。活動期間請不要改 osu! 名字，改名前打的重播會對不上。</li>
+            <li>在私服 <b>Akatsuki</b>、<b>Mamestagram</b> 打的重播也能交，規則和計分都一樣。私服上的名字和 osu! 不同的話，先在報名區綁定私服帳號（在私服個人頁放驗證碼）。</li>
             <li>一個人一個 osu! 帳號，不能代打、不能用外掛或改過的程式。</li>
             <li>重播檔站長都會檢查，有問題的成績不算，嚴重的取消資格。</li></ul></div>
           <div class="ev-col"><h3>🧮 計分</h3>
@@ -803,6 +828,7 @@
             <li>A play must be made during its round (the time in the replay).</li>
             <li>Only <b>your own group\u0027s maps of this round</b> count: plays of the other group\u0027s pool score nothing.</li>
             <li>Hand in only your own plays: the player name in the replay must match the osu! account you signed up with. Please don\u0027t change your osu! name during the event: replays played before a rename won\u0027t match.</li>
+            <li>Replays played on the private servers <b>Akatsuki</b> and <b>Mamestagram</b> count too, with the same rules and scoring. If your name there differs from your osu! name, bind that account in the sign-up box first (with a code on your userpage there).</li>
             <li>One player, one osu! account. No playing for someone else, no cheats or modified clients.</li>
             <li>The owner checks replays. Bad scores are removed; serious cases are disqualified.</li></ul></div>
           <div class="ev-col"><h3>🧮 Scoring</h3>
@@ -903,6 +929,29 @@
                 await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ modes: [mode], groups: { [mode]: g } }) });
                 S.mine = null; S.roster = null; S.group = g; await load();
             } catch (err) { const msg = document.getElementById('ev-signup-msg'); if (msg) { msg.className = 'ev-msg bad'; msg.textContent = err.message; } }
+        }));
+        el.querySelectorAll('[data-alt]').forEach((b) => b.addEventListener('click', async () => {
+            const k = b.dataset.alt;
+            if (S.altOpen === k) { S.altOpen = null; render(); return; }
+            S.altOpen = k; S.altCode = null; render();
+            try { S.altCode = (await altPost({ server: k, action: 'code' })).code; } catch (err) { S.altCode = null; S.altOpen = null; }
+            render();
+        }));
+        el.querySelectorAll('[data-altrm]').forEach((b) => b.addEventListener('click', async () => {
+            b.disabled = true;
+            try { const r = await altPost({ server: b.dataset.altrm, action: 'remove' }); if (S.mine) S.mine.alts = r.alts; S.roster = null; } catch { /* shown as is */ }
+            render();
+        }));
+        el.querySelectorAll('[data-altgo]').forEach((b) => b.addEventListener('click', async () => {
+            const msg = document.getElementById('ev-alt-msg');
+            const name = (document.getElementById('ev-altname') || {}).value || '';
+            S.altName = name;
+            b.disabled = true; msg.className = 'ev-msg'; msg.textContent = L('驗證中…', 'Checking…');
+            try {
+                const r = await altPost({ server: b.dataset.altgo, action: 'verify', name });
+                if (S.mine) S.mine.alts = r.alts;
+                S.altOpen = null; S.altName = ''; S.roster = null; render();
+            } catch (err) { b.disabled = false; msg.className = 'ev-msg bad'; msg.textContent = err.message; }
         }));
         el.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', () => { b.disabled = true; signup([b.dataset.join]); }));
         const su = el.querySelector('[data-signup]');
@@ -1094,9 +1143,9 @@
         if (!want.size || !win) return;
         const season = mine.season;
         const done = new Set(doneOf()[season] || []);
-        const name = String(u.username || '').toLowerCase();
+        const names = [u.username, ...Object.values(mine.me.alts || {}).map((a) => a.name)].map((n) => String(n || '').toLowerCase());
         const rows = (await D.replays()).filter((r) => r && r[0] && !done.has(r[0]) && want.has(r[2]) && want.get(r[2]).mode === r[1]
-            && String(r[3] || '').toLowerCase() === name && r[14] >= win.from && r[14] <= win.to)
+            && names.includes(String(r[3] || '').toLowerCase()) && r[14] >= win.from && r[14] <= win.to)
             .sort((a, b) => a[14] - b[14]);
         for (const row of rows) {
             const pick = want.get(row[2]).pick;

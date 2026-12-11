@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "dc3493da36",
+  "cols": "afb7df62b4",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -67,6 +67,7 @@
    "            <li>Une partie doit être jouée pendant sa manche (l'heure dans le replay).</li>",
    "            <li>Seules <b>les maps de ton groupe pour cette manche</b> comptent : les parties sur le pool de l'autre groupe ne rapportent rien.</li>",
    "            <li>Envoie seulement tes propres parties : le nom du joueur dans le replay doit correspondre au compte osu! avec lequel tu t'es inscrit. Ne change pas ton nom osu! pendant l'événement : les replays joués avant le changement ne correspondront plus.</li>",
+   "            <li>Les replays joués sur les serveurs privés <b>Akatsuki</b> et <b>Mamestagram</b> comptent aussi, avec les mêmes règles et le même calcul. Si ton nom là-bas n'est pas ton nom osu!, lie d'abord ce compte dans l'encadré d'inscription (avec un code sur ta page de profil là-bas).</li>",
    "            <li>Un joueur, un compte osu!. Pas de partie jouée pour quelqu'un d'autre, pas de triche ni de client modifié.</li>",
    "            <li>L'organisateur vérifie les replays. Les mauvais scores sont retirés ; les cas graves sont disqualifiés.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Calcul des scores</h3>",
@@ -322,6 +323,15 @@
   "下載 App": "Télécharger l'application",
   "還沒有數位簽章，第一次安裝時 Windows 可能會顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。": "Pas encore signée : à la première installation, Windows peut afficher « Windows a protégé votre ordinateur ». Clique sur « Informations complémentaires », puis « Exécuter quand même ».",
   "即將推出 Hanabi 桌面 App（Windows）：打完圖池的圖會自動交，不用自己上傳。推出後會在這裡放下載連結；用網頁手動交的成績算法完全一樣。": "Une application de bureau Hanabi (Windows) arrive : elle envoie toute seule tes parties du pool, sans rien téléverser. Le lien de téléchargement sera ici ; les replays envoyés sur le site comptent exactement pareil.",
-  "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Envoi auto : dans l'application, chaque partie sur les maps de cette manche est envoyée toute seule (seule la meilleure compte)"
+  "自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）": "Envoi auto : dans l'application, chaque partie sur les maps de cette manche est envoyée toute seule (seule la meilleure compte)",
+  "解除": "Délier",
+  "綁定 {0}": "Lier {0}",
+  "把驗證碼貼到你在 {0} 的個人頁（userpage）並存檔：": "Mets ce code sur ta page de profil (userpage) {0} et enregistre :",
+  "輸入你在 {0} 上的名字，按驗證（驗證好之後可以把驗證碼刪掉）": "Saisis ton nom sur {0} et vérifie (tu pourras retirer le code ensuite)",
+  "{0} 上的名字": "Ton nom sur {0}",
+  "驗證": "Vérifier",
+  "私服帳號": "Serveurs privés",
+  "在 Akatsuki 或 Mamestagram 用不同的名字玩？綁定之後，用那個名字打的重播也能交。Relax、Autopilot 一樣不算。": "Tu joues sur Akatsuki ou Mamestagram sous un autre nom ? Lie-le, et les replays joués avec ce nom comptent aussi. Relax et Autopilot ne comptent toujours pas.",
+  "驗證中…": "Vérification…"
  }
 }
