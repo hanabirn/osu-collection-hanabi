@@ -192,6 +192,7 @@
             <div class="ev-note">ⓘ ${L('這裡的分數都是<b>活動分數</b>：網站讀你的重播檔，用活動統一的公式重新算出來的，<b>不是你遊戲裡（本機）顯示的分數</b>，兩個會不一樣。', 'Every score here is an <b>event score</b>: worked out from your replay with the event\u0027s own formula, <b>not the score your game showed</b>. The two differ.')} <button class="ev-link" data-goto="why">${L('為什麼？', 'Why?')}</button></div>
             ${picks ? dropZone() : ''}
             ${picks && !window.osuDesktop ? haveNote() : ''}
+            ${picks ? autoSwitch() : ''}
             <div class="ev-maplist">${maps}</div>
           </div>
           <div class="ev-side">${leaderboard()}${myPanel(round, picks)}</div>
@@ -521,6 +522,10 @@
         }));
         const rq = el.querySelector('.ev-rvq');
         if (rq) rq.addEventListener('input', () => { RV.q = rq.value; const pos = rq.selectionStart; render(); const n = root().querySelector('.ev-rvq'); n.focus(); n.setSelectionRange(pos, pos); });
+        el.querySelector('[data-auto]')?.addEventListener('change', (e) => {
+            try { localStorage.setItem(AUTO_KEY, e.target.checked ? '1' : '0'); } catch { /* ignore */ }
+            if (e.target.checked) autoScan();
+        });
         el.querySelector('[data-pickdb]')?.addEventListener('click', () => document.getElementById('osu-local-db-file')?.click());
         el.querySelector('[data-dbpath]')?.addEventListener('click', () => { if (typeof copyLocalDbPath === 'function') copyLocalDbPath(); });
         el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
@@ -672,6 +677,103 @@
         }
         S.mine = null;
         load();
+    }
+
+    /* ---------- desktop app: hand in by itself (owner 2026-12-10: on by default, every play) ----------
+       The app sees each replay osu! saves (and lazer's scores). A replay of a map in this round's pool for the
+       visitor's own mode and group, played by them during the round, is sent to event-submit as if dropped here.
+       Every play goes in: only the best one counts, and which is best is known only after the event formula.
+       Checked when the site opens (plays made while the app was closed), when osu! saves a replay and when lazer
+       changes. Keys already sent (or refused for good) are remembered, so each replay is sent once. */
+    const AUTO_KEY = 'hanabi-event-auto'; // '0' = off
+    const autoOn = () => { try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch { return true; } };
+    const DONE_KEY = 'hanabi-event-auto-done'; // season -> [replay keys]
+    const doneOf = () => { try { return JSON.parse(localStorage.getItem(DONE_KEY)) || {}; } catch { return {}; } };
+    function markDone(season, key) {
+        const all = doneOf(); const l = all[season] || (all[season] = []);
+        if (!l.includes(key)) l.push(key);
+        if (l.length > 3000) l.splice(0, l.length - 3000);
+        try { localStorage.setItem(DONE_KEY, JSON.stringify(all)); } catch { /* full */ }
+    }
+    let autoBusy = false, autoAgain = false;
+    async function autoScan() {
+        const D = window.osuDesktop;
+        const u = authed();
+        if (!D || !D.replays || !u || !autoOn()) return;
+        if (autoBusy) { autoAgain = true; return; }
+        autoBusy = true;
+        try {
+            for (const test of isOwner() ? [false, true] : [false]) await autoSeason(D, u, test);
+        } catch (err) { console.warn('[event] auto hand-in', err); }
+        autoBusy = false;
+        if (autoAgain) { autoAgain = false; autoScan(); }
+    }
+    async function autoSeason(D, u, test) {
+        const q = (path) => `${API}${path}${test ? (path.includes('?') ? '&test' : '?test') : ''}`;
+        const auth = { headers: { Authorization: `Bearer ${u.token}` } };
+        const mine = await (await fetch(q('event-submit?me'), auth)).json().catch(() => null);
+        const modes = mine && mine.me && mine.me.modes;
+        if (!mine || !mine.round || !modes) return; // no round open, or not signed up
+        // this round's maps for each signed-up mode (the group it really plays in, after any merge)
+        const want = new Map(); // map md5 -> { mode index, pick }
+        let win = null;
+        for (const [i, m] of MODES.entries()) {
+            const reg = modes[m.key];
+            if (!reg) continue;
+            let d = await (await fetch(q(`event-results?mode=${m.key}&group=${reg.group}`), auth)).json();
+            const g = d.mergedInto && d.mergedInto[reg.group];
+            if (g && g !== reg.group) d = await (await fetch(q(`event-results?mode=${m.key}&group=${g}`), auth)).json();
+            const from = d.start + (mine.round - 1) * d.roundDays * 86400000;
+            win = { from, to: from + d.roundDays * 86400000 - 1 };
+            for (const p of (d.pool && d.pool[mine.round - 1]) || []) if (p.md5) want.set(p.md5, { mode: i, pick: p });
+        }
+        if (!want.size || !win) return;
+        const season = mine.season;
+        const done = new Set(doneOf()[season] || []);
+        const name = String(u.username || '').toLowerCase();
+        const rows = (await D.replays()).filter((r) => r && r[0] && !done.has(r[0]) && want.has(r[2]) && want.get(r[2]).mode === r[1]
+            && String(r[3] || '').toLowerCase() === name && r[14] >= win.from && r[14] <= win.to)
+            .sort((a, b) => a[14] - b[14]);
+        for (const row of rows) {
+            const pick = want.get(row[2]).pick;
+            let buf;
+            try { buf = new Uint8Array(await (await fetch(D.replayUrl(row[0]))).arrayBuffer()); } catch { continue; } // still being written: next time
+            const resp = await fetch(q('event-submit'), { method: 'POST', headers: { ...auth.headers, 'Content-Type': 'text/plain' }, body: bytesToBase64(buf) });
+            const data = await resp.json().catch(() => ({}));
+            const title = `${pick.title} [${pick.version}]`;
+            if (resp.ok) {
+                markDone(season, row[0]);
+                if (data.again) continue;
+                let score = null;
+                try { const { r } = await scoreLocally(buf.buffer.slice(0), pick); score = r.score; const loc = localScores(); loc[data.sub.replayMd5] = score; localStorage.setItem(LOCAL_KEY, JSON.stringify(loc)); } catch { /* shown after the hourly scoring */ }
+                autoToast(true, title, score != null ? L(`活動分數約 ${fmt(score)}`, `event score about ${fmt(score)}`) : '', test);
+            } else if (resp.status >= 400 && resp.status < 500 && resp.status !== 401 && resp.status !== 429) {
+                markDone(season, row[0]); // refused for good (wrong mods, not in the round …): say why once
+                autoToast(false, title, errText(data, resp.status), test);
+            }
+        }
+        if (rows.length && root() && S.test === test) { S.mine = null; load(); }
+    }
+    function autoToast(ok, title, line, test) {
+        document.querySelector('.ev-autotoast')?.remove();
+        const t = document.createElement('div');
+        t.className = `ev-autotoast ${ok ? 'ok' : 'bad'}`;
+        t.setAttribute('role', 'status');
+        t.innerHTML = `<small>${test ? '🧪 ' : ''}${ok ? L('已自動交到活動', 'Handed in to the event') : L('沒有交到活動', 'Not handed in to the event')}</small><b>${esc(title)}</b>${line ? `<small>${esc(line)}</small>` : ''}<button type="button" aria-label="×">×</button>`;
+        document.body.append(t);
+        t.querySelector('button').addEventListener('click', () => t.remove());
+        setTimeout(() => t.remove(), ok ? 12000 : 30000);
+    }
+    if (window.osuDesktop) {
+        const D = window.osuDesktop;
+        // a little after the site has opened (the opening intro, the app's first reads), then on each new play
+        setTimeout(autoScan, 8000);
+        if (D.onNewReplay) D.onNewReplay(() => setTimeout(autoScan, 1500));
+        if (D.onLazerChange) D.onLazerChange(() => setTimeout(autoScan, 1500));
+    }
+    function autoSwitch() {
+        if (!window.osuDesktop) return '';
+        return `<label class="ev-auto"><input type="checkbox" data-auto ${autoOn() ? 'checked' : ''}> ⚡ ${L('自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）', 'Auto hand-in: in the app, every play of this round\u0027s maps is handed in by itself (only your best counts)')}</label>`;
     }
 
     // on this page, a replay dropped anywhere is handed in (when hand-in is open), not played:

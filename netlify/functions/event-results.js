@@ -41,7 +41,8 @@ exports.handler = async (event) => {
         // a group merged into the other (under 3 players at the start) shows nothing of its own
         const mergedInto = { A: playGroup(mode, 'A', roster, now, SEASON), B: playGroup(mode, 'B', roster, now, SEASON) };
         const picks = (pool && pool.rounds[mode] && pool.rounds[mode][group]) || [];
-        const shown = picks.slice(0, opened).map((round) => round.map(({ md5, ...p }) => p));
+        // md5 too: the desktop app matches the replays osu! saves (they name the map only by md5) to hand them in itself
+        const shown = picks.slice(0, opened);
 
         let closed = 0;
         for (let r = 1; r <= SEASON.rounds; r++) if (res && res.at > roundWindow(r, SEASON).to) closed = r;
