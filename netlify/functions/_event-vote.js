@@ -14,6 +14,7 @@ const { START_VOTE } = require('./_event-core');
 const API = 'https://discord.com/api/v10';
 const SITE = 'https://osu.hanabirn.xyz';
 const KEY = 's1/start.json';
+const ROLE = '1579598476831101091'; // @Osu Event Receiver, pinged as the poll did (owner 2026-12-11)
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_ZH = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
 const md = (ms) => { const d = new Date(ms); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
@@ -58,6 +59,7 @@ function announcement(votes, best) {
     const tie = votes.filter((v) => v === votes[best]).length > 1;
     const list = START_VOTE.days.map((ms, i) => `${START_VOTE.emojis[i]} ${md(ms)} — **${votes[i]}**`).join(' · ');
     return [
+        `<@&${ROLE}>`,
         `📢 **The vote is in: the HAVE FUN !! osu! event (Season 1) starts on ${md(start)} (${DAYS_EN[d.getUTCDay()]}), 00:00 UTC!**`,
         `📢 **投票結果：HAVE FUN !! osu! 活動第一期在 ${md(start)}（${DAYS_ZH[d.getUTCDay()]}）00:00 UTC 開始！**`,
         '',
@@ -97,7 +99,7 @@ async function runVote(now = Date.now()) {
         await store.setJSON(KEY, done);
     }
     if (!done.posted) {
-        await api(`/channels/${START_VOTE.channel}/messages`, { method: 'POST', body: JSON.stringify({ content: announcement(done.votes, best), allowed_mentions: { parse: [] } }) });
+        await api(`/channels/${START_VOTE.channel}/messages`, { method: 'POST', body: JSON.stringify({ content: announcement(done.votes, best), allowed_mentions: { roles: [ROLE] } }) });
         done.posted = true;
         await store.setJSON(KEY, done);
     }
