@@ -339,6 +339,10 @@
   "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratuit · pas besoin du Discord · tu peux t'inscrire dans plusieurs modes",
   "流程・規則・獎品": "Étapes · Règles · Prix",
   "賽程・圖池怎麼來的": "Calendrier · D'où viennent les maps",
-  "加入 Discord 伺服器（不加入也能參加）": "Rejoindre le serveur Discord (facultatif)"
+  "加入 Discord 伺服器（不加入也能參加）": "Rejoindre le serveur Discord (facultatif)",
+  "選一天": "(un de ces jours)",
+  "日期都是暫定（開始日期投票中）· ": "Dates non définitives (vote en cours pour le début) · ",
+  "開始日期投票中，確定後在這裡和 Discord 公布": "Jour de début au vote ; annoncé ici et sur Discord",
+  "開始日期投票中（{0} UTC 截止）· 日期都是暫定": "Vote du jour de début (fin {0} UTC) · dates provisoires"
  }
 }

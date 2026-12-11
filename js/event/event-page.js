@@ -283,7 +283,8 @@
         const now = d.now; // open round or null
         const before = nowT() < d.start;
         const shownRound = now || (before ? 1 : d.rounds);
-        const cdText = before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
+        const cdText = before && tbd() ? `<small>${L(`開始日期投票中（${START_TBD.ends} UTC 截止）· 日期都是暫定`, `Start day vote (ends ${START_TBD.ends} UTC) · dates not final`)}</small><b class="ev-tbd">${START_TBD.days} ${L('選一天', '(one of these)')}</b>`
+            : before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
             : now ? `<small>${d.test ? L('測試回合', 'Test round') : (localRound(now - 1) || ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
             : `<small>${L('第一期已經結束', 'Season 1 is over')}</small><b>${L('感謝參加！', 'Thanks for playing!')}</b>`;
         const signed = (S.mine && S.mine.modes) || {};
@@ -385,11 +386,18 @@
 
     // rules view, top: sign up. The group of each mode comes from the player's rank in it now
     // (event-register ?ranks), shown before they sign up; no rank -> told so, and the group it gives.
+    /* The start date is being voted on in the Discord server (owner 2026-12-11: 12/18, 12/20, 12/22 or 12/24; vote ends 12/14 UTC).
+       While START_TBD is set the page says so and every date is marked 暫定. When the owner picks the day: move the season's
+       start (netlify/functions/_event-core.js) and set START_TBD = null. */
+    const START_TBD = { ends: '12/14', days: '12/18 · 12/20 · 12/22 · 12/24' };
+    const tbd = () => !!START_TBD && !S.data.test;
+    const startDay = () => (tbd() ? `${day(S.data.start)}${L('（暫定）', ' (not final)')}` : day(S.data.start));
     function signupBlock() {
         const u = authed();
         const d = S.data;
         const open = d.test || nowT() < d.start; // sign-up closes when the event starts (owner 2026-12-10); the test round never closes
-        const due = open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
+        const due = open && tbd() ? `<div class="ev-due ev-due-tbd">🗳️ ${L('開始日期投票中，確定後在這裡和 Discord 公布', 'Start day being voted on; announced here and on Discord')}</div>`
+            : open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
         const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>${due}`;
         if (nowT() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
         if (!open) {
@@ -734,7 +742,7 @@
             <button type="button" class="ev-joinsrv" data-joinsrv>💬 ${L('加入 Discord 伺服器（不加入也能參加）', 'Join the Discord server (optional)')}</button>
             ${d.test ? '' : `<div class="ev-subtabs">${[['rules', `🗓️ ${L('流程・規則・獎品', 'Steps · Rules · Prizes')}`], ['sched', `📅 ${L('賽程・圖池怎麼來的', 'Schedule · Where the maps come from')}`]].map(([k, t]) => `<button type="button" data-infosub="${k}" class="${sub === k ? 'on' : ''}">${t}</button>`).join('')}</div>`}</div>
           ${sub === 'rules' ? `<div class="ev-cols ev-cols3">${infoCols(T).filter((_, i) => i !== 2).join('')}</div>` : ''}
-          ${sub !== 'sched' ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
+          ${sub !== 'sched' ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${tbd() ? L('日期都是暫定（開始日期投票中）· ', 'Dates are not final (the start day is being voted on) · ') : ''}${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
             <div class="ev-poolsrc">${T.poolsrc}</div></div>`}
         </div>`;
@@ -743,7 +751,7 @@
     // the four rule columns (流程, 規則, 計分, 獎品), placeholders filled in
     function infoCols(T) {
         const app = APP_OUT ? L(`（Windows，<a href="${APP_URL}">免費下載</a>）`, ` (Windows, <a href="${APP_URL}">free download</a>)`) : L('（即將推出）', ' (coming soon)');
-        const html = T.cols.split('{START}').join(day(S.data.start)).split('{APP_ZH}').join(app).split('{APP_EN}').join(app).split('{APP}').join(app)
+        const html = T.cols.split('{START}').join(startDay()).split('{APP_ZH}').join(app).split('{APP_EN}').join(app).split('{APP}').join(app)
             .split('{MULT}').join(T.mult ? MULT_TABLE(T.mult) : '');
         return html.split('<div class="ev-col">').filter((x) => x.trim()).map((x) => '<div class="ev-col">' + x);
     }
