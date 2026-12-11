@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "80dc8470c0",
+  "cols": "b86cdff97c",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -52,7 +52,7 @@
   "sub": "osu!, Taiko, Catch y Mania son competiciones aparte; puedes inscribirte en varios",
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Cómo va</h3><ol>",
-   "            <li><b>Inscripción</b>: inicia sesión con tu cuenta de osu! y elige tus modos. Tu grupo depende de tu rango en ese modo al inscribirte: osu! / Mania 1–4 cifras o 5–7 cifras; Taiko / Catch 1–3 cifras o 4–7 cifras (lo buscamos por ti; sin rango vas a 5–7 cifras (Taiko / Catch: 4–7 cifras), y la ventana de inscripción te lo dice antes). <b>La inscripción cierra al empezar el evento ({START}, 00:00 UTC)</b>. Si para entonces un grupo tiene menos de 3 jugadores, juegan el pool del otro grupo toda la temporada y se clasifican con él.</li>",
+   "            <li><b>Inscripción</b>: inicia sesión con tu cuenta de osu! y elige tus modos. Tu grupo depende de tu <b>rango oficial de osu!</b> en ese modo al inscribirte (los rangos de Akatsuki y Mamestagram no cuentan): osu! / Mania 1–4 cifras o 5–7 cifras; Taiko / Catch 1–3 cifras o 4–7 cifras (lo buscamos por ti; sin rango vas a 5–7 cifras (Taiko / Catch: 4–7 cifras), y la ventana de inscripción te lo dice antes). <b>La inscripción cierra al empezar el evento ({START}, 00:00 UTC)</b>. Si para entonces un grupo tiene menos de 3 jugadores, juegan el pool del otro grupo toda la temporada y se clasifican con él.</li>",
    "            <li><b>No hace falta unirse al servidor de Discord</b>: inscríbete en la web y ya participas; puedes enviarlo todo desde la web o la app.</li>",
    "            <li><b>7 rondas</b>: Calentamiento → Dieciseisavos → Octavos → Cuartos de final → Semifinales → Final → Gran final. Los nombres solo indican que cada ronda es más difícil que la anterior: los mapas vienen de la misma fase de torneos reales. Nadie queda eliminado; todos juegan las 7.</li>",
    "            <li><b>3 días por ronda</b>: abre el día 1 a las 00:00 UTC, cierra el día 3 a las 23:59 UTC, y la siguiente empieza enseguida.</li>",
@@ -68,7 +68,7 @@
    "            <li>Una partida debe jugarse durante su ronda (la hora de la repetición).</li>",
    "            <li>Solo cuentan <b>los mapas de tu grupo en esta ronda</b>: las partidas del pool del otro grupo no puntúan.</li>",
    "            <li>Envía solo tus propias partidas: el nombre del jugador en la repetición debe coincidir con la cuenta de osu! con la que te inscribiste. No cambies tu nombre de osu! durante el evento: las repeticiones jugadas antes del cambio no coincidirán.</li>",
-   "            <li>Las repeticiones jugadas en los servidores privados <b>Akatsuki</b> y <b>Mamestagram</b> también cuentan, con las mismas reglas y puntuación. Si allí tu nombre es distinto al de osu!, vincula antes esa cuenta en el recuadro de inscripción (con un código en tu página de perfil de allí).</li>",
+   "            <li>Las repeticiones jugadas en los servidores privados <b>Akatsuki</b> y <b>Mamestagram</b> también cuentan, con las mismas reglas y puntuación; la inscripción y los grupos siguen dependiendo de tu rango oficial de osu!. Si allí tu nombre es distinto al de osu!, vincula antes esa cuenta en el recuadro de inscripción (con un código en tu página de perfil de allí).</li>",
    "            <li>Un jugador, una cuenta de osu!. Nada de jugar por otro, ni trampas ni clientes modificados.</li>",
    "            <li>El organizador revisa las repeticiones. Las puntuaciones malas se retiran; los casos graves se descalifican.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Puntuación</h3>",
@@ -336,6 +336,8 @@
   "複製這組驗證碼：": "Copia este código:",
   "打開 {0}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔": "Abre {0}, haz clic en tu nombre arriba a la derecha para ir a tu perfil, pulsa «Edit» junto a «ABOUT ME» más abajo, pega el código y guarda",
   "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Abre {0}, ve a «Userpage» en tus ajustes (Settings), pega el código y guarda",
-  "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratis · no hace falta el Discord · puedes inscribirte en varios modos"
+  "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratis · no hace falta el Discord · puedes inscribirte en varios modos",
+  "流程・規則・獎品": "Pasos · Reglas · Premios",
+  "賽程・圖池怎麼來的": "Calendario · De dónde salen los mapas"
  }
 }

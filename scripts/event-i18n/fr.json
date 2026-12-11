@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "80dc8470c0",
+  "cols": "b86cdff97c",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -52,7 +52,7 @@
   "sub": "osu!, Taiko, Catch et Mania sont des compétitions séparées ; tu peux t'inscrire à plusieurs",
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Déroulement</h3><ol>",
-   "            <li><b>Inscription</b> : connecte-toi avec ton compte osu! et choisis tes modes. Ton groupe suit ton rang dans ce mode au moment de l'inscription : osu! / Mania 1–4 chiffres ou 5–7 chiffres ; Taiko / Catch 1–3 chiffres ou 4–7 chiffres (recherché pour toi ; sans rang tu vas en 5–7 chiffres (Taiko / Catch : 4–7 chiffres), et la fenêtre d'inscription te le dit avant). <b>Les inscriptions ferment au début de l'événement ({START}, 00:00 UTC)</b>. Si un groupe a moins de 3 joueurs à ce moment-là, ils jouent le pool de l'autre groupe toute la saison et sont classés avec lui.</li>",
+   "            <li><b>Inscription</b> : connecte-toi avec ton compte osu! et choisis tes modes. Ton groupe suit ton <b>rang osu! officiel</b> dans ce mode au moment de l'inscription (les rangs Akatsuki et Mamestagram ne comptent pas) : osu! / Mania 1–4 chiffres ou 5–7 chiffres ; Taiko / Catch 1–3 chiffres ou 4–7 chiffres (recherché pour toi ; sans rang tu vas en 5–7 chiffres (Taiko / Catch : 4–7 chiffres), et la fenêtre d'inscription te le dit avant). <b>Les inscriptions ferment au début de l'événement ({START}, 00:00 UTC)</b>. Si un groupe a moins de 3 joueurs à ce moment-là, ils jouent le pool de l'autre groupe toute la saison et sont classés avec lui.</li>",
    "            <li><b>Pas besoin de rejoindre le serveur Discord</b> : inscris-toi sur le site et c'est bon ; tu peux tout envoyer depuis le site ou l'app.</li>",
    "            <li><b>7 manches</b> : Échauffement → Seizièmes → Huitièmes → Quarts de finale → Demi-finales → Finale → Grande finale. Les noms indiquent seulement que chaque manche est plus dure que la précédente : les maps viennent de la même étape de vrais tournois. Personne n'est éliminé ; tout le monde joue les 7.</li>",
    "            <li><b>3 jours par manche</b> : ouverture le 1er jour à 00:00 UTC, clôture le 3e jour à 23:59 UTC, et la manche suivante commence aussitôt.</li>",
@@ -68,7 +68,7 @@
    "            <li>Une partie doit être jouée pendant sa manche (l'heure dans le replay).</li>",
    "            <li>Seules <b>les maps de ton groupe pour cette manche</b> comptent : les parties sur le pool de l'autre groupe ne rapportent rien.</li>",
    "            <li>Envoie seulement tes propres parties : le nom du joueur dans le replay doit correspondre au compte osu! avec lequel tu t'es inscrit. Ne change pas ton nom osu! pendant l'événement : les replays joués avant le changement ne correspondront plus.</li>",
-   "            <li>Les replays joués sur les serveurs privés <b>Akatsuki</b> et <b>Mamestagram</b> comptent aussi, avec les mêmes règles et le même calcul. Si ton nom là-bas n'est pas ton nom osu!, lie d'abord ce compte dans l'encadré d'inscription (avec un code sur ta page de profil là-bas).</li>",
+   "            <li>Les replays joués sur les serveurs privés <b>Akatsuki</b> et <b>Mamestagram</b> comptent aussi, avec les mêmes règles et le même calcul ; l'inscription et les groupes se font toujours selon ton rang osu! officiel. Si ton nom là-bas n'est pas ton nom osu!, lie d'abord ce compte dans l'encadré d'inscription (avec un code sur ta page de profil là-bas).</li>",
    "            <li>Un joueur, un compte osu!. Pas de partie jouée pour quelqu'un d'autre, pas de triche ni de client modifié.</li>",
    "            <li>L'organisateur vérifie les replays. Les mauvais scores sont retirés ; les cas graves sont disqualifiés.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Calcul des scores</h3>",
@@ -336,6 +336,8 @@
   "複製這組驗證碼：": "Copie ce code :",
   "打開 {0}，按右上角你的名字進到自己的個人頁，在下面的「ABOUT ME」按右邊的「Edit」，把驗證碼貼進去並存檔": "Ouvre {0}, clique sur ton nom en haut à droite pour ouvrir ton profil, appuie sur « Edit » à côté de « ABOUT ME » plus bas, colle le code et enregistre",
   "打開 {0}，到設定（Settings）裡的「Userpage」，把驗證碼貼進去並存檔": "Ouvre {0}, va dans « Userpage » de tes paramètres (Settings), colle le code et enregistre",
-  "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratuit · pas besoin du Discord · tu peux t'inscrire dans plusieurs modes"
+  "免費參加 · 不用加入 Discord · 四個模式可以同時報名": "Gratuit · pas besoin du Discord · tu peux t'inscrire dans plusieurs modes",
+  "流程・規則・獎品": "Étapes · Règles · Prix",
+  "賽程・圖池怎麼來的": "Calendrier · D'où viennent les maps"
  }
 }

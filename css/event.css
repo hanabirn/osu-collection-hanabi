@@ -5,6 +5,8 @@
    here touches the rest of the site. */
 #page-event { --ev-display: "Space Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
 html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-display: "Latin Punct", "Space Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+/* brighter dim text on the event page (owner 2026-12-11: some text was hard to read) */
+.ev { --text-dim: rgba(244,242,247,.82); --text-faint: rgba(244,242,247,.66); }
 .ev { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 120px); }
 .ev-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ev-top h1 { margin: 0; font: 700 21px var(--ev-display); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -130,7 +132,23 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-altform input { flex: 0 1 240px; min-width: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; }
 
 /* rules tab */
-.ev-info-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ev-info-head { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.ev-subtabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.ev-subtabs button { background: var(--surface-1); border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; padding: 6px 14px; font: 600 13px var(--ev-display); cursor: pointer; }
+.ev-subtabs button:hover { color: var(--text); }
+.ev-subtabs button.on { border-color: var(--pink); color: var(--pink); background: rgba(var(--pink-rgb), .12); }
+/* signed out: the sign-up panel is one slim bar */
+.ev-signup-slim { display: flex; align-items: center; gap: 10px 18px; padding: 8px 14px; }
+.ev-signup-slim .ev-ptitle { padding: 0; flex: 0 0 auto; }
+.ev-signup-slim .ev-ptitle > span:empty { display: none; }
+.ev-signup-slim .ev-due { margin: 0; flex: 0 0 auto; padding: 5px 12px; }
+.ev-signup-slim .ev-due small { display: none; }
+.ev-signup-slim .ev-signup { padding: 0; flex: 1 1 auto; flex-wrap: nowrap; justify-content: space-between; flex-direction: row; }
+.ev-signup-slim .ev-btn { flex: 0 0 auto; }
+.ev-signup-slim .ev-signup > div { font-size: 12.5px; }
+.ev-signup-slim .ev-due { white-space: nowrap; }
+.ev-free { color: var(--pink); }
+@media (max-width: 900px) { .ev-signup-slim { flex-wrap: wrap; } .ev-signup-slim .ev-signup { flex-wrap: wrap; } .ev-signup-slim .ev-due { white-space: normal; } .ev-signup-slim .ev-ptitle, .ev-signup-slim .ev-due, .ev-signup-slim .ev-signup { flex: 1 1 100%; min-width: 0; } .ev-subtabs { margin-left: 0; } }
 .ev-info-head h2 { margin: 0; font: 700 17px var(--ev-display); }
 .ev-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ev-col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--text-dim); }
@@ -140,7 +158,7 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-col table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
 .ev-col td { padding: 3px 4px; border-bottom: 1px solid var(--border); }
 .ev-col td:last-child { text-align: right; color: var(--text); font-weight: 600; }
-.ev-small { margin-top: 8px; font-size: 11.5px; color: var(--text-faint); }
+.ev-small { margin-top: 8px; font-size: 12.5px; color: var(--text-faint); }
 .ev-why { display: grid; grid-template-columns: 200px repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 18px; align-items: start; background: rgba(var(--pink-rgb), .08); border: 1px solid rgba(var(--pink-rgb), .35); border-radius: 12px; padding: 14px 18px; font-size: 13px; color: var(--text-dim); }
 .ev-why h3 { margin: 0; font: 700 15px var(--ev-display); color: var(--pink); }
 .ev-why b { color: var(--text); }
@@ -335,7 +353,10 @@ table.ev-extable td.dim { color: var(--text-faint); }
 table.ev-extable td:first-child { white-space: nowrap; }
 
 /* 活動說明 without the scoring column: three columns; 🧮 計分方式: scoring column + the "why" box side by side */
-.ev-cols.ev-cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 流程・規則・獎品 on one 1920×1080 screen in every language (owner 2026-12-11): 流程 is the longest column, so the widest */
+.ev-cols.ev-cols3 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.02fr) minmax(0, .82fr); }
+.ev-cols3 .ev-col { line-height: 1.42; }
+.ev-cols3 .ev-col ol, .ev-cols3 .ev-col ul { gap: 4px; }
 .ev-scoretop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; align-items: start; }
 .ev-why.ev-why2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ev-why.ev-why2 > :first-child { grid-column: 1 / -1; }

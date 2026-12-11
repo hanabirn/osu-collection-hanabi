@@ -94,7 +94,7 @@
     const localScores = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch { return {}; } };
 
     // rules first (owner 2026-12-10): visitors learn how it works and sign up before the pool
-    const S = { test: false, mode: null, group: null, view: 'info', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null, whoAll: true }; // whoAll: 報名名單 opens on 全部
+    const S = { test: false, mode: null, group: null, view: 'info', infoSub: 'rules', data: null, mine: null, ranks: null, ranksFor: null, loading: false, timer: null, whoAll: true }; // whoAll: 報名名單 opens on 全部
     // where the visitor was (test round, tab, mode, group) survives a reload in this browser tab, e.g. a new site
     // version: the owner in the test round was sent back to the real event and thought the sign-ups were gone
     let drawnLang = null; // the language the data was loaded in (the simulation's made-up data has words)
@@ -398,8 +398,9 @@
             return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(d.start)} 00:00 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
               ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>${list ? `<div class="ev-signup">${altBlock()}</div>` : ''}</div>`;
         }
-        if (!u) return `<div class="ev-panel ev-signup-big">${head(L('免費參加 · 不用加入 Discord · 四個模式可以同時報名', 'Free · no need to join the Discord · you can sign up for several modes'))}
-          <div class="ev-signup ev-signup-row"><div>${L('用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。', 'Sign in with your osu! account and tick your modes. The site looks up <b>your current rank</b> in each mode and puts you in a group.')}</div>
+        // signed out: one slim bar (owner 2026-12-11, option A: the rules fit one screen)
+        if (!u) return `<div class="ev-panel ev-signup-big ev-signup-slim">${head('')}
+          <div class="ev-signup ev-signup-row"><div><b class="ev-free">${L('免費參加 · 不用加入 Discord · 四個模式可以同時報名', 'Free · no need to join the Discord · you can sign up for several modes')}</b><br>${L('用 osu! 帳號登入，勾選要參加的模式。網站會自動查你在那個模式<b>現在的排名</b>，幫你分組。', 'Sign in with your osu! account and tick your modes. The site looks up <b>your current rank</b> in each mode and puts you in a group.')}</div>
           <a class="ev-btn pink" href="/.netlify/functions/osu-login">${L('用 osu! 登入', 'Sign in with osu!')}</a></div></div>`;
         const signed = (S.mine && S.mine.modes) || {};
         const R = S.ranks && S.ranks.ranks;
@@ -726,11 +727,13 @@
         }).join('');
         const T = info();
         loadRanks();
+        const sub = d.test ? 'rules' : S.infoSub; // two sub-tabs (owner 2026-12-11): 流程・規則・獎品 | 賽程・圖池 (the test round has no schedule)
         return `<div style="display:flex;flex-direction:column;gap:14px">
           ${signupBlock()}
-          <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span></div>
-          <div class="ev-cols ev-cols3">${infoCols(T).filter((_, i) => i !== 2).join('')}</div>
-          ${d.test ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
+          <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span>
+            ${d.test ? '' : `<div class="ev-subtabs">${[['rules', `🗓️ ${L('流程・規則・獎品', 'Steps · Rules · Prizes')}`], ['sched', `📅 ${L('賽程・圖池怎麼來的', 'Schedule · Where the maps come from')}`]].map(([k, t]) => `<button type="button" data-infosub="${k}" class="${sub === k ? 'on' : ''}">${t}</button>`).join('')}</div>`}</div>
+          ${sub === 'rules' ? `<div class="ev-cols ev-cols3">${infoCols(T).filter((_, i) => i !== 2).join('')}</div>` : ''}
+          ${sub !== 'sched' ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
             <div class="ev-poolsrc">${T.poolsrc}</div></div>`}
         </div>`;
@@ -781,7 +784,7 @@
     const INFO_ZH = {
         sub: 'osu!、Taiko、Catch、Mania 四個模式各自比，可以同時報名好幾個模式',
         cols: `<div class="ev-col"><h3>🗓️ 流程</h3><ol>
-            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的排名分組：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
+            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的<b>官方 osu! 排名</b>分組（Akatsuki、Mamestagram 的排名不算）：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
             <li><b>不用加入 Discord 伺服器</b>：在網站報名就能參加，交成績也可以全部在網站或 App 完成。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
@@ -797,7 +800,7 @@
             <li>成績要在那一輪的時間內打的（看重播檔裡的時間）。</li>
             <li>只算<b>你這一組、這一輪</b>的圖：打到另一組的圖池不會算分。</li>
             <li>只能交自己打的重播：重播檔上的玩家名稱要跟你報名的 osu! 帳號一樣。活動期間請不要改 osu! 名字，改名前打的重播會對不上。</li>
-            <li>在私服 <b>Akatsuki</b>、<b>Mamestagram</b> 打的重播也能交，規則和計分都一樣。私服上的名字和 osu! 不同的話，先在報名區綁定私服帳號（在私服個人頁放驗證碼）。</li>
+            <li>在私服 <b>Akatsuki</b>、<b>Mamestagram</b> 打的重播也能交，規則和計分都一樣；報名和分組還是看官方 osu! 排名。私服上的名字和 osu! 不同的話，先在報名區綁定私服帳號（在私服個人頁放驗證碼）。</li>
             <li>一個人一個 osu! 帳號，不能代打、不能用外掛或改過的程式。</li>
             <li>重播檔站長都會檢查，有問題的成績不算，嚴重的取消資格。</li></ul></div>
           <div class="ev-col"><h3>🧮 計分</h3>
@@ -827,7 +830,7 @@
     const INFO_EN = {
         sub: 'osu!, Taiko, Catch and Mania are separate contests; you can sign up for several',
         cols: `<div class="ev-col"><h3>🗓️ How it runs</h3><ol>
-            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
+            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your <b>official osu! rank</b> in that mode when you sign up (Akatsuki and Mamestagram ranks do not count): osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
             <li><b>No need to join the Discord server</b>: sign up on the website and you are in; you can hand in everything on the website or in the app.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
@@ -843,7 +846,7 @@
             <li>A play must be made during its round (the time in the replay).</li>
             <li>Only <b>your own group\u0027s maps of this round</b> count: plays of the other group\u0027s pool score nothing.</li>
             <li>Hand in only your own plays: the player name in the replay must match the osu! account you signed up with. Please don\u0027t change your osu! name during the event: replays played before a rename won\u0027t match.</li>
-            <li>Replays played on the private servers <b>Akatsuki</b> and <b>Mamestagram</b> count too, with the same rules and scoring. If your name there differs from your osu! name, bind that account in the sign-up box first (with a code on your userpage there).</li>
+            <li>Replays played on the private servers <b>Akatsuki</b> and <b>Mamestagram</b> count too, with the same rules and scoring; sign-up and groups still go by your official osu! rank. If your name there differs from your osu! name, bind that account in the sign-up box first (with a code on your userpage there).</li>
             <li>One player, one osu! account. No playing for someone else, no cheats or modified clients.</li>
             <li>The owner checks replays. Bad scores are removed; serious cases are disqualified.</li></ul></div>
           <div class="ev-col"><h3>🧮 Scoring</h3>
@@ -881,6 +884,7 @@
             else S.group = b.dataset.v;
             load();
         }));
+        el.querySelectorAll('[data-infosub]').forEach((b) => b.addEventListener('click', () => { S.infoSub = b.dataset.infosub; render(); }));
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'score'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
         el.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', () => {
