@@ -592,8 +592,10 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
         `### ${passed ? L.gradeTag(score.rank) : '**F**'}${modStr ? ' ' + modStr : ''} · ${L.fmtNum(score.total_score || score.score || score.legacy_total_score || 0)}`,
         [ppPart, `**${L.fmtNum(score.max_combo)}x**${maxCombo ? `/${L.fmtNum(maxCombo)}x` : ''}`, acc].join(' · '),
         [hits || `${missCount} ❌`, ratio].filter(Boolean).join(' · '),
+        // pp for a full combo at 95 / 98 / 100% (owner 2026-12-11). Not for RX / AP: their pp is the private server's own, rosu-pp can't work it out
+        ex && ex.ppAcc && !L.modsList(score.mods).some((m) => ['RX', 'AP'].includes(typeof m === 'string' ? m : m && m.acronym)) ? `FC ${ex.ppAcc.map(([a, v]) => `${a}% **${L.fmtNum(Math.round(v))}**`).join(' · ')}pp` : '',
         mapLine,
-    ];
+    ].filter(Boolean);
     if (!passed && ex && ex.progress != null) {
         lines.push(`❌ ${t('fail_line', { p: Math.round(ex.progress * 100), pp: ex.ppIfPassed != null ? p1(ex.ppIfPassed) : '?' })}`);
     }

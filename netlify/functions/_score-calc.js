@@ -96,6 +96,8 @@ async function scoreExtras(score, apiMode, modList) {
         const fc = { ...c, misses: 0 };
         if (mode === MODE_INT.mania) fc.nGeki += c.misses; else fc.n300 += c.misses;
         const ppFc = perf({ ...fc, combo: diff.maxCombo });
+        // FC at a few accuracies (owner 2026-12-11, like other osu! bots): full combo, no misses, rosu fills the judgements
+        const ppAcc = [95, 98, 100].map((acc) => [acc, perf({ accuracy: acc, misses: 0, combo: diff.maxCombo })]);
 
         const ba = keep(new rosu.BeatmapAttributesBuilder({ map, mods, isConvert: map.isConvert }).build());
         const rate = ba.clockRate || 1;
@@ -103,7 +105,7 @@ async function scoreExtras(score, apiMode, modList) {
         const length = Number(bm.total_length) || 0;
 
         return {
-            pp, ppFc, ppIfPassed, progress,
+            pp, ppFc, ppIfPassed, progress, ppAcc,
             stars: diff.stars, starsNm,
             maxCombo: diff.maxCombo,
             cs: ba.cs, ar: ba.ar, od: ba.od, hp: ba.hp,
