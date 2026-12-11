@@ -96,5 +96,7 @@
         { "binding": "R2_SKIN_SCREENSHOTS", "bucket_name": "osu-skin-screenshots" },
         // 重播播放器向 osu! 取過的 .osr（90 天後自動刪除，見 R2 lifecycle）
         { "binding": "R2_REPLAYS", "bucket_name": "osu-replays" },
+        // 伺服器活動：圖池、報名、交上來的重播、成績（不設自動刪除，見 netlify/functions/_event-core.js）
+        { "binding": "R2_EVENT", "bucket_name": "osu-event" },
     ],
 }

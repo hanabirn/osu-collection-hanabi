@@ -163,4 +163,15 @@ function getGamesStore() {
     });
 }
 
-module.exports = { getCollectionsStore, getSkinBackupsStore, getFarmMapsStore, getSkinScreenshotsStore, getSiteStatsStore, getCatalogStore, getWcMappoolsStore, getCommunityMappoolsStore, getChatStore, getChatMediaStore, getDmStore, getGalleryCommentsStore, getDiscordBotStore, getGamesStore };
+// Server event (伺服器活動): drawn pool, players, uploaded replays, results.
+// Its own R2 bucket, so replays are kept as long as the owner wants (see
+// _event-core.js for the keys).
+function getEventStore() {
+    return getStore({
+        name: 'osu-event',
+        siteID: process.env.NETLIFY_BLOBS_SITE_ID,
+        token: process.env.NETLIFY_BLOBS_TOKEN,
+    });
+}
+
+module.exports = { getEventStore, getCollectionsStore, getSkinBackupsStore, getFarmMapsStore, getSkinScreenshotsStore, getSiteStatsStore, getCatalogStore, getWcMappoolsStore, getCommunityMappoolsStore, getChatStore, getChatMediaStore, getDmStore, getGalleryCommentsStore, getDiscordBotStore, getGamesStore };

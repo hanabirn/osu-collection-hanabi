@@ -1,0 +1,94 @@
+/* Server event (伺服器活動): hand in a replay, and read back your own.
+
+   POST  Authorization: Bearer <osu! sign-in token>, body: the .osr as base64
+         text (Content-Type text/plain; plain text keeps the Worker from
+         copying the bytes one by one). Checks what is cheap to check, keeps
+         the file, and lists it under the player. Answers { ok, sub } or
+         { error } (Chinese, shown to the player as is).
+   GET   ?me, with the token: the player's own record (no files).
+
+   The official 活動分數 is not worked out here (see _event-core.js): the
+   page shows the browser's own calculation, and scripts/event-score.mjs
+   re-scores every kept replay before the results are shown. */
+const { verifyAuthToken } = require('./_auth-token');
+const { getEventStore } = require('./_blobs-store');
+const { SEASON, MODES, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem } = require('./_event-core');
+
+const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not a dump
+const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
+
+const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
+
+exports.handler = async (event) => {
+    if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: { ...HEADERS, 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, body: '' };
+    const auth = event.headers.authorization || event.headers.Authorization || '';
+    const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
+    if (!user) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）' });
+    const store = getEventStore();
+
+    try {
+        if (event.httpMethod === 'GET') {
+            const me = (await store.get(playerKey(user.id), { type: 'json' })) || { id: user.id, username: user.username, modes: {}, subs: [] };
+            return reply(200, { season: SEASON.id, round: roundAt(Date.now()), me });
+        }
+        if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
+
+        // the file
+        const text = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('latin1') : event.body || '';
+        if (!text || text.length > (MAX_OSR_BYTES * 4) / 3 + 8) return reply(413, { error: '檔案太大或是空的' });
+        const bytes = new Uint8Array(Buffer.from(text.trim(), 'base64'));
+        let h;
+        try { h = parseOsrHeader(bytes); } catch { return reply(400, { error: '這不是 osu! 的重播檔（.osr），或檔案壞掉了' }); }
+        const mode = MODES[h.mode];
+
+        // who
+        if (h.player.toLowerCase() !== String(user.username || '').toLowerCase()) {
+            return reply(403, { error: `這份重播是 ${h.player} 打的，只能交自己的重播` });
+        }
+
+        // when: a round must be open now, and the replay played inside it
+        const round = roundAt(Date.now());
+        if (!round) return reply(409, { error: '現在沒有開放中的回合' });
+        const win = roundWindow(round);
+        if (!(h.playedAt >= win.from && h.playedAt <= win.to)) {
+            return reply(422, { error: '這局不是在這一輪的時間內打的（看重播檔裡記錄的時間）' });
+        }
+
+        // which map: the player's own mode and group, this round
+        const me = await store.get(playerKey(user.id), { type: 'json' });
+        const group = me && me.modes && me.modes[mode] && me.modes[mode].group;
+        if (!group) return reply(403, { error: `你還沒報名 ${['osu!', 'Taiko', 'Catch', 'Mania'][h.mode]} 模式` });
+        const pool = await store.get(`${SEASON.id}/pool.json`, { type: 'json' });
+        if (!pool) return reply(503, { error: '圖池還沒準備好，請稍後再試' });
+        const pick = (pool.maps[h.beatmapMd5] || []).find((x) => x.mode === mode && x.group === group && x.round === round);
+        if (!pick) return reply(422, { error: '這張圖不在你這一組這一輪的圖池裡（也可能是譜面更新過，請重新下載）' });
+
+        // mods
+        if (!(h.mods & NF)) return reply(422, { error: '每張圖都要開 NF' });
+        if (!h.lazer && !(h.mods & SCORE_V2)) return reply(422, { error: 'osu!stable 要開 ScoreV2' });
+        const why = modProblem(pick.slot, h.mode, h.mods);
+        if (why) return reply(422, { error: why });
+
+        // keep it (the same replay twice is fine: nothing changes)
+        const subs = me.subs || [];
+        const dup = subs.find((s) => s.replayMd5 === h.replayMd5);
+        if (dup) return reply(200, { ok: true, again: true, sub: dup });
+        if (subs.filter((s) => s.round === round && s.mode === mode).length >= MAX_SUBS_PER_ROUND) {
+            return reply(429, { error: '這一輪交太多次了' });
+        }
+        await store.set(`${SEASON.id}/replays/${user.id}/${h.replayMd5}.osr`, bytes);
+        const sub = {
+            replayMd5: h.replayMd5, beatmapMd5: h.beatmapMd5, beatmapId: pick.beatmapId,
+            mode, group, round, slot: pick.slot, mods: modNames(h.mods), client: h.lazer ? 'lazer' : 'stable',
+            gameScore: h.score, playedAt: h.playedAt, submittedAt: Date.now(),
+        };
+        me.username = user.username;
+        me.subs = [...subs, sub];
+        await store.setJSON(playerKey(user.id), me);
+        return reply(200, { ok: true, sub });
+    } catch (err) {
+        console.error('[event-submit]', err);
+        return reply(500, { error: '伺服器出錯了，請稍後再試' });
+    }
+};

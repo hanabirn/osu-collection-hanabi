@@ -1,0 +1,121 @@
+/* Server event (伺服器活動): season settings, the .osr header, and where
+   things are kept. Shared by event-submit.js (the Worker) and
+   scripts/event-score.mjs (the scoring job).
+
+   Why the Worker only checks and stores: Cloudflare's free plan gives a
+   request 10 ms of CPU, and re-judging a replay (LZMA-decoding its input and
+   judging every object) takes far longer. Results are only shown when the
+   next round opens anyway, so the official 活動分數 is worked out by
+   scripts/event-score.mjs in Node (GitHub Actions) with the site's own
+   replay engine. The visitor's browser shows the same number right away.
+
+   Kept in the R2 bucket osu-event (store name 'osu-event'):
+     <season>/pool.json                     the drawn maps, frozen by the job:
+                                            { maps: { <beatmap md5>: { mode, group, round, slot, beatmapId } } }
+     <season>/players/<osuId>.json          { id, username, modes: { <mode>: { group } }, subs: [ … ] }
+     <season>/replays/<osuId>/<replayMd5>.osr   the uploaded file, unchanged
+     <season>/results/<mode>-<group>-r<round>.json   official scores, written by the job */
+
+// Season 1. The start date is a placeholder until the owner sets it; the
+// Worker variable EVENT_START (ms since 1970, UTC) overrides it, which is
+// also how a local test (wrangler dev --var) opens a round today.
+const SEASON = {
+    id: 's1',
+    get start() { return Number(process.env.EVENT_START) || Date.UTC(2027, 0, 4); }, // Monday 00:00 UTC
+    rounds: 7,
+    roundDays: 3,
+    seed: 'hanabi-2026',
+};
+
+const MODES = ['standard', 'taiko', 'catch', 'mania']; // .osr mode byte 0..3
+const MAX_OSR_BYTES = 4 * 1024 * 1024;
+const SCORE_V2 = 536870912;
+const NF = 1;
+
+// round r (1-based) runs roundDays days; null before the start and after the last
+function roundAt(t, season = SEASON) {
+    if (t < season.start) return null;
+    const r = Math.floor((t - season.start) / (season.roundDays * 86400000)) + 1;
+    return r <= season.rounds ? r : null;
+}
+function roundWindow(r, season = SEASON) {
+    const from = season.start + (r - 1) * season.roundDays * 86400000;
+    return { from, to: from + season.roundDays * 86400000 - 1 };
+}
+
+/* The .osr header only (no LZMA: that is the costly part). Same fields as
+   js/replay/formats.js parseOsr(). bytes: Uint8Array. */
+function parseOsrHeader(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let p = 0;
+    const need = (n) => { if (p + n > bytes.length) throw new Error('osr: too short'); };
+    const u8 = () => { need(1); return bytes[p++]; };
+    const u16 = () => { need(2); const v = view.getUint16(p, true); p += 2; return v; };
+    const i32 = () => { need(4); const v = view.getInt32(p, true); p += 4; return v; };
+    const i64 = () => { need(8); const v = view.getBigInt64(p, true); p += 8; return v; };
+    const uleb = () => { let r = 0, s = 0, b; do { b = u8(); r |= (b & 0x7f) << s; s += 7; } while (b & 0x80 && s < 35); return r; };
+    const str = () => {
+        const flag = u8();
+        if (flag === 0x00) return '';
+        if (flag !== 0x0b) throw new Error('osr: bad string');
+        const n = uleb();
+        need(n);
+        const s = new TextDecoder().decode(bytes.subarray(p, p + n));
+        p += n;
+        return s;
+    };
+    const r = {};
+    r.mode = u8();
+    r.version = i32();
+    r.beatmapMd5 = str();
+    r.player = str();
+    r.replayMd5 = str();
+    r.n300 = u16(); r.n100 = u16(); r.n50 = u16();
+    r.nGeki = u16(); r.nKatu = u16(); r.nMiss = u16();
+    r.score = i32();
+    r.maxCombo = u16();
+    r.perfect = u8() === 1;
+    r.mods = i32() >>> 0;
+    str(); // life bar
+    r.playedAt = Number((i64() - 621355968000000000n) / 10000n);
+    const len = i32();
+    if (len <= 0 || p + len > bytes.length) throw new Error('osr: no replay data');
+    r.lazer = r.version >= 30000000;
+    if (!(r.mode >= 0 && r.mode <= 3) || !/^[0-9a-f]{32}$/.test(r.beatmapMd5) || !/^[0-9a-f]{32}$/.test(r.replayMd5)) throw new Error('osr: bad header');
+    return r;
+}
+
+const MOD_BITS = { NF: 1, EZ: 2, TD: 4, HD: 8, HR: 16, SD: 32, DT: 64, RX: 128, HT: 256, NC: 512, FL: 1024, AT: 2048, SO: 4096, AP: 8192, PF: 16384, FI: 1048576, MR: 1073741824 };
+function modNames(bits) {
+    const out = [];
+    for (const [k, b] of Object.entries(MOD_BITS)) if (bits & b) out.push(k);
+    return out;
+}
+
+/* Does the replay's mods fit the slot? NF is required everywhere (checked
+   separately), and so is ScoreV2 on stable. NC counts as DT and PF as SD.
+   Mania may add MR, FI, FL, HD and nothing else. FM: one of HD, HR, HDHR,
+   FL, EZ, EZFL. Returns null when fine, else the reason (Chinese, shown to
+   the player). */
+const FM_OK = [['HD'], ['HR'], ['HD', 'HR'], ['FL'], ['EZ'], ['EZ', 'FL']];
+const SLOT_MODS = { NM: [], HD: ['HD'], HR: ['HR'], DT: ['DT'] };
+const NEVER = ['RX', 'AT', 'AP', 'SO', 'HT', 'TD'];
+function modProblem(slot, mode, bits) {
+    let core = modNames(bits).filter((m) => m !== 'NF' && m !== 'SD' && m !== 'PF');
+    core = core.map((m) => (m === 'NC' ? 'DT' : m)).filter((m, i, a) => a.indexOf(m) === i);
+    const bad = core.filter((m) => NEVER.includes(m));
+    if (bad.length) return `不能開 ${bad.join('、')}`;
+    const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+    const name = (a) => a.join('') || '不開 mod';
+    if (mode === 3) {
+        core = core.filter((m) => !['MR', 'FI', 'FL', 'HD'].includes(m));
+        return core.length ? `Mania 不能開 ${core.join('、')}` : null;
+    }
+    if (slot === 'FM') return FM_OK.some((x) => same(x, core)) ? null : `FM 要選 HD、HR、HDHR、FL、EZ、EZFL 其中一種（這局是 ${name(core)}）`;
+    const want = SLOT_MODS[slot];
+    if (!want) return null; // TB and anything new: not limited here
+    if (same(want, core)) return null;
+    return want.length ? `${slot} 格要開 ${name(want)}（這局是 ${name(core)}）` : `${slot} 格不能開 mod（這局開了 ${name(core)}）`;
+}
+
+module.exports = { SEASON, MODES, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, parseOsrHeader, modNames, modProblem };

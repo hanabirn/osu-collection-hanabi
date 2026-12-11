@@ -207,6 +207,7 @@ const R2_BINDINGS = {
     'osu-chat-media': 'R2_CHAT_MEDIA',
     'osu-skin-backups': 'R2_SKIN_BACKUPS',
     'osu-skin-screenshots': 'R2_SKIN_SCREENSHOTS',
+    'osu-event': 'R2_EVENT',
 };
 
 /* 給 _blobs-store.js / _push-store.js 呼叫：回傳與 Netlify store 同介面的物件。 */
