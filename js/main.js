@@ -47,7 +47,7 @@ const SITE_SECTIONS = [
     { id: 'player', label: 'nav_player', tabs: [{ tab: 'lookup', label: 'nav_lookup' }, { tab: 'tournaments', label: 'nav_tournaments' }, { tab: 'mp', label: 'nav_mp' }] },
     { id: 'replay', label: 'nav_replay_section', tabs: [{ tab: 'replay', label: 'nav_replay' }] },
     // 私訊 lives inside the chat page's sidebar now (switchTab maps 'dm' to 'chat').
-    { id: 'community', label: 'nav_community', tabs: [{ tab: 'chat', label: 'nav_chat' }, { tab: 'servers', label: 'nav_servers' }] },
+    { id: 'community', label: 'nav_community', tabs: [{ tab: 'chat', label: 'nav_chat' }, { tab: 'servers', label: 'nav_servers' }, { tab: 'event', label: 'nav_event' }] },
     { id: 'more', label: 'nav_more', tabs: [
         { tab: 'howto', label: 'nav_howto' }, { tab: 'updates', label: 'nav_updates' }, { tab: 'changelog', label: 'nav_changelog' },
         { tab: 'resources', label: 'nav_resources' },
@@ -377,6 +377,7 @@ function switchTab(tab, el) {
     if (tab === 'replay' && typeof ensureReplayHub === 'function') ensureReplayHub();
     if (tab === 'collection') updateCollectionFilterCount();
     if (tab === 'servers' && typeof ensureServersPage === 'function') ensureServersPage();
+    if (tab === 'event' && typeof ensureEventPage === 'function') ensureEventPage();
     if (tab === 'feedback') { renderFeedbackRecent(); if (typeof ensureFeedbackPage === 'function') ensureFeedbackPage(); }
     if (tab === 'public-collections') ensurePublicCollectionsLoaded();
     if (tab === 'catalog') ensureCatalogLoaded();
@@ -553,6 +554,7 @@ function refreshDynamicContent() {
     if (visitorLookupUserId) renderPpHistoryChart(null, ppHistoryKeyFor(visitorLookupUserId), 'visitor-pp-history-panel');
     if (typeof renderSkinsList === 'function') renderSkinsList();
     if (typeof renderPublicCollectionsList === 'function') renderPublicCollectionsList();
+    if (typeof refreshEventPage === 'function') refreshEventPage();
     if (typeof updatePublishButtonLabel === 'function') updatePublishButtonLabel();
     if (typeof renderTrackButtonState === 'function') renderTrackButtonState();
     if (typeof renderTrackedPlayersList === 'function') renderTrackedPlayersList();

@@ -59,6 +59,7 @@
 <link rel="stylesheet" href="css/stats-dashboard.css">
 <link rel="stylesheet" href="css/collection-card.css">
 <link rel="stylesheet" href="css/year-wrapped.css">
+<link rel="stylesheet" href="css/event.css">
 </head>
 <body>
 <!-- Opening animation, once per tab (js/site-intro.js). Plain script: it must cover the page before the rest is parsed. -->
@@ -236,6 +237,7 @@
             <p class="nav-drawer-group-label" data-i18n="nav_community"></p>
             <button class="site-nav-btn" onclick="switchTab('chat', this)" data-i18n="nav_chat"></button>
             <button class="site-nav-btn" onclick="switchTab('servers', this)" data-icon="discord" data-icon-gap><span data-i18n="nav_servers">Discord 伺服器</span></button>
+            <button class="site-nav-btn" onclick="switchTab('event', this)"><span data-i18n="nav_event">伺服器活動</span></button>
             <button class="site-nav-btn" onclick="switchTab('dm', this)" data-icon="mail" data-icon-gap><span data-i18n="nav_dm">私訊</span><span class="dm-nav-badge" id="dm-nav-badge" style="display:none;">0</span></button>
         </div>
         <div class="nav-drawer-group">
@@ -1113,6 +1115,11 @@
         <div id="servers-mine" class="srv-mine" hidden></div>
     </section>
 
+    <!-- 社群 → 伺服器活動 (js/event/event-page.js, css/event.css, netlify/functions/event-*.js) -->
+    <section id="page-event" class="site-page" style="display:none;">
+        <div id="event-root"></div>
+    </section>
+
     <section id="page-feedback" class="site-page" style="display:none;">
         <p class="eyebrow">FEEDBACK</p>
         <h2 class="osu-page-title" data-i18n="feedback_title">建議&改進</h2>
@@ -1647,6 +1654,7 @@ if (typeof applyLangDom === 'function' && window.__LANG && typeof I18N !== 'unde
 <script defer src="js/notifications.js"></script>
 <script defer src="js/feedback.js"></script>
 <script defer src="js/discord-servers.js"></script>
+<script defer src="js/event/event-page.js"></script>
 <script defer src="js/beatmap-drawer.js"></script>
 <script defer src="js/score-card.js"></script>
 <script defer src="js/clear-progress.js"></script>

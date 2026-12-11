@@ -13,7 +13,8 @@
    2. scores every replay not scored yet (kept in <season>/results/scored.json,
       so a replay is judged once), with the exact map version: the .osu is
       downloaded from osu.ppy.sh and must have the md5 the replay names;
-   3. writes <season>/results/standings.json: per mode and group, each
+   3. writes <season>/results/me/<osuId>.json (a player's own official
+      scores, for their page) and <season>/results/standings.json: per mode and group, each
       player's best 活動分數 on every map of every round, round sums and
       the total; plus <season>/results/flags.json, the replays whose judging
       differs from the game's own by more than 2 % (owner checks those).
@@ -102,6 +103,7 @@ const roster = getJSON('roster.json') || {};
 const scored = getJSON('results/scored.json') || {};
 const players = {};
 let fresh = 0;
+const touched = new Set(); // players with a newly scored replay: their own score file is rewritten
 for (const id of Object.keys(roster)) {
     const p = getJSON(`players/${id}.json`);
     if (!p) continue;
@@ -119,6 +121,7 @@ for (const id of Object.keys(roster)) {
                 gameScore: replay.score, gameMaxCombo: replay.maxCombo, at: Date.now(),
             };
             fresh++;
+            touched.add(id);
             console.log(`${p.username} ${sub.mode} r${sub.round} ${sub.slot}: ${r.score} (game ${replay.score}, judged ${(r.mismatch * 100).toFixed(1)}% differently)`);
         } catch (err) {
             // kept as an error, so it is not retried every hour; the owner sees it in flags.json
@@ -163,6 +166,12 @@ for (const [id, p] of Object.entries(players)) {
     }
 }
 
+// each player's own official scores, for their page (event-submit.js GET ?me), small and private
+for (const id of touched) {
+    const mine = {};
+    for (const sub of players[id].subs || []) { const s = scored[sub.replayMd5]; if (s && !s.error) mine[sub.replayMd5] = s.score; }
+    putJSON(`results/me/${id}.json`, mine);
+}
 putJSON('results/scored.json', scored);
 putJSON('results/standings.json', { season: SEASON.id, at: Date.now(), standings });
 putJSON('results/flags.json', { at: Date.now(), flags });

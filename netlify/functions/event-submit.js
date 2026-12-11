@@ -5,7 +5,8 @@
          copying the bytes one by one). Checks what is cheap to check, keeps
          the file, and lists it under the player. Answers { ok, sub } or
          { error } (Chinese, shown to the player as is).
-   GET   ?me, with the token: the player's own record (no files).
+   GET   ?me, with the token: the player's own record (no files), each
+         replay with its official eventScore once the scoring job has run.
 
    The official 活動分數 is not worked out here (see _event-core.js): the
    page shows the browser's own calculation, and scripts/event-score.mjs
@@ -29,8 +30,14 @@ exports.handler = async (event) => {
 
     try {
         if (event.httpMethod === 'GET') {
-            const me = (await store.get(playerKey(user.id), { type: 'json' })) || { id: user.id, username: user.username, modes: {}, subs: [] };
-            return reply(200, { season: SEASON.id, round: roundAt(Date.now()), me });
+            const [me, official] = await Promise.all([
+                store.get(playerKey(user.id), { type: 'json' }),
+                store.get(`${SEASON.id}/results/me/${user.id}.json`, { type: 'json' }),
+            ]);
+            const out = me || { id: String(user.id), username: user.username, modes: {}, subs: [] };
+            // the official 活動分數 of each replay, once scripts/event-score.mjs has scored it
+            for (const sub of out.subs || []) if (official && official[sub.replayMd5] != null) sub.eventScore = official[sub.replayMd5];
+            return reply(200, { season: SEASON.id, round: roundAt(Date.now()), me: out });
         }
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 

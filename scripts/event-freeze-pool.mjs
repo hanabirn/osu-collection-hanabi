@@ -32,6 +32,50 @@ const site = (arg('site') || 'https://osu.hanabirn.xyz').replace(/\/$/, '');
 const out = arg('out') || join(ROOT, '.event-private', `${SEASON.id}-pool.json`);
 const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
 
+/* What the event page shows of a map, read from its .osu: CS AR OD HP, BPM
+   (the one that lasts longest), drain length in seconds, object counts, mapper. */
+function osuStats(text) {
+    const lines = text.split(/\r?\n/);
+    let sec = '';
+    const kv = {}, timing = [], objs = [];
+    for (const raw of lines) {
+        const line = raw.trim();
+        if (/^\[.+\]$/.test(line)) { sec = line.slice(1, -1); continue; }
+        if (!line || line.startsWith('//')) continue;
+        if (sec === 'Difficulty' || sec === 'Metadata' || sec === 'General') {
+            const i = line.indexOf(':');
+            if (i > 0) kv[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+        } else if (sec === 'TimingPoints') {
+            const f = line.split(',');
+            if (f.length >= 2 && (f[6] == null || f[6] === '1') && Number(f[1]) > 0) timing.push([Number(f[0]), Number(f[1])]);
+        } else if (sec === 'HitObjects') {
+            const f = line.split(',');
+            const type = Number(f[3]), time = Number(f[2]);
+            let end = time;
+            if (type & 8 || type & 128) end = Number(String(f[5]).split(':')[0]) || time;
+            objs.push({ type, time, end });
+        }
+    }
+    const first = objs.length ? objs[0].time : 0;
+    const last = objs.reduce((a, o) => Math.max(a, o.end, o.time), 0);
+    const hold = new Map();
+    timing.forEach(([t, bl], i) => {
+        const to = i + 1 < timing.length ? timing[i + 1][0] : last;
+        const bpm = Math.round(60000 / bl);
+        hold.set(bpm, (hold.get(bpm) || 0) + Math.max(0, Math.min(to, last) - Math.max(t, first)));
+    });
+    const bpm = [...hold.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
+    const num = (k, d) => (kv[k] != null && kv[k] !== '' ? Number(kv[k]) : d);
+    const od = num('OverallDifficulty', 5);
+    return {
+        cs: num('CircleSize', 5), ar: num('ApproachRate', od), od, hp: num('HPDrainRate', 5), bpm,
+        length: Math.round((last - first) / 1000),
+        circles: objs.filter((o) => o.type & 1).length, sliders: objs.filter((o) => o.type & 2).length,
+        spinners: objs.filter((o) => o.type & 8).length, holds: objs.filter((o) => o.type & 128).length,
+        creator: kv.Creator || '',
+    };
+}
+
 async function osuMd5(id) {
     for (const wait of [0, 800, 2500]) {
         if (wait) await new Promise((r) => setTimeout(r, wait));
@@ -39,7 +83,7 @@ async function osuMd5(id) {
             const res = await fetch(`https://osu.ppy.sh/osu/${id}`, { headers: { 'User-Agent': UA } });
             if (res.status === 404) return null;
             const buf = Buffer.from(await res.arrayBuffer());
-            if (res.ok && buf.includes('[HitObjects]')) return createHash('md5').update(buf).digest('hex');
+            if (res.ok && buf.includes('[HitObjects]')) return { md5: createHash('md5').update(buf).digest('hex'), stats: osuStats(buf.toString('utf8')) };
         } catch { /* try again */ }
     }
     return null;
@@ -57,11 +101,12 @@ for (const d of draws) {
     for (const r of d.rounds) {
         const picks = [];
         for (const p of r.picks) {
-            const md5 = await osuMd5(p.map.id);
+            const got = await osuMd5(p.map.id);
+            const md5 = got && got.md5;
             done++;
             if (done % 20 === 0) console.log(`${done} / ${total}`);
             if (!md5) { missing.push(`${d.mode} ${d.group} r${r.round} ${p.slot} b${p.map.id}`); continue; }
-            picks.push({ slot: p.slot, md5, ...p.map });
+            picks.push({ slot: p.slot, md5, ...p.map, ...got.stats });
             (maps[md5] ||= []).push({ mode: d.mode, group: d.group, round: r.round, slot: p.slot, beatmapId: p.map.id });
             await new Promise((ok) => setTimeout(ok, 250)); // be gentle with osu.ppy.sh
         }
