@@ -68,7 +68,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Hanabi",
-      "artifactName": "Hanabi-Setup-${version}.${ext}",
+      "artifactName": "Hanabi-Setup.${ext}",
       "deleteAppDataOnUninstall": false
     },
     "publish": [

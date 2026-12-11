@@ -254,7 +254,9 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-autotoast.bad small:first-child { color: #ff8095; }
 .ev-autotoast b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-autotoast button { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--text-dim); font-size: 18px; cursor: pointer; }
-.ev-auto-web { cursor: default; line-height: 1.5; }
+.ev-auto-web { cursor: default; line-height: 1.5; flex-wrap: wrap; gap: 6px 12px; }
+.ev-auto-web .ev-btn { flex: none; text-decoration: none; }
+.ev-auto-web small { flex-basis: 100%; color: var(--text-faint); font-size: 12px; }
 
 /* 報名名單: both groups side by side, each list scrolls in its own box */
 .ev-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 9px; background: var(--surface-2); color: var(--text-dim); font-size: 11.5px; line-height: 18px; text-align: center; }

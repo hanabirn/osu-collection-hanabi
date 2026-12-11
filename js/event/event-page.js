@@ -477,6 +477,11 @@
         </div><div class="ev-small" style="padding:0 14px 10px">${L('作廢的重播不算、取消資格的玩家不在名單裡。名單每小時算分時更新，最後算分', 'Rejected replays do not count; disqualified players are left out. Updated with each hourly scoring; last')} ${new Date(P.at).toLocaleString(zh() ? 'zh-TW' : 'en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })} (UTC)</div>`;
     }
 
+    // the desktop app's download (GitHub Releases of this repo; the newest release's installer). APP_OUT turns the
+    // link on once v0.1.0 is published (owner approves each release); before that the page says "coming soon".
+    const APP_OUT = false;
+    const APP_URL = 'https://github.com/hanabirn/osu-collection-hanabi/releases/latest/download/Hanabi-Setup.exe';
+
     /* ---------- rules ---------- */
     function infoView() {
         const d = S.data;
@@ -492,7 +497,7 @@
         return `<div style="display:flex;flex-direction:column;gap:14px">
           ${signupBlock()}
           <div class="ev-info-head"><h2>📖 ${L('活動說明', 'How it works')}</h2><span style="color:var(--text-faint);font-size:13px">${T.sub}</span></div>
-          <div class="ev-cols">${T.cols.split('{START}').join(day(d.start))}</div>
+          <div class="ev-cols">${T.cols.split('{START}').join(day(d.start)).split('{APP_ZH}').join(APP_OUT ? `（Windows，<a href="${APP_URL}">免費下載</a>）` : '（即將推出）').split('{APP_EN}').join(APP_OUT ? ` (Windows, <a href="${APP_URL}">free download</a>)` : ' (coming soon)')}</div>
           <div class="ev-why" id="ev-why">${T.why}</div>
           ${d.test ? '' : `<div class="ev-panel ev-sched"><div class="ev-ptitle">🗓️ ${L('賽程和圖池組成', 'Schedule and pool make-up')}<span>${L('時間都是 UTC · 台灣時間要加 8 小時', 'All times are UTC')}</span></div>
             <div style="padding:0 6px 8px;overflow-x:auto"><table><tr><th>${L('輪次', 'Round')}</th><th>${L('開放', 'Opens')}</th><th>${L('截止', 'Closes')}</th><th>osu!・Taiko・Catch</th><th>Mania 4K</th><th>${L('成績公布', 'Results')}</th></tr>${rows}</table></div>
@@ -507,7 +512,7 @@
             <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的排名分組：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
-            <li><b>打圖、交成績</b>：下載<b>你這一組</b>本輪的 5 張圖，打完交重播檔（.osr）。三種交法，算分完全一樣：<br>・<b>網站</b>：拖進活動頁「本輪圖池」的交成績框<br>・<b>Hanabi 桌面 App</b>（即將推出）：打完自動交<br>・<b>Discord</b>：在伺服器打 <code>/submit</code> 附上重播檔，結果會私訊給你<br>截止前可以一直刷新成績，只算每張最好的一次。</li>
+            <li><b>打圖、交成績</b>：下載<b>你這一組</b>本輪的 5 張圖，打完交重播檔（.osr）。三種交法，算分完全一樣：<br>・<b>網站</b>：拖進活動頁「本輪圖池」的交成績框<br>・<b>Hanabi 桌面 App</b>{APP_ZH}：打完自動交<br>・<b>Discord</b>：在伺服器打 <code>/submit</code> 附上重播檔，結果會私訊給你<br>截止前可以一直刷新成績，只算每張最好的一次。</li>
             <li><b>公布</b>：這一輪大家的成績在下一輪開始時一起公布，之前只看得到自己的。</li>
             <li><b>結束</b>：總決賽截止後公布最後名次、頒發獎品。</li></ol></div>
           <div class="ev-col"><h3>📋 規則</h3><ul>
@@ -550,7 +555,7 @@
             <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your rank in that mode when you sign up: osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
-            <li><b>Play and hand in</b>: download <b>your group\u0027s</b> 5 maps of the round, play, then hand in your replays (.osr). Three ways, scored exactly the same:<br>• <b>Website</b>: drop them in the hand-in box under "This round"<br>• <b>Hanabi desktop app</b> (coming soon): hands them in by itself<br>• <b>Discord</b>: type <code>/submit</code> in the server with the replay attached; the result comes as a DM<br>Until the round closes you can keep improving; your best play on each map counts.</li>
+            <li><b>Play and hand in</b>: download <b>your group\u0027s</b> 5 maps of the round, play, then hand in your replays (.osr). Three ways, scored exactly the same:<br>• <b>Website</b>: drop them in the hand-in box under "This round"<br>• <b>Hanabi desktop app</b>{APP_EN}: hands them in by itself<br>• <b>Discord</b>: type <code>/submit</code> in the server with the replay attached; the result comes as a DM<br>Until the round closes you can keep improving; your best play on each map counts.</li>
             <li><b>Results</b>: everyone\u0027s scores for a round appear when the next round opens; until then you see only your own.</li>
             <li><b>The end</b>: after the Grand Finals close, the final standings and prizes are announced.</li></ol></div>
           <div class="ev-col"><h3>📋 Rules</h3><ul>
@@ -900,6 +905,9 @@
     }
     function autoSwitch() {
         // in a browser: hand-in stays by hand; the app (no public download yet) will do it by itself
+        if (!window.osuDesktop && APP_OUT) return `<div class="ev-auto ev-auto-web"><span>⚡ ${L('用 <b>Hanabi 桌面 App</b>（Windows）打完圖池的圖會自動交，不用自己上傳。用網頁手動交的成績算法完全一樣。', 'With the <b>Hanabi desktop app</b> (Windows), your plays of the pool are handed in by themselves, no uploading. Replays handed in on the website count exactly the same.')}</span>
+            <a class="ev-btn pink" href="${APP_URL}">⬇ ${L('下載 App', 'Download the app')}</a>
+            <small>${L('還沒有數位簽章，第一次安裝時 Windows 可能會顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。', 'Not code-signed yet: on first install Windows may say "Windows protected your PC". Click "More info", then "Run anyway".')}</small></div>`;
         if (!window.osuDesktop) return `<div class="ev-auto ev-auto-web">⚡ ${L('即將推出 Hanabi 桌面 App（Windows）：打完圖池的圖會自動交，不用自己上傳。推出後會在這裡放下載連結；用網頁手動交的成績算法完全一樣。', 'A Hanabi desktop app (Windows) is coming: it hands in your plays of the pool by itself, no uploading. The download link will be here; replays handed in on the website count exactly the same.')}</div>`;
         return `<label class="ev-auto"><input type="checkbox" data-auto ${autoOn() ? 'checked' : ''}> ⚡ ${L('自動交：在 App 裡打完本輪圖池的圖，會自動交出（每一次都交，只算最好的一次）', 'Auto hand-in: in the app, every play of this round\u0027s maps is handed in by itself (only your best counts)')}</label>`;
     }
