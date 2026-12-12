@@ -9,8 +9,11 @@
   is long (leaderboards, score history), show it compactly (several columns,
   one-line rows, pagination or a list that scrolls inside its own box)
   instead of making the whole page longer. Check this before showing a design.
-- Check every language (8 locales in `js/i18n/`): German, Spanish, French and
+- Check every language (9 locales in `js/i18n/` + zh-Hans made at build; Polish falls back to English):
+  German, Spanish, French, Polish and
   Russian labels run much wider than Chinese. No text may overflow or be cut.
+  `node scripts/i18n-check.mjs` (also run by the build) lists missing sentences and {placeholders}
+  per language; a new language goes into every list it names plus bgm/intro/feedback/worker lists.
 - Phones get one column; check about 390px wide too.
 - The event page (js/event/) writes text as `L(繁中, English)`. Other languages come from
   `scripts/event-i18n/<lang>.json`, keyed by the Traditional sentence (zh-Hans is made by OpenCC;
