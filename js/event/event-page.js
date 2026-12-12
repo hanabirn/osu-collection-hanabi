@@ -106,6 +106,8 @@
         if (p.group) S.group = p.group;
         S.wantTest = !!p.test; // applied once we know the visitor is the owner
     } catch { /* fresh */ }
+    // the bot's /submit test: links here with ?practice: open the practice round's pool
+    if (/[?&]practice\b/.test(location.search)) { S.wantTest = true; S.view = 'pool'; }
     const keepPlace = () => { try { sessionStorage.setItem(PLACE, JSON.stringify({ test: S.test, view: S.view, mode: S.mode, group: S.group })); } catch { /* ignore */ } };
     const root = () => document.getElementById('event-root');
     // 🎬 模擬比賽過程 (owner 2026-12-12, js/event/event-sim.js): S.sim = { t } is a made-up clock and made-up data

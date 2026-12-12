@@ -415,14 +415,16 @@ function cmdSubmit(options, interaction) {
     const env = getEnv() || {};
     const ownerDiscord = env.DISCORD_OWNER_ID || process.env.DISCORD_OWNER_ID;
     const uid = L.invokerId(interaction);
-    const test = !!L.optVal(options, 'test') && ownerDiscord && String(uid) === String(ownerDiscord);
-    const work = submitInto(interaction, att, tr, test);
+    // practice: (owner 2026-12-12) anyone while the practice round is open (event-submit decides), the owner always
+    const test = !!L.optVal(options, 'test');
+    const owner = !!ownerDiscord && String(uid) === String(ownerDiscord);
+    const work = submitInto(interaction, att, tr, test, owner);
     const ctx = getCtx();
     if (ctx && ctx.waitUntil) ctx.waitUntil(work);
     return L.json({ type: L.R.DEFERRED_MESSAGE, data: { flags: L.EPHEMERAL } });
 }
 
-async function submitInto(interaction, att, tr, test) {
+async function submitInto(interaction, att, tr, test, owner) {
     const hook = `https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
     const say = (content) => fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => null);
     let text;
@@ -430,9 +432,9 @@ async function submitInto(interaction, att, tr, test) {
         const r = await fetch(att.url);
         if (!r.ok) throw new Error(`download ${r.status}`);
         const b64 = Buffer.from(await r.arrayBuffer()).toString('base64');
-        const res = await require('./event-submit').handler({ httpMethod: 'POST', headers: {}, body: b64, viaDiscord: true, discordOwner: test, queryStringParameters: test ? { test: '' } : {} });
+        const res = await require('./event-submit').handler({ httpMethod: 'POST', headers: {}, body: b64, viaDiscord: true, discordOwner: owner, queryStringParameters: test ? { test: '' } : {} });
         const data = JSON.parse(res.body || '{}');
-        const pre = test ? '🧪 ' : '';
+        const pre = test ? `🧪 ${tr('練習回合', 'Practice round')} · ` : '';
         if (res.statusCode >= 300) text = `${pre}❌ ${tr('沒有交到活動', 'Not handed in')}（${att.filename}）
 ${tr(data.error || '', data.error_en || data.error || '')}`;
         else {
@@ -446,7 +448,9 @@ ${tr(data.error || '', data.error_en || data.error || '')}`;
             const mods = (sub.mods || []).join('') || 'NM';
             text = `${pre}✅ ${data.again ? tr('這份重播之前已經交過了', 'This replay was already handed in') : tr('已交到活動', 'Handed in to the event')}
 **${title}**（${sub.slot} · ${mods}）
-${tr('遊戲分數', 'Game score')} ${Number(sub.gameScore).toLocaleString('en-US')} · ${tr('活動分數會在下一次算分（每小時）後出現在網站上', 'The event score shows on the website after the next hourly scoring')}：${L.SITE_ORIGIN}/#event`;
+${tr('遊戲分數', 'Game score')} ${Number(sub.gameScore).toLocaleString('en-US')} · ${test
+                ? `${tr('練習不算分。活動分數和完整算式：把同一個重播拖到網站的練習回合馬上看得到；排行榜每小時更新', 'Practice doesn\'t count. For the event score and the full formula, drop the same replay on the practice round on the website (shown at once); the leaderboard updates hourly')}：${L.SITE_ORIGIN}/?practice#event`
+                : `${tr('活動分數會在下一次算分（每小時）後出現在網站上', 'The event score shows on the website after the next hourly scoring')}：${L.SITE_ORIGIN}/#event`}`;
         }
     } catch (err) {
         console.error('[discord submit]', err);

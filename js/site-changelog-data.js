@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
+                zh: "/submit 加上 test 選項：選 True 就交到伺服器活動的練習回合（不算分，開放到正式活動開始），要先在網站的練習回合報名。",
+                'zh-Hans': "/submit 加上 test 选项：选 True 就交到服务器活动的练习回合（不算分，开放到正式活动开始），要先在网站的练习回合报名。",
+                en: "/submit has a test option: set it to True to hand in to the server event's practice round (doesn't count; open until the real event starts). Sign up for the practice round on the website first.",
+                ja: "/submit に test オプションを追加：True にするとサーバーイベントの練習ラウンドに提出します（集計なし、本番開始まで）。先にサイトで練習ラウンドに参加登録してください。",
+                ko: "/submit에 test 옵션을 추가했어요: True로 하면 서버 이벤트 연습 라운드에 제출해요(점수 없음, 본 이벤트 시작 전까지). 먼저 사이트에서 연습 라운드에 신청하세요.",
+                de: "/submit hat die Option test: Auf True gesetzt, reichst du für die Übungsrunde des Server-Events ein (zählt nicht; offen bis zum Start des echten Events). Melde dich vorher auf der Website für die Übungsrunde an.",
+                es: "/submit tiene la opción test: en True entrega a la ronda de práctica del evento del servidor (no cuenta; abierta hasta que empiece el evento real). Antes inscríbete en la ronda de práctica en la web.",
+                fr: "/submit a une option test : sur True, tu rends ton replay à la manche d’entraînement de l’événement du serveur (ne compte pas ; ouverte jusqu’au début du vrai événement). Inscris-toi d’abord à la manche d’entraînement sur le site.",
+                ru: "У /submit есть опция test: со значением True повтор сдаётся в тренировочный раунд события сервера (не засчитывается; открыт до начала настоящего события). Сначала зарегистрируйтесь в тренировочном раунде на сайте.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         items: [
             {
                 zh: "伺服器活動：新增「🧪 練習回合」，正式活動開始前所有人都能先報名、交重播試試看（不算分）。交出成績後會列出完整算式：網站重新判定的數量、準確率、combo 分、準確率分、mod 倍率，每一步都有數字可以自己核對。",

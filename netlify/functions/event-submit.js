@@ -50,8 +50,9 @@ async function handle(event) {
     let user = viaDiscord ? null : verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
     if (!user && !viaDiscord) return reply(401, { error: '請先用 osu! 帳號登入（登入過期的話請重新登入）', error_en: 'Please sign in with your osu! account (sign in again if it expired)' });
     const store = getEventStore();
-    // ?test: the owner's test round (from the bot: only when the Discord user is the owner, event.discordOwner)
-    const SEASON = viaDiscord ? (event.discordOwner && event.queryStringParameters && event.queryStringParameters.test !== undefined ? TEST_SEASON : seasonFor({}, null)) : seasonFor(event, user);
+    // ?test: the test / practice round (from the bot: the owner always, anyone while practice is open; owner 2026-12-12)
+    const wantTest = !!(event.queryStringParameters && event.queryStringParameters.test !== undefined);
+    const SEASON = viaDiscord ? (!wantTest ? seasonFor({}, null) : event.discordOwner || require('./_event-core').practiceOpen() ? TEST_SEASON : null) : seasonFor(event, user);
     if (!SEASON) return reply(403, require('./_event-core').NO_TEST());
     const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 
@@ -81,7 +82,9 @@ async function handle(event) {
             const roster = (await store.get(`${SEASON.id}/roster.json`, { type: 'json' })) || {};
             // the osu! name, or a private-server name the player bound (event-register.js, body.alt)
             const id = Object.keys(roster).find((k) => [roster[k].username, ...Object.values(roster[k].alts || {})].some((n) => String(n || '').toLowerCase() === h.player.toLowerCase()));
-            if (!id) return reply(403, { error: `重播裡的玩家 ${h.player} 還沒在網站上報名`, error_en: `The player in this replay, ${h.player}, has not signed up on the website` });
+            if (!id) return reply(403, SEASON.test
+                ? { error: `重播裡的玩家 ${h.player} 還沒在網站的練習回合報名（活動頁上方的「🧪 練習回合」）`, error_en: `The player in this replay, ${h.player}, has not signed up for the practice round on the website ("🧪 Practice round" at the top of the event page)` }
+                : { error: `重播裡的玩家 ${h.player} 還沒在網站上報名`, error_en: `The player in this replay, ${h.player}, has not signed up on the website` });
             user = { id, username: roster[id].username };
         }
         const me = await store.get(playerKey(user.id), { type: 'json' });
