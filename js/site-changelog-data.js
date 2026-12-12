@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
+                zh: "/submit 的私訊結果改了：寫出活動分數的公式和這次的 mod 倍率，並附一個連結，點開網站就直接算出這次的活動分數和每一步的數字（遊戲裡的分數只供參考）。",
+                'zh-Hans': "/submit 的私信结果改了：写出活动分数的公式和这次的 mod 倍率，并附一个链接，点开网站就直接算出这次的活动分数和每一步的数字（游戏里的分数只供参考）。",
+                en: "The /submit DM now gives the event score formula and this play's mod multiplier, with a link that opens the website and works out this play's event score step by step (the in-game score is for reference only).",
+                ja: "/submit の DM を改善：イベントスコアの式と今回の mod 倍率を表示し、リンクを開くとサイトで今回のイベントスコアを各ステップの数字付きで計算します（ゲーム内スコアは参考のみ）。",
+                ko: "/submit DM 결과가 바뀌었어요: 이벤트 점수 공식과 이번 mod 배율을 보여 주고, 링크를 열면 사이트에서 이번 이벤트 점수를 단계별 숫자와 함께 계산해요(게임 점수는 참고용).",
+                de: "Die /submit-DM nennt jetzt die Formel der Event-Punktzahl und den Mod-Multiplikator dieses Versuchs, mit einem Link, der auf der Website die Event-Punktzahl Schritt für Schritt ausrechnet (die Punktzahl im Spiel ist nur zum Vergleich).",
+                es: "El MD de /submit ahora da la fórmula de la puntuación del evento y el multiplicador de mods de esta jugada, con un enlace que abre la web y calcula su puntuación del evento paso a paso (la puntuación del juego es solo de referencia).",
+                fr: "Le MP de /submit donne maintenant la formule du score d’événement et le multiplicateur de mods de cette partie, avec un lien qui ouvre le site et calcule son score d’événement étape par étape (le score du jeu n’est qu’indicatif).",
+                ru: "Личное сообщение /submit теперь показывает формулу счёта события и множитель модов этой игры, со ссылкой, которая открывает сайт и считает счёт события по шагам (счёт в игре — только для сравнения).",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         items: [
             {
                 zh: "伺服器活動：圖池裡你的分數旁邊多了「🧮 算式」，不管是在網站、桌面 App 自動交，還是用 Discord /submit 交的，都能點開看那次成績怎麼換算成活動分數。",

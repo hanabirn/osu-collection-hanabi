@@ -369,6 +369,7 @@
   "算式": "Formule",
   "活動分數的算式": "Comment le score de l’événement a été calculé",
   "你在這張圖最好的一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。": "Ta meilleure partie sur cette map. Le site lit le replay et recalcule avec la formule de l’événement, chaque étape avec ses nombres.",
-  "圖池裡分數旁邊的 🧮 算式 可以看怎麼算的": "le bouton 🧮 Formule à côté du score dans le pool montre le calcul"
+  "圖池裡分數旁邊的 🧮 算式 可以看怎麼算的": "le bouton 🧮 Formule à côté du score dans le pool montre le calcul",
+  "你剛交的這一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。": "La partie que tu viens de rendre. Le site lit le replay et recalcule avec la formule de l’événement, chaque étape avec ses nombres."
  }
 }

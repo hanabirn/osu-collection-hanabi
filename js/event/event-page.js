@@ -108,6 +108,9 @@
     } catch { /* fresh */ }
     // the bot's /submit test: links here with ?practice: open the practice round's pool
     if (/[?&]practice\b/.test(location.search)) { S.wantTest = true; S.view = 'pool'; }
+    // the bot's /submit DM: ?fx=<replay md5> opens that replay's formula (owner 2026-12-12)
+    const fxQ = location.search.match(/[?&]fx=([0-9a-f]{32})/);
+    if (fxQ) { S.wantFx = fxQ[1]; S.view = 'pool'; }
     const keepPlace = () => { try { sessionStorage.setItem(PLACE, JSON.stringify({ test: S.test, view: S.view, mode: S.mode, group: S.group })); } catch { /* ignore */ } };
     const root = () => document.getElementById('event-root');
     // 🎬 模擬比賽過程 (owner 2026-12-12, js/event/event-sim.js): S.sim = { t } is a made-up clock and made-up data
@@ -144,12 +147,15 @@
         if (!u) return;
         try { S.mine = (await getJSON('event-submit?me', { headers: { Authorization: `Bearer ${u.token}` } })).me; } catch { S.mine = null; }
     }
+    let fxSub = null;
     async function load() {
         drawnLang = LANG();
         S.loading = true;
         S.prizes = null;
         try {
             if (!S.mine) await loadMine();
+            fxSub = S.wantFx && S.mine && (S.mine.subs || []).find((x) => x.replayMd5 === S.wantFx);
+            if (fxSub) { S.mode = fxSub.mode; S.group = (S.mine.modes[fxSub.mode] && S.mine.modes[fxSub.mode].group) || S.group; }
             if (!S.mode) {
                 const signed = S.mine && Object.keys(S.mine.modes || {});
                 S.mode = (signed && signed[0]) || 'standard';
@@ -170,6 +176,11 @@
         }
         S.loading = false;
         render();
+        if (fxSub && S.data) {
+            const md5 = S.wantFx; S.wantFx = null; const pid = fxSub.beatmapId; fxSub = null;
+            try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* ignore */ }
+            showFormula(md5, pid, true);
+        }
     }
 
     /* ---------- 🎬 模擬比賽過程 (owner only) ---------- */
@@ -1148,13 +1159,13 @@
 
     /* 🧮 on a score in the pool: the formula of the best replay, however it was handed in (website, app, Discord);
        the replay comes back from the server (owner 2026-12-12) */
-    async function showFormula(md5, pid) {
+    async function showFormula(md5, pid, one = false) {
         const u = authed();
         if (!u) return;
         const pick = (S.data.pool || []).flat().find((p) => p && p.id === pid);
         const dlg = dialog();
         dlg.querySelector('.ev-dlg-head b').textContent = L('活動分數的算式', 'How the event score was worked out');
-        dlg.querySelector('.ev-dlg-head span').textContent = L('你在這張圖最好的一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。', 'Your best play on this map. The site reads the replay and works it out with the event formula, every step with its numbers.');
+        dlg.querySelector('.ev-dlg-head span').textContent = one ? L('你剛交的這一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。', 'The play you just handed in. The site reads the replay and works it out with the event formula, every step with its numbers.') : L('你在這張圖最好的一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。', 'Your best play on this map. The site reads the replay and works it out with the event formula, every step with its numbers.');
         dlg.classList.add('on');
         const list = dlg.querySelector('.ev-uplist');
         const x = { file: { name: pick ? `${pick.title} [${pick.version}]` : '' }, wait: L('讀取重播、重新判定中…', 'Reading and judging the replay…') };

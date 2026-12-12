@@ -446,11 +446,24 @@ ${tr(data.error || '', data.error_en || data.error || '')}`;
                 if (p) title = `${p.title} [${p.version}]`;
             } catch { /* the id will do */ }
             const mods = (sub.mods || []).join('') || 'NM';
+            // the event score needs the replay judged again (too much work for the Worker): the formula in words, with
+            // this play's mod multiplier, and a link that opens it worked out on the website (owner 2026-12-12)
+            const MULT = { HD: 1.06, HR: 1.10, DT: 1.20, NC: 1.20, FL: 1.12, EZ: 1.75 };
+            const mm = (sub.mods || []).filter((k) => MULT[k]);
+            const mult = mm.length ? `${mm.map((k) => `${k} ${MULT[k].toFixed(2)}`).join(' × ')} = ×${mm.reduce((a, k) => a * MULT[k], 1).toFixed(4).replace(/0+$/, '').replace(/\.(\d)$/, '.$10')}` : `×1.00 (${tr('沒有加分的 mod', 'no scoring mods')})`;
+            const pow = { standard: '¹⁰', taiko: '⁵' }[sub.mode] || '';
+            const link = `${L.SITE_ORIGIN}/?${test ? 'practice&' : ''}fx=${sub.replayMd5}#event`;
             text = `${pre}✅ ${data.again ? tr('這份重播之前已經交過了', 'This replay was already handed in') : tr('已交到活動', 'Handed in to the event')}
 **${title}**（${sub.slot} · ${mods}）
-${tr('遊戲分數', 'Game score')} ${Number(sub.gameScore).toLocaleString('en-US')} · ${test
-                ? `${tr('練習不算分。活動分數和完整算式：把同一個重播拖到網站的練習回合馬上看得到；排行榜每小時更新', 'Practice doesn\'t count. For the event score and the full formula, drop the same replay on the practice round on the website (shown at once); the leaderboard updates hourly')}：${L.SITE_ORIGIN}/?practice#event`
-                : `${tr('活動分數會在下一次算分（每小時）後出現在網站上', 'The event score shows on the website after the next hourly scoring')}：${L.SITE_ORIGIN}/#event`}`;
+${tr('遊戲裡的分數', 'In-game score')} ${Number(sub.gameScore).toLocaleString('en-US')} — ${tr('只供參考，活動分數不是這個', 'for reference only; the event score is worked out differently')}
+
+🧮 **${tr('活動分數', 'Event score')} = (700,000 × ${tr('combo 比例', 'combo share')} + 300,000 × ${tr('準確率', 'accuracy')}${pow}) × ${tr('mod 倍率', 'mod multiplier')}**
+-# ${tr('combo 比例：全連是 1，越早斷、斷越多次越低。準確率由網站重新判定重播算出。', 'Combo share: 1 for a full combo, lower the earlier and more often you break. Accuracy comes from the site judging the replay again.')}
+${tr('這次的 mod 倍率：', 'This play\'s mods: ')}${mult}
+
+👉 ${tr('這次的活動分數和每一步的數字（網站當場算，要用 osu! 登入）', 'This play\'s event score with every step (worked out on the website; sign in with osu!)')}${tr('：', ': ')}${link}${test ? `
+-# ${tr('練習回合不算分；排行榜每小時更新', 'The practice round doesn\'t count; the leaderboard updates hourly')}` : `
+-# ${tr('排行榜每小時更新', 'The leaderboard updates hourly')}`}`;
         }
     } catch (err) {
         console.error('[discord submit]', err);
@@ -2005,4 +2018,4 @@ async function handleInteraction(event) {
 }
 
 // for local previews of the embeds (scripts, tests); not used by the bot
-exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf, startRender, cmdRenderSkin };
+exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf, startRender, cmdRenderSkin, submitInto };
