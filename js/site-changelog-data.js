@@ -11,6 +11,22 @@ const SITE_CHANGELOG = [
         date: '2026-12-12',
         items: [
             {
+                zh: "伺服器活動：圖池裡你的分數旁邊多了「🧮 算式」，不管是在網站、桌面 App 自動交，還是用 Discord /submit 交的，都能點開看那次成績怎麼換算成活動分數。",
+                'zh-Hans': "服务器活动：图池里你的分数旁边多了「🧮 算式」，不管是在网站、桌面 App 自动交，还是用 Discord /submit 交的，都能点开看那次成绩怎么换算成活动分数。",
+                en: "Server event: your score in the pool now has a \"🧮 Formula\" button. Whether you handed in on the website, by the desktop app or with Discord /submit, it shows how that play became its event score.",
+                ja: "サーバーイベント：プールの自分のスコア横に「🧮 計算式」を追加。サイト、デスクトップアプリの自動提出、Discord /submit のどれで出しても、イベントスコアへの換算方法を見られます。",
+                ko: "서버 이벤트: 맵 풀의 내 점수 옆에 「🧮 계산식」 버튼이 생겼어요. 사이트, 데스크톱 앱 자동 제출, Discord /submit 어느 쪽으로 냈든 이벤트 점수로 어떻게 바뀌었는지 볼 수 있어요.",
+                de: "Server-Event: Neben deiner Punktzahl im Pool gibt es jetzt „🧮 Formel“. Egal ob auf der Website, automatisch per Desktop-App oder mit Discord /submit eingereicht: Er zeigt, wie daraus die Event-Punktzahl wurde.",
+                es: "Evento del servidor: tu puntuación en el pool tiene ahora un botón «🧮 Fórmula». Tanto si entregaste en la web, con la app de escritorio o con /submit en Discord, muestra cómo esa jugada se convirtió en puntuación del evento.",
+                fr: "Événement du serveur : ton score dans le pool a maintenant un bouton « 🧮 Formule ». Que tu aies rendu sur le site, via l’app de bureau ou avec /submit sur Discord, il montre comment cette partie est devenue ton score d’événement.",
+                ru: "Событие сервера: у вашего счёта в пуле появилась кнопка «🧮 Формула». Сдан ли повтор на сайте, через приложение или командой /submit в Discord, она показывает, как он превратился в счёт события.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
+        items: [
+            {
                 zh: "伺服器活動可以取消報名了：每個已報名的模式下面有「取消報名」，按兩次確認。報名截止前取消還能再報名（活動開始後再報名會回到原本的組）；截止後取消就不能再報名。",
                 'zh-Hans': "服务器活动可以取消报名了：每个已报名的模式下面有「取消报名」，按两次确认。报名截止前取消还能再报名（活动开始后再报名会回到原本的组）；截止后取消就不能再报名。",
                 en: "You can now withdraw from the server event: each mode you signed up for has a \"Withdraw\" button (press twice to confirm). Before sign-up closes you can sign up again (after the start you return to your old group); after it closes, withdrawing is final.",

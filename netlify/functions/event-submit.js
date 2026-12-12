@@ -57,6 +57,14 @@ async function handle(event) {
     const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 
     try {
+        if (event.httpMethod === 'GET' && event.queryStringParameters && event.queryStringParameters.osr) {
+            // one of the player's own replays (only their own), so the page can show its formula (owner 2026-12-12)
+            const md5 = String(event.queryStringParameters.osr);
+            if (!/^[0-9a-f]{32}$/.test(md5)) return reply(400, { error: 'Bad request' });
+            const raw = await store.get(`${SEASON.id}/replays/${user.id}/${md5}.osr`, { type: 'arrayBuffer' });
+            if (!raw) return reply(404, { error: '找不到這份重播', error_en: 'Replay not found' });
+            return reply(200, { osr: Buffer.from(raw).toString('base64') });
+        }
         if (event.httpMethod === 'GET') {
             const [me, official] = await Promise.all([
                 store.get(playerKey(user.id), { type: 'json' }),

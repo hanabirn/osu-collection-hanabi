@@ -69,6 +69,8 @@ html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-disp
 .ev-score b { display: block; font: 700 16px var(--ev-display); }
 .ev-score.none b { color: var(--text-faint); font-weight: 500; font-size: 13px; }
 .ev-score small { display: block; font-size: 10.5px; color: var(--text-faint); }
+.ev-fxbtn { margin-top: 3px; padding: 1px 7px; font-size: 10.5px; border-radius: 6px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; white-space: nowrap; }
+.ev-fxbtn:hover { border-color: var(--pink, #ff66aa); }
 .ev-act { display: flex; flex-direction: column; gap: 6px; }
 .ev-btn { border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: 600 12px inherit; font-family: inherit; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
 .ev-btn.pink { background: var(--pink); border-color: var(--pink); color: #fff; }

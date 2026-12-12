@@ -265,17 +265,18 @@
     }
 
     /* ---------- my scores this round ---------- */
-    function myBest(pick, round) {
+    function myBestSub(pick, round) {
         if (!S.mine) return null;
         const loc = localScores();
         let best = null;
         for (const s of S.mine.subs || []) {
             if (s.round !== round || s.beatmapId !== pick.id || s.mode !== S.mode) continue;
             const v = s.eventScore != null ? s.eventScore : loc[s.replayMd5];
-            if (v != null && (best == null || v > best)) best = v;
+            if (v != null && (best == null || v > best.v)) best = { v, md5: s.replayMd5 };
         }
         return best;
     }
+    const myBest = (pick, round) => { const b = myBestSub(pick, round); return b ? b.v : null; };
 
     /* ---------- render ---------- */
     function render() {
@@ -326,7 +327,7 @@
         const rn = S.data.test ? `🧪 ${TN()}` : roundName(round - 1);
         const maps = !picks ? `<div class="ev-empty">${before ? L(`圖池在第一輪開始時（${day(d.start)} 00:00 UTC）公開。先報名吧！`, `The pool is revealed when round 1 opens (${day(d.start)} 00:00 UTC). Sign up meanwhile!`) : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
-                const v = withMod(p, S.mode), best = myBest(p, round);
+                const v = withMod(p, S.mode), bs = myBestSub(p, round), best = bs ? bs.v : null;
                 const objs = S.mode === 'mania' ? `${(p.circles || 0) + (p.holds || 0)} ${L('個音符', 'notes')}` : `${(p.circles || 0) + (p.sliders || 0) + (p.spinners || 0)} ${L('個物件', 'objects')}`;
                 return `<div class="ev-map"><div class="ev-bg" style="background-image:url('https://assets.ppy.sh/beatmaps/${p.setId}/covers/cover@2x.jpg')"></div><div class="ev-ov"></div>
                   <div style="min-width:0">
@@ -335,7 +336,7 @@
                     <div class="ev-src ev-ell"><a class="ev-id" href="https://osu.ppy.sh/b/${p.id}" target="_blank" rel="noopener" title="${L('在 osu! 官網打開這張圖', 'Open this map on the osu! website')}">ID ${p.id}</a><button class="ev-copy" data-copy="${p.id}" title="${L('複製譜面 ID', 'Copy the beatmap ID')}">${L('複製', 'Copy')}</button> · ${L('出自', 'from')} ${esc(p.src)} · ${objs}</div>
                   </div>
                   <div class="ev-stats">${S.mode === 'mania' ? stat(L('鍵數', 'Keys'), p.cs, v.cs, (x) => `${Math.round(x)}K`) : stat('CS', p.cs, v.cs)}${S.mode === 'mania' || S.mode === 'taiko' ? '' : stat('AR', p.ar, v.ar)}${stat('OD', p.od, v.od)}${stat('HP', p.hp, v.hp)}${stat('BPM', p.bpm, v.bpm, (x) => Math.round(x))}${stat(L('長度', 'Length'), p.length, v.length, mmss)}</div>
-                  <div class="ev-score ${best == null ? 'none' : ''}">${best == null ? `<b>${L('還沒打', 'Not played')}</b>` : `<b>${fmt(best)}</b><small>${L('活動分數', 'Event score')}</small>`}</div>
+                  <div class="ev-score ${best == null ? 'none' : ''}">${best == null ? `<b>${L('還沒打', 'Not played')}</b>` : `<b>${fmt(best)}</b><small>${L('活動分數', 'Event score')}</small>${S.sim || !bs.md5 ? '' : `<button type="button" class="ev-fxbtn" data-fx="${esc(bs.md5)}" data-pid="${p.id}" title="${L('看這個分數怎麼算出來的', 'See how this score was worked out')}">🧮 ${L('算式', 'Formula')}</button>`}`}</div>
                   <div class="ev-act">${have(p.setId) ? `<button class="ev-btn ev-have" data-dl="${p.setId}" title="${L('你已經有這張圖了（按了會再下載一次）', 'You have this map already (click to download it again)')}">✓ ${L('已下載', 'Downloaded')}</button>` : `<button class="ev-btn pink" data-dl="${p.setId}">${L('下載', 'Download')}</button>`}<a class="ev-btn" href="osu://b/${p.id}">${L('在 osu! 開啟', 'Open in osu!')}</a></div></div>`;
             }).join('');
         return `<div class="ev-grid">
@@ -951,6 +952,7 @@
             const pos = e.target.selectionStart; render();
             const box = root().querySelector('[data-whoq]'); if (box) { box.focus(); box.setSelectionRange(pos, pos); }
         });
+        el.querySelectorAll('[data-fx]').forEach((b) => b.addEventListener('click', () => showFormula(b.dataset.fx, Number(b.dataset.pid))));
         el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
             // the clipboard API can be refused (no focus, older app shells): fall back to a hidden text box
             const old = () => { const t = Object.assign(document.createElement('textarea'), { value: b.dataset.copy }); t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; };
@@ -1144,6 +1146,31 @@
         return `<div class="ev-up ${x.error ? 'bad' : ''}">${top}${rows}${formulaHtml(x.r, x.replay)}${res}</div>`;
     }
 
+    /* 🧮 on a score in the pool: the formula of the best replay, however it was handed in (website, app, Discord);
+       the replay comes back from the server (owner 2026-12-12) */
+    async function showFormula(md5, pid) {
+        const u = authed();
+        if (!u) return;
+        const pick = (S.data.pool || []).flat().find((p) => p && p.id === pid);
+        const dlg = dialog();
+        dlg.querySelector('.ev-dlg-head b').textContent = L('活動分數的算式', 'How the event score was worked out');
+        dlg.querySelector('.ev-dlg-head span').textContent = L('你在這張圖最好的一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。', 'Your best play on this map. The site reads the replay and works it out with the event formula, every step with its numbers.');
+        dlg.classList.add('on');
+        const list = dlg.querySelector('.ev-uplist');
+        const x = { file: { name: pick ? `${pick.title} [${pick.version}]` : '' }, wait: L('讀取重播、重新判定中…', 'Reading and judging the replay…') };
+        list.innerHTML = card(x);
+        try {
+            const { osr } = await getJSON(withTest(`event-submit?osr=${md5}`), { headers: { Authorization: `Bearer ${u.token}` } });
+            const bin = atob(osr), buf = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+            const { replay, r } = await scoreLocally(buf.buffer, pick);
+            Object.assign(x, { wait: null, pick, replay, r });
+        } catch (err) {
+            Object.assign(x, { wait: null, error: err.message || String(err) });
+        }
+        list.innerHTML = card(x);
+    }
+
     async function handIn(fileList) {
         const u = authed();
         const files = [...fileList].filter((f) => /\.osr$/i.test(f.name));
@@ -1262,7 +1289,7 @@
                 if (data.again) continue;
                 let score = null;
                 try { const { r } = await scoreLocally(buf.buffer.slice(0), pick); score = r.score; const loc = localScores(); loc[data.sub.replayMd5] = score; localStorage.setItem(LOCAL_KEY, JSON.stringify(loc)); } catch { /* shown after the hourly scoring */ }
-                autoToast(true, title, score != null ? L(`活動分數約 ${fmt(score)}`, `event score about ${fmt(score)}`) : '', test);
+                autoToast(true, title, `${score != null ? L(`活動分數約 ${fmt(score)}`, `event score about ${fmt(score)}`) + ' · ' : ''}${L('圖池裡分數旁邊的 🧮 算式 可以看怎麼算的', 'the 🧮 Formula button by the score in the pool shows how')}`, test);
             } else if (resp.status >= 400 && resp.status < 500 && resp.status !== 401 && resp.status !== 429) {
                 markDone(season, row[0]); // refused for good (wrong mods, not in the round …): say why once
                 autoToast(false, title, errText(data, resp.status), test);

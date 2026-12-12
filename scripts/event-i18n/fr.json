@@ -364,6 +364,11 @@
   "取消報名 {0}": "Se retirer de {0}",
   "確定？報名已截止，取消後就不能再報名了": "Sûr ? Les inscriptions sont closes : tu ne pourras plus t’inscrire",
   "確定取消？再按一次": "Sûr ? Appuie encore pour te retirer",
-  "已取消報名": "Retiré"
+  "已取消報名": "Retiré",
+  "看這個分數怎麼算出來的": "Voir comment ce score a été calculé",
+  "算式": "Formule",
+  "活動分數的算式": "Comment le score de l’événement a été calculé",
+  "你在這張圖最好的一次。網站讀重播檔、用活動的公式重新算，每一步都有數字。": "Ta meilleure partie sur cette map. Le site lit le replay et recalcule avec la formule de l’événement, chaque étape avec ses nombres.",
+  "圖池裡分數旁邊的 🧮 算式 可以看怎麼算的": "le bouton 🧮 Formule à côté du score dans le pool montre le calcul"
  }
 }
