@@ -16,8 +16,8 @@
    that are in the folder, or every song in it. Each set's first .osu names
    its audio file (AudioFilename). */
 (function () {
-    const LANGS = ['zh', 'zh-Hans', 'en', 'ja', 'ko', 'de', 'es', 'fr', 'ru'];
-    // [zh, zh-Hans, en, ja, ko, de, es, fr, ru]
+    const LANGS = ['zh', 'zh-Hans', 'en', 'ja', 'ko', 'de', 'es', 'fr', 'ru', 'pl'];
+    // [zh, zh-Hans, en, ja, ko, de, es, fr, ru] (pl is added below)
     const S = {
         title: ['背景音樂', '背景音乐', 'Background music', 'BGM', '배경 음악', 'Hintergrundmusik', 'Música de fondo', 'Musique de fond', 'Фоновая музыка'],
         intro: ['用你電腦裡 osu! 的歌，一首接一首播放收藏。檔案只在你的瀏覽器裡讀取，不會上傳。', '用你电脑里 osu! 的歌，一首接一首播放收藏。文件只在你的浏览器里读取，不会上传。',
@@ -72,6 +72,35 @@
         d_pick: ['選擇 osu! 資料夾…', '选择 osu! 文件夹…', 'Choose the osu! folder…', 'osu! フォルダーを選ぶ…', 'osu! 폴더 선택…', 'osu!-Ordner wählen…', 'Elegir la carpeta de osu!…', 'Choisir le dossier osu!…', 'Выбрать папку osu!…'],
         release: ['放開來播放', '松开来播放', 'Drop to play', '離すと再生', '놓으면 재생', 'Loslassen zum Abspielen', 'Suelta para reproducir', 'Lâche pour jouer', 'Отпустите, чтобы играть'],
     };
+    const PL = {
+        "title": "Muzyka w tle",
+        "intro": "Odtwarza twoją kolekcję utwór po utworze z piosenek osu! na twoim komputerze. Pliki czyta tylko twoja przeglądarka, nic nie jest wysyłane.",
+        "drop": "Przeciągnij tu folder Songs z osu!",
+        "pick": "albo wybierz folder…",
+        "where": "Nie możesz go znaleźć? W ustawieniach osu! kliknij „Otwórz folder osu!”: Songs jest w środku.",
+        "again": "Po przeładowaniu przeglądarka zapomina folder: przeciągnij go ponownie.",
+        "loading": "Czytanie folderu…",
+        "empty": "W tym folderze nie ma utworów osu!.",
+        "src_col": "Kolekcja",
+        "src_all": "Wszystkie utwory",
+        "count": "Utwory: {n}",
+        "nomatch": "Żadnego utworu z kolekcji nie ma w tym folderze, więc grają wszystkie utwory.",
+        "shuffle": "Losowo",
+        "prev": "Poprzedni",
+        "next": "Następny",
+        "play": "Odtwórz",
+        "pause": "Pauza",
+        "volume": "Głośność",
+        "close": "Ukryj",
+        "unlink": "Zmień folder",
+        "yield": "Gra inny dźwięk: muzyka wróci, gdy się skończy",
+        "resume": "Użyj folderu z ostatniego razu",
+        "resume_note": "Chrome raz zapyta, czy strona może czytać ten folder.",
+        "d_missing": "Nie znaleziono osu! w zwykłych miejscach na tym komputerze. Wybierz folder osu! (ten z osu!.exe).",
+        "d_pick": "Wybierz folder osu!…",
+        "release": "Puść, aby odtworzyć"
+    };
+    for (const k in PL) if (S[k]) S[k][9] = PL[k];
     const L = (k, p) => {
         const row = S[k]; const i = LANGS.indexOf(typeof siteLang === 'string' ? siteLang : 'zh');
         let s = row ? row[i < 0 ? 0 : i] || row[0] : k;

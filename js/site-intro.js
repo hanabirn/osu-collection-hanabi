@@ -30,6 +30,7 @@
             zh: 'osu! 收藏・成績・重播', 'zh-Hans': 'osu! 收藏・成绩・重播', en: 'osu! collections · scores · replays',
             ja: 'osu! コレクション・スコア・リプレイ', ko: 'osu! 컬렉션 · 기록 · 리플레이', de: 'osu!-Sammlungen · Scores · Replays',
             es: 'osu!: colecciones · puntuaciones · repeticiones', fr: 'osu! : collections · scores · replays', ru: 'osu!: коллекции · результаты · реплеи',
+            pl: 'kolekcje osu! · wyniki · powtórki',
         };
         let lang = '';
         try { lang = localStorage.getItem('site_lang') || ''; } catch { /* ignore */ }

@@ -20,8 +20,8 @@ async function idOf(entry) {
     return `${entry.date}#${[...new Uint8Array(buf)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
-// the languages the 🌐 menu offers (the site's nine)
-const LANGS = [['zh', '繁體中文', '🇹🇼'], ['zh-Hans', '简体中文', '🇨🇳'], ['en', 'English', '🇬🇧'], ['ja', '日本語', '🇯🇵'], ['ko', '한국어', '🇰🇷'], ['de', 'Deutsch', '🇩🇪'], ['es', 'Español', '🇪🇸'], ['fr', 'Français', '🇫🇷'], ['ru', 'Русский', '🇷🇺']];
+// the languages the 🌐 menu offers (the site's ten; an entry without Polish shows its English)
+const LANGS = [['zh', '繁體中文', '🇹🇼'], ['zh-Hans', '简体中文', '🇨🇳'], ['en', 'English', '🇬🇧'], ['ja', '日本語', '🇯🇵'], ['ko', '한국어', '🇰🇷'], ['de', 'Deutsch', '🇩🇪'], ['es', 'Español', '🇪🇸'], ['fr', 'Français', '🇫🇷'], ['ru', 'Русский', '🇷🇺'], ['pl', 'Polski', '🇵🇱']];
 
 // the notes in one language, a blank line between points (easier to read than one block)
 function listIn(entry, lang) {
@@ -37,6 +37,7 @@ function embedFor(entry, lang) {
         zh: ['網站更新', 'Discord bot 更新'], 'zh-Hans': ['网站更新', 'Discord bot 更新'], en: ['Site update', 'Discord bot update'],
         ja: ['サイト更新', 'Discord ボット更新'], ko: ['사이트 업데이트', '디스코드 봇 업데이트'], de: ['Seiten-Update', 'Discord-Bot-Update'],
         es: ['Actualización del sitio', 'Actualización del bot de Discord'], fr: ['Mise à jour du site', 'Mise à jour du bot Discord'], ru: ['Обновление сайта', 'Обновление Discord-бота'],
+        pl: ['Aktualizacja strony', 'Aktualizacja bota Discord'],
     }[lang || 'zh'] || ['網站更新', 'Discord bot 更新'];
     return {
         title: `${bot ? `🤖 ${T[1]}` : `🌐 ${T[0]}`} · ${entry.date}`,

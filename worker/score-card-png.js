@@ -22,7 +22,7 @@ const { runWithEnv } = require('../netlify/functions/_cf-env');
 const osuScore = require('../netlify/functions/osu-score');
 
 const ID_RE = /^\/card\/(\d{1,20})\.png$/;
-const LANGS = new Set(['zh', 'zh-Hans', 'en', 'ja', 'ko', 'ru', 'fr', 'es', 'de']);
+const LANGS = new Set(['zh', 'zh-Hans', 'en', 'ja', 'ko', 'ru', 'fr', 'es', 'de', 'pl']);
 
 function matchScoreCardPng(pathname) {
     const m = ID_RE.exec(pathname);

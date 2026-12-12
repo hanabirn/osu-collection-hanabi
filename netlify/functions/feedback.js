@@ -39,6 +39,7 @@ const RELOAD_NOTE = {
     es: '(El sitio se actualizó: recarga la página para tener la última versión.)',
     fr: '(Le site a été mis à jour : recharge la page pour avoir la dernière version.)',
     ru: '(Сайт обновлён — перезагрузите страницу, чтобы получить последнюю версию.)',
+    pl: '(Strona została zaktualizowana: przeładuj ją, aby mieć najnowszą wersję.)',
 };
 
 // A push to the visitor when the owner answers (if they turned it on under 我的建議):
@@ -47,6 +48,7 @@ const NOTIF_TITLE = {
     zh: '站長回覆了你的建議', 'zh-Hans': '站长回复了你的建议', en: 'The site owner replied to your suggestion',
     ja: '管理人があなたの提案に返信しました', ko: '운영자가 제안에 답장했습니다', de: 'Der Betreiber hat auf deinen Vorschlag geantwortet',
     es: 'El dueño del sitio respondió a tu sugerencia', fr: 'Le responsable a répondu à ta suggestion', ru: 'Владелец сайта ответил на ваше предложение',
+    pl: 'Właściciel strony odpowiedział na twoją sugestię',
 };
 const MAX_PUSH = 5; // subscriptions kept per visitor key (browsers / devices)
 async function pushVisitor(store, t, text) {

@@ -827,7 +827,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     batch_dl_done: "Gotowe! Zapisano pliki w folderze Pobrane: {done}",
     batch_dl_done_errors: "Gotowe: pobrano {done}, nie udało się {failed} (może usunięte z osu! albo problem z połączeniem)",
     batch_dl_hint: "Przy pobieraniu kilku plików przeglądarka zwykle pyta „zezwolić tej stronie na pobieranie wielu plików” — kliknij Zezwól, inaczej każdy plik po pierwszym zostanie zablokowany.",
-    batch_dl_missing_btn: "Pobierz zestawy, których jeszcze nie masz ({n})",
+    batch_dl_missing_btn: "Pobierz brakujące zestawy ({n})",
     batch_dl_missing_none: "Twoje osu! ma już każdy zestaw z tej listy",
     batch_dl_missing_confirm: "Pobrać zestawy, których twoje osu! jeszcze nie ma ({n})? ({skipped} już w osu!.db zostanie pominiętych.) Pobierają się jeden po drugim, więc zostaw tę kartę otwartą",
     batch_dl_missing_done: "Gotowe! Pobrano plików: {done}. Kliknij dwukrotnie każdy .osz albo przeciągnij go do osu!, aby zaimportować, potem wybierz osu!.db ponownie, aby odświeżyć oznaczenia",

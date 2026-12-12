@@ -9,6 +9,41 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        items: [
+            {
+                zh: "🇵🇱 網站新增波蘭文（Polski）：右上角 🌐 選單可以選。網站、重播播放器、自訂 HUD、活動頁都翻好了；還沒翻到的地方會顯示英文。翻譯有錯可以到 Discord 的 language-correction 回報。",
+                'zh-Hans': "🇵🇱 网站新增波兰文（Polski）：右上角 🌐 菜单可以选。网站、回放播放器、自定义 HUD、活动页都翻好了；还没翻到的地方会显示英文。翻译有错可以到 Discord 的 language-correction 反馈。",
+                en: "🇵🇱 The site is now in Polish (Polski): pick it from the 🌐 menu at the top right. The site, the replay player, the custom HUD and the event page are translated; anything not translated yet shows in English. Report mistakes in language-correction on Discord.",
+                ja: "🇵🇱 ポーランド語（Polski）に対応：右上の 🌐 メニューから選べます。サイト、リプレイプレイヤー、カスタム HUD、イベントページを翻訳済みで、未翻訳の部分は英語で表示されます。誤訳は Discord の language-correction へ。",
+                ko: "🇵🇱 폴란드어(Polski)를 추가했어요: 오른쪽 위 🌐 메뉴에서 고를 수 있어요. 사이트, 리플레이 플레이어, 사용자 지정 HUD, 이벤트 페이지를 번역했고 아직 번역되지 않은 곳은 영어로 보여요. 오역은 Discord의 language-correction에 알려 주세요.",
+                de: "🇵🇱 Die Seite gibt es jetzt auf Polnisch (Polski): im 🌐-Menü oben rechts wählen. Seite, Replay-Player, eigenes HUD und Event-Seite sind übersetzt; noch nicht Übersetztes erscheint auf Englisch. Fehler bitte in language-correction auf Discord melden.",
+                es: "🇵🇱 El sitio ya está en polaco (Polski): elígelo en el menú 🌐 de arriba a la derecha. El sitio, el reproductor de repeticiones, el HUD personalizado y la página del evento están traducidos; lo que falte se ve en inglés. Avisa de errores en language-correction en Discord.",
+                fr: "🇵🇱 Le site est maintenant en polonais (Polski) : choisis-le dans le menu 🌐 en haut à droite. Le site, le lecteur de replays, le HUD perso et la page de l’événement sont traduits ; ce qui manque s’affiche en anglais. Signale les erreurs dans language-correction sur Discord.",
+                ru: "🇵🇱 Сайт теперь есть на польском (Polski): выберите его в меню 🌐 справа вверху. Переведены сайт, плеер реплеев, свой HUD и страница ивента; непереведённое показывается на английском. Об ошибках пишите в language-correction в Discord.",
+                pl: "🇵🇱 Strona jest teraz po polsku: wybierz Polski w menu 🌐 w prawym górnym rogu. Przetłumaczone są strona, odtwarzacz powtórek, własny interfejs i strona wydarzenia; to, czego jeszcze nie ma, pokazuje się po angielsku. Błędy zgłaszaj w language-correction na Discordzie.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🇵🇱 Discord bot 也會說波蘭文了：Discord 設成波蘭文的人會自動收到波蘭文回覆，也可以用 /language 選 Polski。",
+                'zh-Hans': "🇵🇱 Discord bot 也会说波兰文了：Discord 设成波兰文的人会自动收到波兰文回复，也可以用 /language 选 Polski。",
+                en: "🇵🇱 The Discord bot speaks Polish too: if your Discord is in Polish, replies come in Polish by themselves, or pick Polski with /language.",
+                ja: "🇵🇱 Discord ボットもポーランド語に対応：Discord をポーランド語にしている人には自動でポーランド語で返信します。/language で Polski も選べます。",
+                ko: "🇵🇱 Discord 봇도 폴란드어를 해요: Discord가 폴란드어면 자동으로 폴란드어로 답하고, /language에서 Polski를 고를 수도 있어요.",
+                de: "🇵🇱 Der Discord-Bot spricht jetzt auch Polnisch: Ist dein Discord auf Polnisch, antwortet er von selbst auf Polnisch, oder wähle Polski mit /language.",
+                es: "🇵🇱 El bot de Discord también habla polaco: si tu Discord está en polaco, responde en polaco solo, o elige Polski con /language.",
+                fr: "🇵🇱 Le bot Discord parle aussi polonais : si ton Discord est en polonais, il répond en polonais tout seul, ou choisis Polski avec /language.",
+                ru: "🇵🇱 Discord-бот теперь говорит по-польски: если ваш Discord на польском, ответы сами приходят на польском, или выберите Polski в /language.",
+                pl: "🇵🇱 Bot na Discordzie mówi też po polsku: jeśli twój Discord jest po polsku, odpowiada po polsku sam, albo wybierz Polski przez /language.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         kind: 'bot',
         items: [
             {

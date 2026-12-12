@@ -15,6 +15,7 @@ import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { transform } from 'esbuild';
 import { buildEventLocales } from './event-i18n.mjs';
+import { checkI18n } from './i18n-check.mjs';
 import * as OpenCC from 'opencc-js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -97,6 +98,8 @@ async function main() {
     console.log(`generated js/i18n/zh-Hans.js (${hansKeys} keys)`);
     // the event page's languages (js/event/i18n/*.js, from scripts/event-i18n/*.json)
     await buildEventLocales();
+    // every language against English: missing sentences and placeholders (warnings only)
+    await checkI18n();
 
     await cleanOut();
     await mkdir(OUT, { recursive: true });

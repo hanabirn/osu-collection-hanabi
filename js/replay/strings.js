@@ -160,7 +160,7 @@
         '{0} 天前': { 'zh-Hans': '{0} 天前', en: '{0} d ago', ja: '{0}日前', ko: '{0}일 전', de: 'vor {0} T.', es: 'hace {0} d', fr: 'il y a {0} j', ru: '{0} дн назад', pl: "{0} dni temu" },
         '模式': { 'zh-Hans': '模式', en: 'Mode', ja: 'モード', ko: '모드', de: 'Modus', es: 'Modo', fr: 'Mode', ru: 'Режим', pl: "Tryb" },
         '沒有資料': { 'zh-Hans': '没有数据', en: 'Nothing here', ja: 'データがありません', ko: '데이터가 없어요', de: 'Keine Daten', es: 'Sin datos', fr: 'Aucune donnée', ru: 'Нет данных', pl: "Nic tu nie ma" },
-        '全球頂尖玩家': { 'zh-Hans': '全球顶尖玩家', en: 'Top players worldwide', ja: '世界のトッププレイヤー', ko: '세계 상위 플레이어', de: 'Weltweite Top-Spieler', es: 'Mejores jugadores del mundo', fr: 'Meilleurs joueurs mondiaux', ru: 'Лучшие игроки мира', pl: "Najlepsi gracze na świecie" },
+        '全球頂尖玩家': { 'zh-Hans': '全球顶尖玩家', en: 'Top players worldwide', ja: '世界のトッププレイヤー', ko: '세계 상위 플레이어', de: 'Weltweite Top-Spieler', es: 'Mejores jugadores del mundo', fr: 'Meilleurs joueurs mondiaux', ru: 'Лучшие игроки мира', pl: "Top gracze" },
         '全球': { 'zh-Hans': '全球', en: 'Worldwide', ja: '全世界', ko: '전 세계', de: 'Weltweit', es: 'Mundial', fr: 'Monde', ru: 'Весь мир', pl: "Świat" },
         '國家／地區': { 'zh-Hans': '国家／地区', en: 'Country / region', ja: '国・地域', ko: '국가/지역', de: 'Land / Region', es: 'País / región', fr: 'Pays / région', ru: 'Страна / регион', pl: "Kraj / region" },
         '最佳成績': { 'zh-Hans': '最佳成绩', en: 'Best', ja: 'ベスト', ko: '최고 기록', de: 'Beste', es: 'Mejores', fr: 'Meilleurs', ru: 'Лучшие', pl: "Najlepsze" },
