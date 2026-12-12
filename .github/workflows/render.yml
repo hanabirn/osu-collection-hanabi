@@ -20,9 +20,15 @@ permissions:
   id-token: write
 
 jobs:
+  # method A (owner 2026-12-12): 4 machines record a piece of the video each, side by side
+  # (scripts/render-job.mjs PART); a short map needs fewer (the others stop at once)
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        part: [0, 1, 2, 3]
     steps:
       # the job id stays out of the public logs
       - name: Hide the job id
@@ -40,13 +46,61 @@ jobs:
         with:
           node-version: 22
 
-      # ffmpeg (sound → AAC) installs while the replay is being recorded
+      # ffmpeg (a background video browsers can't play → mp4) installs while the replay is being recorded
       - name: Install ffmpeg in the background
         run: (sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg > /tmp/ffmpeg.log 2>&1; touch /tmp/ffmpeg.ready) &
 
-      - name: Record and upload
+      - name: Record a piece
         env:
           JOB: ${{ inputs.job }}
           SITE: https://osu.hanabirn.xyz
           FFMPEG_READY: /tmp/ffmpeg.ready
+          PARTS: 4
+          PART: ${{ matrix.part }}
+          OUT_DIR: /tmp/piece
         run: node scripts/render-job.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piece-${{ matrix.part }}
+          path: /tmp/piece/
+          if-no-files-found: ignore
+          retention-days: 1
+          compression-level: 0
+
+  # the pieces joined into one video (ffmpeg, no new encoding of the picture), the sound made AAC, uploaded
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Hide the job id
+        env:
+          JOB: ${{ inputs.job }}
+        run: echo "::add-mask::$JOB"
+
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install ffmpeg in the background
+        run: (sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg > /tmp/ffmpeg.log 2>&1; touch /tmp/ffmpeg.ready) &
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: piece-*
+          path: /tmp/pieces
+          merge-multiple: true
+
+      - name: Join and upload
+        env:
+          JOB: ${{ inputs.job }}
+          SITE: https://osu.hanabirn.xyz
+          FFMPEG_READY: /tmp/ffmpeg.ready
+          JOIN: /tmp/pieces
+        run: mkdir -p /tmp/pieces && node scripts/render-job.mjs

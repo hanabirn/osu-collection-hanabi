@@ -14,8 +14,17 @@
    It proves to the site that it is this workflow with GitHub's OIDC token (no password anywhere).
    No packages: Chrome is driven over the DevTools protocol (Node 22's WebSocket).
 
+   Method A (owner 2026-12-12): the workflow runs this on 4 machines at once, PART=0..3 of PARTS=4. Each
+   records its piece of the video (js/replay/player.js renderVideo opts.part) into OUT_DIR: piece-<n>.mp4
+   (picture only) and piece-<n>.json (the plan and the video's meta), piece 0 also audio.mp4 (the whole
+   sound), and the piece holding the preview frame thumb.jpg. A short map needs fewer pieces: the extra
+   machines stop at once with nothing. Then one more run with JOIN=<folder of all pieces> joins them with
+   ffmpeg (no new encoding of the picture), turns the sound into AAC and uploads the video.
+   Without PARTS it records the whole video on one machine, as before.
+
    env: JOB (the job id), SITE (default https://osu.hanabirn.xyz), CHROME_PATH (default google-chrome),
-        FFMPEG_READY (a file that exists once ffmpeg is installed; the workflow installs it meanwhile);
+        FFMPEG_READY (a file that exists once ffmpeg is installed; the workflow installs it meanwhile),
+        PARTS, PART, OUT_DIR (a piece) or JOIN (the pieces' folder), FFMPEG (default ffmpeg);
    testing on a computer only: RENDER_API, RENDER_PAGE_PATCH, RENDER_TEST_TOKEN */
 import { spawn, execFileSync, execFile } from 'node:child_process';
 import fs from 'node:fs';
@@ -31,6 +40,10 @@ const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));
 const API = `${process.env.RENDER_API || `${SITE}/.netlify/functions/replay-render`}?job=${JOB}`;
 const PART = 16 * 1024 * 1024;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PARTS = Math.max(1, Number(process.env.PARTS) || 1), PARTNO = Number(process.env.PART) || 0;
+let livePieces = PARTS; // how many pieces this map really needs (the page says, renderVideo opts.onPlan)
+const OUT_DIR = process.env.OUT_DIR || '';
+const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const T0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1)}s]`, ...a);
 
@@ -51,17 +64,18 @@ async function api(action, init = {}) {
 async function ffmpegReady(maxSecs = 180) {
     const ready = process.env.FFMPEG_READY;
     for (let i = 0; ready && i < maxSecs && !fs.existsSync(ready); i++) await sleep(1000);
-    try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; }
+    try { execFileSync(FFMPEG, ['-version'], { stdio: 'ignore' }); return true; } catch { return false; }
 }
 let step = 'score', lastSent = 0, lastPct = -1;
 async function progress(s, pct, error, skin) {
     step = s;
-    try { await api('action=progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: s, pct: pct ?? null, error: error || null, ...(skin != null ? { skin } : {}) }) }); lastSent = Date.now(); }
+    const part = PARTS > 1 && !process.env.JOIN && livePieces > 1 ? { part: PARTNO, parts: livePieces } : {}; // the site averages the pieces
+    try { await api('action=progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: s, pct: pct ?? null, error: error || null, ...part, ...(skin != null ? { skin } : {}) }) }); lastSent = Date.now(); }
     catch (e) { log('progress not sent:', e.message); }
 }
 
 const PORT = 9400 + Math.floor(Math.random() * 400);
-const proc = spawn(chrome, [
+const proc = process.env.JOIN ? null : spawn(chrome, [
     '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(WORK, 'profile')}`,
     '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required',
     '--window-size=1920,1080', '--mute-audio', '--disable-background-timer-throttling',
@@ -110,7 +124,7 @@ async function convertVideo(id, name, bytes) {
         if (!(await ffmpegReady())) { log('no ffmpeg: the background video stays a still picture'); return back(null); }
         const src = path.join(WORK, `bg-in${path.extname(name).replace(/[^.a-z0-9]/gi, '') || '.avi'}`), dst = path.join(WORK, 'bg.mp4');
         fs.writeFileSync(src, bytes);
-        await new Promise((res, rej) => execFile('ffmpeg', ['-v', 'error', '-y', '-i', src, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
+        await new Promise((res, rej) => execFile(FFMPEG, ['-v', 'error', '-y', '-i', src, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
             '-vf', "scale='trunc(min(1280,iw)/2)*2':-2", '-pix_fmt', 'yuv420p', '-movflags', '+faststart', dst], { timeout: 240_000 }, (e) => (e ? rej(e) : res())));
         log(`background video ${name} turned into mp4 in ${((Date.now() - t) / 1000).toFixed(1)} s (${(fs.statSync(dst).size / 1e6).toFixed(1)} MB)`);
         return back(dst);
@@ -130,6 +144,57 @@ async function pull(expr) {
     let out = '';
     for (let i = 0; i < len; i += 4_000_000) out += await evaluate(`(${expr}).slice(${i}, ${i + 4_000_000})`);
     return Buffer.from(out, 'base64');
+}
+
+// the finished video to the site, which posts it in Discord
+async function uploadVideo(file, thumb, meta) {
+    await progress('upload');
+    const buf = fs.readFileSync(file);
+    log(`uploading ${(buf.length / 1e6).toFixed(1)} MB`);
+    try {
+        await api('action=start', { method: 'POST' });
+        const parts = [];
+        for (let i = 0, n = Math.ceil(buf.length / PART); i < n; i++) {
+            const chunk = buf.subarray(i * PART, Math.min(buf.length, (i + 1) * PART));
+            for (let tries = 0; ; tries++) {
+                try { parts.push(await api(`action=part&n=${i + 1}`, { method: 'PUT', body: chunk })); break; }
+                catch (e) { if (tries >= 2) throw e; await sleep(1500 * (tries + 1)); }
+            }
+        }
+        if (thumb && thumb.length) { try { await api('action=thumb', { method: 'PUT', body: thumb }); } catch { /* the map's cover instead */ } }
+        const done = await api('action=complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts, meta }) });
+        log('done:', done.video, done.posted ? '(posted in Discord)' : '(not posted)');
+    } catch (e) {
+        if (e.status === 409) { log('already recorded meanwhile (the visitor’s own browser?)'); process.exit(0); }
+        throw e;
+    }
+}
+
+// JOIN: the pieces (one folder) → one video, uploaded
+async function join(dir) {
+    const plans = fs.readdirSync(dir).filter((n) => /^piece-\d+\.json$/.test(n)).map((n) => JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')));
+    if (!plans.length) { log('no pieces (already recorded?)'); return; }
+    plans.sort((a, b) => a.plan.part - b.plan.part);
+    const want = plans[0].plan.parts;
+    if (plans.length !== want || plans.some((p, i) => p.plan.part !== i || p.plan.parts !== want)) throw new Error(`pieces missing (${plans.length} of ${want})`);
+    for (let i = 1; i < plans.length; i++) if (plans[i].plan.from !== plans[i - 1].plan.to) throw new Error('pieces do not meet');
+    if (!(await ffmpegReady(300))) throw new Error('no ffmpeg');
+    const list = path.join(WORK, 'list.txt');
+    fs.writeFileSync(list, plans.map((p) => `file '${path.join(dir, `piece-${p.plan.part}.mp4`).replace(/\\/g, '/')}'`).join('\n'));
+    const out = path.join(WORK, 'out.mp4');
+    const audio = path.join(dir, 'audio.mp4');
+    const t = Date.now();
+    execFileSync(FFMPEG, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, ...(fs.existsSync(audio) ? ['-i', audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '160k'] : []),
+        '-c:v', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+    log(`${plans.length} pieces joined in ${((Date.now() - t) / 1000).toFixed(1)} s`);
+    const th = path.join(dir, 'thumb.jpg');
+    await uploadVideo(out, fs.existsSync(th) ? fs.readFileSync(th) : null, plans[0].meta);
+}
+
+if (process.env.JOIN) {
+    try { await join(process.env.JOIN); }
+    catch (e) { console.error('failed:', e.message); await progress(step, null, e.message); process.exitCode = 1; }
+    process.exit();
 }
 
 try {
@@ -187,24 +252,42 @@ try {
     })()`).catch((e) => { log('skin not used:', e.message); return ''; });
     if (skinName) { log('skin:', skinName); meta = await evaluate('window.replayCurrentMeta()'); }
 
-    await progress('render', 0, null, skinName); // the status message shows the skin used
+    if (PARTNO === 0) await progress('render', 0, null, skinName); // the status message shows the skin used
+    const pieceOpts = PARTS > 1 ? `, parts: ${PARTS}, part: ${PARTNO}` : '';
     await evaluate(`(() => { window.__rec = { p: 0 };
-        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: ${JSON.stringify(hud)}, hudFps: 15, onProgress: (q) => { window.__rec.p = q; } })
+        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: ${JSON.stringify(hud)}, hudFps: 15${pieceOpts}, onPlan: (p) => { window.__rec.plan = p; }, onProgress: (q) => { window.__rec.p = q; } })
             .then(async (blob) => {
+                if (!blob) { window.__rec.none = true; window.__rec.done = true; return; } // a short map: this piece isn't needed
                 const b64 = async (b) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-                window.__rec.video = await b64(blob); window.__rec.thumb = blob.thumb ? await b64(blob.thumb) : ''; window.__rec.done = true; })
+                window.__rec.video = await b64(blob); window.__rec.thumb = blob.thumb ? await b64(blob.thumb) : '';
+                window.__rec.audio = blob.audio ? await b64(blob.audio) : ''; window.__rec.plan = blob.plan || null; window.__rec.done = true; })
             .catch((e) => { window.__rec.err = String(e && e.message || e); }); })()`);
     const tRec = Date.now();
     for (;;) {
         await sleep(1000);
-        const st = await evaluate('({ p: window.__rec.p, done: !!window.__rec.done, err: window.__rec.err || null })');
+        const st = await evaluate('({ p: window.__rec.p, done: !!window.__rec.done, err: window.__rec.err || null, n: window.__rec.plan ? window.__rec.plan.parts : 0 })');
+        if (st.n) livePieces = st.n;
         if (st.err) throw new Error(st.err);
         if (st.done) break;
         // the status message: every 10%, at most every 8 s (Discord's edit limits)
         const tenth = Math.floor(st.p * 10);
-        if (tenth > lastPct && Date.now() - lastSent > 8000) { lastPct = tenth; log(`recording ${Math.round(st.p * 100)}%`); await progress('render', st.p); }
+        if (tenth > lastPct && Date.now() - lastSent > (PARTS > 1 ? 12000 : 8000)) { lastPct = tenth; log(`recording ${Math.round(st.p * 100)}%`); await progress('render', st.p); }
     }
     log(`recorded in ${((Date.now() - tRec) / 1000).toFixed(1)} s`);
+    if (PARTS > 1) {
+        // a piece: into OUT_DIR for the join (the workflow carries it over)
+        if (await evaluate('!!window.__rec.none')) { log(`piece ${PARTNO} not needed (a short map)`); proc.kill(); process.exit(0); }
+        const plan = await evaluate('window.__rec.plan');
+        fs.mkdirSync(OUT_DIR, { recursive: true });
+        fs.writeFileSync(path.join(OUT_DIR, `piece-${PARTNO}.mp4`), await pull('window.__rec.video'));
+        const th = await pull('window.__rec.thumb');
+        if (th.length) fs.writeFileSync(path.join(OUT_DIR, 'thumb.jpg'), th);
+        const au = await pull('window.__rec.audio');
+        if (au.length) fs.writeFileSync(path.join(OUT_DIR, 'audio.mp4'), au);
+        fs.writeFileSync(path.join(OUT_DIR, `piece-${PARTNO}.json`), JSON.stringify({ plan, meta }));
+        log(`piece ${plan.part + 1} of ${plan.parts}: frames ${plan.from}–${plan.to}`);
+        proc.kill(); process.exit(0);
+    }
     const raw = path.join(WORK, 'raw.mp4'), out = path.join(WORK, 'out.mp4');
     fs.writeFileSync(raw, await pull('window.__rec.video'));
     const thumb = await pull('window.__rec.thumb');
@@ -215,37 +298,18 @@ try {
     if (fs.readFileSync(raw).includes('Opus')) {
         await ffmpegReady();
         try {
-            execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], { stdio: 'inherit' });
+            execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', raw, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], { stdio: 'inherit' });
             file = out;
             log('sound turned into AAC');
         } catch (e) { log('ffmpeg failed, keeping the Opus sound:', e.message); }
     }
 
-    await progress('upload');
-    const buf = fs.readFileSync(file);
-    log(`uploading ${(buf.length / 1e6).toFixed(1)} MB`);
-    try {
-        await api('action=start', { method: 'POST' });
-        const parts = [];
-        for (let i = 0, n = Math.ceil(buf.length / PART); i < n; i++) {
-            const chunk = buf.subarray(i * PART, Math.min(buf.length, (i + 1) * PART));
-            for (let tries = 0; ; tries++) {
-                try { parts.push(await api(`action=part&n=${i + 1}`, { method: 'PUT', body: chunk })); break; }
-                catch (e) { if (tries >= 2) throw e; await sleep(1500 * (tries + 1)); }
-            }
-        }
-        if (thumb.length) { try { await api('action=thumb', { method: 'PUT', body: thumb }); } catch { /* the map's cover instead */ } }
-        const done = await api('action=complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts, meta }) });
-        log('done:', done.video, done.posted ? '(posted in Discord)' : '(not posted)');
-    } catch (e) {
-        if (e.status === 409) { log('already recorded meanwhile (the visitor’s own browser?)'); process.exit(0); }
-        throw e;
-    }
+    await uploadVideo(file, thumb, meta);
 } catch (e) {
     console.error('failed:', e.message);
     await progress(step, null, e.message);
     process.exitCode = 1;
 } finally {
     try { ws && ws.close(); } catch { /* ignore */ }
-    try { proc.kill(); } catch { /* ignore */ }
+    try { proc && proc.kill(); } catch { /* ignore */ }
 }

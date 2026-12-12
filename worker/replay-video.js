@@ -275,8 +275,18 @@ async function serveRenderApi(request, env, url) {
         const d = await request.json().catch(() => ({}));
         const st = (await readStatus(env, id)) || {};
         if (st.step === 'done') return json(200, { ok: true });
-        st.step = RS.STEPS.includes(d.step) ? d.step : st.step || 'score';
-        st.pct = typeof d.pct === 'number' ? Math.max(0, Math.min(1, d.pct)) : null;
+        const pct = typeof d.pct === 'number' ? Math.max(0, Math.min(1, d.pct)) : null;
+        // method A: up to 4 machines record a piece each (scripts/render-job.mjs PART/PARTS): the step never goes
+        // back, and the % is the pieces' average
+        const parts = Number.isInteger(d.parts) && d.parts > 1 && d.parts <= 8 && Number.isInteger(d.part) && d.part >= 0 && d.part < d.parts ? d.parts : 0;
+        const was = RS.STEPS.indexOf(st.step);
+        const want = RS.STEPS.includes(d.step) ? d.step : st.step || 'score';
+        st.step = parts && was > RS.STEPS.indexOf(want) ? st.step : want;
+        if (parts && st.step === 'render') {
+            st.pp = { ...(st.pp || {}), [d.part]: pct || 0 };
+            let sum = 0; for (let k = 0; k < parts; k++) sum += st.pp[k] || 0;
+            st.pct = sum / parts;
+        } else st.pct = pct;
         st.error = d.error ? String(d.error).slice(0, 200) : null;
         if (typeof d.skin === 'string') st.skin = d.skin.slice(0, 80); // the recorder says which skin it used
         st.at = Date.now();

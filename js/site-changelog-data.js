@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 自動錄影改成分段同時錄：一段影片拆成最多 4 段，在 4 台機器上一起錄，再接成一支影片，長的圖會快很多。",
+                'zh-Hans': "🎬 自动录影改成分段同时录：一段影片拆成最多 4 段，在 4 台机器上一起录，再接成一支影片，长的图会快很多。",
+                en: "🎬 Automatic renders are now split: a video is cut into up to 4 pieces recorded on 4 machines at once, then joined into one. Long maps come back much sooner.",
+                ja: "🎬 自動録画を分割方式に：動画を最大 4 つに分けて 4 台で同時に録画し、1 本につなげます。長いマップほど速くなります。",
+                ko: "🎬 자동 녹화를 나눠서 해요: 영상을 최대 4조각으로 나눠 4대에서 동시에 녹화한 뒤 하나로 이어요. 긴 맵일수록 훨씬 빨라져요.",
+                de: "🎬 Automatische Aufnahmen werden jetzt aufgeteilt: Ein Video wird in bis zu 4 Teile zerlegt, die 4 Rechner gleichzeitig aufnehmen, und dann zusammengefügt. Lange Maps sind viel schneller fertig.",
+                es: "🎬 Las grabaciones automáticas ahora se dividen: el vídeo se parte en hasta 4 trozos que graban 4 máquinas a la vez y luego se unen. Los mapas largos tardan mucho menos.",
+                fr: "🎬 Les enregistrements automatiques sont maintenant découpés : la vidéo est coupée en 4 morceaux au plus, enregistrés en même temps sur 4 machines puis réunis. Les longues maps arrivent bien plus vite.",
+                ru: "🎬 Автоматическая запись теперь делится: видео режется максимум на 4 части, которые 4 машины записывают одновременно, а потом склеивают. Длинные карты готовы гораздо быстрее.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         items: [
             {
                 zh: "伺服器活動規則調整：Taiko、Catch 開 EZ 只會讓圖變簡單，所以 FM 格的 EZ 在這兩個模式改成 ×0.50（EZFL ×0.56），比不開 mod 還低；osu! 的 EZ 維持 ×1.75。",

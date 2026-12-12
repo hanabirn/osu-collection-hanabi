@@ -29,6 +29,8 @@
             if (!inst) { host.remove(); return null; }
             return {
                 async picture(ms, t) { vms = ms; songT = t; inst.step(); return inst.picture(ctx.w, ctx.h); },
+                // moved on without a picture (a later piece of a split recording catching up, player.js renderVideo)
+                step(ms, t) { vms = ms; songT = t; inst.step(); },
                 stop() { inst.stop(); host.remove(); },
             };
         },

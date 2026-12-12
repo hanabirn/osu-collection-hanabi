@@ -2972,7 +2972,14 @@
            encoded with WebCodecs (H.264 + AAC) into an mp4 by mp4-muxer
            (js/vendor/mp4-muxer.js, MIT). The sound is mixed offline: the
            music at the replay's speed and every hit sound at its time.
-           opts: { width, height, fps, bitrate, onProgress(0..1), signal } → Blob */
+           opts: { width, height, fps, bitrate, onProgress(0..1), signal } → Blob
+           opts.parts / opts.part (the Discord recorder, method A, owner 2026-12-12): the video is cut into up to
+           `parts` pieces by frame (fewer for a short map: one per 40 s), recorded side by side on separate
+           machines and joined with ffmpeg (scripts/render-job.mjs). This call makes piece `part` only: a
+           picture-only mp4 starting on a key frame, its timestamps from 0; piece 0 also gives the whole sound
+           (out.audio, a sound-only mp4). A later piece first draws 2 s before its start without keeping them, so
+           what builds up over time (the HUD's motion, hit lighting, the meter) matches the piece before.
+           Resolves with null when the map is too short for this piece. out.plan = { parts, part, from, to } */
         const yieldNow = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
         session.renderVideo = async function renderVideo(opts = {}) {
             const W = opts.width || 1920, H = opts.height || 1080, FPS = opts.fps || 60; // 1080p60 (videos play from our own storage: no Discord size limit)
@@ -2986,6 +2993,15 @@
             const total = opts.previewSecs ? Math.min(opts.previewSecs, playSecs + RESULTS_S) : playSecs + RESULTS_S;
             const nFrames = Math.ceil(total * FPS);
             const say = (p) => { if (opts.onProgress) opts.onProgress(Math.max(0, Math.min(1, p))); };
+            // a piece of the video (method A): frames [fromF, toF)
+            const PARTS = opts.parts > 1 ? Math.max(1, Math.min(opts.parts | 0, Math.floor(total / 40))) : 1;
+            const PART = opts.parts > 1 ? opts.part | 0 : 0;
+            if (PART >= PARTS) return null;
+            const fromF = Math.floor((PART * nFrames) / PARTS), toF = Math.floor(((PART + 1) * nFrames) / PARTS);
+            const pieces = opts.parts > 1; // picture and sound in separate files
+            const withSound = PART === 0;
+            const WARM = PART > 0 ? 2 * FPS : 0;
+            if (opts.onPlan) opts.onPlan({ parts: PARTS, part: PART, from: fromF, to: toF });
             if (!window.VideoEncoder || !window.AudioEncoder) throw new Error(L('這個瀏覽器不支援錄製影片，請用最新版的 Chrome 或 Edge'));
             if (!window.Mp4Muxer) {
                 await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/vendor/mp4-muxer.js'; sc.onload = res; sc.onerror = () => rej(new Error('mp4-muxer')); document.head.appendChild(sc); });
@@ -3003,9 +3019,9 @@
 
             // ---- sound: music + hit sounds, mixed offline ----
             say(0);
-            const actx = new OfflineAudioContext(2, Math.ceil(total * SR), SR);
+            const actx = new OfflineAudioContext(2, withSound ? Math.ceil(total * SR) : SR, SR);
             const master = actx.createGain(); master.connect(actx.destination);
-            try {
+            if (withSound) try {
                 const music = await actx.decodeAudioData(await (await fetch(audioUrl)).arrayBuffer());
                 const src = actx.createBufferSource();
                 // DT / HT keep the song's pitch, as in the game: the music is time-stretched
@@ -3032,7 +3048,7 @@
             // nodes made the offline render slower than real time (a mania map's 30 s took 28 s)
             const shots = [];
             let fxGain = 0;
-            if (window.replaySounds && sounds.length) {
+            if (withSound && window.replaySounds && sounds.length) {
                 const skin = savedSkins[replay.mode];
                 const bufs = new Map();
                 const loops = sounds.loops || [];
@@ -3066,7 +3082,7 @@
                     }
                 }
             }
-            const mixed = await actx.startRendering();
+            const mixed = withSound ? await actx.startRendering() : null;
             // the hit sounds, as an AudioBufferSourceNode would play them (mono to both sides, rate by
             // linear interpolation), into the rendered music
             if (shots.length) {
@@ -3092,13 +3108,16 @@
             const muxer = new M4.Muxer({
                 target, fastStart: 'in-memory',
                 video: { codec: 'avc', width: W, height: H, frameRate: FPS },
-                audio: aacOk ? { codec: aCodec, numberOfChannels: 2, sampleRate: SR } : undefined,
+                audio: aacOk && !pieces ? { codec: aCodec, numberOfChannels: 2, sampleRate: SR } : undefined,
             });
+            // pieces: the sound in its own file (piece 0 only)
+            const aTarget = pieces && withSound && aacOk ? new M4.ArrayBufferTarget() : null;
+            const aMuxer = aTarget ? new M4.Muxer({ target: aTarget, fastStart: 'in-memory', audio: { codec: aCodec, numberOfChannels: 2, sampleRate: SR } }) : muxer;
             let fail = null;
             const venc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { fail = e; } });
             venc.configure(vCfg);
-            if (aacOk) {
-                const aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { fail = e; } });
+            if (aacOk && withSound) {
+                const aenc = new AudioEncoder({ output: (chunk, meta) => aMuxer.addAudioChunk(chunk, meta), error: (e) => { fail = e; } });
                 aenc.configure(aCfg);
                 const L0 = mixed.getChannelData(0), R0 = mixed.getChannelData(1);
                 const STEP = 4096;
@@ -3167,7 +3186,7 @@
             // the custom HUD's pictures: 30 a second (the Discord recorder asks for 15: half the work, owner 2026-12-12),
             // a few made ahead (the browser draws them side by side)
             const HUD_FPS = opts.hudFps === 15 ? 15 : 30, HUD_AHEAD = 6;
-            const hudPics = new Map(); let hudNext = 0, lastHudPic = null;
+            const hudPics = new Map(); let hudNext = Math.floor((fromF / FPS) * HUD_FPS), lastHudPic = null;
             const hudLast = Math.floor(playSecs * HUD_FPS);
             const hudPic = (h) => {
                 while (hudNext <= Math.min(h + HUD_AHEAD, hudLast)) {
@@ -3204,11 +3223,15 @@
             let st = lastStats;
             let thumb = null;
             try {
-                for (let i = 0; i < nFrames; i++) {
+                for (let i = Math.max(0, fromF - WARM); i < toF; i++) {
                     if (opts.signal && opts.signal.aborted) throw new Error('aborted');
                     if (fail) throw fail;
                     const sec = i / FPS;
+                    const warm = i < fromF; // drawn only to bring the moving parts up to date (a later piece)
                     vview.bg = sec < playSecs ? await bgAt(t0 + sec * 1000 * rate) : bg;
+                    // the custom HUD's picture, waited for here, before the canvas is the video's: while it waits the live
+                    // player may draw (its own paused frame went into a piece's first frame, 2026-12-12)
+                    const hudNow = hv && !warm && sec < playSecs && !session.cmp ? await hudPic(Math.min(hudLast, Math.floor(sec * HUD_FPS))) : null;
                     // the drawing helpers use the player's own ctx / view: point them at the video's
                     ctx = c2; view = vview;
                     c2.setTransform(1, 0, 0, 1, 0, 0);
@@ -3230,10 +3253,13 @@
                         drawFieldBorder(c2, vview);
                         if (vview.hud === 'game') drawGameHud(c2, vview, t, st);
                         else if (vview.hud === 'custom') drawPlayEvents(c2, vview, t, st);
-                        if (hv) {
+                        if (hv && warm) {
+                            vview.meterQueued = null;
+                            hv.step(sec * 1000, t); // its motion only, no picture
+                        } else if (hv) {
                             // the visitor's own layout over the play (it has its own board, combo, meter)
                             vview.meterQueued = null;
-                            const pic = (await hudPic(Math.min(hudLast, Math.floor(sec * HUD_FPS)))) || lastHudPic; // a missing one: the one before
+                            const pic = hudNow || lastHudPic; // a missing one: the one before
                             if (pic) { lastHudPic = pic; c2.drawImage(pic, 0, 0, W, H); }
                         } else {
                             drawBoard(c2, vview, t, st);
@@ -3276,23 +3302,28 @@
                         if (inP < 1) { c2.fillStyle = `rgba(0,0,0,${1 - inP})`; c2.fillRect(0, 0, W, H); }
                     }
                     ctx = realCtx; view = realView;
+                    if (warm) { if (i % 30 === 0) await yieldNow(); continue; }
                     // one frame of play (40% in, past the opening) as the link preview's picture
                     if (!thumb && sec >= INTRO_S + (playSecs - INTRO_S) * 0.4 && sec < playSecs) thumb = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85));
-                    const frame = new VideoFrame(cv, { timestamp: Math.round(sec * 1e6), duration: Math.round(1e6 / FPS) });
-                    venc.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
+                    // a piece's own time starts at 0 (ffmpeg joins them), and on a key frame
+                    const frame = new VideoFrame(cv, { timestamp: Math.round(((i - fromF) / FPS) * 1e6), duration: Math.round(1e6 / FPS) });
+                    venc.encode(frame, { keyFrame: i === fromF || (i - fromF) % (FPS * 2) === 0 });
                     frame.close();
                     // wait for the encoder by its own event, and let the page breathe through a
                     // message port: timers in a background tab are slowed to once a second or less
                     while (venc.encodeQueueSize > 6) await new Promise((r) => venc.addEventListener('dequeue', r, { once: true }));
-                    if (i % 30 === 0) { say(0.03 + 0.95 * (i / nFrames)); await yieldNow(); }
+                    if (i % 30 === 0) { say(0.03 + 0.95 * ((i - fromF) / Math.max(1, toF - fromF))); await yieldNow(); }
                 }
                 await venc.flush();
             } finally { ctx = realCtx; view = realView; if (hv) hv.stop(); if (vbg) { vbg.removeAttribute('src'); vbg.load(); } if (vdec) vdec.close(); }
             if (fail) throw fail;
             muxer.finalize();
+            if (aTarget) aMuxer.finalize();
             say(1);
             const out = new Blob([target.buffer], { type: 'video/mp4' });
             out.thumb = thumb; // a JPEG of the play, for the Discord preview
+            if (aTarget) out.audio = new Blob([aTarget.buffer], { type: 'audio/mp4' });
+            out.plan = { parts: PARTS, part: PART, from: fromF, to: toF };
             return out;
         };
         window.replayRenderVideo = (o) => session.renderVideo(o);

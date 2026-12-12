@@ -5,7 +5,8 @@
 
    replayMp4Frames(arrayBuffer) -> null (not an H.264 mp4) or
      { width, height, duration, frameAt(sec) -> Promise<VideoFrame|null>, close() }
-   frameAt must be asked with times that only go forward. */
+   frameAt must be asked with times that only go forward. The first ask may be anywhere: decoding then starts
+   at the key frame before it (a later piece of a split recording, player.js renderVideo). */
 (function () {
     const u32 = (d, o) => d.getUint32(o);
     const type = (d, o) => String.fromCharCode(d.getUint8(o), d.getUint8(o + 1), d.getUint8(o + 2), d.getUint8(o + 3));
@@ -111,8 +112,13 @@
         dec.configure(config);
         let next = 0, flushed = false;
         const bytes = new Uint8Array(buf);
+        let begun = false;
         async function frameAt(sec) {
             const us = sec * 1e6;
+            if (!begun) {
+                begun = true;
+                for (let k = 0; k < info.samples.length && info.samples[k].ts <= us; k++) if (info.samples[k].key) next = k;
+            }
             for (;;) {
                 if (failed) return null;
                 while (frames.length >= 2 && frames[1].timestamp <= us) frames.shift().close();
