@@ -662,7 +662,6 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     join_need_discord: "Wpisz nazwę użytkownika Discord (np. hanabi_rn)",
     join_osu_not_found: "Nie ma gracza osu! o tej nazwie lub linku",
     join_sent: "Wysłano! Otwieranie zaproszenia…",
-    join_list_title: "Prośby o dołączenie",
     ssc_more_osuck: "Więcej skórek na osuck",
     nav_servers: "Serwery Discord",
     nav_event: "Wydarzenie serwera",

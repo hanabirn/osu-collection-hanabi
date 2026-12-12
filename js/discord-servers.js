@@ -39,7 +39,7 @@ async function ensureServersPage() {
     try { srvData = await srvCall('GET', { action: 'list' }); } catch { srvData = srvData || { featured: null, servers: [], tags: [] }; }
     renderServersPage();
     loadServersMine();
-    if (srvIsOwner()) { loadServersReview(); loadServerJoins(); }
+    if (srvIsOwner()) { loadServersReview(); }
 }
 
 function srvCounts(s) {
@@ -247,14 +247,3 @@ async function submitServerJoin() {
     } finally { btn.disabled = false; }
 }
 
-// the owner's list of who asked to join
-async function loadServerJoins() {
-    const box = document.getElementById('servers-joins');
-    if (!box || !srvIsOwner()) return;
-    let list = [];
-    try { list = (await srvCall('GET', { action: 'joins' })).joins || []; } catch { list = []; }
-    box.hidden = !list.length;
-    box.innerHTML = list.length ? `<h3 class="home-h"><span>${srvEsc(t('join_list_title'))} <small>${list.length}</small></span></h3>
-        <table class="srv-joins"><tbody>${list.slice(0, 50).map((j) => `<tr><td>${srvEsc(new Date(j.at).toLocaleString())}</td><td><b>${srvEsc(j.discord)}</b></td>
-            <td><a href="https://osu.ppy.sh/users/${encodeURIComponent(j.osuId)}" target="_blank" rel="noopener noreferrer">${srvEsc(j.osuName)}</a></td><td>${srvFlag(j.country)} ${srvEsc(j.country)}</td></tr>`).join('')}</tbody></table>` : '';
-}
