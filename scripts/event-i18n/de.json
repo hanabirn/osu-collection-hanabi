@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "b86cdff97c",
+  "cols": "2de3ac4499",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -60,11 +60,11 @@
    "            <li><b>Ergebnisse</b>: Die Scores aller für eine Runde erscheinen zum Start der nächsten; bis dahin siehst du nur deine eigenen.</li>",
    "            <li><b>Das Ende</b>: Nach Schluss des Grand Final werden Endstand und Preise bekanntgegeben.</li></ol></div>",
    "          <div class=\"ev-col\"><h3>📋 Regeln</h3><ul>",
-   "            <li><b>osu!stable</b>: <b>ScoreV2 + NF</b> sind Pflicht.</li>",
-   "            <li><b>osu!lazer</b>: <b>NF</b>; <b>Classic (CL)</b> wird empfohlen, seine Bewertung ist näher an der der Seite. DT in Standardgeschwindigkeit, keine Mod-Einstellungen geändert.</li>",
+   "            <li><b>osu!stable</b> (auch private Server): <b>ScoreV2</b> ist Pflicht.</li>",
+   "            <li><b>osu!lazer</b>: wertet schon nach V2, nichts hinzuzufügen; <b>Classic (CL)</b> wird empfohlen, seine Bewertung liegt näher an der der Seite. DT mit Standardtempo, keine Mod-Einstellungen geändert.</li>",
    "            <li><b>Mods pro Slot</b>: NM ohne Mod; HD / HR / DT dieser Mod; FM einer aus HD, HR, HDHR, FL, EZ, EZFL (nicht ohne Mod). In <b>Catch</b> darf auf HR- und DT-Maps HD als Hilfe dazu.</li>",
    "            <li><b>Mania</b>: nur 4K. MR (Spiegel), FI (Fade In), FL und HD dürfen auf jeder Map dazu, ohne Bonus; HR und DT sind nicht erlaubt.</li>",
-   "            <li><b>NF auf jeder Map</b>, in jedem Modus.</li>",
+   "            <li><b>NF ist freiwillig</b>: Es ändert die Punktzahl nicht (×1,00), es verhindert nur ein Scheitern, denn ein gescheitertes Spiel hinterlässt kein Replay zum Abgeben.</li>",
    "            <li>Ein Play muss während seiner Runde gespielt sein (die Zeit im Replay).</li>",
    "            <li>Nur <b>die Maps deiner Gruppe in dieser Runde</b> zählen: Plays auf dem Pool der anderen Gruppe bringen nichts.</li>",
    "            <li>Reiche nur eigene Plays ein: Der Spielername im Replay muss zum osu!-Konto passen, mit dem du dich angemeldet hast. Bitte ändere deinen osu!-Namen während des Events nicht: Replays von vor der Änderung passen dann nicht mehr.</li>",

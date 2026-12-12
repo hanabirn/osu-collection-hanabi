@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "b86cdff97c",
+  "cols": "2de3ac4499",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -60,11 +60,11 @@
    "            <li><b>Resultados</b>: las puntuaciones de todos en una ronda aparecen al abrir la siguiente; hasta entonces solo ves las tuyas.</li>",
    "            <li><b>El final</b>: al cerrar la Gran final se anuncian la clasificación final y los premios.</li></ol></div>",
    "          <div class=\"ev-col\"><h3>📋 Reglas</h3><ul>",
-   "            <li><b>osu!stable</b>: <b>ScoreV2 + NF</b> obligatorios.</li>",
-   "            <li><b>osu!lazer</b>: <b>NF</b>; se recomienda <b>Classic (CL)</b>, su juicio se parece más al de la web. DT a su velocidad por defecto, sin cambiar ajustes de mods.</li>",
+   "            <li><b>osu!stable</b> (también servidores privados): <b>ScoreV2</b> es obligatorio.</li>",
+   "            <li><b>osu!lazer</b>: ya puntúa a la manera de V2, no hay que añadir nada; se recomienda <b>Classic (CL)</b>, su juicio se acerca más al del sitio. DT a su velocidad por defecto, sin cambiar ajustes de mods.</li>",
    "            <li><b>Mods por casilla</b>: NM sin mod; HD / HR / DT ese mod; FM uno de HD, HR, HDHR, FL, EZ, EZFL (no sin mod). En <b>Catch</b>, HD se puede añadir en los mapas HR y DT como ayuda.</li>",
    "            <li><b>Mania</b>: solo 4K. MR (espejo), FI (Fade In), FL y HD se pueden añadir en cualquier mapa, sin bonificación; HR y DT no están permitidos.</li>",
-   "            <li><b>NF en cada mapa</b>, en todos los modos.</li>",
+   "            <li><b>NF es opcional</b>: no cambia la puntuación (×1,00), solo evita que falles, porque una partida fallida no deja replay para entregar.</li>",
    "            <li>Una partida debe jugarse durante su ronda (la hora de la repetición).</li>",
    "            <li>Solo cuentan <b>los mapas de tu grupo en esta ronda</b>: las partidas del pool del otro grupo no puntúan.</li>",
    "            <li>Envía solo tus propias partidas: el nombre del jugador en la repetición debe coincidir con la cuenta de osu! con la que te inscribiste. No cambies tu nombre de osu! durante el evento: las repeticiones jugadas antes del cambio no coincidirán.</li>",

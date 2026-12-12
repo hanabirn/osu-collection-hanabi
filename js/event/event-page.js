@@ -803,11 +803,11 @@
             <li><b>公布</b>：這一輪大家的成績在下一輪開始時一起公布，之前只看得到自己的。</li>
             <li><b>結束</b>：總決賽截止後公布最後名次、頒發獎品。</li></ol></div>
           <div class="ev-col"><h3>📋 規則</h3><ul>
-            <li><b>osu!stable</b>：一定要開 <b>ScoreV2 + NF</b>。</li>
-            <li><b>osu!lazer</b>：開 <b>NF</b>，建議也開 <b>Classic（CL）</b>，判定會跟網站算的更接近；DT 用預設速度，mod 設定都不能改。</li>
+            <li><b>osu!stable</b>（私服也一樣）：一定要開 <b>ScoreV2</b>。</li>
+            <li><b>osu!lazer</b>：本身就是 V2 算分，不用另外開；建議開 <b>Classic（CL）</b>，判定會跟網站算的更接近；DT 用預設速度，mod 設定都不能改。</li>
             <li><b>每格的 mod</b>：NM 不開 mod；HD／HR／DT 開那一個；FM 自己選 HD、HR、HDHR、FL、EZ、EZFL 其中一種，不能不開。<b>Catch</b> 的 HR、DT 格可以另外加開 HD 輔助。</li>
             <li><b>Mania</b>：只有 4K。每張都可以自己加 MR（鏡像）、FI（Fade In）、FL、HD，加了不會多分；不能開 HR、DT。</li>
-            <li><b>每張圖都要開 NF</b>（所有模式）。</li>
+            <li><b>NF 可開可不開</b>：開了分數一樣（倍率 1.00），只是怕你中途死掉，那局就沒有重播檔能交。</li>
             <li>成績要在那一輪的時間內打的（看重播檔裡的時間）。</li>
             <li>只算<b>你這一組、這一輪</b>的圖：打到另一組的圖池不會算分。</li>
             <li>只能交自己打的重播：重播檔上的玩家名稱要跟你報名的 osu! 帳號一樣。活動期間請不要改 osu! 名字，改名前打的重播會對不上。</li>
@@ -849,11 +849,11 @@
             <li><b>Results</b>: everyone\u0027s scores for a round appear when the next round opens; until then you see only your own.</li>
             <li><b>The end</b>: after the Grand Finals close, the final standings and prizes are announced.</li></ol></div>
           <div class="ev-col"><h3>📋 Rules</h3><ul>
-            <li><b>osu!stable</b>: <b>ScoreV2 + NF</b> are required.</li>
-            <li><b>osu!lazer</b>: <b>NF</b>; <b>Classic (CL)</b> is recommended, its judging is closer to the site\u0027s. DT at its default speed, no mod settings changed.</li>
+            <li><b>osu!stable</b> (private servers too): <b>ScoreV2</b> is required.</li>
+            <li><b>osu!lazer</b>: already scores the V2 way, nothing to add; <b>Classic (CL)</b> is recommended, its judging is closer to the site\u0027s. DT at its default speed, no mod settings changed.</li>
             <li><b>Mods per slot</b>: NM no mod; HD / HR / DT that mod; FM one of HD, HR, HDHR, FL, EZ, EZFL (not no mod). In <b>Catch</b>, HD may be added on HR and DT maps as a help.</li>
             <li><b>Mania</b>: 4K only. MR (mirror), FI (Fade In), FL and HD may be added on any map, for no bonus; HR and DT are not allowed.</li>
-            <li><b>NF on every map</b>, in every mode.</li>
+            <li><b>NF is optional</b>: it doesn\u0027t change the score (×1.00), it only keeps you from failing, since a failed play leaves no replay to hand in.</li>
             <li>A play must be made during its round (the time in the replay).</li>
             <li>Only <b>your own group\u0027s maps of this round</b> count: plays of the other group\u0027s pool score nothing.</li>
             <li>Hand in only your own plays: the player name in the replay must match the osu! account you signed up with. Please don\u0027t change your osu! name during the event: replays played before a rename won\u0027t match.</li>

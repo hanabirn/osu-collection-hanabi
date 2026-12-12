@@ -13,7 +13,7 @@
    re-scores every kept replay before the results are shown. */
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
-const { seasonFor, TEST_SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, seasonOver, parseOsrHeader, modNames, modProblem } = require('./_event-core');
+const { seasonFor, TEST_SEASON, MODES, playGroup, MAX_OSR_BYTES, SCORE_V2, roundAt, roundWindow, seasonOver, parseOsrHeader, modNames, modProblem } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const MAX_SUBS_PER_ROUND = 150; // per player and mode: plenty for retries, not a dump
@@ -116,7 +116,7 @@ async function handle(event) {
         if (!pick) return reply(422, { error: '這張圖不在你這一組這一輪的圖池裡（也可能是譜面更新過，請重新下載）', error_en: 'This map is not in your group\u0027s pool for this round (or the map was updated: download it again)' });
 
         // mods
-        if (!(h.mods & NF)) return reply(422, { error: '每張圖都要開 NF', error_en: 'NF is required on every map' });
+        // NF is optional (owner 2026-12-11): it scores ×1.00 and only keeps a play from failing
         if (!h.lazer && !(h.mods & SCORE_V2)) return reply(422, { error: 'osu!stable 要開 ScoreV2', error_en: 'ScoreV2 is required on osu!stable' });
         const why = modProblem(pick.slot, h.mode, h.mods);
         if (why) return reply(422, { error: why.zh, error_en: why.en });

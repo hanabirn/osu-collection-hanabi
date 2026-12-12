@@ -9,6 +9,22 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-11',
+        items: [
+            {
+                zh: '伺服器活動：NF 改成可開可不開（分數一樣，開了只是怕中途死掉沒有重播檔能交）。stable 和私服一定要開 ScoreV2，lazer 本身就是 V2 算分，不用另外開。',
+                'zh-Hans': '服务器活动：NF 改成可开可不开（分数一样，开了只是怕中途死掉没有回放文件能交）。stable 和私服一定要开 ScoreV2，lazer 本身就是 V2 算分，不用另外开。',
+                en: 'Server event: NF is now optional (same score; it only keeps you from failing, since a failed play leaves no replay). stable and private servers still need ScoreV2; lazer already scores the V2 way.',
+                ja: 'サーバーイベント：NF は任意になりました（スコアは同じ。途中で落ちるとリプレイが残らないための対策です）。stable とプライベートサーバーは ScoreV2 が必須、lazer はもともと V2 のスコア計算です。',
+                ko: '서버 이벤트: NF가 선택이 되었어요(점수는 같고, 도중에 죽으면 리플레이가 남지 않아서 쓰는 것뿐이에요). stable과 사설 서버는 ScoreV2가 필수이고, lazer는 원래 V2 방식이에요.',
+                de: 'Server-Event: NF ist jetzt freiwillig (gleiche Punktzahl; es verhindert nur ein Scheitern, denn danach gibt es kein Replay). stable und private Server brauchen weiter ScoreV2; lazer wertet schon nach V2.',
+                es: 'Evento del servidor: NF ahora es opcional (misma puntuación; solo evita fallar, porque una partida fallida no deja replay). stable y los servidores privados siguen necesitando ScoreV2; lazer ya puntúa a la manera de V2.',
+                fr: 'Événement du serveur : NF est désormais facultatif (même score ; il évite seulement d\'échouer, car une partie échouée ne laisse pas de replay). stable et les serveurs privés exigent toujours ScoreV2 ; lazer compte déjà façon V2.',
+                ru: 'Событие сервера: NF теперь по желанию (счёт тот же; он лишь не даёт провалиться, ведь после провала нет реплея). stable и приватным серверам по-прежнему нужен ScoreV2; lazer уже считает по V2.',
+            },
+        ],
+    },
+    {
+        date: '2026-12-11',
         kind: 'bot',
         items: [
             {

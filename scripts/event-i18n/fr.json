@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "b86cdff97c",
+  "cols": "2de3ac4499",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -60,11 +60,11 @@
    "            <li><b>Résultats</b> : les scores de tout le monde pour une manche apparaissent à l'ouverture de la suivante ; d'ici là, tu ne vois que les tiens.</li>",
    "            <li><b>La fin</b> : après la clôture de la Grande finale, le classement final et les prix sont annoncés.</li></ol></div>",
    "          <div class=\"ev-col\"><h3>📋 Règles</h3><ul>",
-   "            <li><b>osu!stable</b> : <b>ScoreV2 + NF</b> obligatoires.</li>",
-   "            <li><b>osu!lazer</b> : <b>NF</b> ; <b>Classic (CL)</b> est conseillé, son jugement est plus proche de celui du site. DT à sa vitesse par défaut, aucun réglage de mod modifié.</li>",
+   "            <li><b>osu!stable</b> (serveurs privés aussi) : <b>ScoreV2</b> est obligatoire.</li>",
+   "            <li><b>osu!lazer</b> : compte déjà les points façon V2, rien à ajouter ; <b>Classic (CL)</b> est conseillé, son jugement est plus proche de celui du site. DT à sa vitesse par défaut, aucun réglage de mod modifié.</li>",
    "            <li><b>Mods par case</b> : NM sans mod ; HD / HR / DT ce mod ; FM un parmi HD, HR, HDHR, FL, EZ, EZFL (pas sans mod). En <b>Catch</b>, HD peut être ajouté sur les maps HR et DT pour aider.</li>",
    "            <li><b>Mania</b> : 4K seulement. MR (miroir), FI (Fade In), FL et HD peuvent être ajoutés sur n'importe quelle map, sans bonus ; HR et DT sont interdits.</li>",
-   "            <li><b>NF sur chaque map</b>, dans tous les modes.</li>",
+   "            <li><b>NF est facultatif</b> : il ne change pas le score (×1,00), il évite seulement d'échouer, car une partie échouée ne laisse pas de replay à rendre.</li>",
    "            <li>Une partie doit être jouée pendant sa manche (l'heure dans le replay).</li>",
    "            <li>Seules <b>les maps de ton groupe pour cette manche</b> comptent : les parties sur le pool de l'autre groupe ne rapportent rien.</li>",
    "            <li>Envoie seulement tes propres parties : le nom du joueur dans le replay doit correspondre au compte osu! avec lequel tu t'es inscrit. Ne change pas ton nom osu! pendant l'événement : les replays joués avant le changement ne correspondront plus.</li>",
