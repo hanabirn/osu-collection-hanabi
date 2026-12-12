@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 自動錄影用自訂畫面時快很多（大約快 2～3 倍）：資訊面板只帶版面用到的字型。",
+                'zh-Hans': "🎬 自动录像用自定义画面时快很多（大约快 2～3 倍）：信息面板只带版面用到的字体。",
+                en: "🎬 Auto-recording with the custom view is much faster (about 2–3×): the info panels now carry only the fonts your layout uses.",
+                ja: "🎬 カスタム画面での自動録画がかなり速くなりました（約 2～3 倍）：情報パネルはレイアウトで使うフォントだけを含めます。",
+                ko: "🎬 사용자 지정 화면 자동 녹화가 훨씬 빨라졌어요(약 2~3배): 정보 패널이 레이아웃에 쓰는 글꼴만 담아요.",
+                de: "🎬 Die Autoaufnahme mit der eigenen Ansicht ist viel schneller (etwa 2–3×): Die Infofelder enthalten nur noch die Schriften, die dein Layout nutzt.",
+                es: "🎬 La grabación automática con la vista personalizada es mucho más rápida (unas 2–3×): los paneles de información solo llevan las fuentes que usa tu diseño.",
+                fr: "🎬 L’enregistrement auto avec la vue personnalisée est bien plus rapide (environ 2–3×) : les panneaux d’infos n’embarquent plus que les polices de ta disposition.",
+                ru: "🎬 Автозапись в своём виде стала намного быстрее (примерно в 2–3 раза): панели берут только шрифты, которые использует ваша раскладка.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         items: [
             {
                 zh: "重播設定新增「背景模糊」（可調強度）和「背景視差」（osu! 跟著游標、catch 跟著接水果的人微微移動），預設都關閉；也會跟著「🎬 同步到 Discord 自動錄影」用在自動錄影。",
