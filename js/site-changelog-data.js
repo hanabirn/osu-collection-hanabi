@@ -12,6 +12,23 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "🎬 同步了「自訂」畫面的人，按 🎬 改成給你一個連結，在自己的瀏覽器錄（1080p，HUD 比較順），錄好一樣貼回頻道；「遊戲畫面」照常自動錄。",
+                'zh-Hans': "🎬 同步了「自定义」画面的人，按 🎬 改成给你一个链接，在自己的浏览器录（1080p，HUD 比较顺），录好一样发回频道；「游戏画面」照常自动录。",
+                en: "🎬 If you synced the custom view, 🎬 now gives you a link to record in your own browser (1080p, smoother HUD); the video is still posted in the channel. The in-game view is recorded automatically as before.",
+                ja: "🎬 カスタム画面を同期した人は、🎬 で自分のブラウザ用のリンクが出るようになりました（1080p、HUD が滑らか）。動画は今まで通りチャンネルに投稿されます。ゲーム画面は従来通り自動録画です。",
+                ko: "🎬 사용자 지정 화면을 동기화했다면 🎬을 누를 때 내 브라우저에서 녹화하는 링크를 줘요(1080p, HUD가 더 부드러움). 영상은 그대로 채널에 올라가요. 게임 화면은 예전처럼 자동 녹화예요.",
+                de: "🎬 Wer die eigene Ansicht synchronisiert hat, bekommt bei 🎬 jetzt einen Link zur Aufnahme im eigenen Browser (1080p, flüssigeres HUD); das Video wird weiterhin im Kanal gepostet. Die Spielansicht wird wie bisher automatisch aufgenommen.",
+                es: "🎬 Si sincronizaste la vista personalizada, 🎬 ahora te da un enlace para grabar en tu navegador (1080p, HUD más fluido); el video se sigue publicando en el canal. La vista del juego se graba automáticamente como antes.",
+                fr: "🎬 Si tu as synchronisé la vue perso, 🎬 te donne maintenant un lien pour enregistrer dans ton navigateur (1080p, HUD plus fluide) ; la vidéo est toujours publiée dans le salon. La vue jeu s’enregistre automatiquement comme avant.",
+                ru: "🎬 Если вы синхронизировали свой вид, 🎬 теперь даёт ссылку для записи в вашем браузере (1080p, плавный HUD); видео по-прежнему публикуется в канале. Игровой вид записывается автоматически, как раньше.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
                 zh: "🎬 自動錄影改成分段同時錄：一段影片拆成最多 4 段，在 4 台機器上一起錄，再接成一支影片，長的圖會快很多。",
                 'zh-Hans': "🎬 自动录影改成分段同时录：一段影片拆成最多 4 段，在 4 台机器上一起录，再接成一支影片，长的图会快很多。",
                 en: "🎬 Automatic renders are now split: a video is cut into up to 4 pieces recorded on 4 machines at once, then joined into one. Long maps come back much sooner.",

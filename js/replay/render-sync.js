@@ -60,7 +60,7 @@
             <small class="rp-opt-hint" data-note></small>`;
         const btn = el.querySelector('[data-sync]'), note = el.querySelector('[data-note]');
         const say = (html) => { note.innerHTML = html; };
-        const hint = esc(L('把四個模式的皮膚、畫面（遊戲畫面／自訂）和自訂版面交給 bot，按 🎬 時就照這個錄。Discord 要用 /link 綁定同一個 osu! 帳號。'));
+        const hint = esc(L('把四個模式的皮膚和畫面（遊戲畫面／自訂）交給 bot。遊戲畫面：按 🎬 就自動錄。自訂：bot 會給你一個連結，在自己的瀏覽器錄（比較順）。Discord 要用 /link 綁定同一個 osu! 帳號。'));
         if (!token()) {
             btn.disabled = true;
             say(`${esc(L('先用 osu! 登入網站才能同步。'))} ${hint}`);

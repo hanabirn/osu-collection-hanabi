@@ -243,10 +243,18 @@ async function startRender(interaction, origin, apiMode, scoreId, scoreIdB) {
         // the osu! account /link names: its settings synced from the website (worker/render-settings.js)
         const link = await getLink(userId);
         if (link && link.osuUserId) job.osuId = String(link.osuUserId);
+        // the 自訂 view (synced from the website) is recorded in the presser's own browser, not automatically: on the
+        // GitHub machines its HUD moved 15 times a second and looked choppy (owner 2026-12-12). 🆚 is always the game view.
+        if (job.osuId && !scoreIdB && env.R2_SKIN_BACKUPS) {
+            try {
+                const set = await require('../../worker/render-settings').readSet(env.R2_SKIN_BACKUPS, `osu-${job.osuId}`);
+                if (set && set.prefs && set.prefs.hud === 'custom') { job.auto = false; job.custom = true; }
+            } catch { /* recorded automatically */ }
+        }
     }
     try { await kv.put(`render-job:${id}`, JSON.stringify(job), { expirationTtl: 24 * 3600 }); }
     catch { return L.ephemeral(t('render_unavailable')); }
-    if (ghToken) {
+    if (ghToken && !job.custom) {
         const RS = require('./_render-status');
         // the skin it will be recorded with, when the mode is known now (else the recorder says, once the replay is open)
         let skin;
@@ -273,7 +281,7 @@ async function startRender(interaction, origin, apiMode, scoreId, scoreIdB) {
     return L.json({
         type: L.R.MESSAGE,
         data: {
-            content: t('render_ready'),
+            content: t(job.custom ? 'render_custom' : 'render_ready'),
             flags: L.EPHEMERAL,
             components: [{ type: 1, components: [{ type: 2, style: 5, label: t('btn_render_open'), url: `${origin}/?render=${id}` }] }],
             allowed_mentions: { parse: [] },
