@@ -416,7 +416,7 @@
             const mine = (S.mine && S.mine.modes) || {};
             const list = MODES.filter((m) => mine[m.key]).map((m) => `${m.label} · ${groupName(m.key, mine[m.key].group)}`).join('、');
             return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(end)} 23:59 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
-              ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>${list ? `<div class="ev-signup">${altBlock()}</div>` : ''}</div>`;
+              ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>${list ? `<div class="ev-signup ev-leaves">${MODES.filter((m) => mine[m.key]).map(leaveBtn).join('')}<span class="ev-msg" id="ev-signup-msg"></span></div><div class="ev-signup">${altBlock()}</div>` : ''}</div>`;
         }
         // signed out: one slim bar (owner 2026-12-11, option A: the rules fit one screen)
         if (!u) return `<div class="ev-panel ev-signup-big ev-signup-slim">${head('')}
@@ -437,7 +437,7 @@
             // test round: the owner picks the group (a signed-up mode switches at once)
             const cur = (me && me.group) || (S.tgroups && S.tgroups[m.key]) || (r && r.group) || 'B';
             const tg = d.test && isOwner() ? `<div class="ev-tg">${L('測試組別', 'Test group')}：${['A', 'B'].map((x) => `<button type="button" class="ev-mini ${x === cur ? 'on' : ''}" data-tg="${m.key}:${x}">${groupName(m.key, x)}</button>`).join('')}</div>` : '';
-            const btn = me ? '' : `<button type="button" class="ev-btn pink ev-mjoin" data-join="${m.key}">${L(`報名 ${m.label}`, `Sign up for ${m.label}`)}</button>`;
+            const btn = me ? leaveBtn(m) : `<button type="button" class="ev-btn pink ev-mjoin" data-join="${m.key}">${L(`報名 ${m.label}`, `Sign up for ${m.label}`)}</button>`;
             return `<div class="ev-mcard ${me ? 'done' : ''}"><span class="ev-mname"><img src="${m.icon}" alt="">${m.label}</span>${body}${tg}${btn}</div>`;
         }).join('');
         const all = MODES.every((m) => signed[m.key]);
@@ -996,6 +996,7 @@
             } catch (err) { b.disabled = false; msg.className = 'ev-msg bad'; msg.textContent = err.message; }
         }));
         el.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', () => { b.disabled = true; signup([b.dataset.join]); }));
+        el.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('click', () => leave(b)));
         const su = el.querySelector('[data-signup]');
         if (su) su.addEventListener('click', () => signup());
         const drop = el.querySelector('[data-drop]');
@@ -1005,6 +1006,32 @@
             drop.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); });
             drop.addEventListener('dragleave', () => drop.classList.remove('over'));
             drop.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); handIn(e.dataTransfer.files); });
+        }
+    }
+
+    /* 取消報名 (owner 2026-12-12): press twice (the first press asks). After sign-up closes there is no way back in. */
+    const leaveBtn = (m) => `<button type="button" class="ev-mini ev-mleave" data-leave="${m.key}" data-label="${esc(L(`取消報名 ${m.label}`, `Withdraw from ${m.label}`))}">${L(`取消報名 ${m.label}`, `Withdraw from ${m.label}`)}</button>`;
+    async function leave(b) {
+        const mode = b.dataset.leave;
+        if (!b.classList.contains('ask')) {
+            const closed = !S.data.test && nowT() > signupEnd();
+            b.classList.add('ask');
+            b.textContent = closed ? L('確定？報名已截止，取消後就不能再報名了', 'Sure? Sign-up has closed: you cannot sign up again') : L('確定取消？再按一次', 'Sure? Press again to withdraw');
+            clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('ask'); b.textContent = b.dataset.label; }, 8000);
+            return;
+        }
+        clearTimeout(b._t);
+        const u = authed();
+        b.disabled = true;
+        const msg = () => document.getElementById('ev-signup-msg');
+        try {
+            await getJSON('event-register', { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ withdraw: [mode] }) });
+            S.mine = null; S.roster = null; S.group = null;
+            await load();
+            const m2 = msg(); if (m2) { m2.className = 'ev-msg ok'; m2.textContent = L('已取消報名', 'Withdrawn'); }
+        } catch (err) {
+            b.disabled = false;
+            const m2 = msg(); if (m2) { m2.className = 'ev-msg bad'; m2.textContent = err.message; }
         }
     }
 

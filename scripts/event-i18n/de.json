@@ -360,6 +360,10 @@
   "combo 分": "Combo-Anteil",
   "（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo": "(Combo-Quote: 1 ist ein Full Combo, sie sinkt, je früher und öfter du die Combo verlierst; max. Combo",
   "準確率分": "Genauigkeits-Anteil",
-  "數字只顯示到小數 6 位，自己算最後可能差 1 分。判定數跟遊戲不一樣的話，站長會看重播確認。": "Die Zahlen sind auf 6 Nachkommastellen gerundet, deine eigene Rechnung kann daher um 1 Punkt abweichen. Weichen die Treffer von denen im Spiel ab, schaut sich der Betreiber das Replay an."
+  "數字只顯示到小數 6 位，自己算最後可能差 1 分。判定數跟遊戲不一樣的話，站長會看重播確認。": "Die Zahlen sind auf 6 Nachkommastellen gerundet, deine eigene Rechnung kann daher um 1 Punkt abweichen. Weichen die Treffer von denen im Spiel ab, schaut sich der Betreiber das Replay an.",
+  "取消報名 {0}": "Von {0} abmelden",
+  "確定？報名已截止，取消後就不能再報名了": "Sicher? Die Anmeldung ist geschlossen – danach kannst du dich nicht mehr anmelden",
+  "確定取消？再按一次": "Sicher? Zum Abmelden noch einmal drücken",
+  "已取消報名": "Abgemeldet"
  }
 }

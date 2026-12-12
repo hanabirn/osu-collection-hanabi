@@ -9,6 +9,22 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        items: [
+            {
+                zh: "伺服器活動可以取消報名了：每個已報名的模式下面有「取消報名」，按兩次確認。報名截止前取消還能再報名（活動開始後再報名會回到原本的組）；截止後取消就不能再報名。",
+                'zh-Hans': "服务器活动可以取消报名了：每个已报名的模式下面有「取消报名」，按两次确认。报名截止前取消还能再报名（活动开始后再报名会回到原本的组）；截止后取消就不能再报名。",
+                en: "You can now withdraw from the server event: each mode you signed up for has a \"Withdraw\" button (press twice to confirm). Before sign-up closes you can sign up again (after the start you return to your old group); after it closes, withdrawing is final.",
+                ja: "サーバーイベントの参加を取り消せるようになりました：登録済みの各モードに「参加を取り消す」ボタン（2 回押して確定）。締め切り前なら再登録できます（開始後の再登録は元のグループに戻ります）。締め切り後の取り消しは元に戻せません。",
+                ko: "서버 이벤트 신청을 취소할 수 있어요: 신청한 모드마다 「신청 취소」 버튼이 있어요(두 번 눌러 확인). 마감 전이면 다시 신청할 수 있고(시작 후 재신청은 원래 그룹으로), 마감 후 취소하면 다시 신청할 수 없어요.",
+                de: "Vom Server-Event kannst du dich jetzt abmelden: Jeder angemeldete Modus hat einen „Abmelden“-Knopf (zweimal drücken). Vor Anmeldeschluss kannst du dich wieder anmelden (nach dem Start in deiner alten Gruppe); danach ist die Abmeldung endgültig.",
+                es: "Ya puedes retirarte del evento del servidor: cada modo inscrito tiene un botón «Retirarse» (pulsa dos veces para confirmar). Antes del cierre puedes volver a inscribirte (tras el inicio vuelves a tu grupo); después del cierre, retirarse es definitivo.",
+                fr: "Tu peux maintenant te retirer de l’événement du serveur : chaque mode inscrit a un bouton « Se retirer » (appuie deux fois). Avant la clôture tu peux te réinscrire (après le début, dans ton ancien groupe) ; après la clôture, c’est définitif.",
+                ru: "Теперь можно отменить участие в событии сервера: у каждого режима, на который вы записаны, есть кнопка «Отменить участие» (нажать дважды). До закрытия регистрации можно записаться снова (после старта — в прежнюю группу); после закрытия отмена окончательна.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         kind: 'bot',
         items: [
             {

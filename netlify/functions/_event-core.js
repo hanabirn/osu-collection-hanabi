@@ -190,7 +190,8 @@ function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
     if (now < season.start || season.test) return group;
     const n = { A: 0, B: 0 };
     for (const p of Object.values(roster || {})) {
-        const m = p.modes && p.modes[mode];
+        // a sign-up withdrawn after the start still counts (p.gone, event-register.js): the merge is settled at the start
+        const m = (p.modes && p.modes[mode]) || (p.gone && p.gone[mode]);
         if (m && m.at < season.start && n[m.group] != null) n[m.group]++;
     }
     if (n.A < MIN_GROUP && n.B < MIN_GROUP) return n.A >= n.B ? 'A' : 'B';

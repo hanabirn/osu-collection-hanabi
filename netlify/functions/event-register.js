@@ -80,6 +80,7 @@ exports.handler = async (event) => {
         let body;
         try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'Bad request' }); }
         if (body.alt) return await bindAlt(store, SEASON, user, body.alt, playerKey(user.id), rosterKey());
+        if (body.withdraw) return await withdraw(store, SEASON, user, body.withdraw, playerKey(user.id), rosterKey());
         // sign-up stays open until round 1 ends (owner 2026-12-12; it closed at the start before). Late players are grouped by
         // their rank then and miss nothing of round 1; the group merge counts only those in before the start (_event-core playGroup)
         if (!SEASON.test && Date.now() > require('./_event-core').roundWindow(1, SEASON).to) return reply(409, { error: '報名已經截止了（第一輪結束時截止）', error_en: 'Sign-up has closed (it closes when round 1 ends)' });
@@ -94,6 +95,8 @@ exports.handler = async (event) => {
         for (const mode of modes) {
             if (me.modes[mode] && pickGroup(mode)) { me.modes[mode].group = pickGroup(mode); continue; }
             if (me.modes[mode]) continue; // signed up already: keeps its group
+            // back after withdrawing during the season: the same group and sign-up time as before (no group shopping)
+            if (me.gone && me.gone[mode]) { me.modes[mode] = { ...me.gone[mode] }; delete me.modes[mode].out; delete me.gone[mode]; continue; }
             const u = pickGroup(mode) ? await osuUser(user.id, mode).catch(() => ({})) : await osuUser(user.id, mode); // test round with a picked group: a failed rank lookup does not stop it
             const rank = (u.statistics && u.statistics.global_rank) || null;
             cc = (u.country_code || cc || '').toLowerCase();
@@ -104,7 +107,7 @@ exports.handler = async (event) => {
         await store.setJSON(playerKey(user.id), me);
 
         const roster = (await store.get(rosterKey(), { type: 'json' })) || {};
-        roster[me.id] = { username: me.username, cc: me.cc, modes: me.modes, ...(me.alts ? { alts: altNames(me.alts) } : {}) };
+        roster[me.id] = rosterEntry(me);
         await store.setJSON(rosterKey(), roster);
         return reply(200, { ok: true, me: { id: me.id, username: me.username, cc: me.cc, modes: me.modes, alts: me.alts || {} } });
     } catch (err) {
@@ -112,6 +115,30 @@ exports.handler = async (event) => {
         return reply(500, { error: '伺服器出錯了，請稍後再試', error_en: 'Server error, please try again later' });
     }
 };
+
+const rosterEntry = (me) => ({ username: me.username, cc: me.cc, modes: me.modes, ...(me.gone && Object.keys(me.gone).length ? { gone: me.gone } : {}), ...(me.alts && Object.keys(me.alts).length ? { alts: altNames(me.alts) } : {}) });
+
+/* 取消報名 (owner 2026-12-12): body.withdraw = [modes]. Before the start (and in the test / practice round) the
+   sign-up is simply removed. Once the season has started it moves to me.gone / roster gone: the leaderboard,
+   hand-ins and the roster page leave it out like any mode never signed up for, but the group merge (settled at the
+   start, _event-core playGroup) still counts it, and signing up again (only while sign-up is open) restores the
+   same group. Replays already handed in stay kept but no longer show on the leaderboard. */
+async function withdraw(store, SEASON, user, list, playerKey, rosterKey) {
+    const modes = [...new Set((Array.isArray(list) ? list : []).filter((m) => API_MODE[m]))];
+    const me = await store.get(playerKey, { type: 'json' });
+    if (!me || !modes.length || !modes.every((m) => me.modes && me.modes[m])) return reply(400, { error: '你沒有報名這個模式', error_en: 'You are not signed up for this mode' });
+    const started = !SEASON.test && Date.now() >= SEASON.start;
+    for (const m of modes) {
+        if (started) me.gone = { ...(me.gone || {}), [m]: { ...me.modes[m], out: Date.now() } };
+        delete me.modes[m];
+    }
+    await store.setJSON(playerKey, me);
+    const roster = (await store.get(rosterKey, { type: 'json' })) || {};
+    if (Object.keys(me.modes).length || (me.gone && Object.keys(me.gone).length)) roster[me.id] = rosterEntry(me);
+    else delete roster[me.id];
+    await store.setJSON(rosterKey, roster);
+    return reply(200, { ok: true, me: { id: me.id, username: me.username, cc: me.cc, modes: me.modes, alts: me.alts || {} } });
+}
 
 /* body.alt = { server, action: 'code' | 'verify' | 'remove', name }. Open the whole season (a player may start
    playing on a private server later), but only for someone who has signed up. */
