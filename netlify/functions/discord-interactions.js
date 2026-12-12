@@ -243,7 +243,10 @@ async function startRender(interaction, origin, apiMode, scoreId, scoreIdB) {
     catch { return L.ephemeral(t('render_unavailable')); }
     if (ghToken) {
         const RS = require('./_render-status');
-        const st = { step: 'score', at: Date.now() };
+        // the skin it will be recorded with (/render-skin), shown in the status message
+        let skin = '';
+        try { const h = env.R2_SKIN_BACKUPS && await env.R2_SKIN_BACKUPS.head(RS.skinKey(userId)); if (h) skin = (h.customMetadata && h.customMetadata.name) || 'skin'; } catch { /* the default */ }
+        const st = { step: 'score', at: Date.now(), skin };
         await kv.put(RS.statusKey(id), JSON.stringify(st), { expirationTtl: 24 * 3600 }).catch(() => {});
         const lang = job.lang;
         const noStart = t('rs_nostart');
@@ -310,6 +313,55 @@ async function cmdVersus(options, interaction, origin) {
     if (!a || !b) return L.ephemeral(t('vs_bad_link'));
     if (a.id === b.id) return L.ephemeral(t('vs_same'));
     return startRender(interaction, origin, a.mode || b.mode || '', a.id, b.id);
+}
+
+/* /render-skin: the skin the automatic recorder (🎬, scripts/render-job.mjs) uses for this Discord user.
+   With a .osk attached it is kept in R2_SKIN_BACKUPS (one per user, replaced each time); remove:True
+   deletes it (the default skin again); with neither it says which skin is set. Private answers only. */
+async function cmdRenderSkin(options, interaction) {
+    const env = getEnv() || {};
+    const bucket = env.R2_SKIN_BACKUPS;
+    if (!bucket) return L.ephemeral(t('rsk_fail'));
+    const RS = require('./_render-status');
+    const key = RS.skinKey(L.invokerId(interaction));
+    const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
+    if (L.optVal(options, 'remove')) {
+        await bucket.delete(key).catch(() => {});
+        return L.ephemeral(t('rsk_removed'));
+    }
+    const attId = L.optVal(options, 'file');
+    const att = attId && interaction.data && interaction.data.resolved && interaction.data.resolved.attachments && interaction.data.resolved.attachments[attId];
+    if (!att) {
+        const h = await bucket.head(key).catch(() => null);
+        if (!h) return L.ephemeral(t('rsk_none'));
+        return L.ephemeral(t('rsk_current', { n: (h.customMetadata && h.customMetadata.name) || 'skin', size: mb(h.size), date: `<t:${Math.floor(h.uploaded.getTime() / 1000)}:d>` }));
+    }
+    if (!/\.(osk|zip)$/i.test(att.filename || '')) return L.ephemeral(t('rsk_bad'));
+    if (att.size > RS.MAX_SKIN) return L.ephemeral(t('rsk_big', { max: RS.MAX_SKIN / 1048576 }));
+    // downloading up to 50 MB takes longer than Discord's 3 s: answer "thinking…", then edit it
+    const lang = getLocale();
+    const tr = (k, v) => runWithLocale(() => { setLocale(lang); return t(k, v); });
+    const work = (async () => {
+        let msg;
+        try {
+            const r = await fetch(att.url);
+            if (!r.ok) throw new Error(`download ${r.status}`);
+            const buf = new Uint8Array(await r.arrayBuffer());
+            if (buf.length > RS.MAX_SKIN) msg = tr('rsk_big', { max: RS.MAX_SKIN / 1048576 });
+            else if (buf[0] !== 0x50 || buf[1] !== 0x4b) msg = tr('rsk_bad'); // a zip starts with "PK"
+            else {
+                const name = String(att.filename).replace(/\.(osk|zip)$/i, '').replace(/[*_~`|<>@#]/g, '').trim().slice(0, 80) || 'skin';
+                await bucket.put(key, buf, { httpMetadata: { contentType: 'application/zip' }, customMetadata: { name } });
+                msg = tr('rsk_saved', { n: name, size: mb(buf.length) });
+            }
+        } catch (e) { console.log('render-skin:', e && e.message); msg = tr('rsk_fail'); }
+        await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg, allowed_mentions: { parse: [] } }),
+        }).catch(() => {});
+    })();
+    const ctx = getCtx();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work);
+    return L.json({ type: L.R.DEFERRED_MESSAGE, data: { flags: L.EPHEMERAL } });
 }
 
 /* /submit (伺服器活動): hand in a replay file to the server event, like dropping it on the event page.
@@ -749,7 +801,7 @@ async function cmdRecent(options, interaction, origin, forcedMode) {
    from the same definitions Discord shows in its picker. Commands are
    clickable mentions (</name:id>) once their ids are known. */
 const HELP_GROUPS = [
-    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'leaderboard', 'versus', 'submit']],
+    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'leaderboard', 'versus', 'render-skin', 'submit']],
     ['help_sec_maps', ['map', 'mappool', 'tourneypool']],
     ['help_sec_collections', ['collection', 'gallery', 'collect-channel', 'follow', 'unfollow', 'following', 'skin']],
     ['help_sec_settings', ['unlink', 'language', 'help']],
@@ -1896,6 +1948,7 @@ async function handleInteraction(event) {
                 case 'following': return await cmdFollowing(interaction);
                 case 'mappool': return await cmdMappool(options, origin);
                 case 'submit': return cmdSubmit(options, interaction);
+                case 'render-skin': return await cmdRenderSkin(options, interaction);
                 case 'tourneypool': return await cmdTourneypool(options, origin);
                 case 'skin': return await cmdSkin(options, origin);
                 case 'link': return await cmdLink(options, interaction);
@@ -1912,4 +1965,4 @@ async function handleInteraction(event) {
 }
 
 // for local previews of the embeds (scripts, tests); not used by the bot
-exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf, startRender };
+exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf, startRender, cmdRenderSkin };

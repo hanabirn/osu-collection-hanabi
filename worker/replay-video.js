@@ -251,6 +251,13 @@ async function serveRenderApi(request, env, url) {
     job.uploads = job.uploads || {};
     const uploadId = job.uploads[who] || (who === 'web' ? job.uploadId : null);
 
+    // the presser's recording skin (/render-skin, discord-interactions.js), for the recorder only
+    if (action === 'skin' && request.method === 'GET') {
+        if (!recorder) return json(403, { error: 'Recorder only' });
+        const obj = env.R2_SKIN_BACKUPS && job.userId ? await env.R2_SKIN_BACKUPS.get(RS.skinKey(job.userId)) : null;
+        if (!obj) return new Response(null, { status: 204 });
+        return new Response(obj.body, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(obj.size), 'X-Skin-Name': encodeURIComponent((obj.customMetadata && obj.customMetadata.name) || '') } });
+    }
     // the recorder's progress → the status message
     if (action === 'progress' && request.method === 'POST') {
         if (!recorder) return json(403, { error: 'Recorder only' });

@@ -65,6 +65,9 @@ const LOC = {
     cmd_submit: { en: 'Server event: hand in a replay (.osr); the result comes as a DM', 'zh-TW': '伺服器活動：交重播檔（.osr），結果會私訊給你', 'zh-CN': '服务器活动：交回放文件（.osr），结果会私信给你', ja: 'サーバーイベント：リプレイ（.osr）を提出、結果は DM で届きます', fr: 'Événement du serveur : remettre un replay (.osr), résultat en MP', de: 'Server-Event: Replay (.osr) einreichen, Ergebnis per DM', ru: 'Событие сервера: сдать реплей (.osr), результат придёт в ЛС', 'es-ES': 'Evento del servidor: entrega un replay (.osr), el resultado llega por MD', ko: '서버 이벤트: 리플레이(.osr) 제출, 결과는 DM으로' },
     opt_submit_replay: { en: 'Your replay file (.osr)', 'zh-TW': '你的重播檔（.osr）', 'zh-CN': '你的回放文件（.osr）', ja: 'リプレイファイル（.osr）', fr: 'Ton fichier replay (.osr)', de: 'Deine Replay-Datei (.osr)', ru: 'Файл реплея (.osr)', 'es-ES': 'Tu archivo de replay (.osr)', ko: '리플레이 파일(.osr)' },
     opt_submit_test: { en: 'Owner only: the test round', 'zh-TW': '只有站長：測試回合', 'zh-CN': '仅站长：测试回合', ja: '管理者のみ：テストラウンド', fr: 'Propriétaire seulement : manche de test', de: 'Nur Betreiber: Testrunde', ru: 'Только владелец: тестовый раунд', 'es-ES': 'Solo el dueño: ronda de prueba', ko: '운영자 전용: 테스트 라운드' },
+    cmd_render_skin: { en: "The skin the bot records your 🎬 videos with (attach a .osk)", 'zh-TW': "bot 幫你錄 🎬 影片時用的皮膚（附上 .osk）", 'zh-CN': "bot 帮你录 🎬 视频时用的皮肤（附上 .osk）", ja: "bot が 🎬 動画を録画するときのスキン（.osk を添付）", fr: "Le skin avec lequel le bot enregistre tes vidéos 🎬 (joins un .osk)", de: "Der Skin für deine 🎬-Videos vom Bot (.osk anhängen)", ru: "Скин для ваших 🎬-видео от бота (прикрепите .osk)", 'es-ES': "El skin con el que el bot graba tus vídeos 🎬 (adjunta un .osk)", ko: "bot이 🎬 영상을 녹화할 때 쓸 스킨(.osk 첨부)" },
+    opt_render_skin_file: { en: "Your skin file (.osk); leave out to see the current one", 'zh-TW': "你的皮膚檔（.osk）；不附就顯示目前的", 'zh-CN': "你的皮肤文件（.osk）；不附就显示目前的", ja: "スキンファイル（.osk）。省略すると現在のスキンを表示", fr: "Ton fichier de skin (.osk) ; sans fichier, affiche l’actuel", de: "Deine Skin-Datei (.osk); ohne Datei wird der aktuelle gezeigt", ru: "Файл скина (.osk); без файла — показать текущий", 'es-ES': "Tu archivo de skin (.osk); sin archivo muestra el actual", ko: "스킨 파일(.osk). 비워 두면 현재 스킨을 보여 줘요" },
+    opt_render_skin_remove: { en: "Go back to the default skin", 'zh-TW': "改回預設皮膚", 'zh-CN': "改回默认皮肤", ja: "デフォルトスキンに戻す", fr: "Revenir au skin par défaut", de: "Zurück zum Standard-Skin", ru: "Вернуть стандартный скин", 'es-ES': "Volver al skin por defecto", ko: "기본 스킨으로 되돌리기" },
     opt_follow_query: { en: 'Publisher name or collection ID', 'zh-TW': '發佈者名稱或收藏 ID', 'zh-CN': '发布者名称或收藏 ID', ja: '発行者名またはコレクション ID', fr: "Nom d'auteur ou ID de collection", de: 'Name oder Sammlungs-ID des Erstellers', ru: 'Имя автора или ID коллекции', 'es-ES': 'Nombre del autor o ID de la colección', ko: '게시자 이름 또는 컬렉션 ID' },
 };
 
@@ -103,6 +106,10 @@ const commands = [
     {
         name: 'submit', ...d('cmd_submit'),
         options: [{ type: 11, name: 'replay', required: true, ...d('opt_submit_replay') }, { type: 5, name: 'test', required: false, ...d('opt_submit_test') }],
+    },
+    {
+        name: 'render-skin', ...d('cmd_render_skin'),
+        options: [{ type: 11, name: 'file', required: false, ...d('opt_render_skin_file') }, { type: 5, name: 'remove', required: false, ...d('opt_render_skin_remove') }],
     },
     {
         name: 'mappool', ...d('cmd_mappool'),

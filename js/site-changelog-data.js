@@ -8,6 +8,45 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-12',
+        kind: 'bot',
+        items: [
+            {
+                zh: '🎬 按下就自動錄影：bot 會貼一則「錄影進度」，錄好後直接回覆影片，不用再自己開網頁錄（想用自己瀏覽器裡的皮膚，還是可以按「自己錄」）。',
+                'zh-Hans': '🎬 按下就自动录像：bot 会贴一则「录像进度」，录好后直接回复视频，不用再自己开网页录（想用自己浏览器里的皮肤，还是可以按「自己录」）。',
+                en: '🎬 now records by itself: the bot posts a "Render status" and replies with the video when it\'s ready, no need to open the website (to use the skin in your own browser, "Record it yourself" is still there).',
+                ja: '🎬 を押すだけで自動録画：bot が「録画の進行状況」を投稿し、できあがった動画を返信します。サイトを開く必要はありません（自分のブラウザのスキンを使いたいときは「自分で録画」も使えます）。',
+                ko: '🎬 누르면 자동 녹화: bot이 "녹화 진행 상황"을 올리고, 완성되면 영상으로 답장해요. 사이트를 열 필요가 없어요(내 브라우저의 스킨을 쓰고 싶으면 "직접 녹화"도 그대로 있어요).',
+                de: '🎬 nimmt jetzt selbst auf: Der Bot postet einen „Aufnahme-Status“ und antwortet mit dem Video, sobald es fertig ist, ohne die Website zu öffnen („Selbst aufnehmen“ mit dem Skin im eigenen Browser gibt es weiterhin).',
+                es: '🎬 ahora graba solo: el bot publica un «estado de grabación» y responde con el vídeo cuando está listo, sin abrir la web (para usar el skin de tu navegador sigue estando «Grabarlo tú»).',
+                fr: '🎬 enregistre désormais tout seul : le bot publie un « état de l’enregistrement » et répond avec la vidéo une fois prête, sans ouvrir le site (pour utiliser le skin de ton navigateur, « L’enregistrer soi-même » reste là).',
+                ru: '🎬 теперь записывает сам: бот публикует «статус записи» и отвечает видео, когда оно готово, открывать сайт не нужно (чтобы взять скин из своего браузера, осталась кнопка «Записать самому»).',
+            },
+            {
+                zh: '新指令 /render-skin：附上你的 .osk，bot 自動錄影時就會用你的皮膚（最多 50 MB；不附檔案可以看目前的設定）。',
+                'zh-Hans': '新指令 /render-skin：附上你的 .osk，bot 自动录像时就会用你的皮肤（最多 50 MB；不附文件可以看目前的设置）。',
+                en: 'New /render-skin: attach your .osk and the bot records your videos with your skin (up to 50 MB; without a file it shows the current one).',
+                ja: '新コマンド /render-skin：.osk を添付すると、bot の自動録画で自分のスキンが使われます（最大 50 MB。ファイルなしで現在の設定を表示）。',
+                ko: '새 명령어 /render-skin: .osk를 첨부하면 bot 자동 녹화에 내 스킨이 쓰여요(최대 50 MB, 파일 없이 쓰면 현재 설정을 보여 줘요).',
+                de: 'Neu: /render-skin – hänge deine .osk an und der Bot nimmt deine Videos mit deinem Skin auf (bis 50 MB; ohne Datei zeigt er den aktuellen).',
+                es: 'Nuevo /render-skin: adjunta tu .osk y el bot grabará tus vídeos con tu skin (hasta 50 MB; sin archivo muestra el actual).',
+                fr: 'Nouveau /render-skin : joins ton .osk et le bot enregistre tes vidéos avec ton skin (jusqu’à 50 Mo ; sans fichier, il affiche l’actuel).',
+                ru: 'Новая команда /render-skin: прикрепите свой .osk, и бот будет записывать видео с вашим скином (до 50 МБ; без файла покажет текущий).',
+            },
+            {
+                zh: '自動錄影現在也有舊格式（.avi、.flv）的背景影片了，會先轉檔再錄。',
+                'zh-Hans': '自动录像现在也有旧格式（.avi、.flv）的背景视频了，会先转码再录。',
+                en: 'Automatic recordings now show old-format background videos (.avi, .flv) too: they are converted first.',
+                ja: '自動録画では古い形式（.avi・.flv）の背景動画も表示されるようになりました（先に変換してから録画）。',
+                ko: '자동 녹화에서 옛날 형식(.avi, .flv) 배경 영상도 나와요. 먼저 변환한 뒤 녹화해요.',
+                de: 'Automatische Aufnahmen zeigen jetzt auch Hintergrundvideos in alten Formaten (.avi, .flv); sie werden vorher umgewandelt.',
+                es: 'Las grabaciones automáticas ahora muestran también los vídeos de fondo en formatos antiguos (.avi, .flv): se convierten antes.',
+                fr: 'Les enregistrements automatiques affichent maintenant aussi les vidéos de fond aux anciens formats (.avi, .flv) : elles sont converties avant.',
+                ru: 'В автоматических записях теперь есть и фоновые видео старых форматов (.avi, .flv): они сначала конвертируются.',
+            },
+        ],
+    },
+    {
         date: '2026-12-11',
         items: [
             {

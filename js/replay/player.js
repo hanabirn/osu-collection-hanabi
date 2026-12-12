@@ -435,14 +435,20 @@
             }
             map.samples = async (stem) => { const e = ownSamples.get(String(stem).toLowerCase()); return e ? (await zip.read(e)).slice().buffer : null; };
             // the background video, when the set has it in a format a browser plays
-            // (mp4 / webm; old .avi and .flv ones keep the still background)
+            // (mp4 / webm; old .avi and .flv ones keep the still background, except in the automatic
+            // recorder, scripts/render-job.mjs, whose window.replayVideoConvert turns them into mp4 with ffmpeg)
             let video = null;
-            const vEntry = map.video && /\.(mp4|m4v|webm|mov)$/i.test(map.video.file) && zip.byName(map.video.file);
-            if (vEntry) {
+            const vAny = map.video && zip.byName(map.video.file);
+            if (vAny && /\.(mp4|m4v|webm|mov)$/i.test(map.video.file)) {
                 const type = /\.webm$/i.test(map.video.file) ? 'video/webm' : 'video/mp4';
-                const url = URL.createObjectURL(new Blob([await zip.read(vEntry)], { type }));
+                const url = URL.createObjectURL(new Blob([await zip.read(vAny)], { type }));
                 urls.push(url);
                 video = { url, offset: map.video.offset };
+            } else if (vAny && typeof window.replayVideoConvert === 'function') {
+                try {
+                    const blob = await window.replayVideoConvert(await zip.read(vAny), map.video.file);
+                    if (blob) { const url = URL.createObjectURL(blob); urls.push(url); video = { url, offset: map.video.offset }; }
+                } catch { /* the still background */ }
             }
             let bg = null;
             const bgEntry = map.background && zip.byName(map.background);

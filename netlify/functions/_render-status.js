@@ -11,6 +11,9 @@ const STEPS = ['score', 'replay', 'render', 'upload'];
 const REPO = 'hanabirn/osu-collection-hanabi';
 const WORKFLOW = 'render.yml';
 const statusKey = (id) => `render-status:${id}`;
+// a Discord user's recording skin (/render-skin), in R2_SKIN_BACKUPS; customMetadata.name is its name
+const skinKey = (userId) => `discord-render/${userId}.osk`;
+const MAX_SKIN = 50 * 1024 * 1024;
 
 // the message (embed + the "record it yourself" link) for a status; t() in the job's language
 function statusMessage(st, id, origin, lang) {
@@ -26,6 +29,8 @@ function statusMessage(st, id, origin, lang) {
             }
             return `${icon} ${txt}`;
         });
+        // the skin it is recorded with (set when the job started; older statuses have none)
+        if (p.skin !== undefined) lines.push('', p.skin ? t('rs_skin', { n: p.skin }) : t('rs_skin_default'));
         if (p.step === 'done') lines.push('', `🎬 ${t('rs_done')}`);
         if (p.error) lines.push('', `❌ ${t('rs_failed', { e: String(p.error).slice(0, 200) })}`);
         const embed = { title: t('rs_title'), description: lines.join('\n'), color: p.error ? 0xef4444 : p.step === 'done' ? 0x22c55e : 0xf472b6 };
@@ -53,4 +58,4 @@ async function dispatchRecorder(token, id) {
     }
 }
 
-module.exports = { STEPS, REPO, WORKFLOW, statusKey, statusMessage, dispatchRecorder };
+module.exports = { STEPS, REPO, WORKFLOW, statusKey, skinKey, MAX_SKIN, statusMessage, dispatchRecorder };
