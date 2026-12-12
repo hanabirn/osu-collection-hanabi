@@ -74,15 +74,22 @@ async function progress(s, pct, error, skin) {
     catch (e) { log('progress not sent:', e.message); }
 }
 
-const PORT = 9400 + Math.floor(Math.random() * 400);
-const proc = process.env.JOIN ? null : spawn(chrome, [
-    '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(WORK, 'profile')}`,
+// Chrome, with what it says kept in a file (shown when it does not come up)
+let PORT = 0, proc = null, tries = 0;
+const CHROME_LOG = path.join(WORK, 'chrome.log');
+const startChrome = () => {
+    PORT = 9400 + Math.floor(Math.random() * 400);
+    const logFd = fs.openSync(CHROME_LOG, 'a');
+    proc = spawn(chrome, [
+    '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(WORK, `profile${++tries}`)}`,
     '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required',
     '--window-size=1920,1080', '--mute-audio', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     ...(process.platform === 'linux' ? ['--no-sandbox', '--enable-unsafe-swiftshader'] : []),
     'about:blank',
-], { stdio: 'ignore' });
+    ], { stdio: ['ignore', logFd, logFd] });
+};
+if (!process.env.JOIN) startChrome();
 
 let ws, nextId = 1;
 const pending = new Map();
@@ -199,12 +206,20 @@ if (process.env.JOIN) {
 
 try {
     await progress('replay');
+    // up to 40 s (a busy machine: 1 of 4 took over 10 s, 2026-12-12), then once more with a fresh Chrome
     let target;
-    for (let i = 0; i < 50 && !target; i++) {
-        await sleep(200);
-        try { target = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === 'page'); } catch { /* not up yet */ }
+    for (let attempt = 0; attempt < 2 && !target; attempt++) {
+        if (attempt) { log('Chrome did not come up; starting it again'); try { proc.kill('SIGKILL'); } catch { /* gone */ } startChrome(); }
+        for (let i = 0; i < 200 && !target; i++) {
+            await sleep(200);
+            try { target = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === 'page'); } catch { /* not up yet */ }
+        }
     }
-    if (!target) throw new Error('Chrome did not start');
+    if (!target) {
+        try { log('chrome said:', fs.readFileSync(CHROME_LOG, 'utf8').slice(-1500)); } catch { /* nothing */ }
+        throw new Error('Chrome did not start');
+    }
+    log(`Chrome up (try ${tries})`);
     ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
     ws.onmessage = (m) => {
