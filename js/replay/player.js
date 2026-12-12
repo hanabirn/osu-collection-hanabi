@@ -2997,7 +2997,9 @@
             const PARTS = opts.parts > 1 ? Math.max(1, Math.min(opts.parts | 0, Math.floor(total / 40))) : 1;
             const PART = opts.parts > 1 ? opts.part | 0 : 0;
             if (PART >= PARTS) return null;
-            const fromF = Math.floor((PART * nFrames) / PARTS), toF = Math.floor(((PART + 1) * nFrames) / PARTS);
+            // piece 0 also makes the whole sound track, so it gets a smaller share (GitHub 2026-12-12: it ended ~40 s after the rest)
+            const W0 = PARTS > 1 ? 0.8 : 1, cut = (k) => (k <= 0 ? 0 : k >= PARTS ? nFrames : Math.floor(((W0 + k - 1) / (W0 + PARTS - 1)) * nFrames));
+            const fromF = cut(PART), toF = cut(PART + 1);
             const pieces = opts.parts > 1; // picture and sound in separate files
             const withSound = PART === 0;
             const WARM = PART > 0 ? 2 * FPS : 0;
