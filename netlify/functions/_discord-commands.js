@@ -175,6 +175,7 @@ const commands = [
                 { name: 'Русский', value: 'ru' },
                 { name: 'Español', value: 'es' },
                 { name: '한국어', value: 'ko' },
+                { name: 'Polski', value: 'pl' },
             ],
         }],
     },

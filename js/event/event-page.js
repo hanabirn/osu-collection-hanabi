@@ -27,7 +27,7 @@
     const LOCAL_KEY = 'hanabi-event-s1-scores'; // replay md5 -> the score this browser worked out
 
     const LANG = () => (typeof siteLang === 'string' && siteLang) || 'zh';
-    const EV_LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru', 'es', 'de']; // the languages with a js/event/i18n/<lang>.js
+    const EV_LANGS = ['zh-Hans', 'ja', 'ko', 'fr', 'ru', 'es', 'de', 'pl']; // the languages with a js/event/i18n/<lang>.js
     const DICTS = (window.EVENT_I18N = window.EVENT_I18N || {});
     const dict = () => DICTS[LANG()] || null;
     const zh = () => LANG() === 'zh'; // Traditional, the text written in the code

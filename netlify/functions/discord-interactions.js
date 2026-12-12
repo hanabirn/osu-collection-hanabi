@@ -193,7 +193,7 @@ async function cmdPp(options, interaction) {
    ruleset travels with it (m=). */
 
 // bot locale -> site language for the card's labels
-const SITE_LANG = { zh: 'zh', zhs: 'zh-Hans', en: 'en', ja: 'ja', fr: 'fr', de: 'de', ru: 'ru', es: 'es', ko: 'ko' };
+const SITE_LANG = { zh: 'zh', zhs: 'zh-Hans', en: 'en', ja: 'ja', fr: 'fr', de: 'de', ru: 'ru', es: 'es', ko: 'ko', pl: 'pl' };
 
 function scoreCardSiteUrl(origin, scoreId, apiMode) {
     return `${origin}/?scorecard=${scoreId}${apiMode ? `&m=${apiMode}` : ''}`;

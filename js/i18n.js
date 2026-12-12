@@ -4,7 +4,10 @@
    this file declares I18N, and BEFORE any code below calls t()/applyLang(). ===== */
 const I18N = {};
 
-const SUPPORTED_LANGS = ['zh', 'zh-Hans', 'en', 'ja', 'ko', 'ru', 'fr', 'es', 'de'];
+const SUPPORTED_LANGS = ['zh', 'zh-Hans', 'en', 'ja', 'ko', 'ru', 'fr', 'es', 'de', 'pl'];
+/* A newer language falls back to English (not Chinese) for a sentence it lacks: its file starts from
+   I18N.en (js/i18n/pl.js), so English is loaded first. Other parts (replay, event, bot) use it too. */
+const LANG_FALLBACK = { pl: 'en' };
 
 /* zh-CN / zh-SG / zh-Hans* -> Simplified; every other zh tag
    (zh-TW / zh-HK / zh-Hant / bare zh) -> Traditional (the `zh` file). */
@@ -30,6 +33,7 @@ let siteLang = window.__LANG || localStorage.getItem('site_lang') || detectBrows
 const _localeLoads = {};
 function loadLocale(lang) {
     if (I18N[lang]) return Promise.resolve();
+    if (LANG_FALLBACK[lang] && !I18N[LANG_FALLBACK[lang]]) return loadLocale(LANG_FALLBACK[lang]).then(() => loadLocale(lang));
     return _localeLoads[lang] || (_localeLoads[lang] = new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = `js/i18n/${lang}.js`;
@@ -116,9 +120,24 @@ function applyLangDom(lang) {
    the raw key rather than throwing. */
 function t(key, params) {
     const dict = I18N[siteLang] || I18N.zh || {};
-    const str = dict[key] || (I18N.zh || {})[key] || key;
-    if (!params) return str;
+    const str = dict[key] || (I18N[LANG_FALLBACK[siteLang]] || {})[key] || (I18N.zh || {})[key] || key;
+    if (!params) return str.includes('|') ? pluralForms(str, {}) : str;
     // split/join rather than replace(): a string pattern only replaces the
     // first match, and a placeholder may appear twice (batch_dl_confirm).
-    return Object.entries(params).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), str);
+    return Object.entries(params).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), pluralForms(str, params));
+}
+
+/* {n|one|few|many}: the word form for the number n (Polish: 1 utwór, 2 utwory, 5 utworów), by
+   Intl.PluralRules of the site language; "other" (fractions) takes the last form. */
+function pluralForms(str, params) {
+    if (!str.includes('|')) return str;
+    let rules = null;
+    try { rules = new Intl.PluralRules(siteLang); } catch { /* old browser: last form */ }
+    return str.replace(/\{(\w+)\|([^}]*)\}/g, (m, k, list) => {
+        const forms = list.split('|');
+        const n = Number(String(params[k] != null ? params[k] : '').replace(/[^\d.-]/g, ''));
+        const cat = rules && Number.isFinite(n) ? rules.select(n) : 'other';
+        const i = cat === 'one' ? 0 : cat === 'few' ? 1 : forms.length - 1;
+        return forms[Math.min(i, forms.length - 1)];
+    });
 }

@@ -150,6 +150,7 @@
                 <button class="lang-pill" data-lang="fr" data-flag="fr" onclick="applyLang('fr'); toggleLangMenu(false)"><span class="flag flag--fr"></span>Français</button>
                 <button class="lang-pill" data-lang="es" data-flag="es" onclick="applyLang('es'); toggleLangMenu(false)"><span class="flag flag--es"></span>Español</button>
                 <button class="lang-pill" data-lang="de" data-flag="de" onclick="applyLang('de'); toggleLangMenu(false)"><span class="flag flag--de"></span>Deutsch</button>
+                <button class="lang-pill" data-lang="pl" data-flag="pl" onclick="applyLang('pl'); toggleLangMenu(false)"><span class="flag flag--pl"></span>Polski</button>
             </div>
         </div>
         <div class="bgm-slot" id="bgm-slot"></div>
@@ -1576,7 +1577,7 @@
      switcher picks later are lazy-loaded on demand (see js/i18n.js). -->
 <script>
 (function () {
-    var SUPPORTED = ['zh', 'zh-Hans', 'en', 'ja', 'ko', 'ru', 'fr', 'es', 'de'];
+    var SUPPORTED = ['zh', 'zh-Hans', 'en', 'ja', 'ko', 'ru', 'fr', 'es', 'de', 'pl'];
     var lang = 'zh';
     try { var s = localStorage.getItem('site_lang'); if (s && SUPPORTED.indexOf(s) >= 0) lang = s; else throw 0; }
     catch (e) {
@@ -1589,6 +1590,8 @@
         }
     }
     window.__LANG = lang;
+    // Polski starts from English (js/i18n/pl.js), so English comes first
+    if (lang === 'pl') document.write('<script src="js/i18n/en.js"><\/script>');
     document.write('<script src="js/i18n/' + lang + '.js"><\/script>');
 })();
 </script>
