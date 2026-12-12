@@ -270,7 +270,7 @@ try {
     if (PARTNO === 0) await progress('render', 0, null, skinName); // the status message shows the skin used
     const pieceOpts = PARTS > 1 ? `, parts: ${PARTS}, part: ${PARTNO}` : '';
     await evaluate(`(() => { window.__rec = { p: 0 };
-        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: ${JSON.stringify(hud)}, hudFps: 15${pieceOpts}, onPlan: (p) => { window.__rec.plan = p; }, onProgress: (q) => { window.__rec.p = q; } })
+        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 6_000_000, hud: ${JSON.stringify(hud)}, hudFps: 15${pieceOpts}, onPlan: (p) => { window.__rec.plan = p; }, onProgress: (q) => { window.__rec.p = q; } })
             .then(async (blob) => {
                 if (!blob) { window.__rec.none = true; window.__rec.done = true; return; } // a short map: this piece isn't needed
                 const b64 = async (b) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
