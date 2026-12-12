@@ -189,7 +189,7 @@ try {
 
     await progress('render', 0, null, skinName); // the status message shows the skin used
     await evaluate(`(() => { window.__rec = { p: 0 };
-        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: ${JSON.stringify(hud)}, onProgress: (q) => { window.__rec.p = q; } })
+        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: ${JSON.stringify(hud)}, hudFps: 15, onProgress: (q) => { window.__rec.p = q; } })
             .then(async (blob) => {
                 const b64 = async (b) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
                 window.__rec.video = await b64(blob); window.__rec.thumb = blob.thumb ? await b64(blob.thumb) : ''; window.__rec.done = true; })

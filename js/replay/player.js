@@ -3164,8 +3164,9 @@
                 }
                 return vbg;
             };
-            // the custom HUD's pictures: 30 a second, a few made ahead (the browser draws them side by side)
-            const HUD_FPS = 30, HUD_AHEAD = 6;
+            // the custom HUD's pictures: 30 a second (the Discord recorder asks for 15: half the work, owner 2026-12-12),
+            // a few made ahead (the browser draws them side by side)
+            const HUD_FPS = opts.hudFps === 15 ? 15 : 30, HUD_AHEAD = 6;
             const hudPics = new Map(); let hudNext = 0, lastHudPic = null;
             const hudLast = Math.floor(playSecs * HUD_FPS);
             const hudPic = (h) => {

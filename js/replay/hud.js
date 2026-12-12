@@ -2767,21 +2767,37 @@
         return vData.get(u);
     };
     let vFonts = null, vCss = null;
+    // every picture carries its fonts (an SVG picture can't use the page's); all 14 families made a picture
+    // ~1.2 MB and Chrome spent ~150 ms reading each, so only the families the parts use go in (owner 2026-12-12:
+    // a 2.5-minute replay took 13 minutes on GitHub)
+    const vFams = new Set();
+    let vFamN = 0, vUsed = null, vLastKey = null, vLastImg = null;
     async function fontCss() {
-        if (vFonts != null) return vFonts;
-        let out = '';
-        try {
-            const l = document.getElementById('hd-fonts');
-            const css = l ? await (await fetch(l.href)).text() : '';
-            // the Latin files: the parts' numbers and words (other scripts use the computer's own fonts)
-            for (const b of css.split('@font-face').filter((x) => /U\+0000-00FF/.test(x))) { const m = b.match(/url\((.*?)\)/); if (m) out += '@font-face' + b.replace(m[0], `url(${await toData(m[1])})`); }
-        } catch { /* the computer's fonts */ }
-        return (vFonts = out);
+        if (vFonts == null) {
+            vFonts = [];
+            try {
+                const l = document.getElementById('hd-fonts');
+                const css = l ? await (await fetch(l.href)).text() : '';
+                // the Latin files: the parts' numbers and words (other scripts use the computer's own fonts)
+                for (const b of css.split('@font-face').filter((x) => /U\+0000-00FF/.test(x))) {
+                    const m = b.match(/url\((.*?)\)/), fam = (b.match(/font-family:\s*['"]?([^'";]+)/) || [])[1];
+                    if (m && fam) vFonts.push({ fam: fam.trim().toLowerCase(), css: '@font-face' + b.replace(m[0], `url(${await toData(m[1])})`) });
+                }
+            } catch { /* the computer's fonts */ }
+        }
+        if (vUsed == null) vUsed = vFonts.filter((x) => vFams.has(x.fam)).map((x) => x.css).join('');
+        return vUsed;
+    }
+    // the families the parts use now; looked at again every 30 pictures (a part may show up later)
+    function noteFamilies(els) {
+        if (vFamN++ % 30) return;
+        const n = vFams.size;
+        for (const e of els) for (const x of getComputedStyle(e).fontFamily.split(',')) vFams.add(x.trim().replace(/^["']|["']$/g, '').toLowerCase());
+        if (vFams.size !== n) vUsed = null;
     }
     const KEBAB = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
     async function vPicture(W, H) {
         if (vCss == null) vCss = [...sh.querySelectorAll('style')].map((x) => x.textContent).join('\n').replace(/:host\(([^)]*)\)/g, '.hdhost$1').replace(/:host/g, '.hdhost');
-        const fc = await fontCss();
         const wrap = document.createElement('div');
         wrap.className = 'hdhost ' + root.className;
         wrap.setAttribute('style', `${root.getAttribute('style')};position:relative;inset:auto;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden`);
@@ -2790,6 +2806,8 @@
         // the same elements in the copy, in the same order
         const src = live.flatMap((c) => [c, ...c.querySelectorAll('*')]), dst = [...wrap.children].flatMap((c) => [c, ...c.querySelectorAll('*')]);
         const idx = new Map(src.map((e, i) => [e, i]));
+        noteFamilies(src);
+        const fc = await fontCss();
         // what CSS motion is doing right now, written onto the copy (the picture has no motion)
         const moving = new Map();
         for (const a of sh.getAnimations()) {
@@ -2820,11 +2838,14 @@
             if (n !== st) el.setAttribute('style', n);
         }
         const html = new XMLSerializer().serializeToString(wrap);
+        const key = fc.length + '|' + html;
+        if (key === vLastKey && vLastImg) return vLastImg; // nothing changed since the last picture
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;container-type:inline-size"><style>${fc}\n${vCss}\n*{animation:none!important;transition:none!important}</style>${html.replace(/^<div xmlns="http:\/\/www.w3.org\/1999\/xhtml"/, '<div')}</div></foreignObject></svg>`;
         // a data address: Chrome marks a canvas as unusable for video after drawing this from a blob address
         const img = new Image();
         img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         await img.decode();
+        vLastKey = key; vLastImg = img;
         return img;
     }
     const stopAll = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); edHost.remove(); stage.style.transform = ''; if (!VIDEO) document.documentElement.classList.remove('hd-editing'); const pm = document.getElementById('rp-pause'); if (pm) pm.style.visibility = '';
