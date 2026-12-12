@@ -449,7 +449,9 @@ ${tr(data.error || '', data.error_en || data.error || '')}`;
             // the event score needs the replay judged again (too much work for the Worker): the formula in words, with
             // this play's mod multiplier, and a link that opens it worked out on the website (owner 2026-12-12)
             const MULT = { HD: 1.06, HR: 1.10, DT: 1.20, NC: 1.20, FL: 1.12, EZ: 1.75 };
-            const mm = (sub.mods || []).filter((k) => MULT[k]);
+            // the same as js/event/event-score.js: catch HD with HR/DT/NC adds nothing, mania mods add nothing
+            const all = sub.mods || [];
+            const mm = sub.mode === 'mania' ? [] : all.filter((k) => MULT[k] && !(sub.mode === 'catch' && k === 'HD' && ['HR', 'DT', 'NC'].some((x) => all.includes(x))));
             const mult = mm.length ? `${mm.map((k) => `${k} ${MULT[k].toFixed(2)}`).join(' × ')} = ×${mm.reduce((a, k) => a * MULT[k], 1).toFixed(4).replace(/0+$/, '').replace(/\.(\d)$/, '.$10')}` : `×1.00 (${tr('沒有加分的 mod', 'no scoring mods')})`;
             const pow = { standard: '¹⁰', taiko: '⁵' }[sub.mode] || '';
             const link = `${L.SITE_ORIGIN}/?${test ? 'practice&' : ''}fx=${sub.replayMd5}#event`;
