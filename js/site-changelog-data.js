@@ -9,6 +9,22 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        items: [
+            {
+                zh: "伺服器活動：報名延長到第一輪結束（原本是活動開始就截止）。晚報名的人照報名當下的排名分組，錯過的輪次算 0 分。",
+                'zh-Hans': "服务器活动：报名延长到第一轮结束（原本是活动开始就截止）。晚报名的人照报名当下的排名分组，错过的轮次算 0 分。",
+                en: "Server event: sign-up now stays open until round 1 ends (it used to close at the start). Late players are grouped by their rank when they sign up; rounds they missed count as 0.",
+                ja: "サーバーイベント：参加登録を第 1 ラウンド終了まで延長しました（以前は開始時に締め切り）。遅れて登録した人は登録時のランクでグループ分けされ、参加しなかったラウンドは 0 点です。",
+                ko: "서버 이벤트: 참가 신청을 1라운드가 끝날 때까지로 늘렸어요(전에는 시작할 때 마감). 늦게 신청한 사람은 신청할 때의 랭크로 그룹이 정해지고, 놓친 라운드는 0점이에요.",
+                de: "Server-Event: Die Anmeldung bleibt jetzt bis zum Ende von Runde 1 offen (vorher schloss sie zum Start). Wer später kommt, wird nach seinem Rang bei der Anmeldung eingeteilt; verpasste Runden zählen 0.",
+                es: "Evento del servidor: la inscripción ahora sigue abierta hasta el final de la ronda 1 (antes cerraba al empezar). Quienes se inscriben tarde van al grupo de su rango al inscribirse; las rondas perdidas cuentan 0.",
+                fr: "Événement du serveur : les inscriptions restent ouvertes jusqu’à la fin de la manche 1 (avant, elles fermaient au début). Les retardataires sont placés selon leur rang à l’inscription ; les manches manquées comptent 0.",
+                ru: "Событие сервера: регистрация теперь открыта до конца 1-го раунда (раньше закрывалась на старте). Опоздавших распределяют по рангу на момент регистрации; пропущенные раунды дают 0.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         kind: 'bot',
         items: [
             {
@@ -23,15 +39,15 @@ const SITE_CHANGELOG = [
                 ru: '🎬 теперь записывает сам: бот публикует «статус записи» и отвечает видео, когда оно готово, открывать сайт не нужно (чтобы взять скин из своего браузера, осталась кнопка «Записать самому»).',
             },
             {
-                zh: '新指令 /render-skin：附上你的 .osk，bot 自動錄影時就會用你的皮膚（最多 50 MB；不附檔案可以看目前的設定）。',
-                'zh-Hans': '新指令 /render-skin：附上你的 .osk，bot 自动录像时就会用你的皮肤（最多 50 MB；不附文件可以看目前的设置）。',
-                en: 'New /render-skin: attach your .osk and the bot records your videos with your skin (up to 50 MB; without a file it shows the current one).',
-                ja: '新コマンド /render-skin：.osk を添付すると、bot の自動録画で自分のスキンが使われます（最大 50 MB。ファイルなしで現在の設定を表示）。',
-                ko: '새 명령어 /render-skin: .osk를 첨부하면 bot 자동 녹화에 내 스킨이 쓰여요(최대 50 MB, 파일 없이 쓰면 현재 설정을 보여 줘요).',
-                de: 'Neu: /render-skin – hänge deine .osk an und der Bot nimmt deine Videos mit deinem Skin auf (bis 50 MB; ohne Datei zeigt er den aktuellen).',
-                es: 'Nuevo /render-skin: adjunta tu .osk y el bot grabará tus vídeos con tu skin (hasta 50 MB; sin archivo muestra el actual).',
-                fr: 'Nouveau /render-skin : joins ton .osk et le bot enregistre tes vidéos avec ton skin (jusqu’à 50 Mo ; sans fichier, il affiche l’actuel).',
-                ru: 'Новая команда /render-skin: прикрепите свой .osk, и бот будет записывать видео с вашим скином (до 50 МБ; без файла покажет текущий).',
+                zh: "自動錄影可以用你自己的設定：在網站重播的 ⚙ 設定按「🎬 同步到 Discord 自動錄影」，四個模式的皮膚、畫面（遊戲畫面／自訂）和自訂版面都會照你的錄（要 osu! 登入、Discord 用 /link 綁同一個帳號；皮膚最多 100 MB）。也可以用新指令 /render-skin 在 Discord 直接傳 .osk，可以只設某一個模式。",
+                'zh-Hans': "自动录像可以用你自己的设置：在网站回放的 ⚙ 设置按「🎬 同步到 Discord 自动录像」，四个模式的皮肤、画面（游戏画面／自定义）和自定义版面都会照你的录（要 osu! 登录、Discord 用 /link 绑同一个账号；皮肤最多 100 MB）。也可以用新指令 /render-skin 在 Discord 直接传 .osk，可以只设某一个模式。",
+                en: "Automatic recordings can use your own settings: in the replay’s ⚙ settings on the website, “🎬 Sync to Discord auto-recording” sends your skins for all four modes, the view (in-game / custom) and your custom layouts (sign in with osu! and /link the same account; skins up to 100 MB). Or send a .osk in Discord with the new /render-skin, for one mode or all.",
+                ja: "自動録画に自分の設定を使えるようになりました：サイトのリプレイの ⚙ 設定で「🎬 Discord 自動録画に同期」を押すと、4 モードのスキン・画面（ゲーム画面／カスタム）・カスタムレイアウトがそのまま使われます（osu! でログインし、Discord で /link により同じアカウントを連携。スキンは最大 100 MB）。新コマンド /render-skin で Discord から .osk を送ることもでき、1 モードだけの設定も可能です。",
+                ko: "자동 녹화에 내 설정을 쓸 수 있어요: 사이트 리플레이의 ⚙ 설정에서 \"🎬 Discord 자동 녹화에 동기화\"를 누르면 네 모드의 스킨, 화면(게임 화면/사용자 지정), 사용자 지정 레이아웃이 그대로 쓰여요(osu! 로그인, Discord에서 /link로 같은 계정 연결; 스킨 최대 100 MB). 새 명령어 /render-skin으로 Discord에서 .osk를 바로 보낼 수도 있고, 한 모드만 설정할 수도 있어요.",
+                de: "Automatische Aufnahmen können deine eigenen Einstellungen nutzen: In den ⚙-Einstellungen des Replays auf der Website sendet „🎬 Mit Discord-Autoaufnahme synchronisieren“ deine Skins für alle vier Modi, die Ansicht (Spiel / eigene) und deine Layouts (mit osu! anmelden und dasselbe Konto per /link verknüpfen; Skins bis 100 MB). Oder schick mit dem neuen /render-skin eine .osk in Discord, für einen Modus oder alle.",
+                es: "Las grabaciones automáticas pueden usar tus propios ajustes: en los ajustes ⚙ del replay en la web, «🎬 Sincronizar con la grabación automática de Discord» envía tus skins de los cuatro modos, la vista (juego / personalizada) y tus diseños (inicia sesión con osu! y vincula la misma cuenta con /link; skins de hasta 100 MB). O envía un .osk en Discord con el nuevo /render-skin, para un modo o para todos.",
+                fr: "Les enregistrements automatiques peuvent utiliser tes propres réglages : dans les réglages ⚙ du replay sur le site, « 🎬 Synchroniser avec l’enregistrement auto Discord » envoie tes skins des quatre modes, la vue (jeu / perso) et tes dispositions (connecte-toi avec osu! et lie le même compte avec /link ; skins jusqu’à 100 Mo). Ou envoie un .osk dans Discord avec le nouveau /render-skin, pour un mode ou tous.",
+                ru: "Автозапись может использовать ваши настройки: в настройках ⚙ реплея на сайте кнопка «🎬 Синхронизировать с автозаписью Discord» отправит скины всех четырёх режимов, вид (игровой / свой) и ваши раскладки (войдите через osu! и привяжите тот же аккаунт через /link; скины до 100 МБ). Или отправьте .osk в Discord новой командой /render-skin, для одного режима или всех.",
             },
             {
                 zh: '自動錄影現在也有舊格式（.avi、.flv）的背景影片了，會先轉檔再錄。',
@@ -55,7 +71,7 @@ const SITE_CHANGELOG = [
                 en: 'Server event: NF is now optional (same score; it only keeps you from failing, since a failed play leaves no replay). stable and private servers still need ScoreV2; lazer already scores the V2 way.',
                 ja: 'サーバーイベント：NF は任意になりました（スコアは同じ。途中で落ちるとリプレイが残らないための対策です）。stable とプライベートサーバーは ScoreV2 が必須、lazer はもともと V2 のスコア計算です。',
                 ko: '서버 이벤트: NF가 선택이 되었어요(점수는 같고, 도중에 죽으면 리플레이가 남지 않아서 쓰는 것뿐이에요). stable과 사설 서버는 ScoreV2가 필수이고, lazer는 원래 V2 방식이에요.',
-                de: 'Server-Event: NF ist jetzt freiwillig (gleiche Punktzahl; es verhindert nur ein Scheitern, denn danach gibt es kein Replay). stable und private Server brauchen weiter ScoreV2; lazer wertet schon nach V2.',
+                de: 'Server-Event: NF ist jetzt freiwillig (gleiche Punktzahl; es verhindert nur, dass du failst, denn danach gibt es kein Replay). stable und private Server brauchen weiterhin ScoreV2; lazer wertet schon nach V2.',
                 es: 'Evento del servidor: NF ahora es opcional (misma puntuación; solo evita fallar, porque una partida fallida no deja replay). stable y los servidores privados siguen necesitando ScoreV2; lazer ya puntúa a la manera de V2.',
                 fr: 'Événement du serveur : NF est désormais facultatif (même score ; il évite seulement d\'échouer, car une partie échouée ne laisse pas de replay). stable et les serveurs privés exigent toujours ScoreV2 ; lazer compte déjà façon V2.',
                 ru: 'Событие сервера: NF теперь по желанию (счёт тот же; он лишь не даёт провалиться, ведь после провала нет реплея). stable и приватным серверам по-прежнему нужен ScoreV2; lazer уже считает по V2.',
@@ -708,7 +724,7 @@ const SITE_CHANGELOG = [
                 en: "The replay leaderboard shows scores and combos in the skin’s own number font; a failed replay plays the skin’s fail sound when health runs out",
                 ja: "リプレイのランキングのスコアとコンボがスキン独自の数字フォントに。失敗したリプレイでは体力がゼロになったときにスキンの失敗音が鳴ります",
                 ko: "리플레이 순위표의 점수와 콤보가 스킨 자체의 숫자 글꼴로 표시돼요. 실패한 리플레이는 체력이 0이 될 때 스킨의 실패 효과음이 나요",
-                de: "Die Replay-Rangliste zeigt Scores und Combos in der Zahlenschrift des Skins; ein gescheitertes Replay spielt den Fail-Sound des Skins, wenn die Lebensleiste leer ist",
+                de: "Die Replay-Rangliste zeigt Scores und Combos in der Zahlenschrift des Skins; ein gefailtes Replay spielt den Fail-Sound des Skins, wenn die Lebensleiste leer ist",
                 es: "La clasificación de las repeticiones muestra puntuaciones y combos con la fuente de números de la skin; una repetición fallida reproduce el sonido de fallo de la skin cuando se acaba la vida",
                 fr: "Le classement des replays affiche les scores et combos dans la police de chiffres du skin ; un replay raté joue le son d’échec du skin quand la vie tombe à zéro",
                 ru: "Таблица лидеров в реплеях показывает очки и комбо цифрами из скина; в проваленном реплее при обнулении здоровья звучит звук провала из скина",

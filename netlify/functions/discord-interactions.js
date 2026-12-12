@@ -238,15 +238,23 @@ async function startRender(interaction, origin, apiMode, scoreId, scoreIdB) {
     // automatic (as Bathbot): a recorder on GitHub Actions makes the video while a public "Render status"
     // message shows how far it is (netlify/functions/_render-status.js, worker/replay-video.js)
     const ghToken = env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
-    if (ghToken) { job.auto = true; job.lang = getLocale(); }
+    if (ghToken) {
+        job.auto = true; job.lang = getLocale();
+        // the osu! account /link names: its settings synced from the website (worker/render-settings.js)
+        const link = await getLink(userId);
+        if (link && link.osuUserId) job.osuId = String(link.osuUserId);
+    }
     try { await kv.put(`render-job:${id}`, JSON.stringify(job), { expirationTtl: 24 * 3600 }); }
     catch { return L.ephemeral(t('render_unavailable')); }
     if (ghToken) {
         const RS = require('./_render-status');
-        // the skin it will be recorded with (/render-skin), shown in the status message
-        let skin = '';
-        try { const h = env.R2_SKIN_BACKUPS && await env.R2_SKIN_BACKUPS.head(RS.skinKey(userId)); if (h) skin = (h.customMetadata && h.customMetadata.name) || 'skin'; } catch { /* the default */ }
-        const st = { step: 'score', at: Date.now(), skin };
+        // the skin it will be recorded with, when the mode is known now (else the recorder says, once the replay is open)
+        let skin;
+        const mi = MODE_INDEX[apiMode];
+        if (mi != null && env.R2_SKIN_BACKUPS) {
+            try { const RSET = require('../../worker/render-settings'); const p = RSET.pickSkin(await RSET.ownerSets(env.R2_SKIN_BACKUPS, job.osuId, userId), String(mi)); skin = p.skin ? p.skin.name : ''; } catch { /* the recorder says */ }
+        }
+        const st = { step: 'score', at: Date.now(), ...(skin !== undefined ? { skin } : {}) };
         await kv.put(RS.statusKey(id), JSON.stringify(st), { expirationTtl: 24 * 3600 }).catch(() => {});
         const lang = job.lang;
         const noStart = t('rs_nostart');
@@ -315,44 +323,72 @@ async function cmdVersus(options, interaction, origin) {
     return startRender(interaction, origin, a.mode || b.mode || '', a.id, b.id);
 }
 
-/* /render-skin: the skin the automatic recorder (🎬, scripts/render-job.mjs) uses for this Discord user.
-   With a .osk attached it is kept in R2_SKIN_BACKUPS (one per user, replaced each time); remove:True
-   deletes it (the default skin again); with neither it says which skin is set. Private answers only. */
+/* /render-skin: the skin the automatic recorder (🎬, scripts/render-job.mjs) uses for this Discord user, per
+   mode (mode: one of osu / taiko / fruits / mania; none = all four). Kept with the website's synced
+   settings (worker/render-settings.js, owner dc-{discord id}); per mode, whichever was changed last is used.
+   With a .osk it is saved; remove:True records with the default skin; with neither it lists what each
+   mode uses. Private answers only. */
+const MODE_INDEX = { osu: 0, taiko: 1, fruits: 2, mania: 3 };
+const MODE_LABEL = ['osu!', 'osu!taiko', 'osu!catch', 'osu!mania'];
+const RSK_MAX = 50 * 1024 * 1024;
 async function cmdRenderSkin(options, interaction) {
     const env = getEnv() || {};
     const bucket = env.R2_SKIN_BACKUPS;
     if (!bucket) return L.ephemeral(t('rsk_fail'));
-    const RS = require('./_render-status');
-    const key = RS.skinKey(L.invokerId(interaction));
+    const RSET = require('../../worker/render-settings');
+    const uid = L.invokerId(interaction);
+    const owner = `dc-${uid}`;
     const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
-    if (L.optVal(options, 'remove')) {
-        await bucket.delete(key).catch(() => {});
-        return L.ephemeral(t('rsk_removed'));
-    }
+    const modeOpt = L.optVal(options, 'mode');
+    const targets = modeOpt != null && MODE_INDEX[modeOpt] != null ? [String(MODE_INDEX[modeOpt])] : RSET.MODES;
+    const modesText = () => (targets.length === 4 ? t('rsk_all_modes') : MODE_LABEL[targets[0]]);
     const attId = L.optVal(options, 'file');
     const att = attId && interaction.data && interaction.data.resolved && interaction.data.resolved.attachments && interaction.data.resolved.attachments[attId];
+
+    if (L.optVal(options, 'remove')) {
+        const set = (await RSET.readSet(bucket, owner)) || { modes: {} };
+        const now = Date.now();
+        for (const m of targets) set.modes[m] = { none: true, at: now };
+        set.at = now;
+        await RSET.writeSet(bucket, owner, set);
+        await RSET.prune(bucket, owner, set).catch(() => {});
+        return L.ephemeral(t('rsk_removed', { modes: modesText() }));
+    }
     if (!att) {
-        const h = await bucket.head(key).catch(() => null);
-        if (!h) return L.ephemeral(t('rsk_none'));
-        return L.ephemeral(t('rsk_current', { n: (h.customMetadata && h.customMetadata.name) || 'skin', size: mb(h.size), date: `<t:${Math.floor(h.uploaded.getTime() / 1000)}:d>` }));
+        const link = await getLink(uid);
+        const sets = await RSET.ownerSets(bucket, link && link.osuUserId, uid);
+        const lines = RSET.MODES.map((m) => {
+            const p = RSET.pickSkin(sets, m);
+            const name = p.skin ? `**${p.skin.name}**` : t('rsk_default');
+            return `${MODE_LABEL[m]}：${name}${p.from ? ` · ${t(p.from === 'site' ? 'rsk_src_site' : 'rsk_src_discord')}` : ''}`;
+        });
+        return L.ephemeral(`${t('rsk_list_title')}\n${lines.join('\n')}\n\n${t('rsk_list_hint')}`);
     }
     if (!/\.(osk|zip)$/i.test(att.filename || '')) return L.ephemeral(t('rsk_bad'));
-    if (att.size > RS.MAX_SKIN) return L.ephemeral(t('rsk_big', { max: RS.MAX_SKIN / 1048576 }));
+    if (att.size > RSK_MAX) return L.ephemeral(t('rsk_big', { max: RSK_MAX / 1048576 }));
     // downloading up to 50 MB takes longer than Discord's 3 s: answer "thinking…", then edit it
     const lang = getLocale();
     const tr = (k, v) => runWithLocale(() => { setLocale(lang); return t(k, v); });
+    const modesNow = modesText();
     const work = (async () => {
         let msg;
         try {
             const r = await fetch(att.url);
             if (!r.ok) throw new Error(`download ${r.status}`);
             const buf = new Uint8Array(await r.arrayBuffer());
-            if (buf.length > RS.MAX_SKIN) msg = tr('rsk_big', { max: RS.MAX_SKIN / 1048576 });
+            if (buf.length > RSK_MAX) msg = tr('rsk_big', { max: RSK_MAX / 1048576 });
             else if (buf[0] !== 0x50 || buf[1] !== 0x4b) msg = tr('rsk_bad'); // a zip starts with "PK"
             else {
+                const sha = Buffer.from(await crypto.subtle.digest('SHA-256', buf)).toString('hex');
                 const name = String(att.filename).replace(/\.(osk|zip)$/i, '').replace(/[*_~`|<>@#]/g, '').trim().slice(0, 80) || 'skin';
-                await bucket.put(key, buf, { httpMetadata: { contentType: 'application/zip' }, customMetadata: { name } });
-                msg = tr('rsk_saved', { n: name, size: mb(buf.length) });
+                if (!(await bucket.head(RSET.skinPath(owner, sha)))) await bucket.put(RSET.skinPath(owner, sha), buf, { httpMetadata: { contentType: 'application/zip' } });
+                const set = (await RSET.readSet(bucket, owner)) || { modes: {} };
+                const now = Date.now();
+                for (const m of targets) set.modes[m] = { sha, name, size: buf.length, at: now };
+                set.at = now;
+                await RSET.writeSet(bucket, owner, set);
+                await RSET.prune(bucket, owner, set).catch(() => {});
+                msg = tr('rsk_saved', { n: name, size: mb(buf.length), modes: modesNow });
             }
         } catch (e) { console.log('render-skin:', e && e.message); msg = tr('rsk_fail'); }
         await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {

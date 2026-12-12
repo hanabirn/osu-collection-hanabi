@@ -27,6 +27,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 
 const jobKey = (id) => `render-job:${id}`;
 const RS = require('../netlify/functions/_render-status');
+const RSET = require('./render-settings');
 
 /* The automatic recorder (.github/workflows/render.yml on main) proves itself with GitHub's own OIDC
    token (RS256, checked against GitHub's published keys): no password to keep anywhere. */
@@ -252,11 +253,21 @@ async function serveRenderApi(request, env, url) {
     const uploadId = job.uploads[who] || (who === 'web' ? job.uploadId : null);
 
     // the presser's recording skin (/render-skin, discord-interactions.js), for the recorder only
+    // settings: the view and the custom HUD layouts synced from the website (render-settings.js), before the page opens
+    if (action === 'settings' && request.method === 'GET') {
+        if (!recorder) return json(403, { error: 'Recorder only' });
+        const set = env.R2_SKIN_BACKUPS && job.osuId ? await RSET.readSet(env.R2_SKIN_BACKUPS, `osu-${job.osuId}`) : null;
+        return json(200, { prefs: (set && set.prefs) || null, layouts: (set && set.layouts) || null });
+    }
+    // skin&mode=N: the skin for the replay's mode (the website's or /render-skin's, whichever changed last)
     if (action === 'skin' && request.method === 'GET') {
         if (!recorder) return json(403, { error: 'Recorder only' });
-        const obj = env.R2_SKIN_BACKUPS && job.userId ? await env.R2_SKIN_BACKUPS.get(RS.skinKey(job.userId)) : null;
+        const m = String(url.searchParams.get('mode') || '');
+        if (!env.R2_SKIN_BACKUPS || !RSET.MODES.includes(m)) return new Response(null, { status: 204 });
+        const { skin } = RSET.pickSkin(await RSET.ownerSets(env.R2_SKIN_BACKUPS, job.osuId, job.userId), m);
+        const obj = skin ? await env.R2_SKIN_BACKUPS.get(RSET.skinPath(skin.owner, skin.sha)) : null;
         if (!obj) return new Response(null, { status: 204 });
-        return new Response(obj.body, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(obj.size), 'X-Skin-Name': encodeURIComponent((obj.customMetadata && obj.customMetadata.name) || '') } });
+        return new Response(obj.body, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(obj.size), 'X-Skin-Name': encodeURIComponent(skin.name || '') } });
     }
     // the recorder's progress → the status message
     if (action === 'progress' && request.method === 'POST') {
@@ -267,6 +278,7 @@ async function serveRenderApi(request, env, url) {
         st.step = RS.STEPS.includes(d.step) ? d.step : st.step || 'score';
         st.pct = typeof d.pct === 'number' ? Math.max(0, Math.min(1, d.pct)) : null;
         st.error = d.error ? String(d.error).slice(0, 200) : null;
+        if (typeof d.skin === 'string') st.skin = d.skin.slice(0, 80); // the recorder says which skin it used
         st.at = Date.now();
         await saveStatus(env, id, st);
         await editStatus(env, job, id, st, origin);

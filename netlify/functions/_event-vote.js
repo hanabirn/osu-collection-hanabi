@@ -66,8 +66,8 @@ function announcement(votes, best) {
         list,
         tie ? 'It was a tie, so the later day wins. · 平手，所以選比較晚的那天。' : '',
         '',
-        `Sign up on the website before it starts (no need to be in this server): <${SITE}/#event>`,
-        `在網站報名，活動開始時截止（不用加入伺服器也能參加）：<${SITE}/#event>`,
+        `Sign up on the website until round 1 ends, ${md(start + 3 * 86400000 - 1)} 23:59 UTC (no need to be in this server): <${SITE}/#event>`,
+        `在網站報名，到第一輪結束（${md(start + 3 * 86400000 - 1)} 23:59 UTC）為止（不用加入伺服器也能參加）：<${SITE}/#event>`,
     ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
 }
 

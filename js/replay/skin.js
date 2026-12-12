@@ -753,6 +753,15 @@
             return v && v.blob ? loadSkin(v.blob, v.name) : null;
         } catch { return null; }
     }
+    // the mode's skin file as it was saved ({ blob, name }), or null for the default (js/replay/render-sync.js)
+    async function savedSkinRaw(mode) {
+        try {
+            let v = await idb('readonly', (s) => s.get(`mode-${mode}`));
+            if (v && v.none) return null;
+            if (!v) v = await idb('readonly', (s) => s.get('current'));
+            return v && v.blob ? { blob: v.blob, name: v.name || 'skin' } : null;
+        } catch { return null; }
+    }
     async function clearSkin(mode) {
         try {
             if (mode == null) await idb('readwrite', (s) => s.delete('current'));
@@ -760,5 +769,5 @@
         } catch { /* nothing saved */ }
     }
 
-    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, clearSkin, columnType, splitStages, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
+    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, savedSkinRaw, clearSkin, columnType, splitStages, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
 })();

@@ -3,7 +3,9 @@
 
    Opens the site in a headless Chrome, loads the job's replay (js/replay/render-job.js
    replayRenderLoad), records it with the site's own recorder (js/replay/player.js renderVideo,
-   720p60, the in-game HUD, the presser's /render-skin skin or the default), turns the sound into AAC with ffmpeg (Chrome on Linux
+   720p60, with the presser's own settings when they synced them from the website or set a skin with
+   /render-skin (worker/render-settings.js: the skin per mode, 遊戲畫面 or 自訂 and its layout), else the
+   default skin and the in-game HUD), turns the sound into AAC with ffmpeg (Chrome on Linux
    can only make Opus; phones want AAC), and uploads it through the same API the visitor's browser
    uses (worker/replay-video.js), which posts it in Discord. Each step is reported back, and the bot
    edits its "Render status" message. A background video browsers can't play (.avi, .flv) is turned
@@ -52,9 +54,9 @@ async function ffmpegReady(maxSecs = 180) {
     try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; }
 }
 let step = 'score', lastSent = 0, lastPct = -1;
-async function progress(s, pct, error) {
+async function progress(s, pct, error, skin) {
     step = s;
-    try { await api('action=progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: s, pct: pct ?? null, error: error || null }) }); lastSent = Date.now(); }
+    try { await api('action=progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: s, pct: pct ?? null, error: error || null, ...(skin != null ? { skin } : {}) }) }); lastSent = Date.now(); }
     catch (e) { log('progress not sent:', e.message); }
 }
 
@@ -152,9 +154,23 @@ try {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('site_lang', 'en'); } catch (e) {}" });
     await send('Runtime.addBinding', { name: '__recVideo' });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_CONVERT });
+    // the presser's view and custom layouts, synced from the website: into this browser's storage before the site reads it
+    const settings = await api('action=settings').catch((e) => { log('no settings:', e.message); return {}; });
+    const hud = settings.prefs && settings.prefs.hud === 'custom' ? 'custom' : 'game';
+    if (settings.prefs || settings.layouts) {
+        const items = { ...(settings.prefs ? { osu_replay_prefs_v1: JSON.stringify({ ...settings.prefs, muted: false, volume: 1 }) } : {}) };
+        for (const [m, v] of Object.entries(settings.layouts || {})) items[`hd-layouts-v1-mode${m}`] = v;
+        await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { for (const [k, v] of Object.entries(${JSON.stringify(items)})) localStorage.setItem(k, v); } catch (e) {}` });
+        log('settings: view', hud, 'layouts for modes', Object.keys(settings.layouts || {}).join(',') || 'none');
+    }
     if (process.env.RENDER_PAGE_PATCH) await send('Page.addScriptToEvaluateOnNewDocument', { source: process.env.RENDER_PAGE_PATCH }); // testing only
     await send('Page.navigate', { url: `${SITE}/?rec=1` });
-    for (let i = 0; i < 100; i++) { await sleep(300); if (await evaluate('typeof window.replayRenderLoad === "function" && typeof window.loadReplayFromScore === "function"')) break; }
+    // the site's offline cache (js/pwa.js) installs in this fresh browser and then reloads the page once: wait for that
+    // (the page is in charge of the cache) before opening the replay, or the reload cuts the loading off
+    const ready = 'typeof window.replayRenderLoad === "function" && typeof window.loadReplayFromScore === "function"';
+    for (let i = 0; i < 100; i++) { await sleep(300); if (await evaluate(ready).catch(() => false)) break; }
+    for (let i = 0; i < 40; i++) { await sleep(250); if (await evaluate('!("serviceWorker" in navigator) || !!navigator.serviceWorker.controller').catch(() => false)) break; }
+    for (let i = 0; i < 100; i++) { await sleep(300); if (await evaluate(ready).catch(() => false)) break; }
     await sleep(2000); // the site's own start-up (lazy scripts, language)
     log('site loaded');
 
@@ -162,18 +178,18 @@ try {
     if (!meta) { log('already recorded (the visitor’s own browser?)'); process.exit(0); }
     log('replay loaded:', meta.title, `[${meta.version}]`, meta.player);
 
-    // the presser's own skin, when they set one with /render-skin (worker/replay-video.js action=skin)
+    // the presser's skin for this mode, from the website or /render-skin (worker/replay-video.js action=skin)
     const skinName = await evaluate(`(async () => {
-        const r = await fetch(${JSON.stringify(`${API}&action=skin`)}, { headers: { Authorization: 'Bearer ' + ${JSON.stringify(await oidc())} } });
+        const r = await fetch(${JSON.stringify(`${API}&action=skin&mode=`)} + ${Number(meta.mode) || 0}, { headers: { Authorization: 'Bearer ' + ${JSON.stringify(await oidc())} } });
         if (r.status !== 200) return '';
         const name = decodeURIComponent(r.headers.get('X-Skin-Name') || '') || 'skin';
         return (await window.replayApplySkinFile(new File([await r.blob()], name + '.osk'), false)) || '';
     })()`).catch((e) => { log('skin not used:', e.message); return ''; });
     if (skinName) { log('skin:', skinName); meta = await evaluate('window.replayCurrentMeta()'); }
 
-    await progress('render', 0);
+    await progress('render', 0, null, skinName); // the status message shows the skin used
     await evaluate(`(() => { window.__rec = { p: 0 };
-        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: 'game', onProgress: (q) => { window.__rec.p = q; } })
+        window.replayRenderVideo({ width: 1280, height: 720, bitrate: 3_500_000, hud: ${JSON.stringify(hud)}, onProgress: (q) => { window.__rec.p = q; } })
             .then(async (blob) => {
                 const b64 = async (b) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
                 window.__rec.video = await b64(blob); window.__rec.thumb = blob.thumb ? await b64(blob.thumb) : ''; window.__rec.done = true; })

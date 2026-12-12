@@ -114,6 +114,7 @@
     /* ---------- time ---------- */
     const roundStart = (r) => S.data.start + (r - 1) * S.data.roundDays * 86400000;
     const roundEnd = (r) => roundStart(r + 1) - 1;
+    const signupEnd = () => roundEnd(1); // the last moment of sign-up: the end of round 1
     function left(t) {
         const s = Math.max(0, Math.floor((t - nowT()) / 1000));
         const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
@@ -397,15 +398,16 @@
     function signupBlock() {
         const u = authed();
         const d = S.data;
-        const open = d.test || nowT() < d.start; // sign-up closes when the event starts (owner 2026-12-10); the test round never closes
+        const end = signupEnd(); // sign-up stays open until round 1 ends (owner 2026-12-12); the test round never closes
+        const open = d.test || nowT() <= end;
         const due = open && tbd() ? `<div class="ev-due ev-due-tbd">🗳️ ${L(`開始日期投票中：到 Discord 伺服器的 <a href="${VOTE_CHANNEL}" target="_blank" rel="noopener">#announcement</a> 投票，下面的日期都是暫定`, `Vote for the start day in the Discord server's <a href="${VOTE_CHANNEL}" target="_blank" rel="noopener">#announcement</a>; the dates below are not final`)}</div>`
-            : open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${d.start}">${left(d.start)}</b><small>${L(`截止：${day(d.start)} 00:00 (UTC)，也就是活動開始的時候`, `${day(d.start)}, 00:00 UTC, when the event starts`)}</small></div>` : '';
+            : open && !d.test ? `<div class="ev-due">⏳ ${L('距離報名截止還有', 'Sign-up closes in')} <b data-left="${end + 1}">${left(end + 1)}</b><small>${L(`截止：${day(end)} 23:59 (UTC)，也就是第一輪結束的時候`, `${day(end)}, 23:59 UTC, when round 1 ends`)}</small></div>` : '';
         const head = (sub) => `<div class="ev-ptitle">✍️ ${L('報名參加', 'Sign up')}<span>${sub}</span></div>${due}`;
         if (nowT() > roundEnd(d.rounds)) return `<div class="ev-panel ev-signup-big">${head('')}<div class="ev-signup">${L('第一期已經結束，下一期再見！', 'Season 1 is over. See you next season!')}</div></div>`;
         if (!open) {
             const mine = (S.mine && S.mine.modes) || {};
             const list = MODES.filter((m) => mine[m.key]).map((m) => `${m.label} · ${groupName(m.key, mine[m.key].group)}`).join('、');
-            return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(d.start)} 00:00 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
+            return `<div class="ev-panel ev-signup-big closed">${head('')}<div class="ev-signup ev-signup-row"><div><b>${L('第一期報名已經截止', 'Sign-up for season 1 has closed')}</b>（${day(end)} 23:59 UTC）。${list ? L(`你報名了：${list}`, `You are in: ${list}`) : L('下一期開放報名時會在這裡公布。', 'Sign-up for the next season will open here.')}</div>
               ${list ? `<button class="ev-btn pink" data-view="pool" style="margin-left:auto">${L('去本輪圖池交成績', 'Go to this round and hand in')} →</button>` : ''}</div>${list ? `<div class="ev-signup">${altBlock()}</div>` : ''}</div>`;
         }
         // signed out: one slim bar (owner 2026-12-11, option A: the rules fit one screen)
@@ -494,7 +496,7 @@
     function dropZone() {
         const d = S.data;
         const ok = d.now && authed() && S.mine && S.mine.modes && S.mine.modes[S.mode];
-        const closed = !d.test && nowT() >= d.start; // the test round's sign-up never closes
+        const closed = !d.test && nowT() > signupEnd(); // the test round's sign-up never closes
         const why = !d.now ? L('回合開放時才能交成績', 'You can hand in replays while a round is open')
             : !authed() ? L('登入並報名後才能交成績', 'Sign in and sign up to hand in replays')
             : closed ? L(`你沒有報名 ${MODES.find((m) => m.key === S.mode).label}（報名已經截止）`, `You are not signed up for ${MODES.find((m) => m.key === S.mode).label} (sign-up has closed)`)
@@ -753,7 +755,7 @@
     // the four rule columns (流程, 規則, 計分, 獎品), placeholders filled in
     function infoCols(T) {
         const app = APP_OUT ? L(`（Windows，<a href="${APP_URL}">免費下載</a>）`, ` (Windows, <a href="${APP_URL}">free download</a>)`) : L('（即將推出）', ' (coming soon)');
-        const html = T.cols.split('{START}').join(startDay()).split('{APP_ZH}').join(app).split('{APP_EN}').join(app).split('{APP}').join(app)
+        const html = T.cols.split('{START}').join(startDay()).split('{SIGNUP_END}').join(day(signupEnd())).split('{APP_ZH}').join(app).split('{APP_EN}').join(app).split('{APP}').join(app)
             .split('{MULT}').join(T.mult ? MULT_TABLE(T.mult) : '');
         return html.split('<div class="ev-col">').filter((x) => x.trim()).map((x) => '<div class="ev-col">' + x);
     }
@@ -795,7 +797,7 @@
     const INFO_ZH = {
         sub: 'osu!、Taiko、Catch、Mania 四個模式各自比，可以同時報名好幾個模式',
         cols: `<div class="ev-col"><h3>🗓️ 流程</h3><ol>
-            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的<b>官方 osu! 排名</b>分組（Akatsuki、Mamestagram 的排名不算）：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名在活動開始時（{START} 00:00 UTC）截止</b>，之後不能再報名。截止時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名。</li>
+            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的<b>官方 osu! 排名</b>分組（Akatsuki、Mamestagram 的排名不算）：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名到第一輪結束（{SIGNUP_END} 23:59 UTC）為止</b>，之後不能再報名；晚報名的人照報名當下的排名分組，錯過的輪次算 0 分。活動開始時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名（之後才報名的人也一樣）。</li>
             <li><b>不用加入 Discord 伺服器</b>：在網站報名就能參加，交成績也可以全部在網站或 App 完成。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
@@ -841,7 +843,7 @@
     const INFO_EN = {
         sub: 'osu!, Taiko, Catch and Mania are separate contests; you can sign up for several',
         cols: `<div class="ev-col"><h3>🗓️ How it runs</h3><ol>
-            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your <b>official osu! rank</b> in that mode when you sign up (Akatsuki and Mamestagram ranks do not count): osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up closes when the event starts ({START}, 00:00 UTC)</b>. If a group has fewer than 3 players by then, they play the other group\u0027s pool all season and are ranked with it.</li>
+            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your <b>official osu! rank</b> in that mode when you sign up (Akatsuki and Mamestagram ranks do not count): osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up is open until round 1 ends ({SIGNUP_END}, 23:59 UTC)</b>, not after; late players are grouped by their rank when they sign up, and rounds they missed count as 0. If a group has fewer than 3 players when the event starts, they play the other group\u0027s pool all season and are ranked with it (so do players who join later).</li>
             <li><b>No need to join the Discord server</b>: sign up on the website and you are in; you can hand in everything on the website or in the app.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>

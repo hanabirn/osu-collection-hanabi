@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "2de3ac4499",
+  "cols": "c5e5dff61b",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -52,7 +52,7 @@
   "sub": "osu!, Taiko, Catch y Mania son competiciones aparte; puedes inscribirte en varios",
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Cómo va</h3><ol>",
-   "            <li><b>Inscripción</b>: inicia sesión con tu cuenta de osu! y elige tus modos. Tu grupo depende de tu <b>rango oficial de osu!</b> en ese modo al inscribirte (los rangos de Akatsuki y Mamestagram no cuentan): osu! / Mania 1–4 cifras o 5–7 cifras; Taiko / Catch 1–3 cifras o 4–7 cifras (lo buscamos por ti; sin rango vas a 5–7 cifras (Taiko / Catch: 4–7 cifras), y la ventana de inscripción te lo dice antes). <b>La inscripción cierra al empezar el evento ({START}, 00:00 UTC)</b>. Si para entonces un grupo tiene menos de 3 jugadores, juegan el pool del otro grupo toda la temporada y se clasifican con él.</li>",
+   "            <li><b>Inscripción</b>: inicia sesión con tu cuenta de osu! y elige tus modos. Tu grupo depende de tu <b>rango oficial de osu!</b> en ese modo al inscribirte (los rangos de Akatsuki y Mamestagram no cuentan): osu! / Mania 1–4 cifras o 5–7 cifras; Taiko / Catch 1–3 cifras o 4–7 cifras (lo buscamos por ti; sin rango vas a 5–7 cifras (Taiko / Catch: 4–7 cifras), y la ventana de inscripción te lo dice antes). <b>La inscripción está abierta hasta el final de la ronda 1 ({SIGNUP_END}, 23:59 UTC)</b>, no después; quienes se inscriben tarde van al grupo de su rango al inscribirse, y las rondas que se perdieron cuentan 0. Si al empezar el evento un grupo tiene menos de 3 jugadores, juegan el pool del otro grupo toda la temporada y se clasifican con él (también quienes se inscriban después).</li>",
    "            <li><b>No hace falta unirse al servidor de Discord</b>: inscríbete en la web y ya participas; puedes enviarlo todo desde la web o la app.</li>",
    "            <li><b>7 rondas</b>: Calentamiento → Dieciseisavos → Octavos → Cuartos de final → Semifinales → Final → Gran final. Los nombres solo indican que cada ronda es más difícil que la anterior: los mapas vienen de la misma fase de torneos reales. Nadie queda eliminado; todos juegan las 7.</li>",
    "            <li><b>3 días por ronda</b>: abre el día 1 a las 00:00 UTC, cierra el día 3 a las 23:59 UTC, y la siguiente empieza enseguida.</li>",
@@ -175,7 +175,6 @@
   "目前活動分數": "puntuación del evento hasta ahora",
   "已打": "jugados",
   "距離報名截止還有": "La inscripción cierra en",
-  "截止：{0} 00:00 (UTC)，也就是活動開始的時候": "Cierre: {0} 00:00 (UTC), al empezar el evento",
   "報名參加": "Inscribirse",
   "第一期已經結束，下一期再見！": "La temporada 1 terminó. ¡Nos vemos la próxima!",
   "第一期報名已經截止": "La inscripción para la temporada 1 está cerrada",
@@ -343,6 +342,7 @@
   "選一天": "(uno de estos días)",
   "日期都是暫定（開始日期投票中）· ": "Fechas no definitivas (se vota el día de inicio) · ",
   "開始日期投票中 · {0} UTC 公布 · 同票選比較晚的那天": "Votación del inicio · resultado {0} UTC · empate: el día más tardío",
-  "開始日期投票中：到 Discord 伺服器的 <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> 投票，下面的日期都是暫定": "Vota el día de inicio en <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> del servidor de Discord; las fechas de abajo son provisionales"
+  "開始日期投票中：到 Discord 伺服器的 <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> 投票，下面的日期都是暫定": "Vota el día de inicio en <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> del servidor de Discord; las fechas de abajo son provisionales",
+  "截止：{0} 23:59 (UTC)，也就是第一輪結束的時候": "Cierre: {0} 23:59 (UTC), al terminar la ronda 1"
  }
 }

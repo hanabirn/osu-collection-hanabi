@@ -22,7 +22,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       # the job id stays out of the public logs
       - name: Hide the job id

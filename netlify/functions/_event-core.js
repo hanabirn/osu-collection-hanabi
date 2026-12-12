@@ -173,7 +173,7 @@ function modProblem(slot, mode, bits) {
    decision 2026-12-10). The two groups play different pools, so this is
    settled once, when round 1 opens, from who had signed up before then:
    the small group's players play the other group's pool all season and are
-   ranked with it (sign-up closes at the start, so nobody joins later). If both groups are under 3, everyone goes to the bigger one
+   ranked with it (counting only those in before the start: sign-up stays open through round 1, and later players follow the merge). If both groups are under 3, everyone goes to the bigger one
    (A on a tie). Before the start nothing is merged.
    roster: { <id>: { modes: { <mode>: { group, at } } } } (roster.json). */
 const MIN_GROUP = 3;

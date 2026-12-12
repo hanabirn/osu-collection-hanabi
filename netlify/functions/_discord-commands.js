@@ -66,7 +66,8 @@ const LOC = {
     opt_submit_replay: { en: 'Your replay file (.osr)', 'zh-TW': '你的重播檔（.osr）', 'zh-CN': '你的回放文件（.osr）', ja: 'リプレイファイル（.osr）', fr: 'Ton fichier replay (.osr)', de: 'Deine Replay-Datei (.osr)', ru: 'Файл реплея (.osr)', 'es-ES': 'Tu archivo de replay (.osr)', ko: '리플레이 파일(.osr)' },
     opt_submit_test: { en: 'Owner only: the test round', 'zh-TW': '只有站長：測試回合', 'zh-CN': '仅站长：测试回合', ja: '管理者のみ：テストラウンド', fr: 'Propriétaire seulement : manche de test', de: 'Nur Betreiber: Testrunde', ru: 'Только владелец: тестовый раунд', 'es-ES': 'Solo el dueño: ronda de prueba', ko: '운영자 전용: 테스트 라운드' },
     cmd_render_skin: { en: "The skin the bot records your 🎬 videos with (attach a .osk)", 'zh-TW': "bot 幫你錄 🎬 影片時用的皮膚（附上 .osk）", 'zh-CN': "bot 帮你录 🎬 视频时用的皮肤（附上 .osk）", ja: "bot が 🎬 動画を録画するときのスキン（.osk を添付）", fr: "Le skin avec lequel le bot enregistre tes vidéos 🎬 (joins un .osk)", de: "Der Skin für deine 🎬-Videos vom Bot (.osk anhängen)", ru: "Скин для ваших 🎬-видео от бота (прикрепите .osk)", 'es-ES': "El skin con el que el bot graba tus vídeos 🎬 (adjunta un .osk)", ko: "bot이 🎬 영상을 녹화할 때 쓸 스킨(.osk 첨부)" },
-    opt_render_skin_file: { en: "Your skin file (.osk); leave out to see the current one", 'zh-TW': "你的皮膚檔（.osk）；不附就顯示目前的", 'zh-CN': "你的皮肤文件（.osk）；不附就显示目前的", ja: "スキンファイル（.osk）。省略すると現在のスキンを表示", fr: "Ton fichier de skin (.osk) ; sans fichier, affiche l’actuel", de: "Deine Skin-Datei (.osk); ohne Datei wird der aktuelle gezeigt", ru: "Файл скина (.osk); без файла — показать текущий", 'es-ES': "Tu archivo de skin (.osk); sin archivo muestra el actual", ko: "스킨 파일(.osk). 비워 두면 현재 스킨을 보여 줘요" },
+    opt_render_skin_file: { en: "Your skin file (.osk, up to 50 MB); leave out to see your skins", 'zh-TW': "你的皮膚檔（.osk，最多 50 MB）；不附就列出目前的", 'zh-CN': "你的皮肤文件（.osk，最多 50 MB）；不附就列出目前的", ja: "スキンファイル（.osk、最大 50 MB）。省略すると現在の設定を表示", fr: "Ton fichier de skin (.osk, 50 Mo max) ; sans fichier, liste tes skins", de: "Deine Skin-Datei (.osk, bis 50 MB); ohne Datei werden deine Skins gezeigt", ru: "Файл скина (.osk, до 50 МБ); без файла — список ваших скинов", 'es-ES': "Tu archivo de skin (.osk, hasta 50 MB); sin archivo muestra tus skins", ko: "스킨 파일(.osk, 최대 50 MB). 비워 두면 현재 스킨 목록" },
+    opt_render_skin_mode: { en: "Only for this mode (leave out: all four)", 'zh-TW': "只設這個模式（不選：四個模式都套用）", 'zh-CN': "只设这个模式（不选：四个模式都套用）", ja: "このモードだけ（省略：全モード）", fr: "Seulement ce mode (sans : les quatre)", de: "Nur dieser Modus (ohne: alle vier)", ru: "Только этот режим (без него — все четыре)", 'es-ES': "Solo este modo (sin él: los cuatro)", ko: "이 모드만(비우면 네 모드 모두)" },
     opt_render_skin_remove: { en: "Go back to the default skin", 'zh-TW': "改回預設皮膚", 'zh-CN': "改回默认皮肤", ja: "デフォルトスキンに戻す", fr: "Revenir au skin par défaut", de: "Zurück zum Standard-Skin", ru: "Вернуть стандартный скин", 'es-ES': "Volver al skin por defecto", ko: "기본 스킨으로 되돌리기" },
     opt_follow_query: { en: 'Publisher name or collection ID', 'zh-TW': '發佈者名稱或收藏 ID', 'zh-CN': '发布者名称或收藏 ID', ja: '発行者名またはコレクション ID', fr: "Nom d'auteur ou ID de collection", de: 'Name oder Sammlungs-ID des Erstellers', ru: 'Имя автора или ID коллекции', 'es-ES': 'Nombre del autor o ID de la colección', ko: '게시자 이름 또는 컬렉션 ID' },
 };
@@ -109,7 +110,11 @@ const commands = [
     },
     {
         name: 'render-skin', ...d('cmd_render_skin'),
-        options: [{ type: 11, name: 'file', required: false, ...d('opt_render_skin_file') }, { type: 5, name: 'remove', required: false, ...d('opt_render_skin_remove') }],
+        options: [
+            { type: 11, name: 'file', required: false, ...d('opt_render_skin_file') },
+            { type: 3, name: 'mode', required: false, ...d('opt_render_skin_mode'), choices: [{ name: 'osu!', value: 'osu' }, { name: 'osu!taiko', value: 'taiko' }, { name: 'osu!catch', value: 'fruits' }, { name: 'osu!mania', value: 'mania' }] },
+            { type: 5, name: 'remove', required: false, ...d('opt_render_skin_remove') },
+        ],
     },
     {
         name: 'mappool', ...d('cmd_mappool'),

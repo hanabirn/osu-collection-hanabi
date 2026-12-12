@@ -44,7 +44,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "2de3ac4499",
+  "cols": "c5e5dff61b",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -52,7 +52,7 @@
   "sub": "osu!, Taiko, Catch und Mania sind getrennte Wettbewerbe; du kannst dich für mehrere anmelden",
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Ablauf</h3><ol>",
-   "            <li><b>Anmeldung</b>: Melde dich mit deinem osu!-Konto an und wähle deine Modi. Deine Gruppe richtet sich nach deinem <b>offiziellen osu!-Rang</b> in diesem Modus bei der Anmeldung (Ränge auf Akatsuki und Mamestagram zählen nicht): osu! / Mania 1–4-stellig oder 5–7-stellig; Taiko / Catch 1–3-stellig oder 4–7-stellig (wird für dich nachgeschlagen; ohne Rang kommst du in 5–7-stellig (Taiko / Catch: 4–7-stellig), und das Anmeldefenster sagt es dir vorher). <b>Die Anmeldung schließt zum Start des Events ({START}, 00:00 UTC)</b>. Hat eine Gruppe dann weniger als 3 Spieler, spielen sie die ganze Saison den Pool der anderen Gruppe und werden mit ihr gewertet.</li>",
+   "            <li><b>Anmeldung</b>: Melde dich mit deinem osu!-Konto an und wähle deine Modi. Deine Gruppe richtet sich nach deinem <b>offiziellen osu!-Rang</b> in diesem Modus bei der Anmeldung (Ränge auf Akatsuki und Mamestagram zählen nicht): osu! / Mania 1–4 digit oder 5–7 digit; Taiko / Catch 1–3 digit oder 4–7 digit (wird für dich nachgeschlagen; ohne Rang kommst du in 5–7 digit (Taiko / Catch: 4–7 digit), und das Anmeldefenster sagt es dir vorher). <b>Die Anmeldung ist bis zum Ende von Runde 1 offen ({SIGNUP_END}, 23:59 UTC)</b>, danach nicht mehr; wer später kommt, wird nach seinem Rang bei der Anmeldung eingeteilt, verpasste Runden zählen 0. Hat eine Gruppe beim Start des Events weniger als 3 Spieler, spielen sie die ganze Saison den Pool der anderen Gruppe und werden mit ihr gewertet (auch wer später dazukommt).</li>",
    "            <li><b>Du musst dem Discord-Server nicht beitreten</b>: Melde dich auf der Website an und du bist dabei; einreichen kannst du alles auf der Website oder in der App.</li>",
    "            <li><b>7 Runden</b>: Aufwärmrunde → Sechzehntelfinale → Achtelfinale → Viertelfinale → Halbfinale → Finale → Grand Final. Die Namen heißen nur, dass jede Runde schwerer ist als die vorige: Die Maps stammen aus derselben Phase echter Turniere. Niemand scheidet aus; alle spielen alle 7.</li>",
    "            <li><b>3 Tage pro Runde</b>: öffnet am 1. Tag um 00:00 UTC, schließt am 3. Tag um 23:59 UTC, und die nächste Runde beginnt sofort.</li>",
@@ -64,7 +64,7 @@
    "            <li><b>osu!lazer</b>: wertet schon nach V2, nichts hinzuzufügen; <b>Classic (CL)</b> wird empfohlen, seine Bewertung liegt näher an der der Seite. DT mit Standardtempo, keine Mod-Einstellungen geändert.</li>",
    "            <li><b>Mods pro Slot</b>: NM ohne Mod; HD / HR / DT dieser Mod; FM einer aus HD, HR, HDHR, FL, EZ, EZFL (nicht ohne Mod). In <b>Catch</b> darf auf HR- und DT-Maps HD als Hilfe dazu.</li>",
    "            <li><b>Mania</b>: nur 4K. MR (Spiegel), FI (Fade In), FL und HD dürfen auf jeder Map dazu, ohne Bonus; HR und DT sind nicht erlaubt.</li>",
-   "            <li><b>NF ist freiwillig</b>: Es ändert die Punktzahl nicht (×1,00), es verhindert nur ein Scheitern, denn ein gescheitertes Spiel hinterlässt kein Replay zum Abgeben.</li>",
+   "            <li><b>NF ist freiwillig</b>: Es ändert die Punktzahl nicht (×1,00), es verhindert nur, dass du failst, denn ein gefailtes Spiel hinterlässt kein Replay zum Abgeben.</li>",
    "            <li>Ein Play muss während seiner Runde gespielt sein (die Zeit im Replay).</li>",
    "            <li>Nur <b>die Maps deiner Gruppe in dieser Runde</b> zählen: Plays auf dem Pool der anderen Gruppe bringen nichts.</li>",
    "            <li>Reiche nur eigene Plays ein: Der Spielername im Replay muss zum osu!-Konto passen, mit dem du dich angemeldet hast. Bitte ändere deinen osu!-Namen während des Events nicht: Replays von vor der Änderung passen dann nicht mehr.</li>",
@@ -101,7 +101,7 @@
   ]
  },
  "s": {
-  "{0} 位數": "{0}-stellig",
+  "{0} 位數": "{0} digit",
   "{0} 天 {1} 小時 {2} 分 {3} 秒": "{0} T {1} Std. {2} Min. {3} Sek.",
   "報名中": "Anmeldung",
   "算分中": "Wertung",
@@ -175,7 +175,6 @@
   "目前活動分數": "Event-Score bisher",
   "已打": "gespielt",
   "距離報名截止還有": "Anmeldung schließt in",
-  "截止：{0} 00:00 (UTC)，也就是活動開始的時候": "Schluss: {0} 00:00 (UTC), zum Start des Events",
   "報名參加": "Anmelden",
   "第一期已經結束，下一期再見！": "Saison 1 ist vorbei. Bis zur nächsten Saison!",
   "第一期報名已經截止": "Die Anmeldung für Saison 1 ist geschlossen",
@@ -261,7 +260,7 @@
   "到已公布的 {0}（{1}）為止，暫定": "bis zur veröffentlichten {0} ({1}), vorläufig",
   "第一輪結束、成績公布後才會有名單。名單只看已經公布成績的輪次。": "Die Listen erscheinen, wenn Runde 1 geschlossen und ihre Ergebnisse veröffentlicht sind. Sie zählen nur Runden mit veröffentlichten Ergebnissen.",
   "下一次算分後才會有名單": "Die Listen erscheinen nach der nächsten Wertung",
-  " 位數": "-stellig",
+  " 位數": " digit",
   "複製名單": "Liste kopieren",
   "目前沒有": "Noch niemand",
   "（暫定）": " (vorläufig)",
@@ -343,6 +342,7 @@
   "選一天": "(einer davon)",
   "日期都是暫定（開始日期投票中）· ": "Daten nicht endgültig (Abstimmung über den Start läuft) · ",
   "開始日期投票中 · {0} UTC 公布 · 同票選比較晚的那天": "Abstimmung Starttag · Ergebnis {0} UTC · bei Gleichstand der spätere Tag",
-  "開始日期投票中：到 Discord 伺服器的 <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> 投票，下面的日期都是暫定": "Stimm über den Starttag in <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> auf dem Discord-Server ab; die Daten unten sind vorläufig"
+  "開始日期投票中：到 Discord 伺服器的 <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> 投票，下面的日期都是暫定": "Stimm über den Starttag in <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> auf dem Discord-Server ab; die Daten unten sind vorläufig",
+  "截止：{0} 23:59 (UTC)，也就是第一輪結束的時候": "Schluss: {0} 23:59 (UTC), wenn Runde 1 endet"
  }
 }

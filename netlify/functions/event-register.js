@@ -80,8 +80,9 @@ exports.handler = async (event) => {
         let body;
         try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'Bad request' }); }
         if (body.alt) return await bindAlt(store, SEASON, user, body.alt, playerKey(user.id), rosterKey());
-        // sign-up closes when round 1 opens (owner's decision 2026-12-10)
-        if (!SEASON.test && Date.now() >= SEASON.start) return reply(409, { error: '報名已經截止了（活動開始時截止）', error_en: 'Sign-up has closed (it closes when the event starts)' });
+        // sign-up stays open until round 1 ends (owner 2026-12-12; it closed at the start before). Late players are grouped by
+        // their rank then and miss nothing of round 1; the group merge counts only those in before the start (_event-core playGroup)
+        if (!SEASON.test && Date.now() > require('./_event-core').roundWindow(1, SEASON).to) return reply(409, { error: '報名已經截止了（第一輪結束時截止）', error_en: 'Sign-up has closed (it closes when round 1 ends)' });
 
         const modes = [...new Set((Array.isArray(body.modes) ? body.modes : []).filter((m) => API_MODE[m]))];
         if (!modes.length) return reply(400, { error: '請至少選一個模式', error_en: 'Pick at least one mode' });

@@ -124,7 +124,8 @@
                     }
                     await new Promise((r) => { wake = r; setTimeout(r, 50); });
                 } else if (!flushed) {
-                    try { await dec.flush(); } catch { /* closed */ }
+                    // at most 3 s: a flush that never answered stopped a whole recording (2026-12-12)
+                    try { await Promise.race([dec.flush(), new Promise((r) => setTimeout(r, 3000))]); } catch { /* closed */ }
                     flushed = true;
                 } else return null;
             }

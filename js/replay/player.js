@@ -828,6 +828,7 @@
                                 <select class="rp-skin-pick" id="rp-skin-pick" aria-label="${L('從「我的皮膚」選')}" hidden><option value="">${L('從「我的皮膚」選')}</option></select>
                                 <select class="rp-skin-pick" id="rp-skin-osu" aria-label="${L('從 osu! 的 Skins 資料夾選')}" hidden><option value="">${L('從 osu! 的 Skins 資料夾選')}</option></select>
                                 <small class="rp-skin-note">${L('上傳的皮膚也會收進「我的皮膚」')}</small></div>
+                            <div class="rp-opt rp-opt-sync" id="rp-render-sync"></div>
                             <label class="rp-opt">${L('音樂音量')} <output id="rp-music-val">${Math.round(prefs.music * 100)}%</output><input type="range" id="rp-music" min="0" max="1" step="0.01" value="${prefs.music}"></label>
                             <label class="rp-opt">${L('音效音量')} <output id="rp-fx-val">${Math.round(prefs.fx * 100)}%</output><input type="range" id="rp-fx" min="0" max="1" step="0.01" value="${prefs.fx}"></label>
                             <div class="rp-opt rp-opt-cmp">${L('比較時的打擊音效')}
@@ -1289,6 +1290,7 @@
         });
         window.replayApplySkinFile = (f, keep = true) => applySkinFile(f, keep);
         window.replayFillSkinPick = fillSkinPick;
+        if (window.replayRenderSync) window.replayRenderSync.mount($('rp-render-sync'));
         // two steps, so a stray click doesn't throw the visitor's skin away
         let resetArmed = null;
         $('rp-skin-reset').addEventListener('click', async (e) => {
@@ -3160,12 +3162,13 @@
             };
             // the custom HUD's pictures: 30 a second, a few made ahead (the browser draws them side by side)
             const HUD_FPS = 30, HUD_AHEAD = 6;
-            const hudPics = new Map(); let hudNext = 0;
+            const hudPics = new Map(); let hudNext = 0, lastHudPic = null;
             const hudLast = Math.floor(playSecs * HUD_FPS);
             const hudPic = (h) => {
                 while (hudNext <= Math.min(h + HUD_AHEAD, hudLast)) {
                     const k = hudNext++;
-                    const p = hv.picture((k * 1000) / HUD_FPS, t0 + ((k * 1000) / HUD_FPS) * rate).catch(() => null);
+                    // at most 4 s a picture: one that never finishes decoding stopped the whole recording (2026-12-12)
+                    const p = Promise.race([hv.picture((k * 1000) / HUD_FPS, t0 + ((k * 1000) / HUD_FPS) * rate), new Promise((r) => setTimeout(() => r(null), 4000))]).catch(() => null);
                     hudPics.set(k, p);
                 }
                 for (const k of hudPics.keys()) if (k < h) hudPics.delete(k);
@@ -3225,8 +3228,8 @@
                         if (hv) {
                             // the visitor's own layout over the play (it has its own board, combo, meter)
                             vview.meterQueued = null;
-                            const pic = await hudPic(Math.min(hudLast, Math.floor(sec * HUD_FPS)));
-                            if (pic) c2.drawImage(pic, 0, 0, W, H);
+                            const pic = (await hudPic(Math.min(hudLast, Math.floor(sec * HUD_FPS)))) || lastHudPic; // a missing one: the one before
+                            if (pic) { lastHudPic = pic; c2.drawImage(pic, 0, 0, W, H); }
                         } else {
                             drawBoard(c2, vview, t, st);
                             if (vview.hud !== 'game' || replay.mode === 0) drawCombo(st, H, 'video');
@@ -3292,7 +3295,7 @@
         window.replayCurrentMeta = () => ({
             title: map.metadata.Title || bm.title, version: map.metadata.Version || bm.version, player: replay.player,
             mods: typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods).filter((m) => m !== 'NM').join('') : '',
-            acc: accOf(record), skin: savedSkins[replay.mode] ? savedSkins[replay.mode].name : '',
+            mode: replay.mode, acc: accOf(record), skin: savedSkins[replay.mode] ? savedSkins[replay.mode].name : '',
             setId: Number(bm.beatmapset_id) || 0, // the cover on the video's link preview
             artist: map.metadata.Artist || bm.artist || '', stars: sr,
             playerB: session.cmp ? session.cmp.replay.player : '',

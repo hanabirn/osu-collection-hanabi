@@ -8343,6 +8343,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .rj-skin-pick, .rp-skin-pick { max-width: 220px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg-input); color: #fff; font: inherit; font-size: 0.85rem; }
 .rp-skin-pick { margin-top: 6px; max-width: 100%; }
 .rp-skin-note { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--text-dim); }
+/* 同步到 Discord 自動錄影 (js/replay/render-sync.js) */
+.rp-opt-sync { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; }
+.rp-opt-sync .rp-opt-hint { line-height: 1.45; overflow-wrap: anywhere; }
 .rj-msg { margin: 0; font-weight: 800; }
 .rj-bar { height: 10px; border-radius: 999px; background: var(--bg-input); overflow: hidden; }
 .rj-bar i { display: block; height: 100%; background: var(--pink); transition: width 0.2s; }

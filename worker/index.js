@@ -33,6 +33,7 @@ const {
 } = require('./response-cache');
 const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
+const { serveRenderSettings } = require('./render-settings');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { announceChangelog } = require('./changelog-announce');
 const { expireDue } = require('../netlify/functions/_discord-expire');
@@ -50,6 +51,8 @@ function resolveRoute(url) {
         if (name === 'catalog-data') return { direct: serveCatalogData };
         /* 重播影片的上傳（原始位元組、分段），直接進 R2（replay-video.js）。 */
         if (name === 'replay-render') return { direct: serveRenderApi };
+        /* Discord 自動錄影用的設定（皮膚、畫面、自訂版面），從網站同步；皮膚最大 100 MB，直接進 R2（render-settings.js）。 */
+        if (name === 'render-settings') return { direct: serveRenderSettings };
         const fn = ROUTES[name];
         return fn ? { fn } : null;
     }
