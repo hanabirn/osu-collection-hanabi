@@ -122,7 +122,9 @@
     }
 
     /* ---------- data ---------- */
-    // the owner's test round: every event call gets ?test and the owner's token (the server checks both)
+    // the test round (the 練習回合 for everyone until the real event starts, owner 2026-12-12; the owner's own after):
+    // every event call gets ?test, and the token when signed in (the server checks both)
+    const TN = () => (S.practice !== false ? L('練習回合', 'Practice round') : L('測試回合', 'Test round'));
     const withTest = (path) => (S.test ? `${path}${path.includes('?') ? '&' : '?'}test` : path);
     async function getJSON(path, opts = {}) {
         if (S.sim && window.eventSim) return window.eventSim.answer(path, opts, S.sim.t, zh());
@@ -152,6 +154,7 @@
             }
             if (!S.group) S.group = (S.mine && S.mine.modes && S.mine.modes[S.mode] && S.mine.modes[S.mode].group) || 'A';
             S.data = await getJSON(`event-results?mode=${S.mode}&group=${S.group}`);
+            if (typeof S.data.practice === 'boolean') S.practice = S.data.practice;
             // a group merged into the other shows the one it plays in
             if (S.data.mergedInto && S.data.mergedInto[S.group] !== S.group) {
                 S.group = S.data.mergedInto[S.group];
@@ -160,6 +163,8 @@
         } catch (err) {
             S.data = null;
             S.error = err.message;
+            // the practice round closed since this page last showed it: back to the real event
+            if (S.test && err.status === 403 && !isOwner()) { S.test = false; S.practice = false; S.mine = null; S.loading = false; return load(); }
         }
         S.loading = false;
         render();
@@ -286,7 +291,8 @@
         const shownRound = now || (before ? 1 : d.rounds);
         const cdText = before && tbd() ? `<small>${L(`開始日期投票中 · ${START_TBD.ends} UTC 公布 · 同票選比較晚的那天`, `Start day vote · result ${START_TBD.ends} UTC · a tie goes to the later day`)}</small><b class="ev-tbd">${START_TBD.days} ${L('選一天', '(one of these)')}</b>`
             : before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
-            : now ? `<small>${d.test ? L('測試回合', 'Test round') : (localRound(now - 1) || ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
+            : now && d.test && d.practiceEnds ? `<small>${TN()} · ${L('正式活動開始時結束', 'ends when the real event starts')} ${day(d.practiceEnds)} 00:00 (UTC)${d.practiceTbd ? ` · ${L('日期暫定', 'date not final')}` : ''}</small><b>${L('還剩', '')} <span data-left="${d.practiceEnds}">${left(d.practiceEnds)}</span>${L('', ' left')}</b>`
+            : now ? `<small>${d.test ? TN() : (localRound(now - 1) || ROUND_FULL[now - 1])} · ${L('截止', 'closes')} ${day(roundEnd(now))} 23:59 (UTC)</small><b>${L('還剩', '')} <span data-left="${roundEnd(now) + 1}">${left(roundEnd(now) + 1)}</span>${L('', ' left')}</b>`
             : `<small>${L('第一期已經結束', 'Season 1 is over')}</small><b>${L('感謝參加！', 'Thanks for playing!')}</b>`;
         const signed = (S.mine && S.mine.modes) || {};
         el.innerHTML = `<div class="ev">
@@ -298,7 +304,7 @@
           </div>
           ${zh() || LANG() === 'en' || EV_LANGS.includes(LANG()) ? '' : `<div class="ev-lang">🌐 The event page is not in your language yet, so it is shown in English. More languages are coming soon.</div>`}
           ${simAllowed() ? simBar() : ''}
-          ${isOwner() && !S.sim ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
+          ${(isOwner() || S.practice) && !S.sim ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : S.practice ? L('🧪 練習回合：先試交成績（不算分）', '🧪 Practice round: try handing in (doesn&#39;t count)') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test && S.practice ? `<span>${L('<b>練習回合</b>：規則和正式活動一樣，圖池是另外抽的，成績<b>不會</b>算進正式活動。在這裡報名、打圖、交重播，就會看到遊戲裡的成績怎麼換算成活動分數，每一步都有數字可以核對。開放到正式活動開始為止。', '<b>Practice round</b>: the real rules on a pool of its own, and nothing here counts for the real event. Sign up, play, and hand in a replay to see how your in-game result becomes an event score, with every step in numbers to check. Open until the real event starts.')}</span>` : S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
           ${d.test ? '' : `<div class="ev-timeline">${ROUND_ZH.map((_, i) => {
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
@@ -315,7 +321,7 @@
     function poolView(round, before) {
         const d = S.data;
         const picks = d.pool[round - 1];
-        const rn = S.data.test ? `🧪 ${L('測試回合', 'Test round')}` : roundName(round - 1);
+        const rn = S.data.test ? `🧪 ${TN()}` : roundName(round - 1);
         const maps = !picks ? `<div class="ev-empty">${before ? L(`圖池在第一輪開始時（${day(d.start)} 00:00 UTC）公開。先報名吧！`, `The pool is revealed when round 1 opens (${day(d.start)} 00:00 UTC). Sign up meanwhile!`) : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
                 const v = withMod(p, S.mode), best = myBest(p, round);
@@ -353,7 +359,7 @@
         const cols = Array.from({ length: d.closed }, (_, i) => i);
         // column heads: Chinese names are short; other languages use the codes (RO32 …) so the table fits
         const rname = (i) => (S.data.test ? L('測試', 'Test') : (/^zh/.test(LANG()) && localRound(i)) || ROUND_CODE[i]);
-        const note = d.test ? L('測試回合', 'Test round') : d.closed ? L(`到 ${localRound(d.closed - 1)}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
+        const note = d.test ? TN() : d.closed ? L(`到 ${localRound(d.closed - 1)}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
         const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)}</td><td class="orank">${p.rank ? `#${fmt(p.rank)}` : ''}</td>`;
         const whoTh = `<th>${L('玩家', 'Player')}</th><th class="orank">${L('osu! 排名', 'osu! rank')}</th>`;
         const each = (p) => p.rounds.map((r, i) => `${localRound(i) || ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
@@ -372,7 +378,7 @@
               </tbody></table>`;
         }
         const toggle = cols.length > fit && (style === 'latest' || S.lbAll) ? `<button class="ev-lbtoggle" data-lball>${S.lbAll ? L('✕ 關閉', '✕ Close') : L(`看每一輪（${cols.length}）`, `Every round (${cols.length})`)}</button>` : '';
-        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.test ? L('測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。', 'Test round scores show here after the next scoring run (hourly). Right after handing in you see the score worked out in your browser.') : d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
+        const body = !rows.length || !d.closed ? `<div class="ev-empty">${d.test ? L('練習／測試回合的成績在下一次算分（每小時一次）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數和算式。', 'Practice / test round scores show here after the next scoring run (hourly). Right after handing in you see the score your browser worked out, with the formula.') : d.now ? L('這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。', 'This round\u0027s scores are shown when the next round opens; until then you only see your own.') : L('還沒有成績', 'No scores yet')}</div>`
             : table;
         return `<div class="ev-panel${S.lbAll ? ' ev-lb-wide' : ''}"><div class="ev-ptitle">${L('排行榜・活動分數', 'Leaderboard · event score')}<span>${note}</span>${toggle}</div><div class="ev-lbscroll">${body}</div></div>`;
     }
@@ -428,7 +434,7 @@
             else body = `<div class="ev-warn">${L('偵測不到你在這個模式的排名', 'No rank found in this mode')}</div><small>${L(`可能還沒在 ${m.label} 打過排名圖，或太久沒玩。報名的話會分到`, `Maybe you haven't played ranked ${m.label} maps, or not for a long time. Signing up puts you in`)}</small><div>${g('B')}</div>`;
             // test round: the owner picks the group (a signed-up mode switches at once)
             const cur = (me && me.group) || (S.tgroups && S.tgroups[m.key]) || (r && r.group) || 'B';
-            const tg = d.test ? `<div class="ev-tg">${L('測試組別', 'Test group')}：${['A', 'B'].map((x) => `<button type="button" class="ev-mini ${x === cur ? 'on' : ''}" data-tg="${m.key}:${x}">${groupName(m.key, x)}</button>`).join('')}</div>` : '';
+            const tg = d.test && isOwner() ? `<div class="ev-tg">${L('測試組別', 'Test group')}：${['A', 'B'].map((x) => `<button type="button" class="ev-mini ${x === cur ? 'on' : ''}" data-tg="${m.key}:${x}">${groupName(m.key, x)}</button>`).join('')}</div>` : '';
             const btn = me ? '' : `<button type="button" class="ev-btn pink ev-mjoin" data-join="${m.key}">${L(`報名 ${m.label}`, `Sign up for ${m.label}`)}</button>`;
             return `<div class="ev-mcard ${me ? 'done' : ''}"><span class="ev-mname"><img src="${m.icon}" alt="">${m.label}</span>${body}${tg}${btn}</div>`;
         }).join('');
@@ -1066,13 +1072,47 @@
         return dlg;
     }
 
+    /* The event score worked out step by step, with this replay's own numbers, so a player can check it with a
+       calculator (owner 2026-12-12, for the 練習回合). Numbers to 6 decimals: the last step may be 1 point off. */
+    function formulaHtml(r, replay) {
+        if (!r || !replay || r.accPow == null) return '';
+        const mode = replay.mode, c = r.counts, g = r.gameCounts || {};
+        const n6 = (v) => v.toFixed(6), n = (v) => fmt(v);
+        const mfmt = (m) => { const t = m.toFixed(4).replace(/0+$/, ''); return t.split('.')[1].length < 2 ? m.toFixed(2) : t; };
+        const LAB = [
+            [['300', '300'], ['100', '100'], ['50', '50'], ['MISS', 'Miss']],
+            [['300', '300'], ['100', '100'], ['MISS', 'Miss']],
+            [['FRUIT', L('水果', 'Fruits')], ['DROP', L('大水滴', 'Drops')], ['TINY', L('小水滴', 'Droplets')], ['TINYMISS', L('漏接的小水滴', 'Missed droplets')], ['MISS', 'Miss']],
+            [['MAX', 'MAX'], ['300', '300'], ['200', '200'], ['100', '100'], ['50', '50'], ['MISS', 'Miss']],
+        ][mode];
+        const judged = LAB.map(([k, lab]) => `<span>${lab} <b>${c[k] ?? 0}</b>${g[k] != null ? ` <small>(${L('遊戲', 'game')} ${g[k]})</small>` : ''}</span>`).join('');
+        const acc = [
+            `(300×${c[300]} + 100×${c[100]} + 50×${c[50]}) ÷ (300×${r.objects})`,
+            `(${c[300]} + ½×${c[100]}) ÷ ${r.objects}`,
+            `(${c.FRUIT} + ${c.DROP} + ${c.TINY}) ÷ (${c.FRUIT} + ${c.DROP} + ${c.TINY} + ${c.TINYMISS} + ${c.MISS})`,
+            `(305×${c.MAX} + 300×${c[300]} + 200×${c[200]} + 100×${c[100]} + 50×${c[50]}) ÷ (305×${r.objects})`,
+        ][mode];
+        const cp = 700000 * r.comboPart, ap = 300000 * r.accuracy ** r.accPow;
+        const pow = r.accPow === 1 ? '' : `<sup>${r.accPow}</sup>`;
+        const mm = r.multMods.length ? `${r.multMods.map((k) => `${k} ${(window.eventScore.MULT[k] || 1).toFixed(2)}`).join(' × ')} = ` : `${L('沒有加分的 mod', 'no scoring mods')} = `;
+        return `<details class="ev-formula" open><summary>🧮 ${L('怎麼算出來的（可以自己核對）', 'How it was worked out (check it yourself)')}</summary>
+          <div class="ev-fx-j">${L('網站重新判定', 'Judged by the site')}: ${judged}</div>
+          <div class="ev-fx"><i>${L('準確率', 'Accuracy')}</i><span>${acc} = <b>${n6(r.accuracy)}</b> (${(r.accuracy * 100).toFixed(2)}%)</span></div>
+          <div class="ev-fx"><i>${L('combo 分', 'Combo part')}</i><span>700,000 × ${n6(r.comboPart)} = <b>${n(cp)}</b> <small>${L('（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo', '(combo share: 1 is a full combo, lower the earlier and more often you break; max combo')} ${r.maxCombo}）</small></span></div>
+          <div class="ev-fx"><i>${L('準確率分', 'Accuracy part')}</i><span>300,000 × ${n6(r.accuracy)}${pow} = <b>${n(ap)}</b></span></div>
+          <div class="ev-fx"><i>${L('mod 倍率', 'Mods')}</i><span>${mm}<b>×${mfmt(r.multiplier)}</b></span></div>
+          <div class="ev-fx ev-fx-sum"><i>${L('活動分數', 'Event score')}</i><span>(${n(cp)} + ${n(ap)}) × ${mfmt(r.multiplier)} = <b>${n(r.score)}</b></span></div>
+          <div class="ev-fx-note">${L('數字只顯示到小數 6 位，自己算最後可能差 1 分。判定數跟遊戲不一樣的話，站長會看重播確認。', 'Numbers are shown to 6 decimals, so your own sum may be off by 1. If the judgement counts differ from the game, the owner checks the replay.')}</div>
+        </details>`;
+    }
+
     function card(x) {
         if (x.wait) return `<div class="ev-up wait"><b>${esc(x.file.name)}</b><div style="color:var(--text-faint)">${x.wait}</div></div>`;
         const top = x.pick ? `<div class="ev-up-top"><img src="https://assets.ppy.sh/beatmaps/${x.pick.setId}/covers/list@2x.jpg" alt=""><div class="ev-up-title"><b>${esc(x.pick.title)}</b> [${esc(x.pick.version)}]<div style="color:var(--text-faint);font-size:12px">${esc(x.pick.slot)} · ${x.replay && x.replay.lazer ? 'osu!lazer' : 'osu!stable'}</div></div>
             ${x.r ? `<div class="ev-up-scores"><div class="ev-up-ev"><b>${fmt(x.r.score)}</b><i>${L('活動分數', 'Event score')}</i></div><div class="ev-up-game"><b>${fmt(x.replay.score)}</b><i>${L('遊戲裡的分數（只供參考）', 'Game score (for reference)')}</i></div></div>` : ''}</div>` : `<b>${esc(x.file.name)}</b>`;
         const rows = x.r ? `<div class="ev-up-rows"><div><i>${L('最大 combo', 'Max combo')}</i>${x.r.maxCombo} · ${L('遊戲裡', 'game')} ${x.replay.maxCombo}</div><div><i>${L('準確率', 'Accuracy')}</i>${(x.r.accuracy * 100).toFixed(2)}% · mod ×${x.r.multiplier.toFixed(2)}</div></div>` : '';
         const res = x.error ? `<div class="ev-up-res bad">✗ ${esc(x.error)}</div>` : x.ok ? `<div class="ev-up-res ok">✓ ${x.again ? L('這份重播之前交過了', 'Already handed in') : L('已交出', 'Handed in')}${x.r && x.r.mismatch > 0.02 ? ` · ${L('判定跟遊戲差比較多，站長會看重播確認', 'Judged differently from the game in places; the owner will check the replay')}` : ''}</div>` : '';
-        return `<div class="ev-up ${x.error ? 'bad' : ''}">${top}${rows}${res}</div>`;
+        return `<div class="ev-up ${x.error ? 'bad' : ''}">${top}${rows}${formulaHtml(x.r, x.replay)}${res}</div>`;
     }
 
     async function handIn(fileList) {
@@ -1144,7 +1184,7 @@
         if (autoBusy) { autoAgain = true; return; }
         autoBusy = true;
         try {
-            for (const test of isOwner() ? [false, true] : [false]) await autoSeason(D, u, test);
+            for (const test of isOwner() || S.practice ? [false, true] : [false]) await autoSeason(D, u, test);
         } catch (err) { console.warn('[event] auto hand-in', err); }
         autoBusy = false;
         if (autoAgain) { autoAgain = false; autoScan(); }
@@ -1252,7 +1292,7 @@
 
     window.ensureEventPage = function ensureEventPage() {
         if (!root()) return;
-        if (S.wantTest) { S.wantTest = false; if (isOwner()) S.test = true; }
+        if (S.wantTest) { S.wantTest = false; S.test = true; } // not allowed any more: load() goes back to the real event
         if (S.view === 'review' && !isOwner()) S.view = 'info';
         if (isOwner() && !RV.data) loadReview();
         if (!S.data && !S.loading) { render(); load(); } else render();

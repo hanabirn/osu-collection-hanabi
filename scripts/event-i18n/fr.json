@@ -166,7 +166,6 @@
   "活動總分": "Total",
   "✕ 關閉": "✕ Fermer",
   "看每一輪（{0}）": "Toutes les manches ({0})",
-  "測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。": "Les scores de la manche de test apparaissent ici après le prochain calcul (toutes les heures). Juste après l'envoi, tu vois le score calculé dans ton navigateur.",
   "這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。": "Les scores de cette manche sont publiés à l'ouverture de la manche suivante ; d'ici là, tu ne vois que les tiens.",
   "還沒有成績": "Pas encore de scores",
   "排行榜・活動分數": "Classement · score d'événement",
@@ -343,6 +342,24 @@
   "日期都是暫定（開始日期投票中）· ": "Dates non définitives (vote en cours pour le début) · ",
   "開始日期投票中 · {0} UTC 公布 · 同票選比較晚的那天": "Vote du jour de début · résultat {0} UTC · égalité : le jour le plus tard",
   "開始日期投票中：到 Discord 伺服器的 <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> 投票，下面的日期都是暫定": "Vote du jour de début dans <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> sur le serveur Discord ; dates ci-dessous provisoires",
-  "截止：{0} 23:59 (UTC)，也就是第一輪結束的時候": "Clôture : {0} 23:59 (UTC), à la fin de la manche 1"
+  "截止：{0} 23:59 (UTC)，也就是第一輪結束的時候": "Clôture : {0} 23:59 (UTC), à la fin de la manche 1",
+  "練習回合": "Manche d’entraînement",
+  "正式活動開始時結束": "se termine au début du vrai événement",
+  "日期暫定": "date provisoire",
+  "🧪 練習回合：先試交成績（不算分）": "🧪 Manche d’entraînement : essaie de rendre un score (ne compte pas)",
+  "<b>練習回合</b>：規則和正式活動一樣，圖池是另外抽的，成績<b>不會</b>算進正式活動。在這裡報名、打圖、交重播，就會看到遊戲裡的成績怎麼換算成活動分數，每一步都有數字可以核對。開放到正式活動開始為止。": "<b>Manche d’entraînement</b> : les mêmes règles que le vrai événement, avec son propre mappool, et rien ici ne compte pour le vrai événement. Inscris-toi, joue et rends un replay pour voir comment ton résultat en jeu devient un score d’événement, chaque étape chiffrée pour vérifier. Ouverte jusqu’au début du vrai événement.",
+  "練習／測試回合的成績在下一次算分（每小時一次）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數和算式。": "Les scores de la manche d’entraînement / de test apparaissent ici après le prochain calcul (toutes les heures). Juste après l’envoi, tu vois le score calculé sur le moment par le site, avec la formule.",
+  "水果": "Fruits",
+  "大水滴": "Gouttes",
+  "小水滴": "Gouttelettes",
+  "漏接的小水滴": "Gouttelettes manquées",
+  "遊戲": "jeu",
+  "沒有加分的 mod": "aucun mod qui compte",
+  "怎麼算出來的（可以自己核對）": "Comment c’est calculé (à vérifier toi-même)",
+  "網站重新判定": "Jugé par le site",
+  "combo 分": "Part combo",
+  "（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo": "(part de combo : 1 pour un full combo, plus basse si le combo casse tôt et souvent ; combo max",
+  "準確率分": "Part précision",
+  "數字只顯示到小數 6 位，自己算最後可能差 1 分。判定數跟遊戲不一樣的話，站長會看重播確認。": "Les nombres sont affichés à 6 décimales, ton propre calcul peut donc différer d’1 point. Si les jugements diffèrent de ceux du jeu, l’organisateur vérifie le replay."
  }
 }

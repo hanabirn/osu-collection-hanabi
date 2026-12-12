@@ -52,7 +52,7 @@ async function handle(event) {
     const store = getEventStore();
     // ?test: the owner's test round (from the bot: only when the Discord user is the owner, event.discordOwner)
     const SEASON = viaDiscord ? (event.discordOwner && event.queryStringParameters && event.queryStringParameters.test !== undefined ? TEST_SEASON : seasonFor({}, null)) : seasonFor(event, user);
-    if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
+    if (!SEASON) return reply(403, require('./_event-core').NO_TEST());
     const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
 
     try {

@@ -166,7 +166,6 @@
   "活動總分": "Total",
   "✕ 關閉": "✕ Cerrar",
   "看每一輪（{0}）": "Todas las rondas ({0})",
-  "測試回合的成績在下一次算分（每小時）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數。": "Las puntuaciones de la ronda de prueba aparecen aquí tras el siguiente cálculo (cada hora). Justo después de enviar ves la puntuación calculada en tu navegador.",
   "這一輪的成績在下一輪開始時公布，在那之前只看得到自己的。": "Las puntuaciones de esta ronda se publican al abrir la siguiente; hasta entonces solo ves las tuyas.",
   "還沒有成績": "Aún no hay puntuaciones",
   "排行榜・活動分數": "Clasificación · puntuación del evento",
@@ -343,6 +342,24 @@
   "日期都是暫定（開始日期投票中）· ": "Fechas no definitivas (se vota el día de inicio) · ",
   "開始日期投票中 · {0} UTC 公布 · 同票選比較晚的那天": "Votación del inicio · resultado {0} UTC · empate: el día más tardío",
   "開始日期投票中：到 Discord 伺服器的 <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> 投票，下面的日期都是暫定": "Vota el día de inicio en <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">#announcement</a> del servidor de Discord; las fechas de abajo son provisionales",
-  "截止：{0} 23:59 (UTC)，也就是第一輪結束的時候": "Cierre: {0} 23:59 (UTC), al terminar la ronda 1"
+  "截止：{0} 23:59 (UTC)，也就是第一輪結束的時候": "Cierre: {0} 23:59 (UTC), al terminar la ronda 1",
+  "練習回合": "Ronda de práctica",
+  "正式活動開始時結束": "termina cuando empieza el evento real",
+  "日期暫定": "fecha provisional",
+  "🧪 練習回合：先試交成績（不算分）": "🧪 Ronda de práctica: prueba a entregar (no cuenta)",
+  "<b>練習回合</b>：規則和正式活動一樣，圖池是另外抽的，成績<b>不會</b>算進正式活動。在這裡報名、打圖、交重播，就會看到遊戲裡的成績怎麼換算成活動分數，每一步都有數字可以核對。開放到正式活動開始為止。": "<b>Ronda de práctica</b>: las mismas reglas que el evento real, con su propio mappool, y nada de aquí cuenta para el evento real. Inscríbete, juega y entrega una repetición para ver cómo tu resultado del juego se convierte en puntuación del evento, con cada paso en números para comprobarlo. Abierta hasta que empiece el evento real.",
+  "練習／測試回合的成績在下一次算分（每小時一次）後顯示在這裡。交成績後馬上看得到的是網站當場算的活動分數和算式。": "Las puntuaciones de la ronda de práctica / prueba aparecen aquí tras el siguiente cálculo (cada hora). Justo después de entregar ves la puntuación que calcula la web al momento, con la fórmula.",
+  "水果": "Frutas",
+  "大水滴": "Gotas",
+  "小水滴": "Gotitas",
+  "漏接的小水滴": "Gotitas perdidas",
+  "遊戲": "juego",
+  "沒有加分的 mod": "sin mods que sumen",
+  "怎麼算出來的（可以自己核對）": "Cómo se calculó (compruébalo tú)",
+  "網站重新判定": "Juzgado por la web",
+  "combo 分": "Parte de combo",
+  "（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo": "(proporción de combo: 1 es full combo, baja cuanto antes y más veces se rompe; combo máximo",
+  "準確率分": "Parte de precisión",
+  "數字只顯示到小數 6 位，自己算最後可能差 1 分。判定數跟遊戲不一樣的話，站長會看重播確認。": "Los números se muestran con 6 decimales, así que tu cuenta puede variar en 1 punto. Si los juicios no coinciden con los del juego, el organizador revisa la repetición."
  }
 }

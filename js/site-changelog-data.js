@@ -9,6 +9,22 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        items: [
+            {
+                zh: "伺服器活動：新增「🧪 練習回合」，正式活動開始前所有人都能先報名、交重播試試看（不算分）。交出成績後會列出完整算式：網站重新判定的數量、準確率、combo 分、準確率分、mod 倍率，每一步都有數字可以自己核對。",
+                'zh-Hans': "服务器活动：新增「🧪 练习回合」，正式活动开始前所有人都能先报名、交重播试试看（不算分）。交出成绩后会列出完整算式：网站重新判定的数量、准确率、combo 分、准确率分、mod 倍率，每一步都有数字可以自己核对。",
+                en: "Server event: a new \"🧪 Practice round\" lets everyone sign up and hand in replays before the real event starts (nothing counts). After handing in you see the whole formula: the site's judgement counts, accuracy, combo part, accuracy part and mod multiplier, every step in numbers you can check yourself.",
+                ja: "サーバーイベント：「🧪 練習ラウンド」を追加。本番開始前に誰でも参加登録・リプレイ提出を試せます（集計されません）。提出後は、サイトの判定数・精度・コンボ点・精度点・mod 倍率まで、計算式を数字付きで全部表示するので自分で確認できます。",
+                ko: "서버 이벤트: 「🧪 연습 라운드」를 추가했어요. 본 이벤트 전에 누구나 신청하고 리플레이를 제출해 볼 수 있어요(점수에 안 들어감). 제출하면 사이트 판정 수, 정확도, 콤보 점수, 정확도 점수, 모드 배율까지 계산식을 숫자로 모두 보여 줘서 직접 확인할 수 있어요.",
+                de: "Server-Event: Neu ist die „🧪 Übungsrunde“: Vor dem echten Event kann jeder sich anmelden und Replays einreichen (zählt nicht). Nach dem Einreichen siehst du die ganze Formel – die Treffer laut Seite, Genauigkeit, Combo-Anteil, Genauigkeits-Anteil und Mod-Multiplikator –, jeden Schritt mit Zahlen zum Nachrechnen.",
+                es: "Evento del servidor: nueva «🧪 Ronda de práctica» para que cualquiera se inscriba y entregue repeticiones antes del evento real (no cuenta). Al entregar ves la fórmula completa: los juicios de la web, la precisión, la parte de combo, la parte de precisión y el multiplicador de mods, cada paso en números para comprobarlo.",
+                fr: "Événement du serveur : nouvelle « 🧪 Manche d’entraînement » pour que chacun s’inscrive et rende des replays avant le vrai événement (rien ne compte). Après l’envoi, tu vois toute la formule : les jugements du site, la précision, la part combo, la part précision et le multiplicateur de mods, chaque étape chiffrée pour vérifier.",
+                ru: "Событие сервера: новый «🧪 Тренировочный раунд» — до начала настоящего события любой может зарегистрироваться и сдать повторы (не засчитывается). После сдачи видна вся формула: оценки сайта, точность, очки за комбо, очки за точность и множитель модов — каждый шаг с числами для проверки.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         kind: 'bot',
         items: [
             {

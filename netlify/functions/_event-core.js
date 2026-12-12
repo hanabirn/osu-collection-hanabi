@@ -70,12 +70,21 @@ const TEST_SEASON = {
     rounds: 1,
     roundDays: 60,
 };
-// which season a request is for: ?test -> the test round, owner only (null for anyone else)
-function seasonFor(event, user) {
+/* 練習回合 (owner 2026-12-12): until the real event starts the test round is open to everyone, so players can try
+   signing up and handing in and see how a play becomes an event score before it counts. Afterwards it is the
+   owner's again. Its data stays under test/ (the owner's own test plays were cleared when it opened). */
+function practiceOpen(now = Date.now()) { return now < SEASON.start; }
+// which season a request is for: ?test -> the test / practice round: the owner always, a signed-in player while
+// practice is open (anyone at all for reading, with read: true); null otherwise
+function seasonFor(event, user, { read = false } = {}) {
     const q = (event && event.queryStringParameters) || {};
     if (q.test === undefined) return SEASON;
-    return user && String(user.id) === OWNER_OSU_ID() ? TEST_SEASON : null;
+    if (user && String(user.id) === OWNER_OSU_ID()) return TEST_SEASON;
+    return practiceOpen() && (user || read) ? TEST_SEASON : null;
 }
+const NO_TEST = () => (practiceOpen()
+    ? { error: '請先用 osu! 帳號登入', error_en: 'Please sign in with your osu! account' }
+    : { error: '練習回合已經結束了：正式活動開始了', error_en: 'The practice round is over: the real event has started' });
 
 function roundAt(t, season = SEASON) {
     if (t < season.start) return null;
@@ -190,4 +199,4 @@ function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
     return group;
 }
 
-module.exports = { SEASON, TEST_SEASON, START_VOTE, setSeasonStart, loadSeasonStart, startDecided, OWNER_OSU_ID, seasonFor, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, seasonOver, parseOsrHeader, modNames, modProblem };
+module.exports = { SEASON, TEST_SEASON, START_VOTE, setSeasonStart, loadSeasonStart, startDecided, OWNER_OSU_ID, seasonFor, practiceOpen, NO_TEST, MODES, MIN_GROUP, playGroup, MAX_OSR_BYTES, SCORE_V2, NF, roundAt, roundWindow, seasonOver, parseOsrHeader, modNames, modProblem };

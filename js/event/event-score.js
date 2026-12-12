@@ -93,6 +93,8 @@
             gameCounts, gameMaxCombo: replay.maxCombo, gameScore: replay.score,
             // objects judged differently from the game, as a share of the map
             mismatch: off / 2 / n,
+            // for the worked formula the page shows (owner 2026-12-12): the accuracy power and the mods that count
+            accPow: 10, multMods: mods.filter((k) => (MULT[k] || 1) !== 1), objects: n,
         };
     }
 
@@ -126,6 +128,7 @@
         return {
             score, counts, maxCombo: combo.best, accuracy: acc, comboPart: combo.part, multiplier, mods,
             gameCounts, gameMaxCombo: replay.maxCombo, gameScore: replay.score, mismatch: off / 2 / (n || 1),
+            accPow, multMods: mods.filter((k) => (MULT[k] || 1) !== 1), objects: n,
         };
     }
 

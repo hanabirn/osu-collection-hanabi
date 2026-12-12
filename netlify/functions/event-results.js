@@ -26,8 +26,8 @@ exports.handler = async (event) => {
     const group = qs.group === 'B' ? 'B' : 'A';
     // ?test: the owner's test round, with the owner's token
     const auth = (event.headers && (event.headers.authorization || event.headers.Authorization)) || '';
-    const SEASON = seasonFor(event, qs.test !== undefined ? verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null) : null);
-    if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
+    const SEASON = seasonFor(event, qs.test !== undefined ? verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null) : null, { read: true });
+    if (!SEASON) return reply(403, require('./_event-core').NO_TEST());
     try {
         const store = getEventStore();
         const now = Date.now();
@@ -55,7 +55,7 @@ exports.handler = async (event) => {
         }).sort((a, b) => b.total - a.total);
 
         return reply(200, {
-            season: SEASON.id, test: !!SEASON.test, start: SEASON.start, startVote: !SEASON.test && !require('./_event-core').startDecided() ? { endsAt: require('./_event-core').START_VOTE.endsAt, days: require('./_event-core').START_VOTE.days } : null, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
+            season: SEASON.id, test: !!SEASON.test, practice: require('./_event-core').practiceOpen(), practiceEnds: SEASON.test && require('./_event-core').practiceOpen() ? require('./_event-core').SEASON.start : null, practiceTbd: SEASON.test && !require('./_event-core').startDecided(), start: SEASON.start, startVote: !SEASON.test && !require('./_event-core').startDecided() ? { endsAt: require('./_event-core').START_VOTE.endsAt, days: require('./_event-core').START_VOTE.days } : null, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
             now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings,
         });
     } catch (err) {

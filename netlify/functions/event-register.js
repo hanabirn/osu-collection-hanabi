@@ -55,8 +55,8 @@ exports.handler = async (event) => {
     try {
         const auth = event.headers.authorization || event.headers.Authorization || '';
         const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
-        const SEASON = seasonFor(event, user); // ?test: the owner's test round
-        if (!SEASON) return reply(403, { error: '測試回合只有站長能用', error_en: 'The test round is for the owner only' });
+        const SEASON = seasonFor(event, user, { read: event.httpMethod === 'GET' }); // ?test: the test / practice round (anyone may read its roster)
+        if (!SEASON) return reply(403, require('./_event-core').NO_TEST());
         const playerKey = (id) => `${SEASON.id}/players/${id}.json`;
         const rosterKey = () => `${SEASON.id}/roster.json`;
         if (event.httpMethod === 'GET' && (event.queryStringParameters || {}).ranks !== undefined) {
@@ -90,7 +90,7 @@ exports.handler = async (event) => {
         const me = (await store.get(playerKey(user.id), { type: 'json' })) || { id: String(user.id), username: user.username, modes: {}, subs: [] };
         let cc = me.cc || '';
         // the owner's test round: the owner picks the group (and may switch), to try both groups' pools
-        const pickGroup = (mode) => (SEASON.test && body.groups && ['A', 'B'].includes(body.groups[mode]) ? body.groups[mode] : null);
+        const pickGroup = (mode) => (SEASON.test && String(user.id) === require('./_event-core').OWNER_OSU_ID() && body.groups && ['A', 'B'].includes(body.groups[mode]) ? body.groups[mode] : null);
         for (const mode of modes) {
             if (me.modes[mode] && pickGroup(mode)) { me.modes[mode].group = pickGroup(mode); continue; }
             if (me.modes[mode]) continue; // signed up already: keeps its group

@@ -203,6 +203,18 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-up-game b { font-size: 15px; color: var(--text-dim); margin-top: 8px; }
 .ev-up-rows { margin-top: 8px; font-size: 12px; display: grid; gap: 2px; color: var(--text-dim); }
 .ev-up-rows i { font-style: normal; color: var(--text-faint); display: inline-block; min-width: 72px; }
+/* the worked formula (owner 2026-12-12) */
+.ev-formula { margin-top: 8px; border: 1px solid var(--border, rgba(255, 255, 255, 0.1)); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--text-dim); }
+.ev-formula summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.ev-fx-j { margin: 6px 0 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ev-fx-j small, .ev-fx small { color: var(--text-faint); }
+.ev-fx { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: 8px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.ev-fx i { font-style: normal; color: var(--text-faint); }
+.ev-fx span { overflow-wrap: anywhere; }
+.ev-fx b { color: var(--text); }
+.ev-fx-sum { border-top: 1px solid var(--border, rgba(255, 255, 255, 0.1)); margin-top: 3px; padding-top: 5px; }
+.ev-fx-sum b { color: var(--pink, #ff66aa); font-size: 13px; }
+.ev-fx-note { margin-top: 4px; color: var(--text-faint); font-size: 11px; }
 .ev-up-res { margin-top: 8px; font-size: 12.5px; }
 .ev-up-res.ok { color: var(--good); } .ev-up-res.bad { color: var(--bad); }
 
