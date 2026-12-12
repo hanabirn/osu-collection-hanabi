@@ -3016,11 +3016,11 @@
                 g.gain.setValueAtTime(g.gain.value, playSecs);
                 g.gain.linearRampToValueAtTime(0, total);
             } catch { /* a silent video rather than none */ }
-            if (window.replaySounds && sounds.length) {
             // one-shot hit sounds are added into the mix afterwards (below), not as audio nodes: thousands of
             // nodes made the offline render slower than real time (a mania map's 30 s took 28 s)
             const shots = [];
             let fxGain = 0;
+            if (window.replaySounds && sounds.length) {
                 const skin = savedSkins[replay.mode];
                 const bufs = new Map();
                 const loops = sounds.loops || [];
@@ -3029,8 +3029,8 @@
                     if (data) { try { bufs.set(name, await actx.decodeAudioData(data)); } catch { /* skip */ } }
                 }
                 const fx = actx.createGain(); fx.gain.value = Math.max(0.05, prefs.fx) * 0.8; fx.connect(master);
-                // in seconds of the video (ev.t is in the song's ms), plus stable's lag
                 fxGain = fx.gain.value;
+                // in seconds of the video (ev.t is in the song's ms), plus stable's lag
                 const lag = (window.replaySounds.STABLE_LAG_MS || 0) / 1000;
                 const secOf = (ms) => (ms - t0) / rate / 1000 + lag;
                 for (const ev of sounds) {
@@ -3055,7 +3055,6 @@
                 }
             }
             const mixed = await actx.startRendering();
-            say(0.03);
             // the hit sounds, as an AudioBufferSourceNode would play them (mono to both sides, rate by
             // linear interpolation), into the rendered music
             if (shots.length) {
@@ -3073,6 +3072,7 @@
                     }
                 }
             }
+            say(0.03);
 
             // ---- the file ----
             const M4 = window.Mp4Muxer;
