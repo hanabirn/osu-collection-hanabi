@@ -30,8 +30,12 @@
    "1.12"
   ],
   [
-   "EZ (FM seulement)",
+   "EZ (FM seulement) osu!",
    "1.75"
+  ],
+  [
+   "EZ (FM seulement) Taiko / Catch",
+   "0.50"
   ],
   [
    "Mania MR / FI / FL / HD",
@@ -44,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "c5e5dff61b",
+  "cols": "63403e96f8",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -78,7 +82,7 @@
    "              <li><b>Une manche</b> = les scores d'événement de ses 5 maps additionnés ; <b>le total</b> = les 35 maps des 7 manches. Une map non envoyée vaut 0.</li>",
    "              <li>En cas d'égalité au total, on joue une map de départage.</li></ul>",
    "            {MULT}",
-   "            <div class=\"ev-small\">Deux mods se multiplient, p. ex. HDHR ×1,166, EZFL ×1,96 (en Catch, HDHR compte comme HR ×1,10).</div></div>",
+   "            <div class=\"ev-small\">Deux mods se multiplient, p. ex. HDHR ×1,166, EZFL ×1,96 (EZFL en Taiko / Catch vaut ×0,56 ; en Catch, HDHR compte comme HR ×1,10). En Taiko et Catch, EZ ne fait que faciliter la map, donc il vaut moins que sans mod.</div></div>",
    "          <div class=\"ev-col\"><h3>🏆 Prix</h3><ul>",
    "            <li><b>Champion</b> : premier au total après la Grande finale, dans chaque groupe de chaque mode (8 joueurs au plus ; pas à chaque manche). Au choix :<br>· 1 mois d'osu!supporter<br>· 4 $ US<br>· un jeu Steam d'environ 4 $ US<br>· le reporter à la saison suivante</li>",
    "            <li><b>Assiduité</b> : envoie toutes les maps des 7 manches dans au moins un mode. <b>3 joueurs</b> sont tirés au sort, 1 mois d'osu!supporter chacun.<br>・Chaque map doit avoir un score compté : 5 maps par manche, 35 en tout ; les replays refusés ne comptent pas.<br>・Un mode suffit : inscrit en osu! et en Taiko, tu as fini toutes les maps osu! mais pas toutes celles de Taiko ? Tu es dans la liste. L'assiduité dans deux modes te met quand même une seule fois dans la liste, avec la même chance.</li>",

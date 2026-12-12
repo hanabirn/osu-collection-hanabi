@@ -452,7 +452,8 @@ ${tr(data.error || '', data.error_en || data.error || '')}`;
             // the same as js/event/event-score.js: catch HD with HR/DT/NC adds nothing, mania mods add nothing
             const all = sub.mods || [];
             const mm = sub.mode === 'mania' ? [] : all.filter((k) => MULT[k] && !(sub.mode === 'catch' && k === 'HD' && ['HR', 'DT', 'NC'].some((x) => all.includes(x))));
-            const mult = mm.length ? `${mm.map((k) => `${k} ${MULT[k].toFixed(2)}`).join(' × ')} = ×${mm.reduce((a, k) => a * MULT[k], 1).toFixed(4).replace(/0+$/, '').replace(/\.(\d)$/, '.$10')}` : `×1.00 (${tr('沒有加分的 mod', 'no scoring mods')})`;
+            const mv = (k) => (k === 'EZ' && (sub.mode === 'taiko' || sub.mode === 'catch') ? 0.5 : MULT[k]); // EZ: ×0.50 in taiko / catch (owner 2026-12-12)
+            const mult = mm.length ? `${mm.map((k) => `${k} ${mv(k).toFixed(2)}`).join(' × ')} = ×${mm.reduce((a, k) => a * mv(k), 1).toFixed(4).replace(/0+$/, '').replace(/\.(\d)$/, '.$10')}` : `×1.00 (${tr('沒有加分的 mod', 'no scoring mods')})`;
             const pow = { standard: '¹⁰', taiko: '⁵' }[sub.mode] || '';
             const link = `${L.SITE_ORIGIN}/?${test ? 'practice&' : ''}fx=${sub.replayMd5}#event`;
             text = `${pre}✅ ${data.again ? tr('這份重播之前已經交過了', 'This replay was already handed in') : tr('已交到活動', 'Handed in to the event')}

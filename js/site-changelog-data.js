@@ -9,6 +9,22 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-12',
+        items: [
+            {
+                zh: "伺服器活動規則調整：Taiko、Catch 開 EZ 只會讓圖變簡單，所以 FM 格的 EZ 在這兩個模式改成 ×0.50（EZFL ×0.56），比不開 mod 還低；osu! 的 EZ 維持 ×1.75。",
+                'zh-Hans': "服务器活动规则调整：Taiko、Catch 开 EZ 只会让图变简单，所以 FM 格的 EZ 在这两个模式改成 ×0.50（EZFL ×0.56），比不开 mod 还低；osu! 的 EZ 维持 ×1.75。",
+                en: "Server event rule change: in Taiko and Catch EZ only makes a map easier, so EZ on FM maps there is now ×0.50 (EZFL ×0.56), below no mod. EZ in osu! stays ×1.75.",
+                ja: "サーバーイベントのルール変更：Taiko と Catch の EZ はマップが簡単になるだけなので、FM の EZ はこの 2 モードで ×0.50（EZFL ×0.56）になり、mod なしより低くなります。osu! の EZ は ×1.75 のままです。",
+                ko: "서버 이벤트 규칙 변경: Taiko와 Catch의 EZ는 맵을 쉽게 만들기만 해서, 이 두 모드의 FM EZ는 ×0.50(EZFL ×0.56)으로 모드 없음보다 낮아졌어요. osu!의 EZ는 ×1.75 그대로예요.",
+                de: "Regeländerung beim Server-Event: In Taiko und Catch macht EZ eine Map nur leichter, daher zählt EZ auf FM-Maps dort jetzt ×0,50 (EZFL ×0,56), weniger als ohne Mod. EZ in osu! bleibt ×1,75.",
+                es: "Cambio de reglas del evento del servidor: en Taiko y Catch EZ solo facilita el mapa, así que EZ en mapas FM ahí vale ahora ×0,50 (EZFL ×0,56), menos que sin mod. EZ en osu! sigue en ×1,75.",
+                fr: "Changement de règle de l’événement du serveur : en Taiko et Catch, EZ ne fait que faciliter la map, donc EZ sur les maps FM y vaut maintenant ×0,50 (EZFL ×0,56), moins que sans mod. EZ en osu! reste à ×1,75.",
+                ru: "Изменение правил события сервера: в Taiko и Catch EZ только упрощает карту, поэтому EZ на картах FM там теперь ×0,50 (EZFL ×0,56) — меньше, чем без модов. EZ в osu! остаётся ×1,75.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
         kind: 'bot',
         items: [
             {

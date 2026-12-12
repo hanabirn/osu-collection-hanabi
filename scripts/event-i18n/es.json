@@ -30,8 +30,12 @@
    "1.12"
   ],
   [
-   "EZ (solo FM)",
+   "EZ (solo FM) osu!",
    "1.75"
+  ],
+  [
+   "EZ (solo FM) Taiko / Catch",
+   "0.50"
   ],
   [
    "Mania MR / FI / FL / HD",
@@ -44,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "c5e5dff61b",
+  "cols": "63403e96f8",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -78,7 +82,7 @@
    "              <li><b>Una ronda</b> = la suma de las puntuaciones del evento de sus 5 mapas; <b>el total</b> = los 35 mapas de las 7 rondas. Un mapa sin enviar vale 0.</li>",
    "              <li>Si hay empate en el total, se juega un mapa de desempate.</li></ul>",
    "            {MULT}",
-   "            <div class=\"ev-small\">Dos mods se multiplican, p. ej. HDHR ×1,166, EZFL ×1,96 (en Catch, HDHR cuenta como HR ×1,10).</div></div>",
+   "            <div class=\"ev-small\">Dos mods se multiplican, p. ej. HDHR ×1,166, EZFL ×1,96 (EZFL en Taiko / Catch es ×0,56; en Catch, HDHR cuenta como HR ×1,10). En Taiko y Catch EZ solo facilita el mapa, así que vale menos que sin mod.</div></div>",
    "          <div class=\"ev-col\"><h3>🏆 Premios</h3><ul>",
    "            <li><b>Campeón</b>: primero por total tras la Gran final, en cada grupo de cada modo (hasta 8 jugadores; no por ronda). A elegir:<br>· 1 mes de osu!supporter<br>· 4 US$<br>· un juego de Steam de unos 4 US$<br>· guardarlo para la siguiente temporada</li>",
    "            <li><b>Asistencia completa</b>: envía todos los mapas de las 7 rondas en al menos un modo. Se sortean <b>3 jugadores</b>, 1 mes de osu!supporter cada uno.<br>・Cada mapa necesita una puntuación válida: 5 mapas por ronda, 35 en total; las repeticiones rechazadas no cuentan.<br>・Con un modo basta: ¿inscrito en osu! y Taiko, terminaste todos los mapas de osu! pero no todos los de Taiko? Estás en la lista igual. Asistencia completa en dos modos te pone una sola vez en la lista, con la misma oportunidad.</li>",

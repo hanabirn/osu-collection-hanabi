@@ -842,8 +842,8 @@
               <li><b>每張圖</b>：滿分 100 萬 = 70 萬 combo + 30 萬準確率，再乘 mod 倍率。osu! 照 ScoreV2（準確率¹⁰）；Taiko、Catch、Mania 的 combo 算得比較寬鬆，miss 一兩顆不會掉太多。</li>
               <li><b>每一輪</b> = 5 張圖的活動分數加起來；<b>總分</b> = 7 輪 35 張全部加起來。沒交的圖是 0 分。</li>
               <li>總分一樣時加打一張 TB。</li></ul>
-            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ（只有 FM）', '1.75'], ['Mania 的 MR／FI／FL／HD', '1.00'], ['Catch 的 HD（跟 HR／DT 一起開時）', '1.00']])}
-            <div class="ev-small">兩個 mod 一起開就相乘，例如 HDHR ×1.166、EZFL ×1.96（Catch 的 HDHR 只算 HR ×1.10）。</div></div>
+            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ（只有 FM）osu!', '1.75'], ['EZ（只有 FM）Taiko／Catch', '0.50'], ['Mania 的 MR／FI／FL／HD', '1.00'], ['Catch 的 HD（跟 HR／DT 一起開時）', '1.00']])}
+            <div class="ev-small">兩個 mod 一起開就相乘，例如 HDHR ×1.166、EZFL ×1.96（Taiko／Catch 的 EZFL 是 ×0.56；Catch 的 HDHR 只算 HR ×1.10）。Taiko、Catch 開 EZ 只會變簡單，所以倍率比不開 mod 還低。</div></div>
           <div class="ev-col"><h3>🏆 獎品</h3><ul>
             <li><b>冠軍獎</b>：osu!、Taiko、Catch、Mania 每個模式的每一組，總決賽結束後的總分第 1 名各一位（最多 8 位，不是每一輪都發）。四選一：<br>・osu!supporter 1 個月<br>・獎金 4 美元<br>・約 4 美元的 Steam 遊戲<br>・留到下一期，跟下一期的獎品累積</li>
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。<br>・每張圖都要有算分的成績：每輪 5 張，7 輪一共 35 張，作廢的重播不算。<br>・一個模式全勤就夠了：例如報了 osu! 和 Taiko，osu! 全部打完、Taiko 沒打完，一樣可以進名單。兩個模式都全勤也只進名單一次，抽中的機會一樣。</li>
@@ -888,8 +888,8 @@
               <li><b>Per map</b>: at most 1,000,000 = 700,000 for combo + 300,000 for accuracy, times the mod multiplier. osu! follows ScoreV2 (accuracy¹⁰); in Taiko, Catch and Mania combo counts more gently, so one or two misses don\u0027t cost too much.</li>
               <li><b>A round</b> = the event scores of its 5 maps added up; <b>the total</b> = all 35 maps of the 7 rounds. A map you didn\u0027t hand in scores 0.</li>
               <li>Equal totals play a tiebreaker map.</li></ul>
-            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ (FM only)', '1.75'], ['Mania MR / FI / FL / HD', '1.00'], ['Catch HD (with HR / DT)', '1.00']])}
-            <div class="ev-small">Two mods multiply, e.g. HDHR ×1.166, EZFL ×1.96 (in Catch, HDHR counts as HR ×1.10).</div></div>
+            ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ (FM only) osu!', '1.75'], ['EZ (FM only) Taiko / Catch', '0.50'], ['Mania MR / FI / FL / HD', '1.00'], ['Catch HD (with HR / DT)', '1.00']])}
+            <div class="ev-small">Two mods multiply, e.g. HDHR ×1.166, EZFL ×1.96 (EZFL in Taiko / Catch is ×0.56; in Catch, HDHR counts as HR ×1.10). In Taiko and Catch EZ only makes the map easier, so it scores below no mod.</div></div>
           <div class="ev-col"><h3>🏆 Prizes</h3><ul>
             <li><b>Champion</b>: first place by total after the Grand Finals, in each group of each mode (up to 8 players; not per round). Pick one:<br>· 1 month of osu!supporter<br>· US$4<br>· a Steam game of about US$4<br>· carry it over to the next season</li>
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.<br>・Every map needs a counted score: 5 maps a round, 35 in all; rejected replays do not count.<br>・One mode is enough: signed up for osu! and Taiko, finished every osu! map but not every Taiko one? You are still in. Full attendance in two modes still puts you in the list once, with the same chance.</li>
@@ -1136,7 +1136,7 @@
         ][mode];
         const cp = 700000 * r.comboPart, ap = 300000 * r.accuracy ** r.accPow;
         const pow = r.accPow === 1 ? '' : `<sup>${r.accPow}</sup>`;
-        const mm = r.multMods.length ? `${r.multMods.map((k) => `${k} ${(window.eventScore.MULT[k] || 1).toFixed(2)}`).join(' × ')} = ` : `${L('沒有加分的 mod', 'no scoring mods')} = `;
+        const mm = r.multMods.length ? `${r.multMods.map((k) => `${k} ${window.eventScore.multOf(k, replay.mode).toFixed(2)}`).join(' × ')} = ` : `${L('沒有加分的 mod', 'no scoring mods')} = `;
         return `<details class="ev-formula" open><summary>🧮 ${L('怎麼算出來的（可以自己核對）', 'How it was worked out (check it yourself)')}</summary>
           <div class="ev-fx-j">${L('網站重新判定', 'Judged by the site')}: ${judged}</div>
           <div class="ev-fx"><i>${L('準確率', 'Accuracy')}</i><span>${acc} = <b>${n6(r.accuracy)}</b> (${(r.accuracy * 100).toFixed(2)}%)</span></div>

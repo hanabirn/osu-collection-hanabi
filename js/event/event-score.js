@@ -13,7 +13,8 @@
      for a full combo;
    - spinner bonus and any score above that are not counted.
    Mod multipliers (decided 2026-12-10): NF 1.00, HD 1.06, HR 1.10, DT/NC 1.20,
-   FL 1.12, EZ 1.75 (FM only), multiplied together.
+   FL 1.12, EZ 1.75 (FM only), multiplied together. EZ in taiko and catch is ×0.50 instead (owner 2026-12-12:
+   there it only makes the map easier; 0.50 is the game's own EZ multiplier), so EZFL there is ×0.56.
 
    eventScoreStd(map, replay) -> { score, counts, maxCombo, accuracy, comboPart,
    multiplier, mods, gameCounts, gameMaxCombo, mismatch }
@@ -33,8 +34,10 @@
         return out;
     }
 
-    function multiplierOf(mods) {
-        return mods.reduce((m, k) => m * (MULT[k] || 1), 1);
+    // mode: 0 osu!, 1 taiko, 2 catch, 3 mania
+    const multOf = (k, mode) => (k === 'EZ' && (mode === 1 || mode === 2) ? 0.5 : MULT[k] || 1);
+    function multiplierOf(mods, mode = 0) {
+        return mods.reduce((m, k) => m * multOf(k, mode), 1);
     }
 
     // the ScoreV2 way to judge one object
@@ -82,7 +85,7 @@
         }
         const comboPart = max ? got / max : 1;
         const mods = modList(replay.mods);
-        const multiplier = multiplierOf(mods);
+        const multiplier = multiplierOf(mods, replay.mode);
         const score = Math.round((700000 * comboPart + 300000 * accuracy ** 10) * multiplier);
 
         // what the game itself recorded, to flag replays that don't judge the same way
@@ -94,7 +97,7 @@
             // objects judged differently from the game, as a share of the map
             mismatch: off / 2 / n,
             // for the worked formula the page shows (owner 2026-12-12): the accuracy power and the mods that count
-            accPow: 10, multMods: mods.filter((k) => (MULT[k] || 1) !== 1), objects: n,
+            accPow: 10, multMods: mods.filter((k) => multOf(k, 0) !== 1), objects: n,
         };
     }
 
@@ -122,13 +125,13 @@
     }
 
     function finish(acc, combo, replay, mods, counts, gameCounts, compareKeys, n, accPow) {
-        const multiplier = multiplierOf(mods);
+        const multiplier = multiplierOf(mods, replay.mode);
         const score = Math.round((700000 * combo.part + 300000 * acc ** accPow) * multiplier);
         const off = compareKeys.reduce((a, k) => a + Math.abs((gameCounts[k] || 0) - (counts[k] || 0)), 0);
         return {
             score, counts, maxCombo: combo.best, accuracy: acc, comboPart: combo.part, multiplier, mods,
             gameCounts, gameMaxCombo: replay.maxCombo, gameScore: replay.score, mismatch: off / 2 / (n || 1),
-            accPow, multMods: mods.filter((k) => (MULT[k] || 1) !== 1), objects: n,
+            accPow, multMods: mods.filter((k) => multOf(k, replay.mode) !== 1), objects: n,
         };
     }
 
@@ -240,5 +243,5 @@
         return [eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania][replay.mode](map, replay, slot);
     }
 
-    window.eventScore = { MODE_FORMULA, eventScoreOf, eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania, multiplierOf, modList, judgeV2, MULT };
+    window.eventScore = { MODE_FORMULA, eventScoreOf, eventScoreStd, eventScoreTaiko, eventScoreCatch, eventScoreMania, multiplierOf, multOf, modList, judgeV2, MULT };
 })();

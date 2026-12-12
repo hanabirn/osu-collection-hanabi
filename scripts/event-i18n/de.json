@@ -30,8 +30,12 @@
    "1.12"
   ],
   [
-   "EZ (nur FM)",
+   "EZ (nur FM) osu!",
    "1.75"
+  ],
+  [
+   "EZ (nur FM) Taiko / Catch",
+   "0.50"
   ],
   [
    "Mania MR / FI / FL / HD",
@@ -44,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "c5e5dff61b",
+  "cols": "63403e96f8",
   "why": "a3acd48d25",
   "poolsrc": "ab88cbfb70"
  },
@@ -78,7 +82,7 @@
    "              <li><b>Eine Runde</b> = die Event-Scores ihrer 5 Maps zusammen; <b>das Gesamt</b> = alle 35 Maps der 7 Runden. Eine nicht eingereichte Map zählt 0.</li>",
    "              <li>Bei Gleichstand im Gesamt wird eine Tiebreaker-Map gespielt.</li></ul>",
    "            {MULT}",
-   "            <div class=\"ev-small\">Zwei Mods werden multipliziert, z. B. HDHR ×1,166, EZFL ×1,96 (in Catch zählt HDHR als HR ×1,10).</div></div>",
+   "            <div class=\"ev-small\">Zwei Mods werden multipliziert, z. B. HDHR ×1,166, EZFL ×1,96 (EZFL in Taiko / Catch ist ×0,56; in Catch zählt HDHR als HR ×1,10). In Taiko und Catch macht EZ die Map nur leichter, daher zählt es weniger als ohne Mod.</div></div>",
    "          <div class=\"ev-col\"><h3>🏆 Preise</h3><ul>",
    "            <li><b>Sieger</b>: Platz 1 nach Gesamtpunkten nach dem Grand Final, in jeder Gruppe jedes Modus (bis zu 8 Spieler; nicht pro Runde). Zur Wahl:<br>· 1 Monat osu!supporter<br>· 4 US-Dollar<br>· ein Steam-Spiel für etwa 4 US-Dollar<br>· auf die nächste Saison übertragen</li>",
    "            <li><b>Volle Teilnahme</b>: Reiche alle Maps aller 7 Runden in mindestens einem Modus ein. <b>3 Spieler</b> werden gezogen, je 1 Monat osu!supporter.<br>・Jede Map braucht einen gewerteten Score: 5 Maps pro Runde, 35 insgesamt; abgelehnte Replays zählen nicht.<br>・Ein Modus reicht: Für osu! und Taiko angemeldet, alle osu!-Maps fertig, aber nicht alle in Taiko? Du bist trotzdem auf der Liste. Volle Teilnahme in zwei Modi bringt dich trotzdem nur einmal auf die Liste, mit derselben Chance.</li>",
