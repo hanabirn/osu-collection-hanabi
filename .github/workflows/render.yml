@@ -30,13 +30,13 @@ jobs:
           JOB: ${{ inputs.job }}
         run: echo "::add-mask::$JOB"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: scripts
           sparse-checkout-cone-mode: true
 
       # the recorder uses Node 22's built-in WebSocket
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
