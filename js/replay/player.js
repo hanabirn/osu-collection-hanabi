@@ -810,6 +810,7 @@
                     </label>
                     ${M.scroll ? `<label class="rp-ctl rp-scroll" title="${L('捲動速度（Ctrl + ＋／－）')}"><span class="rp-ctl-name">${L('捲動')}</span><span class="rp-scroll-wrap"><output id="rp-scroll-val">${Number(prefs.scroll).toFixed(1)}</output><input type="range" id="rp-speed" min="1" max="40" step="0.1" value="${prefs.scroll}" aria-label="${L('捲動速度')}"></span></label>` : ''}
                     <label class="rp-ctl" title="${L('背景暗度')}"><span class="rp-ctl-name">${L('背景')}</span><input type="range" id="rp-dim" min="0" max="1" step="0.01" value="${prefs.dim}" aria-label="${L('背景暗度')}"></label>
+                    <label class="rp-ctl" title="${L('背景模糊')}"><span class="rp-ctl-name">${L('模糊')}</span><input type="range" id="rp-blur" min="0" max="1" step="0.05" value="${Number(prefs.bgBlur) || 0}" aria-label="${L('背景模糊')}"></label>
                     <button type="button" class="rp-icon" id="rp-fs" aria-label="${L('全螢幕')}" title="${L('全螢幕')}">⛶</button>
                     <span class="rp-seg rp-viewpick rp-viewbar" id="rp-viewbar" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
                     <span class="rp-spacer"></span>
@@ -837,7 +838,6 @@
                             ${replay.mode === 0 ? `<label class="rp-opt">${L('游標大小')} <output id="rp-cursor-val">${Math.round(prefs.cursorScale * 100)}%</output><input type="range" id="rp-cursor" min="0.5" max="2" step="0.05" value="${prefs.cursorScale}"></label>` : ''}
                             ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.meterScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.meterScale}"></label>` : ''}
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
-                            <label class="rp-opt">${L('背景模糊')} <output id="rp-blur-val">${Math.round((Number(prefs.bgBlur) || 0) * 100)}%</output><input type="range" id="rp-blur" min="0" max="1" step="0.05" value="${Number(prefs.bgBlur) || 0}"></label>
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('背景跟著游標（catch 是接水果的人）微微移動')}"><input type="checkbox" id="rp-parallax"${prefs.parallax ? ' checked' : ''}> ${L('背景視差')}</label>` : ''}
                             ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
                             <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
@@ -1206,7 +1206,7 @@
         if ($('rp-burst')) $('rp-burst').addEventListener('change', (e) => { prefs.comboBurst = e.target.checked; savePrefs(); });
         if ($('rp-ignoremap')) $('rp-ignoremap').addEventListener('change', (e) => { prefs.ignoreMapSkin = e.target.checked; view.ignoreMapSkin = e.target.checked; savePrefs(); });
         if ($('rp-bgvideo')) $('rp-bgvideo').addEventListener('change', (e) => { prefs.bgVideo = e.target.checked; savePrefs(); });
-        $('rp-blur').addEventListener('input', (e) => { view.bgBlur = Number(e.target.value); prefs.bgBlur = view.bgBlur; $('rp-blur-val').textContent = Math.round(view.bgBlur * 100) + '%'; savePrefs(); });
+        $('rp-blur').addEventListener('input', (e) => { view.bgBlur = Number(e.target.value); prefs.bgBlur = view.bgBlur; savePrefs(); });
         if ($('rp-parallax')) $('rp-parallax').addEventListener('change', (e) => { view.parallax = prefs.parallax = e.target.checked; view._parS = null; savePrefs(); });
         $('rp-dim').addEventListener('input', (e) => { view.bgDim = Number(e.target.value); prefs.dim = view.bgDim; savePrefs(); });
         // 我的皮膚 (js/skins.js) is the one place skins are kept: the player picks from it,

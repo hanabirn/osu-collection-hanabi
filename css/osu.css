@@ -7746,6 +7746,9 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
 @media (max-width: 760px) { .rp-mapcard { display: none; } }
 /* a narrow player window: the bar drops its word labels and keeps icons/controls */
 .rp-frame { container-type: size; }
+/* first the right-hand buttons' words in the long languages (they keep their titles): German needs ~1390 px */
+@container (max-width: 1400px) { :root:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .rp-btn-text { display: none; } }
+@container (max-width: 1260px) { .rp-btn-text { display: none; } }
 @container (max-width: 1180px) {
     .rp-ctl-name, .rp-btn-text { display: none; }
     .rp-bar { gap: 10px; }
@@ -7753,6 +7756,7 @@ html:has(.section-band.has-intro) #collection-digest .digest-prompt { display: n
     .rp-scroll-wrap input[type="range"] { width: 96px; }
     .rp-hud-top { display: none; }
 }
+@container (max-width: 880px) { .rp-ctl input[type="range"], .rp-vol input[type="range"] { width: 48px; } .rp-bar { gap: 6px; } }
 @container (max-width: 860px) { .rp-mapcard { display: none; } }
 /* the ⚙ panel was clipped by the bar (it scrolls sideways, so it clips):
    anchor the panel to the whole bottom area instead, above the bar */
