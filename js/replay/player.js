@@ -837,6 +837,8 @@
                             ${replay.mode === 0 ? `<label class="rp-opt">${L('游標大小')} <output id="rp-cursor-val">${Math.round(prefs.cursorScale * 100)}%</output><input type="range" id="rp-cursor" min="0.5" max="2" step="0.05" value="${prefs.cursorScale}"></label>` : ''}
                             ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.meterScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.meterScale}"></label>` : ''}
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
+                            <label class="rp-opt">${L('背景模糊')} <output id="rp-blur-val">${Math.round((Number(prefs.bgBlur) || 0) * 100)}%</output><input type="range" id="rp-blur" min="0" max="1" step="0.05" value="${Number(prefs.bgBlur) || 0}"></label>
+                            ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('背景跟著游標（catch 是接水果的人）微微移動')}"><input type="checkbox" id="rp-parallax"${prefs.parallax ? ' checked' : ''}> ${L('背景視差')}</label>` : ''}
                             ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
                             <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
                             ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('音符用皮膚的顏色，不用譜面自己的（osu! 的「忽略所有譜面皮膚」）')}"><input type="checkbox" id="rp-ignoremap"${prefs.ignoreMapSkin ? ' checked' : ''}> ${L('忽略譜面皮膚')}</label>` : ''}
@@ -896,7 +898,7 @@
         const canvas = $('rp-canvas');
         const stage = $('rp-stage');
         let ctx = canvas.getContext('2d');
-        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud, hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin };
+        let view = { w: 0, h: 0, dpr: 1, scroll: Number(prefs.scroll) || 24, bg, bgDim: prefs.dim, skin: skinCfg, cursorScale: Number(prefs.cursorScale) || 1, errorScale: Number(prefs.meterScale) || 1, hud: prefs.hud, hudInset: 40, ignoreMapSkin: !!prefs.ignoreMapSkin, bgBlur: Number(prefs.bgBlur) || 0, parallax: !!prefs.parallax };
         session = { audio, urls, prep, map, replay, view, raf: 0 };
         // scroll speed as in osu! (1-40, default 24); the value rides above the slider thumb
         function setScroll(v) {
@@ -1204,6 +1206,8 @@
         if ($('rp-burst')) $('rp-burst').addEventListener('change', (e) => { prefs.comboBurst = e.target.checked; savePrefs(); });
         if ($('rp-ignoremap')) $('rp-ignoremap').addEventListener('change', (e) => { prefs.ignoreMapSkin = e.target.checked; view.ignoreMapSkin = e.target.checked; savePrefs(); });
         if ($('rp-bgvideo')) $('rp-bgvideo').addEventListener('change', (e) => { prefs.bgVideo = e.target.checked; savePrefs(); });
+        $('rp-blur').addEventListener('input', (e) => { view.bgBlur = Number(e.target.value); prefs.bgBlur = view.bgBlur; $('rp-blur-val').textContent = Math.round(view.bgBlur * 100) + '%'; savePrefs(); });
+        if ($('rp-parallax')) $('rp-parallax').addEventListener('change', (e) => { view.parallax = prefs.parallax = e.target.checked; view._parS = null; savePrefs(); });
         $('rp-dim').addEventListener('input', (e) => { view.bgDim = Number(e.target.value); prefs.dim = view.bgDim; savePrefs(); });
         // 我的皮膚 (js/skins.js) is the one place skins are kept: the player picks from it,
         // and a skin uploaded here is added to it too

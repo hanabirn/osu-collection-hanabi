@@ -11,6 +11,22 @@ const SITE_CHANGELOG = [
         date: '2026-12-12',
         items: [
             {
+                zh: "重播設定新增「背景模糊」（可調強度）和「背景視差」（osu! 跟著游標、catch 跟著接水果的人微微移動），預設都關閉；也會跟著「🎬 同步到 Discord 自動錄影」用在自動錄影。",
+                'zh-Hans': "重播设置新增「背景模糊」（可调强度）和「背景视差」（osu! 跟着光标、catch 跟着接水果的人微微移动），默认都关闭；也会跟着「🎬 同步到 Discord 自动录像」用在自动录像。",
+                en: "Replay settings: new \"Background blur\" (adjustable) and \"Background parallax\" (the background drifts with the cursor in osu!, with the catcher in catch), both off by default; \"🎬 Sync with Discord auto-recording\" carries them to auto-recorded videos too.",
+                ja: "リプレイ設定に「背景ぼかし」（強さ調整可）と「背景パララックス」（osu! はカーソル、catch はキャッチャーに合わせて背景が少し動く）を追加。どちらも初期はオフで、「🎬 Discord 自動録画に同期」で自動録画にも反映されます。",
+                ko: "리플레이 설정에 「배경 흐림」(강도 조절)과 「배경 시차 효과」(osu!는 커서, catch는 캐처를 따라 배경이 살짝 움직임)를 추가했어요. 기본은 꺼져 있고, 「🎬 Discord 자동 녹화에 동기화」로 자동 녹화에도 적용돼요.",
+                de: "Replay-Einstellungen: neu „Hintergrundunschärfe“ (einstellbar) und „Hintergrund-Parallaxe“ (der Hintergrund bewegt sich in osu! mit dem Cursor, in catch mit dem Fänger), beide standardmäßig aus; „🎬 Mit Discord-Autoaufnahme synchronisieren“ übernimmt sie auch für automatische Aufnahmen.",
+                es: "Ajustes de repetición: nuevos «Desenfoque del fondo» (regulable) y «Paralaje del fondo» (el fondo se mueve con el cursor en osu! y con el recolector en catch), ambos desactivados por defecto; «🎬 Sincronizar con la grabación automática de Discord» también los aplica a los vídeos automáticos.",
+                fr: "Réglages du replay : nouveaux « Flou de l’arrière-plan » (réglable) et « Parallaxe de l’arrière-plan » (le fond bouge avec le curseur en osu!, avec le receveur en catch), tous deux désactivés par défaut ; « 🎬 Synchroniser avec l’enregistrement auto Discord » les applique aussi aux vidéos automatiques.",
+                ru: "Настройки повтора: новые «Размытие фона» (регулируется) и «Параллакс фона» (фон смещается за курсором в osu! и за ловцом в catch), по умолчанию выключены; «🎬 Синхронизировать с автозаписью Discord» применяет их и к автозаписи.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-12',
+        items: [
+            {
                 zh: "伺服器活動：報名延長到第一輪結束（原本是活動開始就截止）。晚報名的人照報名當下的排名分組，錯過的輪次算 0 分。",
                 'zh-Hans': "服务器活动：报名延长到第一轮结束（原本是活动开始就截止）。晚报名的人照报名当下的排名分组，错过的轮次算 0 分。",
                 en: "Server event: sign-up now stays open until round 1 ends (it used to close at the start). Late players are grouped by their rank when they sign up; rounds they missed count as 0.",

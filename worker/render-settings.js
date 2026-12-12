@@ -21,7 +21,7 @@ const { verifyAuthToken } = require('../netlify/functions/_auth-token');
 const MAX_SKIN = 100 * 1024 * 1024;
 const MAX_LAYOUT = 200 * 1024;
 const MODES = ['0', '1', '2', '3'];
-const PREF_KEYS = { hud: 's', music: 'n', fx: 'n', cursorScale: 'n', meterScale: 'n', scroll: 'n', dim: 'n', ignoreMapSkin: 'b', bgVideo: 'b', cmpSound: 's' };
+const PREF_KEYS = { hud: 's', music: 'n', fx: 'n', cursorScale: 'n', meterScale: 'n', scroll: 'n', dim: 'n', ignoreMapSkin: 'b', bgVideo: 'b', cmpSound: 's', bgBlur: 'n', parallax: 'b' };
 
 const dir = (owner) => `render/${owner}/`;
 const skinPath = (owner, sha) => `${dir(owner)}skin-${sha}.osk`;

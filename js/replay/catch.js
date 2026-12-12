@@ -342,12 +342,8 @@
         ctx.save();
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, w, h);
-        if (view.bg) {
-            const s = Math.max(w / view.bg.width, h / view.bg.height);
-            ctx.globalAlpha = 1 - view.bgDim;
-            ctx.drawImage(view.bg, (w - view.bg.width * s) / 2, (h - view.bg.height * s) / 2, view.bg.width * s, view.bg.height * s);
-            ctx.globalAlpha = 1;
-        }
+        if (view.parallax) { const c = prep.catcherAt(t); view.par = c ? { x: Math.max(-1, Math.min(1, c.x / 256 - 1)), y: 0 } : null; }
+        window.replayDrawBg(ctx, view, w, h, t);
         // osu!'s scale: the screen is 480 osu! pixels tall (as in osu!stable),
         // the 512-wide field centred, the plate low in the view
         // side by side (view.fitWidth) the field takes its half's whole width

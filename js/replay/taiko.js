@@ -255,12 +255,7 @@
         ctx.save();
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, w, h);
-        if (view.bg) {
-            const s = Math.max(w / view.bg.width, h / view.bg.height);
-            ctx.globalAlpha = 1 - view.bgDim;
-            ctx.drawImage(view.bg, (w - view.bg.width * s) / 2, (h - view.bg.height * s) / 2, view.bg.width * s, view.bg.height * s);
-            ctx.globalAlpha = 1;
-        }
+        window.replayDrawBg(ctx, view, w, h, t);
         const bandH = h * 0.225, bandTop = h * 0.3, cy = bandTop + bandH / 2;
         const u = bandH / 200; // screen px per skin pixel (the drum is 200 tall)
         const size = (img) => [img.bmp.width * img.s * u, img.bmp.height * img.s * u];

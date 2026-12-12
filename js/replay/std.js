@@ -575,12 +575,8 @@
         ctx.save();
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, w, h);
-        if (view.bg) {
-            const s = Math.max(w / view.bg.width, h / view.bg.height);
-            ctx.globalAlpha = 1 - view.bgDim;
-            ctx.drawImage(view.bg, (w - view.bg.width * s) / 2, (h - view.bg.height * s) / 2, view.bg.width * s, view.bg.height * s);
-            ctx.globalAlpha = 1;
-        }
+        if (view.parallax) { const p = prep.posAt(t); view.par = p ? { x: Math.max(-1, Math.min(1, p.x / 256 - 1)), y: Math.max(-1, Math.min(1, (prep.cy ? prep.cy(p.y) : p.y) / 192 - 1)) } : null; }
+        window.replayDrawBg(ctx, view, w, h, t);
         // view.fieldW: the share of the width the field may take (narrower in a half screen,
         // where objects at the edge would otherwise be cut off)
         const k = Math.min((h * 0.8) / H, (w * (view.fieldW || 0.92)) / W);
