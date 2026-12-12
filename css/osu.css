@@ -8346,6 +8346,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 /* 同步到 Discord 自動錄影 (js/replay/render-sync.js) */
 .rp-opt-sync { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; }
 .rp-opt-sync .rp-opt-hint { line-height: 1.45; overflow-wrap: anywhere; }
+.rp-opt-sync .rp-btn { white-space: normal; text-align: left; max-width: 100%; height: auto; line-height: 1.3; }
 .rj-msg { margin: 0; font-weight: 800; }
 .rj-bar { height: 10px; border-radius: 999px; background: var(--bg-input); overflow: hidden; }
 .rj-bar i { display: block; height: 100%; background: var(--pink); transition: width 0.2s; }
