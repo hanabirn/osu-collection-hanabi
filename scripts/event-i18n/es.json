@@ -50,7 +50,7 @@
   "sub": "e4e0528efb",
   "cols": "63403e96f8",
   "why": "a3acd48d25",
-  "poolsrc": "ab88cbfb70"
+  "poolsrc": "e80cc57823"
  },
  "info": {
   "sub": "osu!, Taiko, Catch y Mania son competiciones aparte; puedes inscribirte en varios",
@@ -100,7 +100,7 @@
   ],
   "poolsrc": [
    "<div><h4>🎲 De dónde salen los mapas</h4>Todos se <b>jugaron en torneos reales pasados</b>: torneos de la wiki de osu! que indican un rango de jugadores y pools de torneos reunidos por la comunidad (los Mundiales solo si faltan mapas: son muy difíciles). Solo se usan torneos del rango de tu grupo.</div>",
-   "          <div><h4>Cómo se sortea una ronda</h4>Cada fase de torneo va a la ronda del mismo nombre (Qualifiers, RO64 y RO128 cuentan como Calentamiento). Cada ronda saca 1 mapa por categoría, a ±0,5★ del centro de la ronda, así que cada ronda es más difícil que la anterior, y ningún mapa se repite. Todo el pool se sorteó y fijó antes del inicio; cada ronda se revela al abrirse.</div>",
+   "          <div><h4>Cómo se sortea una ronda</h4>Cada fase de torneo va a la ronda del mismo nombre (Qualifiers, RO64 y RO128 cuentan como Calentamiento). Cada categoría saca 1 mapa de esa categoría en la misma fase de varios torneos (el HD de Cuartos sale de los mapas HD de sus pools de Cuartos), a ±0,5★ del centro de la ronda. El centro sube cada ronda y los mapas vienen de fases más avanzadas, así que cada ronda es más difícil que la anterior; pero las estrellas de un mapa no siempre son más altas que en la ronda anterior: los mapas de una categoría ponen a prueba habilidades distintas, y uno con menos estrellas puede ser el más difícil. Ningún mapa se repite. Todo el pool se sorteó y fijó antes del inicio; cada ronda se revela al abrirse.</div>",
    "          <div><h4>Las categorías</h4><span class=\"ev-slot NM\">NM</span> sin mod　<span class=\"ev-slot HD\">HD</span> <span class=\"ev-slot HR\">HR</span> <span class=\"ev-slot DT\">DT</span> ese mod　<span class=\"ev-slot FM\">FM</span> mod libre (los primeros pools casi no tienen FM, así que el Calentamiento tiene 2 NM en su lugar)<br>Mania 4K: <span class=\"ev-slot RC\">RC</span> sobre todo notas simples (rice)　<span class=\"ev-slot LN\">LN</span> sobre todo notas largas　<span class=\"ev-slot HB\">HB</span> híbrido　<span class=\"ev-slot SV\">SV</span> velocidad de desplazamiento variable; RC es la categoría más grande de los pools de torneo, así que cada ronda tiene 2.</div>"
   ]
  },

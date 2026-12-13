@@ -50,7 +50,7 @@
   "sub": "e4e0528efb",
   "cols": "63403e96f8",
   "why": "a3acd48d25",
-  "poolsrc": "ab88cbfb70"
+  "poolsrc": "e80cc57823"
  },
  "info": {
   "sub": "osu!, Taiko, Catch und Mania sind getrennte Wettbewerbe; du kannst dich für mehrere anmelden",
@@ -100,7 +100,7 @@
   ],
   "poolsrc": [
    "<div><h4>🎲 Woher die Maps kommen</h4>Alle wurden <b>in echten früheren Turnieren gespielt</b>: Turniere im osu!-Wiki mit Rangbereich und von der Community gesammelte Turnier-Pools (World Cups nur, wenn Maps fehlen: Die sind sehr schwer). Nur Turniere für den Rangbereich deiner Gruppe werden genutzt.</div>",
-   "          <div><h4>Wie eine Runde gezogen wird</h4>Jede Turnierphase geht in die Runde mit demselben Namen (Qualifiers, RO64 und RO128 zählen als Aufwärmrunde). Jede Runde zieht 1 Map pro Kategorie, innerhalb von ±0,5★ um die Mitte der Runde, deshalb ist jede Runde schwerer als die vorige, und keine Map kommt doppelt. Der ganze Pool wurde vor dem Start gezogen und festgelegt; jede Runde wird bei ihrer Öffnung enthüllt.</div>",
+   "          <div><h4>Wie eine Runde gezogen wird</h4>Jede Turnierphase geht in die Runde mit demselben Namen (Qualifiers, RO64 und RO128 zählen als Aufwärmrunde). Jede Kategorie zieht 1 Map aus dieser Kategorie in derselben Phase mehrerer Turniere (HD im Viertelfinale kommt aus den HD-Maps ihrer Viertelfinal-Pools), innerhalb von ±0,5★ um die Mitte der Runde. Die Mitte steigt jede Runde und die Maps kommen aus späteren Phasen, deshalb ist jede Runde schwerer als die vorige; die Sterne einer einzelnen Map sind aber nicht immer höher als in der Runde davor: Maps einer Kategorie prüfen verschiedene Fähigkeiten, und eine Map mit weniger Sternen kann die schwerere sein. Keine Map kommt doppelt. Der ganze Pool wurde vor dem Start gezogen und festgelegt; jede Runde wird bei ihrer Öffnung enthüllt.</div>",
    "          <div><h4>Die Kategorien</h4><span class=\"ev-slot NM\">NM</span> ohne Mod　<span class=\"ev-slot HD\">HD</span> <span class=\"ev-slot HR\">HR</span> <span class=\"ev-slot DT\">DT</span> dieser Mod　<span class=\"ev-slot FM\">FM</span> freier Mod (frühe Pools haben selten FM, darum hat die Aufwärmrunde stattdessen 2 NM)<br>Mania 4K: <span class=\"ev-slot RC\">RC</span> vor allem Einzelnoten (Rice)　<span class=\"ev-slot LN\">LN</span> vor allem lange Noten　<span class=\"ev-slot HB\">HB</span> gemischt　<span class=\"ev-slot SV\">SV</span> wechselnde Scrollgeschwindigkeit; RC ist die größte Kategorie in Turnier-Pools, darum hat jede Runde 2.</div>"
   ]
  },

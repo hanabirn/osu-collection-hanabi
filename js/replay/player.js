@@ -331,8 +331,9 @@
         open();
         if (!ref) { showPicker(L('看不懂這個網址，請貼 osu! 成績頁的網址（osu.ppy.sh/scores/…）或成績 ID')); return; }
         card(`<ol class="rp-steps"><li class="is-now">${esc(L('從 osu! 取得重播'))}</li></ol>`);
+        window.replayLoadError = '';
         try { await loadReplayFile(await fetchScoreReplay(ref)); }
-        catch (err) { showPicker(err && err.message ? err.message : String(err)); }
+        catch (err) { window.replayLoadError = err && err.message ? err.message : String(err); showPicker(window.replayLoadError); }
     };
 
     /* In the desktop app (window.osuDesktop) the map may already be in the visitor's own Songs folder: then its
@@ -469,7 +470,8 @@
         } catch (err) {
             console.error('replay load failed', err);
             open();
-            showPicker(err && err.message ? err.message : String(err));
+            window.replayLoadError = err && err.message ? err.message : String(err); // the 🎬 recorder reports it (render-job.js)
+            showPicker(window.replayLoadError);
         }
     };
 

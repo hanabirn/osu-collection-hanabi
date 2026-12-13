@@ -14,7 +14,7 @@
 const ID_RE = /^[a-f0-9]{32}$/;
 const VIDEO_RE = /^\/video\/([a-f0-9]{32})\.mp4$/;
 const MAX_PART = 64 * 1024 * 1024;     // Workers 的請求本文上限之內
-const MAX_PARTS = 12;                  // 最多約 768MB，實際影片遠小於此
+const MAX_PARTS = 64;                  // 錄影機一段 16MB：最多約 1GB（6 Mbps 下 5 分半的影片就超過 12 段，2026-12-13 「Bad part」）
 const JOB_TTL = 24 * 3600;
 const PAGE_RE = /^[/]v[/]([a-f0-9]{32})[/]?$/;
 const THUMB_RE = /^[/]video[/]([a-f0-9]{32})[.]jpg$/;

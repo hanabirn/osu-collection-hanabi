@@ -153,7 +153,8 @@
         // ak:… / ms:…: a private server's score (Akatsuki, Mamestagram), fetched from that server by replay-fetch
         const ref = /^(ak|ms):\d+$/.test(String(job.scoreId)) ? String(job.scoreId) : `https://osu.ppy.sh/scores/${job.mode ? `${job.mode}/` : ''}${job.scoreId}`;
         await window.loadReplayFromScore(ref);
-        if (!window.replayCurrentMeta || !document.getElementById('rp-dur')) throw new Error(L('取得重播失敗，稍後再試'));
+        // the player's own reason (no online replay, the map can't be downloaded…) rather than a general one
+        if (!window.replayCurrentMeta || !document.getElementById('rp-dur')) throw new Error(window.replayLoadError || L('取得重播失敗，稍後再試'));
         // 🆚: the second score, played against the first
         if (job.scoreIdB) {
             const err = window.replayCompareWithScore ? await window.replayCompareWithScore(`https://osu.ppy.sh/scores/${job.mode ? `${job.mode}/` : ''}${job.scoreIdB}`) : L('取得重播失敗，稍後再試');

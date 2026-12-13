@@ -8,6 +8,41 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-13',
+        items: [
+            {
+                zh: "📖 活動規則「每一輪怎麼抽」寫得更清楚：每個分類從好幾場比賽同一階段的圖裡抽；整體一輪比一輪難，但單張圖的星數不一定比上一輪高。",
+                'zh-Hans': "📖 活动规则「每一轮怎么抽」写得更清楚：每个分类从好几场比赛同一阶段的图里抽；整体一轮比一轮难，但单张图的星数不一定比上一轮高。",
+                en: "📖 The event rules explain the draw better: each category draws from the same stage of several tournaments; rounds get harder, but one map’s stars aren’t always higher than the round before.",
+                ja: "📖 イベントルールの「各ラウンドの選び方」を分かりやすく：各カテゴリは複数の大会の同じステージから選びます。ラウンドごとに難しくなりますが、1 譜面の星が前より高いとは限りません。",
+                ko: "📖 이벤트 규칙의 「라운드마다 뽑는 방법」을 더 분명하게: 분류마다 여러 대회의 같은 단계에서 뽑고, 라운드마다 어려워지지만 맵 하나의 별이 꼭 이전보다 높지는 않아요.",
+                de: "📖 Die Event-Regeln erklären die Ziehung besser: Jede Kategorie zieht aus derselben Phase mehrerer Turniere; die Runden werden schwerer, aber die Sterne einer Map sind nicht immer höher als in der Runde davor.",
+                es: "📖 Las reglas del evento explican mejor el sorteo: cada categoría sale de la misma fase de varios torneos; las rondas son cada vez más difíciles, pero las estrellas de un mapa no siempre suben.",
+                fr: "📖 Les règles de l’événement expliquent mieux le tirage : chaque catégorie vient de la même étape de plusieurs tournois ; les manches deviennent plus dures, mais les étoiles d’une map ne montent pas toujours.",
+                ru: "📖 В правилах ивента понятнее описан выбор карт: каждая категория берётся из той же стадии нескольких турниров; раунды становятся сложнее, но звёзды отдельной карты не всегда выше.",
+                pl: "📖 Zasady wydarzenia lepiej opisują losowanie: każda kategoria pochodzi z tego samego etapu kilku turniejów; rundy są coraz trudniejsze, ale gwiazdki pojedynczej mapy nie zawsze rosną.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-13',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 修好兩種錄影失敗：約 5 分鐘以上的長影片會在上傳時失敗（「Bad part」）；錄不了的成績（例如圖已下架）現在會說出真正的原因，而不是「取得重播失敗」。",
+                'zh-Hans': "🎬 修好两种录影失败：约 5 分钟以上的长视频会在上传时失败（「Bad part」）；录不了的成绩（例如图已下架）现在会说出真正的原因，而不是「获取回放失败」。",
+                en: "🎬 Fixed two recording failures: videos longer than about 5 minutes failed while uploading (\"Bad part\"), and a score that can’t be recorded (for example a removed map) now says why instead of \"Couldn’t get the replay\".",
+                ja: "🎬 録画の失敗を 2 つ修正：約 5 分以上の長い動画がアップロード中に失敗していた（「Bad part」）問題と、録画できないスコア（削除された譜面など）で「リプレイを取得できません」ではなく本当の理由を表示するようにしました。",
+                ko: "🎬 녹화 실패 두 가지를 고쳤어요: 약 5분 이상 긴 영상이 업로드 중 실패하던 문제(「Bad part」), 녹화할 수 없는 기록(예: 내려간 맵)은 이제 「리플레이를 가져오지 못함」 대신 진짜 이유를 알려 줘요.",
+                de: "🎬 Zwei Aufnahmefehler behoben: Videos über etwa 5 Minuten scheiterten beim Hochladen („Bad part“), und ein Score, der sich nicht aufnehmen lässt (z. B. eine entfernte Map), nennt jetzt den echten Grund statt „Replay konnte nicht geladen werden“.",
+                es: "🎬 Arreglados dos fallos de grabación: los vídeos de más de unos 5 minutos fallaban al subirse («Bad part»), y una puntuación que no se puede grabar (por ejemplo, un mapa retirado) ahora dice el motivo real en vez de «No se pudo obtener la repetición».",
+                fr: "🎬 Deux échecs d’enregistrement corrigés : les vidéos de plus de 5 minutes environ échouaient à l’envoi (« Bad part »), et un score impossible à enregistrer (par exemple une map retirée) donne maintenant la vraie raison au lieu de « Impossible de récupérer le replay ».",
+                ru: "🎬 Исправлены две ошибки записи: видео длиннее примерно 5 минут падали при загрузке («Bad part»), а для результата, который нельзя записать (например, удалённая карта), теперь пишется настоящая причина вместо «Не удалось получить реплей».",
+                pl: "🎬 Naprawiono dwa błędy nagrywania: filmy dłuższe niż ok. 5 minut nie przechodziły przy wysyłaniu („Bad part”), a wynik, którego nie da się nagrać (np. usunięta mapa), podaje teraz prawdziwy powód zamiast „Nie udało się pobrać powtórki”.",
+            },
+        ],
+    },
+    {
         date: '2026-12-12',
         items: [
             {

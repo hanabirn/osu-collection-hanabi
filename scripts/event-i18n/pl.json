@@ -50,7 +50,7 @@
   "sub": "e4e0528efb",
   "cols": "63403e96f8",
   "why": "a3acd48d25",
-  "poolsrc": "ab88cbfb70"
+  "poolsrc": "e80cc57823"
  },
  "info": {
   "sub": "osu!, Taiko, Catch i Mania to osobne konkursy; możesz zapisać się do kilku",
@@ -100,7 +100,7 @@
   ],
   "poolsrc": [
    "<div><h4>🎲 Skąd są mapy</h4>Wszystkie były <b>grane w prawdziwych dawnych turniejach</b>: turnieje z osu! wiki z podanym zakresem rang i pule turniejowe zebrane przez społeczność (World Cupy tylko wtedy, gdy brakuje map: są bardzo trudne). Używane są tylko turnieje dla zakresu rang twojej grupy.</div>",
-   "          <div><h4>Jak losowana jest runda</h4>Każdy etap turnieju trafia do rundy o tej samej nazwie (kwalifikacje, RO64 i RO128 liczą się jako Rozgrzewka). Każda runda losuje 1 mapę na kategorię, w granicach ±0,5★ od środka rundy, więc każda runda jest trudniejsza od poprzedniej i żadna mapa się nie powtarza. Cały pool został wylosowany i ustalony przed startem; każda runda jest odkrywana, gdy rusza.</div>",
+   "          <div><h4>Jak losowana jest runda</h4>Każdy etap turnieju trafia do rundy o tej samej nazwie (kwalifikacje, RO64 i RO128 liczą się jako Rozgrzewka). Każda kategoria losuje 1 mapę z tej kategorii na tym samym etapie kilku turniejów (HD z ćwierćfinałów pochodzi z map HD ich ćwierćfinałowych pooli), w granicach ±0,5★ od środka rundy. Środek rośnie co rundę, a mapy pochodzą z późniejszych etapów, więc każda runda jest trudniejsza od poprzedniej; ale gwiazdki pojedynczej mapy nie zawsze są wyższe niż w poprzedniej rundzie: mapy jednej kategorii sprawdzają różne umiejętności, a mapa z mniejszą liczbą gwiazdek może być trudniejsza. Żadna mapa się nie powtarza. Cały pool został wylosowany i ustalony przed startem; każda runda jest odkrywana, gdy rusza.</div>",
    "          <div><h4>Kategorie</h4><span class=\"ev-slot NM\">NM</span> bez modów　<span class=\"ev-slot HD\">HD</span> <span class=\"ev-slot HR\">HR</span> <span class=\"ev-slot DT\">DT</span> z tym modem　<span class=\"ev-slot FM\">FM</span> wolny mod (wczesne poole rzadko mają FM, więc Rozgrzewka ma zamiast tego 2 NM)<br>Mania 4K: <span class=\"ev-slot RC\">RC</span> głównie pojedyncze nuty (rice)　<span class=\"ev-slot LN\">LN</span> głównie długie nuty　<span class=\"ev-slot HB\">HB</span> hybryda　<span class=\"ev-slot SV\">SV</span> zmienna prędkość przewijania; RC to największa kategoria w poolach turniejowych, więc każda runda ma 2.</div>"
   ]
  },
