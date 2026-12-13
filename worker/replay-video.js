@@ -207,6 +207,15 @@ async function serveR2(request, env, key, type, maxAge) {
 }
 
 // the message that brings the video into the channel the button was pressed in
+/* Only the first finished recording is posted (2026-12-13: the automatic recorder and the presser's own
+   browser finished together and both posted). The job lives in KV, which another edge can read up to a minute
+   late, so the claim is an R2 object (R2 is strongly consistent), put only if it isn't there yet. */
+async function claimPost(env, id) {
+    const key = `video/${id}.posted`;
+    try { if (await env.R2_REPLAYS.head(key)) return false; } catch { /* go on */ }
+    try { return (await env.R2_REPLAYS.put(key, String(Date.now()), { onlyIf: new Headers({ 'If-None-Match': '*' }) })) !== null; } catch { return true; }
+}
+
 async function postToDiscord(env, job, pageUrl, replyTo) {
     // the /v/ page: Discord turns its Open Graph tags into a video embed (map,
     // player and mods in its title), larger than the player a bare .mp4 gets
@@ -329,6 +338,8 @@ async function serveRenderApi(request, env, url) {
         if (again && again.status === 'done') { await up.abort().catch(() => {}); return json(409, { error: 'Already rendered', video: `${origin}/video/${id}.mp4` }); }
         await up.complete(parts);
         const videoUrl = `${origin}/video/${id}.mp4`;
+        // the other one finished first (KV above may not show it yet): its video is posted, not this one
+        if (!(await claimPost(env, id))) return json(409, { error: 'Already rendered', video: videoUrl });
         job.status = 'done';
         delete job.uploadId; delete job.uploads;
         const m0 = (data && data.meta) || {};

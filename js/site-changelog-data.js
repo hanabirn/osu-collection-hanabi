@@ -40,6 +40,18 @@ const SITE_CHANGELOG = [
                 ru: "🎬 Исправлены две ошибки записи: видео длиннее примерно 5 минут падали при загрузке («Bad part»), а для результата, который нельзя записать (например, удалённая карта), теперь пишется настоящая причина вместо «Не удалось получить реплей».",
                 pl: "🎬 Naprawiono dwa błędy nagrywania: filmy dłuższe niż ok. 5 minut nie przechodziły przy wysyłaniu („Bad part”), a wynik, którego nie da się nagrać (np. usunięta mapa), podaje teraz prawdziwy powód zamiast „Nie udało się pobrać powtórki”.",
             },
+            {
+                zh: "🎬 自動錄影和你自己的瀏覽器同時錄好時，影片不會再被貼兩次。",
+                'zh-Hans': "🎬 自动录影和你自己的浏览器同时录好时，视频不会再被贴两次。",
+                en: "🎬 When the automatic recorder and your own browser finish at the same time, the video is no longer posted twice.",
+                ja: "🎬 自動録画と自分のブラウザーでの録画が同時に終わっても、動画が 2 回投稿されなくなりました。",
+                ko: "🎬 자동 녹화와 내 브라우저 녹화가 동시에 끝나도 영상이 두 번 올라가지 않아요.",
+                de: "🎬 Wenn die automatische Aufnahme und dein eigener Browser gleichzeitig fertig werden, wird das Video nicht mehr doppelt gepostet.",
+                es: "🎬 Si la grabación automática y tu propio navegador terminan a la vez, el vídeo ya no se publica dos veces.",
+                fr: "🎬 Quand l’enregistrement automatique et ton propre navigateur finissent en même temps, la vidéo n’est plus publiée deux fois.",
+                ru: "🎬 Если автоматическая запись и ваш браузер закончили одновременно, видео больше не публикуется дважды.",
+                pl: "🎬 Gdy automatyczne nagrywanie i twoja przeglądarka skończą w tym samym czasie, film nie jest już wysyłany dwa razy.",
+            },
         ],
     },
     {
