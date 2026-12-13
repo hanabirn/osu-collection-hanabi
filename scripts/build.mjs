@@ -149,6 +149,12 @@ async function main() {
     const sw = await minifyFile(swAbs, 'sw.js', swSrc);
     totalBefore += sw.before;
     totalAfter += sw.after;
+    // the same id in the page (js/pwa.js PAGE_BUILD_ID): a page opened after a deploy already runs the new code,
+    // so a waiting worker with this id is switched on quietly instead of asking the visitor to update
+    const pwaOut = join(OUT, 'js/pwa.js');
+    const pwaMin = await readFile(pwaOut, 'utf8');
+    if (!/(["'`])page-build-dev\1/.test(pwaMin)) throw new Error('js/pwa.js: PAGE_BUILD_ID placeholder not found');
+    await writeFile(pwaOut, pwaMin.replace(/(["'`])page-build-dev\1/g, JSON.stringify(buildId)));
     console.log(`site id ${buildId}`);
 
     const pct = ((1 - totalAfter / totalBefore) * 100).toFixed(1);

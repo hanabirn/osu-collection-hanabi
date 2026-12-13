@@ -60,6 +60,8 @@ self.addEventListener('install', event => {
 
 self.addEventListener('message', event => {
     if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+    // js/pwa.js asks a waiting worker which deploy it belongs to (see PAGE_BUILD_ID there)
+    if (event.data && event.data.type === 'BUILD_ID' && event.ports && event.ports[0]) event.ports[0].postMessage(BUILD_ID);
 });
 
 /* ===== Web Push =====

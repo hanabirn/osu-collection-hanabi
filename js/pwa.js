@@ -5,6 +5,44 @@
    itself stays out of that cache. This file just wires that up and exposes
    an "加到主畫面" button using the standard beforeinstallprompt flow. */
 let swRegistration = null;
+/* The deploy this page's code came from (scripts/build.mjs writes it in; 'page-build-dev' when not built).
+   The site's files are fetched network-first, so a page opened after a deploy already runs the new code even
+   while the new service worker is still waiting behind the old one. Then there is nothing for the visitor to
+   do: the waiting worker is switched on quietly. Only a page that was open through a deploy (older code) gets
+   the "update" card, owner 2026-12-13. */
+const PAGE_BUILD_ID = 'page-build-dev';
+let swUpdateAsked = false; // this tab asked for the switch (update button), so it reloads
+let swQuietSwitch = false; // this tab switched quietly: already up to date, no reload
+
+function waitingBuildId(worker) {
+    return new Promise((resolve) => {
+        const ch = new MessageChannel();
+        const timer = setTimeout(() => resolve(null), 3000);
+        ch.port1.onmessage = (e) => { clearTimeout(timer); resolve(e.data); };
+        try { worker.postMessage({ type: 'BUILD_ID' }, [ch.port2]); } catch { clearTimeout(timer); resolve(null); }
+    });
+}
+async function onWaitingWorker(reg, justInstalled) {
+    const worker = reg.waiting;
+    if (!worker) return;
+    const id = await waitingBuildId(worker);
+    if (id && id === PAGE_BUILD_ID) {
+        swQuietSwitch = true;
+        showSiteUpdateCard(false);
+        const btn = document.getElementById('site-update-btn');
+        if (btn) btn.style.display = 'none';
+        worker.postMessage({ type: 'SKIP_WAITING' });
+        return;
+    }
+    // A worker left waiting from an earlier deploy (two deploys, update never pressed): look for a newer one
+    // before asking. If one is installing, its "installed" step calls this again.
+    if (!justInstalled) {
+        try { await reg.update(); } catch { /* offline */ }
+        if (reg.installing) return;
+        if (reg.waiting && reg.waiting !== worker) return onWaitingWorker(reg, true);
+    }
+    notifySiteUpdateAvailable(reg);
+}
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -14,7 +52,7 @@ if ('serviceWorker' in navigator) {
             // register — e.g. this tab was open through a previous deploy
             // and just got refreshed — same situation as updatefound below,
             // just discovered a different way.
-            if (reg.waiting) notifySiteUpdateAvailable(reg);
+            if (reg.waiting) onWaitingWorker(reg);
 
             reg.addEventListener('updatefound', () => {
                 const newWorker = reg.installing;
@@ -24,7 +62,7 @@ if ('serviceWorker' in navigator) {
                     // genuine update — the very first install has no
                     // controller yet, so it doesn't need the update prompt.
                     if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                        notifySiteUpdateAvailable(reg);
+                        onWaitingWorker(reg, true);
                     }
                 });
             });
@@ -39,11 +77,15 @@ if ('serviceWorker' in navigator) {
             if (document.visibilityState === 'visible' && swRegistration) swRegistration.update().catch(() => {});
         });
 
+        // A new worker took over. This tab asked for it (update button): reload into the new code. It was
+        // switched on quietly because this page is already the newest: nothing to do. Another tab switched
+        // it on while this one runs older code: don't reload under the visitor, show the update card.
         let reloadedForUpdate = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
             if (reloadedForUpdate) return;
-            reloadedForUpdate = true;
-            window.location.reload();
+            if (swUpdateAsked) { reloadedForUpdate = true; window.location.reload(); return; }
+            if (swQuietSwitch) { swQuietSwitch = false; return; }
+            if (swRegistration) notifySiteUpdateAvailable(swRegistration);
         });
     });
 }
@@ -110,12 +152,17 @@ function toggleSiteUpdateCard() {
 }
 
 function applySiteUpdate() {
-    if (!swRegistration || !swRegistration.waiting) return;
+    // the new worker may already be running (another tab switched it on): then a reload is all it takes
+    if (!swRegistration || !swRegistration.waiting) { window.location.reload(); return; }
+    swUpdateAsked = true;
     const btn = document.getElementById('site-update-btn');
     if (btn) btn.disabled = true;
     const toast = document.getElementById('site-update-toast');
     if (toast) showSiteUpdateCard(false);
     swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    // The switch waits for the old worker's unfinished requests; if it hasn't come in a few seconds, reload anyway:
+    // the site's files are fetched network-first, so the reload brings the new code all the same.
+    setTimeout(() => window.location.reload(), 4000);
 }
 
 let pwaDeferredInstallPrompt = null;

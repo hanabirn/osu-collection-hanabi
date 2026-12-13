@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "🎆 На главной появилась ссылка на приложение Hanabi для ПК (Windows) и подсказка, что нажать, если Windows предупредит при установке; ✕ скрывает её.",
                 pl: "🎆 Strona główna ma teraz link do aplikacji Hanabi na komputer (Windows) z podpowiedzią, co kliknąć, gdy Windows ostrzeże przy instalacji; ✕ ją ukrywa.",
             },
+            {
+                zh: "🔄 部署新版後，重新打開網站或 App 會直接是最新版，不用再按「立即更新」；只有開著的時候遇到更新，才會跳出更新通知。",
+                'zh-Hans': "🔄 部署新版后，重新打开网站或 App 会直接是最新版，不用再按「立即更新」；只有开着的时候遇到更新，才会跳出更新通知。",
+                en: "🔄 After an update, opening the site or the app again gives you the new version right away, no “Update now” needed; the update notice only shows if the site was already open.",
+                ja: "🔄 更新後にサイトやアプリを開き直すと、そのまま最新版になります。「今すぐ更新」を押す必要はありません。開いている間に更新があったときだけ通知が出ます。",
+                ko: "🔄 업데이트 후 사이트나 앱을 다시 열면 바로 최신 버전이에요. 「지금 업데이트」를 누를 필요가 없고, 열어 둔 동안 업데이트가 있을 때만 알림이 떠요.",
+                de: "🔄 Nach einem Update ist die Seite oder App beim erneuten Öffnen sofort aktuell, ohne „Jetzt aktualisieren“; der Hinweis erscheint nur, wenn sie gerade offen war.",
+                es: "🔄 Tras una actualización, al volver a abrir el sitio o la app ya tienes la versión nueva, sin pulsar «Actualizar»; el aviso solo sale si ya estaba abierto.",
+                fr: "🔄 Après une mise à jour, rouvrir le site ou l’app donne directement la nouvelle version, sans « Mettre à jour » ; l’avis n’apparaît que si le site était déjà ouvert.",
+                ru: "🔄 После обновления сайт или приложение при новом открытии сразу будут свежими, без «Обновить»; уведомление появится, только если сайт был уже открыт.",
+                pl: "🔄 Po aktualizacji ponowne otwarcie strony lub aplikacji od razu daje nową wersję, bez „Aktualizuj teraz”; powiadomienie pojawi się tylko, gdy strona była już otwarta.",
+            },
         ],
     },
     {
