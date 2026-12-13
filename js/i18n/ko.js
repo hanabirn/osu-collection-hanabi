@@ -643,4 +643,14 @@ I18N.ko = {
     stc_copy_fail: "이 브라우저는 이미지를 복사할 수 없어요. 다운로드를 써 주세요",
     stc_making: "이미지 만드는 중…",
     stc_no_plays: "이 모드의 최고 기록이 아직 없어요",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi 데스크톱 앱이 나왔어요",
+    home_app_f1: "맵을 osu! Songs에 바로 저장",
+    home_app_f2: "내 PC의 리플레이와 기록 읽기 (stable／lazer)",
+    home_app_f3: "이벤트 기록 자동 제출",
+    home_app_dl: "무료 다운로드",
+    home_app_req: "Windows 10／11",
+    home_app_warn: "“Windows의 PC 보호”가 뜨면 “추가 정보” → “실행”을 누르세요 (앱에 아직 코드 서명이 없어요)",
+    home_app_win_only: "현재 Windows 전용",
+    home_app_hide: "다시 보지 않기",
 };

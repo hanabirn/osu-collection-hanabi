@@ -643,4 +643,14 @@ I18N.fr = {
     stc_copy_fail: "Ce navigateur ne peut pas copier d’images : télécharge-la plutôt",
     stc_making: "Création de l’image…",
     stc_no_plays: "Pas encore de meilleurs scores dans ce mode",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi pour ordinateur est sorti",
+    home_app_f1: "Maps directement dans osu! Songs",
+    home_app_f2: "Lit tes replays et scores (stable / lazer)",
+    home_app_f3: "Scores d’événement envoyés tout seuls",
+    home_app_dl: "Télécharger (gratuit)",
+    home_app_req: "Windows 10 / 11",
+    home_app_warn: "Si « Windows a protégé votre ordinateur » s’affiche, clique sur « Informations complémentaires » → « Exécuter quand même » (l’app n’est pas encore signée)",
+    home_app_win_only: "Windows uniquement pour l’instant",
+    home_app_hide: "Ne plus afficher",
 };

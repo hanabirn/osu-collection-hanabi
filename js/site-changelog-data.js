@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-13',
         items: [
             {
+                zh: "🎆 首頁加上 Hanabi 電腦版（Windows）的下載連結，旁邊寫了安裝時遇到 Windows 警告要怎麼按；不想看到可以按 ✕ 關掉。",
+                'zh-Hans': "🎆 首页加上 Hanabi 电脑版（Windows）的下载链接，旁边写了安装时遇到 Windows 警告要怎么按；不想看到可以按 ✕ 关掉。",
+                en: "🎆 The home page now links to the Hanabi desktop app (Windows), with what to click if Windows warns you while installing; ✕ hides it.",
+                ja: "🎆 ホームに Hanabi デスクトップ版（Windows）のダウンロードリンクを追加。インストール時に Windows の警告が出たときの押し方も書いてあります。✕ で非表示にできます。",
+                ko: "🎆 홈에 Hanabi 데스크톱 앱(Windows) 다운로드 링크를 넣었어요. 설치할 때 Windows 경고가 뜨면 무엇을 누르면 되는지도 적어 두었고, ✕로 숨길 수 있어요.",
+                de: "🎆 Die Startseite verlinkt jetzt die Hanabi-Desktop-App (Windows), mit Hinweis, was bei einer Windows-Warnung beim Installieren zu klicken ist; ✕ blendet es aus.",
+                es: "🎆 La página de inicio enlaza ahora la app de escritorio de Hanabi (Windows), con qué pulsar si Windows avisa al instalar; ✕ la oculta.",
+                fr: "🎆 L’accueil propose maintenant l’app Hanabi pour ordinateur (Windows), avec quoi cliquer si Windows affiche un avertissement à l’installation ; ✕ la masque.",
+                ru: "🎆 На главной появилась ссылка на приложение Hanabi для ПК (Windows) и подсказка, что нажать, если Windows предупредит при установке; ✕ скрывает её.",
+                pl: "🎆 Strona główna ma teraz link do aplikacji Hanabi na komputer (Windows) z podpowiedzią, co kliknąć, gdy Windows ostrzeże przy instalacji; ✕ ją ukrywa.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-13',
+        items: [
+            {
                 zh: "📖 活動規則「每一輪怎麼抽」寫得更清楚：每個分類從好幾場比賽同一階段的圖裡抽；整體一輪比一輪難，但單張圖的星數不一定比上一輪高。",
                 'zh-Hans': "📖 活动规则「每一轮怎么抽」写得更清楚：每个分类从好几场比赛同一阶段的图里抽；整体一轮比一轮难，但单张图的星数不一定比上一轮高。",
                 en: "📖 The event rules explain the draw better: each category draws from the same stage of several tournaments; rounds get harder, but one map’s stars aren’t always higher than the round before.",

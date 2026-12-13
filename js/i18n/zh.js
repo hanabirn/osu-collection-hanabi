@@ -673,4 +673,14 @@ I18N.zh = {
     stc_copy_fail: "這個瀏覽器不能直接複製圖片，請改用下載",
     stc_making: "產生圖片中…",
     stc_no_plays: "這個模式還沒有最佳成績",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi 電腦版出來了",
+    home_app_f1: "圖直接存進 osu! Songs",
+    home_app_f2: "讀你電腦裡的重播和成績（stable／lazer）",
+    home_app_f3: "活動成績打完自動交",
+    home_app_dl: "免費下載",
+    home_app_req: "Windows 10／11",
+    home_app_warn: "安裝時如果跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」就好（App 還沒有付費簽章）",
+    home_app_win_only: "目前只有 Windows 版",
+    home_app_hide: "不再顯示",
 };

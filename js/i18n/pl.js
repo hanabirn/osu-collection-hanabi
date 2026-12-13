@@ -1398,4 +1398,14 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     stc_copy_fail: "Ta przeglądarka nie kopiuje obrazów; użyj pobierania",
     stc_making: "Tworzenie obrazu…",
     stc_no_plays: "Brak najlepszych wyników w tym trybie",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi na komputer już jest",
+    home_app_f1: "Mapy prosto do osu! Songs",
+    home_app_f2: "Czyta Twoje powtórki i wyniki (stable / lazer)",
+    home_app_f3: "Wyniki wydarzenia wysyłane same",
+    home_app_dl: "Pobierz za darmo",
+    home_app_req: "Windows 10 / 11",
+    home_app_warn: "Jeśli pojawi się „System Windows ochronił ten komputer”, kliknij „Więcej informacji” → „Uruchom mimo to” (aplikacja nie ma jeszcze podpisu)",
+    home_app_win_only: "Na razie tylko Windows",
+    home_app_hide: "Nie pokazuj ponownie",
 });

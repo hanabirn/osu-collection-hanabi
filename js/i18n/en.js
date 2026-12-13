@@ -672,4 +672,14 @@ I18N.en = {
     stc_copy_fail: "This browser can’t copy images; use Download instead",
     stc_making: "Making the image…",
     stc_no_plays: "No best scores in this mode yet",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi for desktop is out",
+    home_app_f1: "Maps go straight into osu! Songs",
+    home_app_f2: "Reads your own replays and scores (stable / lazer)",
+    home_app_f3: "Event scores handed in automatically",
+    home_app_dl: "Free download",
+    home_app_req: "Windows 10 / 11",
+    home_app_warn: "If “Windows protected your PC” appears, click “More info” → “Run anyway” (the app isn’t code-signed yet)",
+    home_app_win_only: "Windows only for now",
+    home_app_hide: "Don’t show again",
 };

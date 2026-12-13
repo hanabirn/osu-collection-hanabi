@@ -643,4 +643,14 @@ I18N.es = {
     stc_copy_fail: "Este navegador no puede copiar imágenes; usa Descargar",
     stc_making: "Creando la imagen…",
     stc_no_plays: "Aún no hay mejores puntuaciones en este modo",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Ya salió Hanabi para escritorio",
+    home_app_f1: "Mapas directo a osu! Songs",
+    home_app_f2: "Lee tus replays y puntuaciones (stable / lazer)",
+    home_app_f3: "Envía solo las puntuaciones del evento",
+    home_app_dl: "Descarga gratis",
+    home_app_req: "Windows 10 / 11",
+    home_app_warn: "Si aparece «Windows protegió su PC», pulsa «Más información» → «Ejecutar de todas formas» (la app aún no está firmada)",
+    home_app_win_only: "Por ahora solo para Windows",
+    home_app_hide: "No volver a mostrar",
 };

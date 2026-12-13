@@ -14,6 +14,7 @@ let homeLoaded = false;
 function ensureHomeLoaded() {
     renderHomeHero();
     renderHomeTracked();
+    renderHomeApp();
     if (homeLoaded) return;
     homeLoaded = true;
     loadHomeNews();
@@ -183,6 +184,7 @@ function refreshHomeLocalized() {
     if (!homeLoaded) return;
     renderHomeHero();
     renderHomeTracked();
+    renderHomeApp();
     const box = document.getElementById('home-new');
     if (box && !box.hidden) {
         const smart = Object.entries(getSmartCategories()).find(([, meta]) => meta && meta.facet);
@@ -192,4 +194,34 @@ function refreshHomeLocalized() {
             document.getElementById('home-new-sub').textContent = t('home_new_sub');
         }
     }
+}
+
+/* The desktop app's download strip (owner 2026-12-13, layout B): under the hero, closable (remembered).
+   Not inside the app itself, not on phones; on a Mac / Linux computer it says the app is Windows-only.
+   The link always serves the newest release (the installer keeps one name, see desktop/package.json). */
+const HOME_APP_URL = 'https://github.com/hanabirn/osu-collection-hanabi/releases/latest/download/Hanabi-Setup.exe';
+const HOME_APP_HIDE_KEY = 'home_app_hidden';
+function renderHomeApp() {
+    const box = document.getElementById('home-app');
+    if (!box) return;
+    let hidden = false;
+    try { hidden = localStorage.getItem(HOME_APP_HIDE_KEY) === '1'; } catch { /* private mode */ }
+    const ua = navigator.userAgent || '';
+    const phone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+    if (hidden || window.osuDesktop || phone) { box.hidden = true; box.innerHTML = ''; return; }
+    const windows = /Windows/i.test(ua);
+    const win = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M0 2.3 6.5 1.4v6.2H0zM7.3 1.3 16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zM7.3 8.4H16V16l-8.7-1.2z"/></svg>';
+    box.innerHTML = `<div class="home-app-ic" aria-hidden="true">🎆</div>
+      <div class="home-app-tx"><b>${escHtml(t('home_app_title'))}</b>
+        <div class="home-app-fe">${['home_app_f1', 'home_app_f2', 'home_app_f3'].map((k) => `<i>${escHtml(t(k))}</i>`).join('')}</div>
+        ${windows ? `<small class="home-app-warn">ⓘ ${escHtml(t('home_app_warn'))}</small>` : ''}</div>
+      <div class="home-app-go">${windows
+        ? `<a class="home-app-btn" href="${HOME_APP_URL}" rel="noopener">${win}${escHtml(t('home_app_dl'))}</a><small>${escHtml(t('home_app_req'))}</small>`
+        : `<small class="home-app-only">${win} ${escHtml(t('home_app_win_only'))}</small>`}</div>
+      <button type="button" class="home-app-x" title="${escHtml(t('home_app_hide'))}" aria-label="${escHtml(t('home_app_hide'))}">✕</button>`;
+    box.querySelector('.home-app-x').onclick = () => {
+        try { localStorage.setItem(HOME_APP_HIDE_KEY, '1'); } catch { /* private mode */ }
+        box.hidden = true;
+    };
+    box.hidden = false;
 }

@@ -643,4 +643,14 @@ I18N.de = {
     stc_copy_fail: "Dieser Browser kann keine Bilder kopieren; bitte herunterladen",
     stc_making: "Bild wird erstellt…",
     stc_no_plays: "In diesem Modus noch keine Bestleistungen",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi für den Desktop ist da",
+    home_app_f1: "Maps direkt in osu! Songs",
+    home_app_f2: "Liest deine Replays und Scores (stable / lazer)",
+    home_app_f3: "Event-Scores werden automatisch abgegeben",
+    home_app_dl: "Kostenlos herunterladen",
+    home_app_req: "Windows 10 / 11",
+    home_app_warn: "Erscheint „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ → „Trotzdem ausführen“ klicken (die App ist noch nicht signiert)",
+    home_app_win_only: "Vorerst nur für Windows",
+    home_app_hide: "Nicht mehr anzeigen",
 };

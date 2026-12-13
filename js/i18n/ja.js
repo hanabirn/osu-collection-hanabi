@@ -642,4 +642,14 @@ I18N.ja = {
     stc_copy_fail: "このブラウザーは画像をコピーできません。ダウンロードを使ってください",
     stc_making: "画像を作成中…",
     stc_no_plays: "このモードのベストスコアはまだありません",
+    // 首頁 desktop-app strip (2026-12-13)
+    home_app_title: "Hanabi デスクトップ版が登場",
+    home_app_f1: "譜面を osu! の Songs に直接保存",
+    home_app_f2: "PC 内のリプレイとスコアを読み込み（stable／lazer）",
+    home_app_f3: "イベントのスコアを自動で提出",
+    home_app_dl: "無料ダウンロード",
+    home_app_req: "Windows 10／11",
+    home_app_warn: "「WindowsによってPCが保護されました」と出たら「詳細情報」→「実行」を押してください（アプリはまだ署名されていません）",
+    home_app_win_only: "現在は Windows 版のみ",
+    home_app_hide: "今後表示しない",
 };
