@@ -632,4 +632,14 @@ I18N.ja = {
     `,
     col_cat_search: "分類を検索（{n} 個）", col_cat_sort_order: "順番", col_cat_sort_name: "名前", col_cat_sort_count: "数", col_cat_pinned: "ピン留め", col_cat_all: "すべての分類", col_cat_pin: "上にピン留め", col_cat_unpin: "ピン留めを外す", col_cat_none: "まだ分類がありません。⚙ で追加",
     site_update_title: "新しいバージョンがあります", site_update_now: "今すぐ更新", site_update_later: "あとで", site_update_more: "{n} 件の更新をすべて見る →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "国内ランク",
+    stc_playtime: "プレイ時間",
+    stc_level: "レベル",
+    stc_copy: "📋 画像をコピー",
+    stc_download: "⬇ ダウンロード",
+    stc_copied: "画像をコピーしました。そのまま貼り付けられます",
+    stc_copy_fail: "このブラウザーは画像をコピーできません。ダウンロードを使ってください",
+    stc_making: "画像を作成中…",
+    stc_no_plays: "このモードのベストスコアはまだありません",
 };

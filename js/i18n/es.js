@@ -633,4 +633,14 @@ I18N.es = {
     `,
     col_cat_search: "Buscar carpetas ({n})", col_cat_sort_order: "Orden", col_cat_sort_name: "Nombre", col_cat_sort_count: "Cantidad", col_cat_pinned: "Fijadas", col_cat_all: "Todas las carpetas", col_cat_pin: "Fijar arriba", col_cat_unpin: "Desfijar", col_cat_none: "Aún no hay carpetas; crea una con ⚙",
     site_update_title: "Hay una versión nueva", site_update_now: "Actualizar", site_update_later: "Más tarde", site_update_more: "Ver los {n} cambios →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "Ranking nacional",
+    stc_playtime: "Tiempo de juego",
+    stc_level: "Nivel",
+    stc_copy: "📋 Copiar imagen",
+    stc_download: "⬇ Descargar",
+    stc_copied: "Imagen copiada: pégala donde quieras",
+    stc_copy_fail: "Este navegador no puede copiar imágenes; usa Descargar",
+    stc_making: "Creando la imagen…",
+    stc_no_plays: "Aún no hay mejores puntuaciones en este modo",
 };

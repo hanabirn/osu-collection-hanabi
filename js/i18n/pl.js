@@ -1388,4 +1388,14 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     site_update_now: "Aktualizuj teraz",
     site_update_later: "Później",
     site_update_more: "Zobacz wszystkie zmiany ({n}) →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "Ranking krajowy",
+    stc_playtime: "Czas gry",
+    stc_level: "Poziom",
+    stc_copy: "📋 Kopiuj obraz",
+    stc_download: "⬇ Pobierz",
+    stc_copied: "Skopiowano obraz: wklej go, gdzie chcesz",
+    stc_copy_fail: "Ta przeglądarka nie kopiuje obrazów; użyj pobierania",
+    stc_making: "Tworzenie obrazu…",
+    stc_no_plays: "Brak najlepszych wyników w tym trybie",
 });

@@ -6093,24 +6093,160 @@ async function downloadShareCardPng(card, filename, doneMsg, failMsg) {
     }
 }
 
-async function downloadStatsCardFor(u, mode) {
-    if (!u) return;
-    const card = buildShareCard({
-        avatarUrl: osuAvatarUrl(u.user_id),
-        name: u.username,
-        sub: `${COUNTRY_NAMES[u.country] || u.country} · ${OSU_MODE_LABELS[mode]}`,
-        stats: [
-            [t('osu_stat_global'), u.pp_rank != null ? '#' + parseInt(u.pp_rank).toLocaleString() : '—'],
-            ['PP', u.pp_raw != null ? Math.round(parseFloat(u.pp_raw)).toLocaleString() : '—'],
-            [t('osu_stat_accuracy'), u.accuracy != null ? parseFloat(u.accuracy).toFixed(2) + '%' : '—'],
-            [t('osu_stat_playcount'), u.playcount != null ? parseInt(u.playcount).toLocaleString() : '—'],
-        ],
-    });
-    await downloadShareCardPng(card, `osu-stats-${u.username}-${OSU_MODE_LABELS[mode]}.png`, t('stats_card_done'), t('stats_card_fail'));
-}
+/* ===== 戰績卡 (owner 2026-12-13: layout B) =====
+   產生戰績卡 opens a dialog first: the card (the player on the left, their 5 best scores with grade icons on the
+   right), a mode switch, 複製圖片 / 下載 and ✕. Before, the card was put on the page for the seconds html-to-image
+   took, half off-screen with no way to close it. Covers and the avatar come through the site's own osu-cover /
+   osu-avatar (assets.ppy.sh sends no CORS headers, so a saved card would lose them); the grade icons are stable's
+   default skin (assets/osu-resources, CC BY-NC 4.0). */
+const STC_GRADE_IMG = { XH: 'XH', X: 'X', SH: 'SH', S: 'S', A: 'A', B: 'B', C: 'C', D: 'D' };
+const STC_MODE_KEY = ['standard', 'taiko', 'catch', 'mania'];
+const STC_MODE_NAME = ['osu!', 'Taiko', 'Catch', 'Mania'];
+let stcReq = 0;
 
+function stcGrade(rank) {
+    const k = STC_GRADE_IMG[rank];
+    return k ? `<img class="stc-grade" src="assets/osu-resources/skin-legacy/ranking-${k}@2x.png" alt="${escHtml(rank)}">` : '';
+}
+function stcCardHtml(u, mode, plays) {
+    const n = (x) => (x != null && x !== '' ? Math.round(parseFloat(x)).toLocaleString('en-US') : '—');
+    const hours = Math.round((parseInt(u.total_seconds_played, 10) || 0) / 3600);
+    const ss = (parseInt(u.count_rank_ss, 10) || 0) + (parseInt(u.count_rank_ssh, 10) || 0);
+    const sx = (parseInt(u.count_rank_s, 10) || 0) + (parseInt(u.count_rank_sh, 10) || 0);
+    const a = parseInt(u.count_rank_a, 10) || 0;
+    const pp = parseFloat(u.pp_raw) || 0;
+    const rows = plays === null ? Array.from({ length: 5 }, () => '<div class="stc-play skel"></div>').join('')
+        : !plays.length ? `<div class="stc-none">${escHtml(t('stc_no_plays'))}</div>`
+        : plays.map((p, i) => {
+            const bm = p.bm;
+            const mods = decodeOsuMods(p.enabled_mods);
+            return `<div class="stc-play"><div class="stc-cv" ${p.cover ? `style="background-image:linear-gradient(90deg, rgba(10, 8, 12, .84), rgba(10, 8, 12, .62)), url('${p.cover}')"` : ''}></div>
+              <div class="stc-n">${i + 1}</div>${stcGrade(p.rank)}
+              <div class="stc-t"><b>${escHtml(bm ? bm.title : `#${p.beatmap_id}`)}</b><span>${bm ? `[${escHtml(bm.version)}] · ` : ''}${calcOsuAccuracy(p, mode)}% · ${escHtml(String(p.maxcombo))}x</span></div>
+              <div class="stc-mods">${mods.map((m) => `<i>${escHtml(m)}</i>`).join('')}</div>
+              <div class="stc-pp">${n(p.pp)}<small>pp</small></div></div>`;
+        }).join('');
+    return `<div class="stc" id="stc-card">
+      <div class="stc-l">
+        <img class="stc-av" src="${osuAvatarUrl(u.user_id)}" alt="">
+        <div class="stc-name">${escHtml(u.username)}</div>
+        <div class="stc-sub">${u.country ? `<img class="stc-flag" src="${flagUrl(u.country)}" alt="">` : ''}<span>${escHtml(COUNTRY_NAMES[u.country] || u.country || '')}</span>
+          <span class="stc-mode"><img src="assets/icons/mode-${STC_MODE_KEY[mode]}.svg" alt="">${STC_MODE_NAME[mode]}</span></div>
+        <div class="stc-ppbig">${pp ? pp.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—'}<small>pp</small></div>
+        <div class="stc-ranks"><div>${u.pp_rank ? '#' + n(u.pp_rank) : '—'}<span>${escHtml(t('osu_stat_global'))}</span></div>
+          <div>${u.pp_country_rank ? '#' + n(u.pp_country_rank) : '—'}<span>${escHtml(t('stc_country_rank'))}</span></div></div>
+        <div class="stc-grades">${[['X', 'SS', ss], ['S', 'S', sx], ['A', 'A', a]].map(([g, l, c]) => `<span class="stc-g">${stcGrade(g)}<em>${l}</em><b>${c.toLocaleString('en-US')}</b></span>`).join('')}</div>
+        <div class="stc-mini">
+          <div>${escHtml(t('osu_stat_accuracy'))} <b>${u.accuracy != null ? parseFloat(u.accuracy).toFixed(2) + '%' : '—'}</b></div>
+          <div>${escHtml(t('games_stat_plays'))} <b>${n(u.playcount)}</b></div>
+          <div>${escHtml(t('stc_playtime'))} <b>${hours.toLocaleString('en-US')} h</b></div>
+          <div>${escHtml(t('stc_level'))} <b>${Math.floor(parseFloat(u.level) || 0)}</b></div></div>
+      </div>
+      <div class="stc-r"><div class="stc-rh"><span>🏅 ${escHtml(t('osu_top_title'))}</span><span>${STC_MODE_NAME[mode]} · Top 5</span></div>${rows}</div>
+      <div class="stc-foot">${escHtml(location.host)} · Hanabi</div>
+    </div>`;
+}
+function stcFit() {
+    const body = document.querySelector('#stc-overlay .stc-body');
+    if (!body) return;
+    const k = Math.min(1, (window.innerWidth - 64) / 1200, (window.innerHeight - 150) / 630);
+    body.style.setProperty('--k', String(Math.max(0.25, k)));
+}
+function closeStatsCard() {
+    stcReq++;
+    const o = document.getElementById('stc-overlay');
+    if (o) o.remove();
+    document.removeEventListener('keydown', stcEsc);
+    window.removeEventListener('resize', stcFit);
+}
+function stcEsc(e) { if (e.key === 'Escape') closeStatsCard(); }
+async function stcDataUrl(url) {
+    try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
+    } catch { return null; }
+}
+async function stcRender(mode) {
+    const o = document.getElementById('stc-overlay');
+    const u = visitorModeData && visitorModeData[mode];
+    if (!o) return;
+    o.dataset.mode = mode;
+    o.querySelectorAll('[data-stcm]').forEach((b) => b.classList.toggle('on', Number(b.dataset.stcm) === mode));
+    const box = o.querySelector('.stc-box');
+    if (!u) { box.innerHTML = `<div class="stc-none">${escHtml(t('stc_no_plays'))}</div>`; return; }
+    box.innerHTML = stcCardHtml(u, mode, null);
+    const req = ++stcReq;
+    let plays = [];
+    try {
+        plays = (await osuFetch(`best=${u.user_id}&limit=5&m=${mode}`)) || [];
+        const maps = await Promise.all(plays.map((p) => osuFetch(`b=${p.beatmap_id}`).catch(() => null)));
+        plays = plays.map((p, i) => ({ ...p, bm: maps[i] && maps[i][0] }));
+        // each cover as a data: URL. html-to-image caches images by their address without the query, so five
+        // osu-cover?id=… covers all came out as the first one in the saved picture
+        const covers = await Promise.all(plays.map((p) => (p.bm && p.bm.beatmapset_id ? stcDataUrl(`/.netlify/functions/osu-cover?id=${encodeURIComponent(p.bm.beatmapset_id)}`) : null)));
+        plays = plays.map((p, i) => ({ ...p, cover: covers[i] }));
+    } catch { plays = []; }
+    if (req !== stcReq) return;
+    box.innerHTML = stcCardHtml(u, mode, plays);
+}
+async function stcImage() {
+    const card = document.getElementById('stc-card');
+    if (!card) return null;
+    if (typeof htmlToImage === 'undefined') await ensureHtmlToImage();
+    return htmlToImage.toBlob(card, { pixelRatio: 2, cacheBust: true });
+}
+async function stcAct(kind) {
+    const o = document.getElementById('stc-overlay');
+    const msg = o && o.querySelector('.stc-msg');
+    const btns = o ? o.querySelectorAll('.stc-act') : [];
+    btns.forEach((b) => { b.disabled = true; });
+    if (msg) msg.textContent = t('stc_making');
+    try {
+        const blob = await stcImage();
+        if (!blob) throw new Error('no card');
+        const u = visitorModeData[Number(o.dataset.mode)] || {};
+        if (kind === 'copy') {
+            if (!navigator.clipboard || typeof ClipboardItem === 'undefined') throw Object.assign(new Error('copy'), { copy: true });
+            try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); } catch (e) { throw Object.assign(e, { copy: true }); }
+            if (msg) msg.textContent = t('stc_copied');
+        } else {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `osu-stats-${u.username || 'player'}-${STC_MODE_NAME[Number(o.dataset.mode)]}.png`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+            if (msg) msg.textContent = t('stats_card_done');
+        }
+    } catch (e) {
+        console.error('stats card', e);
+        if (msg) msg.textContent = e && e.copy ? t('stc_copy_fail') : t('stats_card_fail');
+    } finally { btns.forEach((b) => { b.disabled = false; }); }
+}
 function downloadVisitorStatsCard() {
-    downloadStatsCardFor(visitorModeData[visitorCurrentMode], visitorCurrentMode);
+    if (!visitorModeData || !visitorModeData[visitorCurrentMode]) return;
+    closeStatsCard();
+    const o = document.createElement('div');
+    o.id = 'stc-overlay';
+    o.className = 'stc-overlay';
+    o.innerHTML = `<div class="stc-dlg" role="dialog" aria-modal="true">
+        <div class="stc-head"><b>📸 ${escHtml(t('stats_card_btn'))}</b>
+          <div class="stc-seg">${STC_MODE_NAME.map((nm, m) => (visitorModeData[m] ? `<button data-stcm="${m}"><img src="assets/icons/mode-${STC_MODE_KEY[m]}.svg" alt="">${nm}</button>` : '')).join('')}</div>
+          <button class="stc-x" title="${escHtml(t('close_label'))}" aria-label="${escHtml(t('close_label'))}">✕</button></div>
+        <div class="stc-body"><div class="stc-box"></div></div>
+        <div class="stc-foot2"><span class="stc-msg"></span><button class="btn stc-act" data-stca="copy">${escHtml(t('stc_copy'))}</button><button class="btn pink stc-act" data-stca="dl">${escHtml(t('stc_download'))}</button></div>
+      </div>`;
+    o.addEventListener('click', (e) => {
+        if (e.target === o || e.target.closest('.stc-x')) return closeStatsCard();
+        const m = e.target.closest('[data-stcm]'); if (m) return stcRender(Number(m.dataset.stcm));
+        const a = e.target.closest('[data-stca]'); if (a) stcAct(a.dataset.stca);
+    });
+    document.body.appendChild(o);
+    document.addEventListener('keydown', stcEsc);
+    window.addEventListener('resize', stcFit);
+    stcFit();
+    stcRender(visitorCurrentMode);
 }
 
 /* ===== Shareable collection card =====

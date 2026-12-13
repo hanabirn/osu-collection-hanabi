@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "📖 В правилах ивента понятнее описан выбор карт: каждая категория берётся из той же стадии нескольких турниров; раунды становятся сложнее, но звёзды отдельной карты не всегда выше.",
                 pl: "📖 Zasady wydarzenia lepiej opisują losowanie: każda kategoria pochodzi z tego samego etapu kilku turniejów; rundy są coraz trudniejsze, ale gwiazdki pojedynczej mapy nie zawsze rosną.",
             },
+            {
+                zh: "📸 玩家頁的「產生戰績卡」重新設計：先跳出預覽視窗，可以換模式、複製圖片或下載，按 ✕ 就能關；卡片左邊是個人資料和 SS／S／A 數量，右邊是最佳成績前 5 名（附評級圖示和 mod）。",
+                'zh-Hans': "📸 玩家页的「产生战绩卡」重新设计：先跳出预览窗口，可以换模式、复制图片或下载，按 ✕ 就能关；卡片左边是个人资料和 SS／S／A 数量，右边是最佳成绩前 5 名（附评级图标和 mod）。",
+                en: "📸 The player page’s stats card is redesigned: it opens a preview first, where you can switch modes, copy the image or download it, and ✕ closes it. Profile and SS / S / A counts on the left, the top 5 scores with grade icons and mods on the right.",
+                ja: "📸 プレイヤーページの戦績カードを作り直しました：まずプレビューが開き、モード切り替え・画像のコピー・ダウンロードができ、✕ で閉じられます。左にプロフィールと SS／S／A の数、右にベストスコア上位 5 件（ランクアイコンと Mod 付き）。",
+                ko: "📸 플레이어 페이지의 전적 카드를 새로 디자인했어요: 먼저 미리보기가 열리고 모드 전환, 이미지 복사, 다운로드를 할 수 있으며 ✕로 닫아요. 왼쪽은 프로필과 SS／S／A 개수, 오른쪽은 최고 기록 상위 5개(등급 아이콘과 모드 포함).",
+                de: "📸 Die Statistikkarte auf der Spielerseite ist neu: Zuerst öffnet sich eine Vorschau, dort Modus wechseln, Bild kopieren oder herunterladen; ✕ schließt sie. Links Profil und SS / S / A, rechts die Top 5 mit Rang-Icons und Mods.",
+                es: "📸 La tarjeta de estadísticas de la página de jugador es nueva: primero se abre una vista previa donde cambiar de modo, copiar la imagen o descargarla, y ✕ la cierra. Perfil y SS / S / A a la izquierda, las 5 mejores puntuaciones con iconos de rango y mods a la derecha.",
+                fr: "📸 La carte de stats de la page joueur est refaite : un aperçu s’ouvre d’abord, pour changer de mode, copier l’image ou la télécharger, et ✕ le ferme. Profil et SS / S / A à gauche, le top 5 avec icônes de rang et mods à droite.",
+                ru: "📸 Карточка статистики на странице игрока переделана: сначала открывается превью, где можно сменить режим, скопировать картинку или скачать её, а ✕ закрывает. Слева профиль и SS / S / A, справа топ-5 результатов с иконками рангов и модами.",
+                pl: "📸 Karta statystyk na stronie gracza jest nowa: najpierw otwiera się podgląd, gdzie zmienisz tryb, skopiujesz obraz albo go pobierzesz, a ✕ go zamyka. Po lewej profil i liczby SS / S / A, po prawej top 5 wyników z ikonami ocen i modami.",
+            },
         ],
     },
     {

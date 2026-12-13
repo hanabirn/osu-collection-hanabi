@@ -632,4 +632,14 @@ I18N.ru = {
     `,
     col_cat_search: "Поиск папок ({n})", col_cat_sort_order: "Порядок", col_cat_sort_name: "Имя", col_cat_sort_count: "Кол-во", col_cat_pinned: "Закреплённые", col_cat_all: "Все папки", col_cat_pin: "Закрепить сверху", col_cat_unpin: "Открепить", col_cat_none: "Папок пока нет; добавьте через ⚙",
     site_update_title: "Доступна новая версия", site_update_now: "Обновить", site_update_later: "Позже", site_update_more: "Все изменения ({n}) →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "Ранг в стране",
+    stc_playtime: "Время игры",
+    stc_level: "Уровень",
+    stc_copy: "📋 Копировать",
+    stc_download: "⬇ Скачать",
+    stc_copied: "Картинка скопирована, можно вставлять",
+    stc_copy_fail: "Этот браузер не умеет копировать картинки, скачайте её",
+    stc_making: "Создаём картинку…",
+    stc_no_plays: "В этом режиме ещё нет лучших результатов",
 };

@@ -633,4 +633,14 @@ I18N.ko = {
     `,
     col_cat_search: "분류 검색 ({n}개)", col_cat_sort_order: "순서", col_cat_sort_name: "이름", col_cat_sort_count: "개수", col_cat_pinned: "고정", col_cat_all: "모든 분류", col_cat_pin: "맨 위에 고정", col_cat_unpin: "고정 해제", col_cat_none: "아직 분류가 없어요. ⚙로 추가하세요",
     site_update_title: "새 버전이 있어요", site_update_now: "지금 업데이트", site_update_later: "나중에", site_update_more: "업데이트 {n}개 모두 보기 →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "국가 순위",
+    stc_playtime: "플레이 시간",
+    stc_level: "레벨",
+    stc_copy: "📋 이미지 복사",
+    stc_download: "⬇ 다운로드",
+    stc_copied: "이미지를 복사했어요. 바로 붙여 넣을 수 있어요",
+    stc_copy_fail: "이 브라우저는 이미지를 복사할 수 없어요. 다운로드를 써 주세요",
+    stc_making: "이미지 만드는 중…",
+    stc_no_plays: "이 모드의 최고 기록이 아직 없어요",
 };

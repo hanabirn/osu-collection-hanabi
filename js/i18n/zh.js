@@ -663,4 +663,14 @@ I18N.zh = {
     `,
     col_cat_search: "搜尋分類（{n} 個）", col_cat_sort_order: "順序", col_cat_sort_name: "名稱", col_cat_sort_count: "張數", col_cat_pinned: "置頂", col_cat_all: "全部分類", col_cat_pin: "置頂這個分類", col_cat_unpin: "取消置頂", col_cat_none: "還沒有分類，按 ⚙ 新增",
     site_update_title: "網站有新版本", site_update_now: "立即更新", site_update_later: "稍後", site_update_more: "看全部 {n} 項更新 →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "國內排名",
+    stc_playtime: "遊玩時間",
+    stc_level: "等級",
+    stc_copy: "📋 複製圖片",
+    stc_download: "⬇ 下載",
+    stc_copied: "已複製圖片，可以直接貼上",
+    stc_copy_fail: "這個瀏覽器不能直接複製圖片，請改用下載",
+    stc_making: "產生圖片中…",
+    stc_no_plays: "這個模式還沒有最佳成績",
 };

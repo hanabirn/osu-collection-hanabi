@@ -633,4 +633,14 @@ I18N.de = {
     `,
     col_cat_search: "Ordner suchen ({n})", col_cat_sort_order: "Reihenf.", col_cat_sort_name: "Name", col_cat_sort_count: "Anzahl", col_cat_pinned: "Angeheftet", col_cat_all: "Alle Ordner", col_cat_pin: "Oben anheften", col_cat_unpin: "Lösen", col_cat_none: "Noch keine Ordner; mit ⚙ anlegen",
     site_update_title: "Neue Version verfügbar", site_update_now: "Jetzt aktualisieren", site_update_later: "Später", site_update_more: "Alle {n} Änderungen ansehen →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "Landesrang",
+    stc_playtime: "Spielzeit",
+    stc_level: "Level",
+    stc_copy: "📋 Bild kopieren",
+    stc_download: "⬇ Herunterladen",
+    stc_copied: "Bild kopiert: einfach einfügen",
+    stc_copy_fail: "Dieser Browser kann keine Bilder kopieren; bitte herunterladen",
+    stc_making: "Bild wird erstellt…",
+    stc_no_plays: "In diesem Modus noch keine Bestleistungen",
 };

@@ -633,4 +633,14 @@ I18N.fr = {
     `,
     col_cat_search: "Chercher un dossier ({n})", col_cat_sort_order: "Ordre", col_cat_sort_name: "Nom", col_cat_sort_count: "Taille", col_cat_pinned: "Épinglés", col_cat_all: "Tous les dossiers", col_cat_pin: "Épingler en haut", col_cat_unpin: "Désépingler", col_cat_none: "Pas encore de dossier ; ajoute-en un avec ⚙",
     site_update_title: "Nouvelle version disponible", site_update_now: "Mettre à jour", site_update_later: "Plus tard", site_update_more: "Voir les {n} changements →",
+    // 戰績卡 dialog (2026-12-13)
+    stc_country_rank: "Rang national",
+    stc_playtime: "Temps de jeu",
+    stc_level: "Niveau",
+    stc_copy: "📋 Copier l’image",
+    stc_download: "⬇ Télécharger",
+    stc_copied: "Image copiée : colle-la où tu veux",
+    stc_copy_fail: "Ce navigateur ne peut pas copier d’images : télécharge-la plutôt",
+    stc_making: "Création de l’image…",
+    stc_no_plays: "Pas encore de meilleurs scores dans ce mode",
 };

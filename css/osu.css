@@ -9177,3 +9177,62 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
     .recs-rows .recs-cards.osu-collection { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(200px, 62%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
     .recs-rows .recs-cards > * { scroll-snap-align: start; }
 }
+
+/* ===== 戰績卡 dialog (js/osu.js downloadVisitorStatsCard, owner 2026-12-13 layout B) ===== */
+.stc-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(8, 6, 10, 0.72); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; }
+.stc-dlg { background: var(--surface, #1c1820); border: 1px solid var(--border, #ffffff14); border-radius: 16px; box-shadow: 0 20px 60px #000a; overflow: hidden; max-width: 100%; }
+.stc-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #ffffff10; flex-wrap: wrap; }
+.stc-head > b { font-size: var(--fs-15, 15px); }
+.stc-seg { display: flex; background: #ffffff0d; border-radius: 8px; padding: 2px; gap: 2px; }
+.stc-seg button { background: none; border: 0; color: var(--text-dim, #bbb); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; display: flex; gap: 5px; align-items: center; }
+.stc-seg button.on { background: var(--accent, #f472b6); color: #1a1016; font-weight: 700; }
+.stc-seg img { width: 14px; height: 14px; filter: invert(1); }
+.stc-seg button.on img { filter: none; }
+.stc-x { margin-left: auto; background: #ffffff10; border: 0; color: var(--text, #ddd); width: 32px; height: 32px; border-radius: 8px; font-size: 16px; cursor: pointer; }
+.stc-x:hover { background: #ffffff22; }
+.stc-body { --k: 1; width: calc(1200px * var(--k)); height: calc(630px * var(--k)); padding: 14px; box-sizing: content-box; background: repeating-conic-gradient(#18151b 0 25%, #1b181f 0 50%) 0 0 / 24px 24px; }
+.stc-box { width: 1200px; height: 630px; transform: scale(var(--k)); transform-origin: 0 0; }
+.stc-foot2 { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding: 10px 14px; border-top: 1px solid #ffffff10; }
+.stc-msg { margin-right: auto; color: var(--text-dim, #a99fb0); font-size: 12px; }
+.stc-none { color: #a99fb0; display: grid; place-items: center; height: 100%; font-size: 15px; }
+
+/* the card itself: what becomes the PNG (fixed colours, so it looks the same in every theme) */
+.stc { width: 1200px; height: 630px; border-radius: 20px; overflow: hidden; display: grid; grid-template-columns: 420px 1fr; background: #17131b; position: relative; color: #eee;
+    font-family: "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Microsoft JhengHei", sans-serif; }
+.stc b, .stc-ppbig, .stc-ranks > div, .stc-pp, .stc-n { font-family: "Space Grotesk", "Noto Sans TC", sans-serif; }
+.stc-l { padding: 32px 32px 26px; display: flex; flex-direction: column; background: linear-gradient(160deg, #f472b655, #2b1d33 55%, #17131b); min-width: 0; }
+.stc-av { width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 0 0 4px #ffffff33, 0 0 0 8px #f472b655; object-fit: cover; }
+.stc-name { font-size: 34px; font-weight: 900; margin-top: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stc-sub { display: flex; gap: 8px; align-items: center; color: #d6cfdb; font-size: 15px; margin-top: 6px; }
+.stc-flag { width: 26px; height: 18px; border-radius: 3px; box-shadow: 0 0 0 1px #0005; object-fit: cover; }
+.stc-mode { display: inline-flex; gap: 5px; align-items: center; background: #f472b633; color: #f9a8d4; border-radius: 99px; padding: 2px 10px; font-weight: 700; font-size: 13px; margin-left: 4px; }
+.stc-mode img { width: 14px; height: 14px; filter: invert(1); }
+.stc-ppbig { margin-top: 20px; font-size: 62px; font-weight: 700; line-height: .9; letter-spacing: -1px; }
+.stc-ppbig small { font-size: 22px; color: #f9a8d4; margin-left: 4px; }
+.stc-ranks { display: flex; gap: 24px; margin-top: 14px; }
+.stc-ranks > div { font-size: 25px; font-weight: 700; }
+.stc-ranks span { display: block; font-size: 12px; color: #a99fb0; font-family: "Noto Sans TC", sans-serif; font-weight: 600; }
+.stc-grades { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+.stc-grades .stc-grade { height: 30px; width: auto; }
+.stc-grades b { font-size: 17px; margin-right: 12px; }
+.stc-mini { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; font-size: 13px; color: #cfc6d6; }
+.stc-mini b { color: #fff; }
+.stc-r { padding: 26px 28px 34px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.stc-rh { display: flex; justify-content: space-between; align-items: center; color: #a99fb0; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.stc-play { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; display: flex; align-items: center; padding: 0 18px 0 14px; gap: 12px; background: #221d27; }
+.stc-play.skel { background: linear-gradient(90deg, #221d27, #2b2531, #221d27); }
+.stc-cv { position: absolute; inset: 0; background-position: center; background-size: cover; }
+.stc-play > *:not(.stc-cv) { position: relative; }
+.stc-n { font-size: 24px; font-weight: 700; color: #ffffff66; width: 22px; text-align: center; }
+.stc-play .stc-grade { height: 40px; width: auto; filter: drop-shadow(0 2px 4px #0008); }
+.stc-t { flex: 1; min-width: 0; }
+.stc-t b { display: block; font-size: 18px; font-family: "Noto Sans TC", "Noto Sans JP", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stc-t span { display: block; font-size: 13px; color: #d6cfdb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stc-mods { display: flex; gap: 4px; }
+.stc-mods i { font-style: normal; font-size: 12px; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: #fbbf24; color: #1a1306; }
+.stc-pp { font-size: 26px; font-weight: 700; color: #f9a8d4; text-align: right; min-width: 92px; }
+.stc-pp small { font-size: 14px; margin-left: 2px; }
+.stc-foot { position: absolute; right: 28px; bottom: 10px; color: #8d8494; font-size: 12px; }
+.stc-g { display: inline-flex; align-items: center; gap: 4px; margin-right: 14px; }
+.stc-g em { font-style: normal; font-size: 11px; font-weight: 800; color: #a99fb0; }
+.stc-g b { margin-right: 0 !important; }
