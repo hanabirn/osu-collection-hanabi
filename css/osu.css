@@ -9236,3 +9236,8 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .stc-g { display: inline-flex; align-items: center; gap: 4px; margin-right: 14px; }
 .stc-g em { font-style: normal; font-size: 11px; font-weight: 800; color: #a99fb0; }
 .stc-g b { margin-right: 0 !important; }
+@media (max-width: 600px) {
+    .stc-dlg { position: relative; }
+    .stc-head { padding-right: 54px; }
+    .stc-x { position: absolute; top: 8px; right: 10px; }
+}
