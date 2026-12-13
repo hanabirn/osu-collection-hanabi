@@ -694,16 +694,16 @@
         if (S.prizesLoading) return;
         S.prizesLoading = true;
         try {
-            const champions = [], champ = new Set(), full = new Map(), part = new Map();
+            const champions = [], champ = new Set(), full = new Map(), part = new Map(), merged = {};
             let closed = 0, rounds = 7;
             const who = (row) => ({ id: row.id, username: row.username, cc: row.cc });
             for (const m of MODES) {
                 for (const g of ['A', 'B']) {
                     const d = await getJSON(`event-results?mode=${m.key}&group=${g}`);
-                    if (d.mergedInto && d.mergedInto[g] !== g) continue; // merged: its players are in the other group
+                    if (d.mergedInto && d.mergedInto[g] !== g) { merged[`${m.key}|${g}`] = true; continue; } // merged: its players are in the other group
                     closed = Math.max(closed, d.closed || 0); rounds = d.rounds || rounds;
                     const rows = d.standings || [];
-                    if (rows[0] && rows[0].total > 0) { champions.push({ ...who(rows[0]), mode: m.key, group: g, total: rows[0].total }); champ.add(String(rows[0].id)); }
+                    if (rows[0] && rows[0].total > 0) { champions.push({ ...who(rows[0]), mode: m.key, group: g, total: rows[0].total, rank: rows[0].rank || null }); champ.add(String(rows[0].id)); }
                     for (const row of rows) {
                         const maps = row.rounds.reduce((a, r) => a + (r.played != null ? r.played : r.maps.filter(Boolean).length), 0);
                         if (maps) { const x = part.get(row.id) || { ...who(row), maps: 0, modes: [] }; x.maps += maps; x.modes.push(m.key); part.set(row.id, x); }
@@ -712,7 +712,7 @@
                 }
             }
             const list = (mp) => [...mp.values()].filter((x) => !champ.has(String(x.id))).sort((a, b) => String(a.username).localeCompare(String(b.username)));
-            S.prizes = { closed, rounds, over: closed >= rounds, champions, full: list(full), part: list(part) };
+            S.prizes = { closed, rounds, over: closed >= rounds, champions, merged, full: list(full), part: list(part) };
         } catch (err) { S.prizes = null; S.prizesErr = err.message; }
         S.prizesLoading = false;
         if (S.view === 'prize') render();
@@ -725,7 +725,32 @@
         const body = !P ? `<div class="ev-empty">${S.prizesErr ? esc(S.prizesErr) : L('載入中…', 'Loading…')}</div>`
             : !P.closed ? `<div class="ev-empty">${L('第一輪結束、成績公布後才會有名單。名單只看已經公布成績的輪次。', 'The lists appear once round 1 has closed and its results are out. They only count rounds whose results are published.')}</div>`
             : prizeLists(P, MODE_LABEL);
-        return `<div class="ev-panel">${head}${body}</div>`;
+        return `<div class="ev-panel">${head}${P && P.over && P.champions.length ? awardStage(P, MODE_LABEL) : ''}${body}</div>`;
+    }
+    /* 🏆 頒獎 (owner 2026-12-13, layout B): after the Grand Finals, one mode at a time on a stage, the higher group's
+       champion on the left and the lower group's on the right: osu! avatar, flag, osu! rank when they signed up
+       (the rank their group came from) and the season total. */
+    function awardStage(P, MODE_LABEL) {
+        const COLOR = { standard: '#f472b6', taiko: '#fb923c', catch: '#4ade80', mania: '#a78bfa' };
+        const modes = MODES.filter((m) => P.champions.some((c) => c.mode === m.key));
+        if (!modes.some((m) => m.key === S.awardMode)) S.awardMode = modes[0].key;
+        const mk = S.awardMode;
+        const GL = (g) => (mk === 'taiko' || mk === 'catch' ? (g === 'A' ? '1–3' : '4–7') : g === 'A' ? '1–4' : '5–7') + L(' 位數', ' digit');
+        const side = (g) => {
+            const c = P.champions.find((x) => x.mode === mk && x.group === g);
+            if (!c) return `<div class="ev-aw-side empty"><div class="ev-aw-none">${P.merged[`${mk}|${g}`] ? L('這組人數不足，跟另一組一起比', 'This group was too small and played with the other one') : L('這組沒有人得分', 'Nobody scored in this group')}</div></div>`;
+            return `<div class="ev-aw-side"><div class="ev-aw-spot"></div><div class="ev-aw-crown">👑</div>
+              <a class="ev-aw-av" href="https://osu.ppy.sh/users/${esc(c.id)}" target="_blank" rel="noopener"><img src="https://a.ppy.sh/${esc(c.id)}" alt="" onerror="this.style.visibility='hidden'"></a>
+              <div class="ev-aw-name">${esc(c.username)}</div>
+              <div class="ev-aw-info">${flag(c.cc)}<span>${esc(c.cc || '')}</span>${c.rank ? `<span class="ev-aw-rank" title="${esc(L('報名時的 osu! 排名', 'osu! rank when they signed up'))}">#${fmt(c.rank)}</span>` : ''}</div>
+              <div class="ev-aw-score">${L('活動總分', 'Season total')} <b>${fmt(c.total)}</b></div>
+              <div class="ev-aw-ped">1<small>${MODE_LABEL[mk] || mk} · ${GL(g)}</small></div></div>`;
+        };
+        const conf = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#f7d774', COLOR[mk], '#fff', '#7dd3fc'][i % 4]};animation-duration:${3 + (i % 5)}s;animation-delay:-${((i * 0.37) % 4).toFixed(2)}s"></i>`).join('');
+        return `<div class="ev-aw">
+          <div class="ev-aw-head"><b>🏆 ${L('Season 1 冠軍', 'Season 1 champions')}</b><div class="ev-aw-tabs">${modes.map((m) => `<button data-awm="${m.key}" class="${m.key === mk ? 'on' : ''}" style="--m:${COLOR[m.key]}">${esc(MODE_LABEL[m.key] || m.key)}</button>`).join('')}</div></div>
+          <div class="ev-aw-stage" style="--m:${COLOR[mk]}66"><div class="ev-aw-conf">${conf}</div>${side('A')}${side('B')}</div>
+        </div>`;
     }
     function prizeLists(P, MODE_LABEL) {
         if (!P) return `<div class="ev-empty">${L('下一次算分後才會有名單', 'The lists appear after the next scoring run')}</div>`;
@@ -925,6 +950,7 @@
             S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
             render(); load(); if (S.test || isOwner()) loadReview();
         }));
+        el.querySelectorAll('[data-awm]').forEach((b) => b.addEventListener('click', () => { S.awardMode = b.dataset.awm; render(); }));
         el.querySelectorAll('[data-lball]').forEach((b) => b.addEventListener('click', () => { S.lbAll = !S.lbAll; render(); }));
         el.querySelectorAll('[data-sim]').forEach((b) => b.addEventListener('click', simToggle));
         el.querySelectorAll('[data-simplay]').forEach((b) => b.addEventListener('click', simPlay));
