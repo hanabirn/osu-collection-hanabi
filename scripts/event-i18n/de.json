@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "63403e96f8",
+  "cols": "c11b12b698",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -73,7 +73,7 @@
    "            <li>Nur <b>die Maps deiner Gruppe in dieser Runde</b> zählen: Plays auf dem Pool der anderen Gruppe bringen nichts.</li>",
    "            <li>Reiche nur eigene Plays ein: Der Spielername im Replay muss zum osu!-Konto passen, mit dem du dich angemeldet hast. Bitte ändere deinen osu!-Namen während des Events nicht: Replays von vor der Änderung passen dann nicht mehr.</li>",
    "            <li>Replays von den privaten Servern <b>Akatsuki</b> und <b>Mamestagram</b> zählen auch, mit denselben Regeln und derselben Wertung; Anmeldung und Gruppen richten sich trotzdem nach deinem offiziellen osu!-Rang. Heißt du dort anders als in osu!, verbinde dieses Konto zuerst im Anmeldefeld (mit einem Code auf deiner Profilseite dort).</li>",
-   "            <li>Ein Spieler, ein osu!-Konto. Kein Spielen für andere, keine Cheats oder veränderten Clients.</li>",
+   "            <li>Ein Spieler, ein osu!-Konto. Kein Spielen für andere, keine Cheats oder veränderten Clients. Wer dagegen verstößt, wird disqualifiziert und verliert jeden Preis; der Veranstalter kann Gewinner um eine Aufnahme ihres Spiels bitten und prüft vor der Preisvergabe, dass das Konto nicht von osu! gesperrt ist.</li>",
    "            <li>Der Veranstalter prüft die Replays. Schlechte Scores werden entfernt; schwere Fälle disqualifiziert.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Wertung</h3>",
    "            <div>Der <b>Event-Score</b> wird von der Seite aus deinem Replay mit der Formel des Events neu berechnet. <b>Er ist nicht dein Score im Spiel.</b> Rangliste und Preise nutzen nur den Event-Score.</div>",

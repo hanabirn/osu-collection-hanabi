@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "63403e96f8",
+  "cols": "c11b12b698",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -73,7 +73,7 @@
    "            <li>Solo cuentan <b>los mapas de tu grupo en esta ronda</b>: las partidas del pool del otro grupo no puntúan.</li>",
    "            <li>Envía solo tus propias partidas: el nombre del jugador en la repetición debe coincidir con la cuenta de osu! con la que te inscribiste. No cambies tu nombre de osu! durante el evento: las repeticiones jugadas antes del cambio no coincidirán.</li>",
    "            <li>Las repeticiones jugadas en los servidores privados <b>Akatsuki</b> y <b>Mamestagram</b> también cuentan, con las mismas reglas y puntuación; la inscripción y los grupos siguen dependiendo de tu rango oficial de osu!. Si allí tu nombre es distinto al de osu!, vincula antes esa cuenta en el recuadro de inscripción (con un código en tu página de perfil de allí).</li>",
-   "            <li>Un jugador, una cuenta de osu!. Nada de jugar por otro, ni trampas ni clientes modificados.</li>",
+   "            <li>Un jugador, una cuenta de osu!. Nada de jugar por otro, ni trampas ni clientes modificados. Romper esta regla te quita el puesto y cualquier premio; el organizador puede pedir a los ganadores una grabación de su partida y, antes de entregar premios, comprueba que la cuenta no esté restringida por osu!.</li>",
    "            <li>El organizador revisa las repeticiones. Las puntuaciones malas se retiran; los casos graves se descalifican.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Puntuación</h3>",
    "            <div>La <b>puntuación del evento</b> la recalcula la web a partir de tu repetición con la fórmula del evento. <b>No es tu puntuación del juego.</b> La clasificación y los premios usan solo la puntuación del evento.</div>",

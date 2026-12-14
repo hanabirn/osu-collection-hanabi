@@ -859,7 +859,7 @@
             <li>只算<b>你這一組、這一輪</b>的圖：打到另一組的圖池不會算分。</li>
             <li>只能交自己打的重播：重播檔上的玩家名稱要跟你報名的 osu! 帳號一樣。活動期間請不要改 osu! 名字，改名前打的重播會對不上。</li>
             <li>在私服 <b>Akatsuki</b>、<b>Mamestagram</b> 打的重播也能交，規則和計分都一樣；報名和分組還是看官方 osu! 排名。私服上的名字和 osu! 不同的話，先在報名區綁定私服帳號（在私服個人頁放驗證碼）。</li>
-            <li>一個人一個 osu! 帳號，不能代打、不能用外掛或改過的程式。</li>
+            <li>一個人一個 osu! 帳號，不能代打、不能用外掛或改過的程式。違反的人取消資格和獎品；站長可以請得獎的玩家提供遊玩錄影，發獎前也會確認帳號沒有被 osu! 官方封鎖。</li>
             <li>重播檔站長都會檢查，有問題的成績不算，嚴重的取消資格。</li></ul></div>
           <div class="ev-col"><h3>🧮 計分</h3>
             <div><b>活動分數</b>是網站讀你的重播檔、用活動統一的公式重新算出來的分數，<b>不是你遊戲裡（本機）的分數</b>。排名、獎品都只看活動分數。</div>
@@ -905,7 +905,7 @@
             <li>Only <b>your own group\u0027s maps of this round</b> count: plays of the other group\u0027s pool score nothing.</li>
             <li>Hand in only your own plays: the player name in the replay must match the osu! account you signed up with. Please don\u0027t change your osu! name during the event: replays played before a rename won\u0027t match.</li>
             <li>Replays played on the private servers <b>Akatsuki</b> and <b>Mamestagram</b> count too, with the same rules and scoring; sign-up and groups still go by your official osu! rank. If your name there differs from your osu! name, bind that account in the sign-up box first (with a code on your userpage there).</li>
-            <li>One player, one osu! account. No playing for someone else, no cheats or modified clients.</li>
+            <li>One player, one osu! account. No playing for someone else, no cheats or modified clients. Breaking this loses your place and any prize; the owner may ask winners for a recording of their play, and checks before giving prizes that the account is not restricted by osu!.</li>
             <li>The owner checks replays. Bad scores are removed; serious cases are disqualified.</li></ul></div>
           <div class="ev-col"><h3>🧮 Scoring</h3>
             <div>The <b>event score</b> is worked out by the site from your replay with the event\u0027s own formula. <b>It is not your in-game score.</b> Rankings and prizes use the event score only.</div>

@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "63403e96f8",
+  "cols": "c11b12b698",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -73,7 +73,7 @@
    "            <li>Liczą się tylko <b>mapy tej rundy z twojej grupy</b>: gry na poolu drugiej grupy nie dają punktów.</li>",
    "            <li>Oddawaj tylko własne gry: nazwa gracza w powtórce musi zgadzać się z kontem osu!, którym się zapisałeś. Nie zmieniaj nazwy w osu! w trakcie wydarzenia: powtórki sprzed zmiany nie będą pasować.</li>",
    "            <li>Powtórki z serwerów prywatnych <b>Akatsuki</b> i <b>Mamestagram</b> też się liczą, na tych samych zasadach i z tym samym liczeniem; zapisy i grupy nadal opierają się na oficjalnej randze osu!. Jeśli twoja nazwa tam różni się od nazwy w osu!, najpierw połącz to konto w oknie zapisu (kodem na swojej stronie użytkownika tam).</li>",
-   "            <li>Jeden gracz, jedno konto osu!. Żadnego grania za kogoś, żadnych cheatów ani zmodyfikowanych klientów.</li>",
+   "            <li>Jeden gracz, jedno konto osu!. Żadnego grania za kogoś, żadnych cheatów ani zmodyfikowanych klientów. Złamanie tej zasady oznacza dyskwalifikację i utratę nagrody; organizator może poprosić zwycięzców o nagranie gry, a przed wydaniem nagród sprawdza, czy konto nie jest zablokowane przez osu!.</li>",
    "            <li>Właściciel sprawdza powtórki. Nieuczciwe wyniki są usuwane; w poważnych przypadkach — dyskwalifikacja.</li></ul></div>",
    "          <div class=\"ev-col\"><h3>🧮 Liczenie wyników</h3>",
    "            <div><b>Wynik wydarzenia</b> liczy strona z twojej powtórki według własnego wzoru wydarzenia. <b>To nie jest wynik z gry.</b> Rankingi i nagrody opierają się tylko na wyniku wydarzenia.</div>",
