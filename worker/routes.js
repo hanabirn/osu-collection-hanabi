@@ -38,6 +38,7 @@ const ROUTES = {
     "event-register": adapt(require('../netlify/functions/event-register').handler),
     "event-results": adapt(require('../netlify/functions/event-results').handler),
     "event-review": adapt(require('../netlify/functions/event-review').handler),
+    "event-draw": adapt(require('../netlify/functions/event-draw').handler),
     "event-submit": adapt(require('../netlify/functions/event-submit').handler),
     "feedback": adapt(require('../netlify/functions/feedback').handler),
     "gallery-comments-delete": adapt(require('../netlify/functions/gallery-comments-delete').handler),

@@ -229,8 +229,9 @@
     }
     async function simToggle() {
         clearInterval(S.simTimer);
+        S.draw = null; S.simDraw = null; S.drawKind = 'full'; S.notifyMsg = '';
         if (S.sim) { S.sim = null; S.data = null; S.mine = null; S.roster = null; S.group = null; S.view = 'info'; render(); load(); return; }
-        S.test = false; S.sim = { t: 0, playing: false }; S.data = null; S.mine = null; S.roster = null; S.group = 'A';
+        S.test = false; S.sim = { t: 0, playing: false }; S.draw = null; S.simDraw = null; S.data = null; S.mine = null; S.roster = null; S.group = 'A';
         render();
         try { await simScript(); await window.eventSim.ready(); } catch { S.sim = null; render(); return; }
         window.eventSim.setOwner(me() || { id: '990000000', username: () => L('你（模擬）', 'You (simulated)') }); // a function: the name follows a language change
@@ -725,7 +726,113 @@
         const body = !P ? `<div class="ev-empty">${S.prizesErr ? esc(S.prizesErr) : L('載入中…', 'Loading…')}</div>`
             : !P.closed ? `<div class="ev-empty">${L('第一輪結束、成績公布後才會有名單。名單只看已經公布成績的輪次。', 'The lists appear once round 1 has closed and its results are out. They only count rounds whose results are published.')}</div>`
             : prizeLists(P, MODE_LABEL);
-        return `<div class="ev-panel">${head}${P && P.over && P.champions.length ? awardStage(P, MODE_LABEL) : ''}${body}</div>`;
+        return `<div class="ev-panel">${head}${P && P.over && P.champions.length ? awardStage(P, MODE_LABEL) : ''}${P && P.over ? drawWheel(P) : ''}${body}</div>`;
+    }
+    /* 🎰 抽獎 (owner 2026-12-14, the wheel, layout A): after the season, the owner spins for 全勤獎 (3) and 參加獎 (1).
+       The server picks the winner (netlify/functions/event-draw.js) and keeps the result; the wheel only turns to it.
+       Everyone sees the wheel and who was drawn. 🔔 通知得獎者 sends each winner (champions too) an osu! message and,
+       if they used /link, a Discord DM. In the simulation all of this stays in the page. */
+    const DRAW_NEED = { full: 3, part: 1 };
+    const WHEEL_COL = ['#f472b6', '#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#fb923c', '#f87171', '#2dd4bf', '#c084fc', '#facc15'];
+    async function loadDraw() {
+        if (S.drawLoading) return;
+        S.drawLoading = true;
+        try { S.draw = S.sim ? (S.simDraw ||= { full: [], part: [], notified: null }) : await getJSON('event-draw'); } catch { S.draw = { full: [], part: [], notified: null }; }
+        S.drawLoading = false;
+        if (S.view === 'prize') render();
+    }
+    async function drawApi(body) {
+        if (S.sim) {
+            const D = S.simDraw ||= { full: [], part: [], notified: null };
+            if (body.notify) { D.notified = { at: Date.now() }; return { results: [], sim: true }; }
+            const taken = new Set([...D.full, ...D.part].map((x) => String(x.id)));
+            const pool = (S.prizes[body.kind] || []).filter((x) => !taken.has(String(x.id)));
+            if (!pool.length) throw new Error(L('名單裡沒有可以抽的人了', 'Nobody left to draw'));
+            const w = pool[Math.floor(Math.random() * pool.length)];
+            D[body.kind].push({ id: w.id, username: w.username, cc: w.cc, at: Date.now() });
+            return { winner: w, ...D };
+        }
+        const u = authed();
+        return getJSON('event-draw', { method: 'POST', headers: { Authorization: `Bearer ${u && u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+    function wheelNames(P, kind) {
+        const D = S.draw || { full: [], part: [] };
+        const taken = new Set([...D.full, ...D.part].map((x) => String(x.id)));
+        return (P[kind] || []).filter((x) => !taken.has(String(x.id)));
+    }
+    function wheelSvg(names) {
+        const N = names.length, R = 200;
+        if (!N) return '';
+        if (N === 1) return `<circle cx="200" cy="200" r="200" fill="${WHEEL_COL[0]}"/><text x="200" y="110" fill="#1a1016" font-size="16" font-weight="800" text-anchor="middle">${esc(names[0].username)}</text>`;
+        const fs = N > 40 ? 8 : N > 24 ? 10 : N > 14 ? 12 : 15, max = N > 24 ? 10 : 14;
+        return names.map((x, i) => {
+            const a0 = (i / N) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / N) * 2 * Math.PI - Math.PI / 2, m = (a0 + a1) / 2;
+            const tx = R + R * 0.62 * Math.cos(m), ty = R + R * 0.62 * Math.sin(m);
+            const name = x.username.length > max ? x.username.slice(0, max - 1) + '…' : x.username;
+            return `<path d="M${R},${R} L${R + R * Math.cos(a0)},${R + R * Math.sin(a0)} A${R},${R} 0 0 1 ${R + R * Math.cos(a1)},${R + R * Math.sin(a1)} Z" fill="${WHEEL_COL[i % WHEEL_COL.length]}" stroke="#1c1820" stroke-width="${N > 40 ? 1 : 2}"/>`
+                + `<text x="${tx}" y="${ty}" fill="#1a1016" font-size="${fs}" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(m * 180) / Math.PI} ${tx} ${ty})">${esc(name)}</text>`;
+        }).join('');
+    }
+    function drawWheel(P) {
+        if (!S.draw && !S.drawLoading) setTimeout(loadDraw, 0);
+        const D = S.draw || { full: [], part: [] };
+        const kind = S.drawKind || 'full';
+        const names = S.wheelNames || wheelNames(P, kind);
+        const won = D[kind] || [];
+        const owner = isOwner() || !!S.sim;
+        const doneAll = D.full.length >= Math.min(DRAW_NEED.full, (P.full || []).length) && D.part.length >= Math.min(DRAW_NEED.part, (P.part || []).length + D.part.length);
+        const btn = won.length >= DRAW_NEED[kind] ? L('抽完了', 'Done') : !names.length ? L('沒有人可以抽', 'Nobody to draw') : won.length ? L('抽下一位', 'Draw the next one') : L('開始抽獎', 'Start the draw');
+        const winners = won.map((x, i) => `<div class="ev-dw-win">${flag(x.cc)}<a href="https://osu.ppy.sh/users/${esc(x.id)}" target="_blank" rel="noopener"><b>${esc(x.username)}</b></a><small>${L(`第 ${i + 1} 位`, `#${i + 1}`)}</small></div>`).join('');
+        return `<div class="ev-dw">
+          <div class="ev-dw-head"><b>🎰 ${L('抽獎', 'Prize draw')}</b>
+            <div class="ev-dw-seg"><button data-dwk="full" class="${kind === 'full' ? 'on' : ''}">📅 ${L('全勤獎 · 抽 3 位', 'Full attendance · 3')}</button><button data-dwk="part" class="${kind === 'part' ? 'on' : ''}">🎟 ${L('參加獎 · 抽 1 位', 'Taking part · 1')}</button></div>
+            <span class="ev-dw-sub">${L(`已抽 ${won.length} / ${DRAW_NEED[kind]}`, `${won.length} / ${DRAW_NEED[kind]} drawn`)}</span></div>
+          <div class="ev-dw-body">
+            <div class="ev-dw-stage">${names.length ? `<div class="ev-dw-wheel"><div class="ev-dw-ptr"></div><svg viewBox="0 0 400 400" id="ev-dw-svg" style="transform:rotate(${S.wheelRot || 0}deg)">${wheelSvg(names)}</svg><div class="ev-dw-hub">🎆</div></div>` : `<div class="ev-empty">${L('名單裡沒有可以抽的人', 'Nobody on this list to draw')}</div>`}
+              ${owner ? `<button class="ev-dw-go" data-dwgo ${S.spinning || won.length >= DRAW_NEED[kind] || !names.length ? 'disabled' : ''}>${btn}</button>` : ''}</div>
+            <div class="ev-dw-side"><div class="ev-small">${L(`名單 ${names.length} 人（冠軍和已經抽中的人不在裡面，一人最多一個獎）`, `${names.length} on the list (champions and those already drawn are left out: one prize each)`)}</div>
+              <div class="ev-dw-h">🎉 ${L('得獎', 'Winners')}</div><div class="ev-dw-wins">${winners || `<span class="dim">${L('還沒抽', 'Not drawn yet')}</span>`}</div>
+              ${owner ? `<button class="ev-dw-send" data-dwsend ${S.notifying ? 'disabled' : ''}>🔔 ${L('通知得獎者', 'Tell the winners')}<small>${D.notified ? L('已通知過；再按只會通知還沒收到的人', 'Sent before; again only reaches those not told yet') : doneAll ? L('冠軍和抽中的人：osu! 私訊，有 /link 的也送 Discord 私訊', 'Champions and the drawn: an osu! message, and a Discord DM if they used /link') : L('兩個獎都抽完再通知', 'Finish both draws first')}</small></button>${S.notifyMsg ? `<div class="ev-small">${S.notifyMsg}</div>` : ''}${S.sim ? '' : `<button class="ev-mini" data-dwtest>${L('📨 先傳一則測試訊息給自己（osu!）', '📨 Send myself a test osu! message')}</button>`}` : ''}</div>
+          </div><div class="ev-dw-conf" id="ev-dw-conf"></div></div>`;
+    }
+    async function spinDraw() {
+        const P = S.prizes, kind = S.drawKind || 'full';
+        if (!P || S.spinning) return;
+        const names = wheelNames(P, kind);
+        S.spinning = true; S.wheelNames = names; render();
+        let r;
+        try { r = await drawApi({ kind }); } catch (err) { S.spinning = false; S.wheelNames = null; S.notifyMsg = esc(err.message); render(); return; }
+        let i = names.findIndex((x) => String(x.id) === String(r.winner.id));
+        if (i < 0) i = 0;
+        const N = names.length, seg = 360 / N;
+        const target = 360 - (i + 0.5) * seg + (Math.random() - 0.5) * seg * 0.6;
+        S.wheelRot = (S.wheelRot || 0) + 360 * 6 + (((target - ((S.wheelRot || 0) % 360)) % 360) + 360) % 360;
+        const svg = document.getElementById('ev-dw-svg');
+        if (svg) { svg.style.transition = 'transform 5.5s cubic-bezier(.12,.6,.12,1)'; svg.style.transform = `rotate(${S.wheelRot}deg)`; }
+        await new Promise((ok) => setTimeout(ok, svg ? 5700 : 0));
+        S.draw = S.sim ? S.simDraw : { full: r.full, part: r.part, notified: S.draw && S.draw.notified };
+        S.spinning = false; S.wheelNames = null; S.wheelRot = 0;
+        S.notifyMsg = `🎉 <b>${esc(r.winner.username)}</b>`;
+        render();
+        const c = document.getElementById('ev-dw-conf');
+        if (c) c.innerHTML = Array.from({ length: 40 }, (_, k) => `<i style="left:${(k * 41) % 100}%;background:${WHEEL_COL[k % WHEEL_COL.length]};animation-delay:${((k * 0.13) % 0.6).toFixed(2)}s"></i>`).join('');
+    }
+    async function notifyWinners() {
+        if (S.notifying) return;
+        S.notifying = true; S.notifyMsg = L('傳送中…（每則間隔約 1 秒）', 'Sending… (about one a second)'); render();
+        try {
+            const r = await drawApi({ notify: true });
+            if (r.sim) S.notifyMsg = L('模擬：不會真的傳送', 'Simulation: nothing is sent');
+            else {
+                const ok = r.results.filter((x) => x.osu).length, dc = r.results.filter((x) => x.discord).length;
+                S.notifyMsg = L(`osu! 私訊 ${ok} / ${r.results.length} 位，Discord 私訊 ${dc} 位`, `osu! messages ${ok} / ${r.results.length}, Discord DMs ${dc}`)
+                    + (r.already ? L(`（${r.already} 位之前已通知）`, ` (${r.already} told before)`) : '')
+                    + (r.osuError ? `<br>⚠ osu!: ${esc(r.osuError)}` : '')
+                    + r.results.filter((x) => !x.osu).map((x) => `<br>✗ ${esc(x.username)}`).join('');
+            }
+            S.draw = { ...(S.draw || {}), notified: { at: Date.now() } };
+        } catch (err) { S.notifyMsg = esc(err.message); }
+        S.notifying = false; render();
     }
     /* 🏆 頒獎 (owner 2026-12-13, layout B): after the Grand Finals, one mode at a time on a stage, the higher group's
        champion on the left and the lower group's on the right: osu! avatar, flag, osu! rank when they signed up
@@ -951,6 +1058,10 @@
             render(); load(); if (S.test || isOwner()) loadReview();
         }));
         el.querySelectorAll('[data-awm]').forEach((b) => b.addEventListener('click', () => { S.awardMode = b.dataset.awm; render(); }));
+        el.querySelectorAll('[data-dwk]').forEach((b) => b.addEventListener('click', () => { if (S.spinning) return; S.drawKind = b.dataset.dwk; S.wheelRot = 0; S.notifyMsg = ''; render(); }));
+        el.querySelectorAll('[data-dwgo]').forEach((b) => b.addEventListener('click', spinDraw));
+        el.querySelectorAll('[data-dwsend]').forEach((b) => b.addEventListener('click', notifyWinners));
+        el.querySelectorAll('[data-dwtest]').forEach((b) => b.addEventListener('click', async () => { S.notifyMsg = L('傳送中…', 'Sending…'); render(); try { await drawApi({ testPm: true }); S.notifyMsg = L('✅ 已送出，去 osu! 看看有沒有收到', '✅ Sent: check your osu! messages'); } catch (err) { S.notifyMsg = '⚠ ' + esc(err.message); } render(); }));
         el.querySelectorAll('[data-lball]').forEach((b) => b.addEventListener('click', () => { S.lbAll = !S.lbAll; render(); }));
         el.querySelectorAll('[data-sim]').forEach((b) => b.addEventListener('click', simToggle));
         el.querySelectorAll('[data-simplay]').forEach((b) => b.addEventListener('click', simPlay));
