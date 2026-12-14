@@ -459,10 +459,13 @@
            - scoreboard-explosion-1: 0.9 tall, 1 -> 1.3 wide over 500 ms (out), fading over 700 ms */
         const ex1 = skin && skin.explosion2, ex2 = skin && skin.explosion1;
         const cu0 = k * Math.abs(prep.scale || 1) * 0.5;
+        /* the lighting belongs to the catcher (osu! adds it to the catcher, friends' stable recordings 2026-12-14):
+           it stays where the object landed ON the plate and moves along with the catcher, with a slight
+           fixed random sideways offset per object */
         const plateAt = (o) => {
-            const cxAt = ox + prep.catcherAt(o.time).x * k;
             const half = (BASE_SIZE / 2) * Math.abs(prep.scale || 1) * k;
-            return [cxAt + Math.max(-half, Math.min(half, (o.ex - prep.catcherAt(o.time).x) * k)), cxAt];
+            const jit = ((((o.time * 9301 + 49297) % 233280) / 233280) - 0.5) * 12 * cu0;
+            return [cx + Math.max(-half, Math.min(half, (o.ex - prep.catcherAt(o.time).x) * k)) + jit, cx];
         };
         const glow = (img, x, y, len, wid, a, colour) => {
             if (!img || a <= 0) return;
@@ -484,7 +487,8 @@
                 const [x] = plateAt(o);
                 const y = plateY; // the catcher's top edge, where osu! stands the lighting
                 const colour = colourOf(o);
-                if ((o.kind === 'fruit' || o.kind === 'banana') && dt < 300) {
+                // the tall beam only for fruit (not droplets or bananas): those get just the glow on the plate
+                if (o.kind === 'fruit' && dt < 300) {
                     const sc = Math.max(0.35, Math.min(1.125, (o.comboAfter || 0) / 200));
                     const q = 1 - Math.pow(1 - Math.min(1, dt / 160), 3);
                     glow(ex1, x, y, (1 + (16 * sc - 1) * q) * cu0, (0.9 + 0.2 * q) * cu0, 1 - dt / 300, colour);
@@ -587,7 +591,8 @@
             ctx.fill();
         }
 
-        // the pile, riding with the plate
+        // the pile, riding with the plate. HD: nothing stays on the plate (osu!'s Hidden turns that off)
+        if (prep.hidden) { pile.length = 0; gone = null; }
         // caught objects sit on the plate at half size, where they landed on it
         // where the plate really starts: skins often leave transparent space above it
         const plateTop = catcherImg ? plateY + topPadding(catcherImg.bmp) * catcherSize(catcherImg)[1] : plateY;
@@ -662,6 +667,14 @@
             ctx.save(); // a soft shadow so the number reads on bright backgrounds
             ctx.shadowColor = 'rgba(0,0,0,0.75)';
             ctx.shadowBlur = 6;
+            /* the number itself pops on each catch (lazer's LegacyCatchComboCounter, friends' stable recordings
+               2026-12-14): 1.5x shrinking to 0.8x over 250 ms (out), then back to 1x over 200 ms (in) */
+            const since0 = last ? t - last.time : 1e9;
+            let pop = 1;
+            if ((view.hud === 'game' || view.hud === 'custom') && last && last.caught && since0 >= 0 && since0 < 450) {
+                if (since0 < 250) pop = 1.5 - 0.7 * (1 - Math.pow(1 - since0 / 250, 3));
+                else { const q = (since0 - 250) / 200; pop = 0.8 + 0.2 * q * q * q; }
+            }
             if (skin && skin.comboDigits) {
                 const ds = String(combo).split('').map((d) => skin.comboDigits[Number(d)]);
                 // 遊戲畫面: stable's size (about 7% of the screen's height at the default size)
@@ -673,7 +686,7 @@
                     let dx = cx - (total * sc) / 2;
                     ds.forEach((d, n) => { const dh = d.bmp.height * d.s * dk * sc; drawTinted(ctx, d, dx, cy - dh / 2, widths[n] * sc, dh, colour); dx += (widths[n] + gap) * sc; });
                 };
-                drawDigits(1);
+                drawDigits(pop);
                 // and as stable, a glowing copy on each catch (osu!lazer's LegacyCatchComboCounter
                 // "explosion"): additive at 0.65, tinted with the caught fruit's combo colour, from
                 // 1.5x out to 1.9x over 400 ms (ease out) as it fades, so it rings the white number
@@ -690,7 +703,7 @@
                 }
             } else {
                 ctx.fillStyle = 'rgba(255,255,255,0.9)';
-                ctx.font = `800 ${Math.round(h * 0.045 * cs)}px system-ui, sans-serif`;
+                ctx.font = `800 ${Math.round(h * 0.045 * cs * pop)}px system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(String(combo), cx, cy);

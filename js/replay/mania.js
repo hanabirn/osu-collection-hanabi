@@ -605,9 +605,14 @@
         const miss = last && last.judge === 'MISS';
         const dt = last ? t - last.judgedAt : Infinity;
         if (last && dt < (miss ? 800 : 300)) {
-            let grow, a, drop = 0;
+            let grow, a, drop = 0, rot = 0;
             if (miss) {
                 grow = dt < 100 ? 1.6 - 0.6 * (dt / 100) * (dt / 100) : 1;
+                // tilted at random (lazer's LegacyJudgementPieceOld, friends' stable recordings 2026-12-14): to an
+                // angle within ±8.6° as it drops in, then on to twice that as it falls away
+                const r0 = ((((last.judgedAt * 9301 + 49297) % 233280) / 233280) * 2 - 1) * 8.6;
+                const deg = dt < 100 ? r0 * (dt / 100) : r0 * (1 + Math.pow((dt - 100) / 700, 2));
+                rot = (deg * Math.PI) / 180;
                 a = 1 - dt / 800;
                 drop = 100 * Math.pow(dt / 800, 5) * (h / 768);
             } else {
@@ -619,7 +624,10 @@
             if (img) {
                 // stable draws it at the skin's own size in its 768-tall screen space (measured from its footage)
                 const iw = img.bmp.width * img.s * (h / 768) * grow, ih = img.bmp.height * img.s * (h / 768) * grow;
-                for (const jx of judgeXs) ctx.drawImage(img.bmp, jx - iw / 2, judgeY - ih / 2 + drop, iw, ih);
+                for (const jx of judgeXs) {
+                    if (rot) { ctx.save(); ctx.translate(jx, judgeY + drop); ctx.rotate(rot); ctx.drawImage(img.bmp, -iw / 2, -ih / 2, iw, ih); ctx.restore(); }
+                    else ctx.drawImage(img.bmp, jx - iw / 2, judgeY - ih / 2 + drop, iw, ih);
+                }
             } else {
                 ctx.fillStyle = JUDGE_COLOR[last.judge];
                 ctx.font = `800 ${Math.round(h * 0.045 * grow)}px system-ui, sans-serif`;

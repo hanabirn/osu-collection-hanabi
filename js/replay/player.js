@@ -1426,12 +1426,21 @@
         }
         // one bump state per screen ('main', or 'a' / 'b' in a comparison)
         const comboAnim = {};
+        // the HUD's own animations (combo pop, rolling score) run on this clock: real time when watching,
+        // the video's time while 🎬 records (frames are not made in real time)
+        let hudNow = () => performance.now();
         function drawCombo(st, h = view.h, key = 'main') {
             const combo = st.combo || 0, best = st.best || 0;
-            const an = comboAnim[key] || (comboAnim[key] = { shown: 0, at: 0 });
-            if (combo !== an.shown) { if (combo > an.shown) an.at = performance.now(); an.shown = combo; }
+            const an = comboAnim[key] || (comboAnim[key] = { shown: 0, at: 0, hist: [{ at: -1e9, v: 0 }] });
+            const now0 = hudNow();
+            if (combo !== an.shown) {
+                if (combo > an.shown) { an.at = now0; an.hist.push({ at: now0, v: combo }); }
+                else an.hist = [{ at: -1e9, v: combo }]; // a break or a seek back: straight to it
+                an.shown = combo;
+                if (an.hist.length > 40) an.hist.splice(0, an.hist.length - 40);
+            }
             const comboShownAt = an.at;
-            const bump = 1 + 0.12 * Math.max(0, 1 - (performance.now() - comboShownAt) / 120);
+            const bump = 1 + 0.12 * Math.max(0, 1 - (now0 - comboShownAt) / 120);
             const cf0 = comboFont();
             // 遊戲畫面: as stable, the skin's digits at 1.36x (in 768-tall screen pixels), in the
             // bottom-left corner (measured from stable's footage); 資訊模式 keeps its own size
@@ -1466,7 +1475,24 @@
                     ctx.fillText(text, left, y);
                 }
             };
-            if (combo > 0) drawNum(`${combo}x`, ch * bump, base, 1);
+            if (game) {
+                /* stable's combo counter (lazer's LegacyDefaultComboCounter, 2026-12-14 friends' request): a new combo
+                   first shows as a copy at 1.56x that shrinks to 1x while fading from 0.6 over 300 ms; when that is done
+                   the counter itself turns to it with a small bump (1 -> 1.1 -> 1 over 100 ms) */
+                const POP = 300;
+                let k0 = 0;
+                for (let k = an.hist.length - 1; k >= 0; k--) if (an.hist[k].at <= now0 - POP) { k0 = k; break; }
+                const settled = an.hist[k0];
+                const sinceSet = now0 - (settled.at + POP);
+                const sb = sinceSet < 50 ? 1 + 0.1 * (sinceSet / 50) : sinceSet < 100 ? 1.1 - 0.1 * ((sinceSet - 50) / 50) : 1;
+                if (settled.v > 0) drawNum(`${settled.v}x`, ch * sb, base, 1);
+                const pop = an.hist[an.hist.length - 1];
+                const pd = now0 - pop.at;
+                if (pop.v > 0 && pd < POP && an.hist.length - 1 > k0) {
+                    const q = 1 - Math.pow(1 - pd / POP, 3);
+                    drawNum(`${pop.v}x`, ch * (1.56 - 0.56 * q), base, 0.6 * (1 - pd / POP));
+                }
+            } else if (combo > 0) drawNum(`${combo}x`, ch * bump, base, 1);
             if (best > combo && !game) {
                 // the best combo so far, smaller, above (stable shows none)
                 ctx.globalAlpha = 0.85;
@@ -2111,7 +2137,15 @@
             // (on the page, clear of the player's ✕ in the corner)
             const right = w - h * 0.012 - (v.hudInset || 0);
             const scoreH = h * 0.062, accH = h * 0.036;
-            drawScoreText(c, String(who.score(t)).padStart(8, '0'), right, h * 0.006, scoreH);
+            // the score rolls up to each new value (as osu!'s score counter: 1 s, fast at first), jumps back on a seek
+            const sc = who.score(t), ra = who.roll || (who.roll = { from: sc, to: sc, at: 0 });
+            const nowR = hudNow();
+            if (sc !== ra.to) {
+                const cur = ra.from + (ra.to - ra.from) * (1 - Math.pow(1 - Math.min(1, (nowR - ra.at) / 1000), 5));
+                if (sc < cur) { ra.from = sc; ra.to = sc; } else { ra.from = cur; ra.to = sc; ra.at = nowR; }
+            }
+            const shownScore = Math.round(ra.from + (ra.to - ra.from) * (1 - Math.pow(1 - Math.min(1, (nowR - ra.at) / 1000), 5)));
+            drawScoreText(c, String(shownScore).padStart(8, '0'), right, h * 0.006, scoreH);
             const accY = h * 0.006 + scoreH + h * 0.008;
             const accText = `${(st.acc * 100).toFixed(2)}%`;
             const accW = drawScoreText(c, accText, right, accY, accH);
@@ -2986,6 +3020,8 @@
         session.renderVideo = async function renderVideo(opts = {}) {
             const W = opts.width || 1920, H = opts.height || 1080, FPS = opts.fps || 60; // 1080p60 (videos play from our own storage: no Discord size limit)
             const rate = prep.rate || 1;
+            const hudReset = () => { for (const k in comboAnim) delete comboAnim[k]; hudA.roll = null; };
+            hudReset();
             const INTRO_S = 3; // the opening card, in real seconds, over the song's own lead-in
             const t0 = Math.max(0, first - 2000) - INTRO_S * 1000 * rate;
             const tPlayEnd = prep.lastTime + 1500 * rate;
@@ -3242,6 +3278,7 @@
                     if (sec < playSecs && session.cmp) {
                         // two players: a layout per mode (drawCompareVideo)
                         const t = t0 + sec * 1000 * rate;
+                        hudNow = () => sec * 1000;
                         drawCompareVideo(c2, vview, t);
                         const left = playSecs - sec;
                         if (left < 1) { c2.fillStyle = `rgba(0,0,0,${1 - left})`; c2.fillRect(0, 0, W, H); }
@@ -3252,6 +3289,7 @@
                         if (inP < 1) { c2.fillStyle = `rgba(0,0,0,${1 - inP})`; c2.fillRect(0, 0, W, H); }
                     } else if (sec < playSecs) {
                         const t = t0 + sec * 1000 * rate;
+                        hudNow = () => sec * 1000;
                         vview.deferMeter = true;
                         st = M.draw(c2, vview, prep, t);
                         drawFieldBorder(c2, vview);
@@ -3328,6 +3366,7 @@
             out.thumb = thumb; // a JPEG of the play, for the Discord preview
             if (aTarget) out.audio = new Blob([aTarget.buffer], { type: 'audio/mp4' });
             out.plan = { parts: PARTS, part: PART, from: fromF, to: toF };
+            hudNow = () => performance.now(); hudReset();
             return out;
         };
         window.replayRenderVideo = (o) => session.renderVideo(o);
