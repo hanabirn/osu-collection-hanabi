@@ -8,6 +8,35 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-14',
+        items: [
+            {
+                zh: "🎰 活動加上抽獎轉盤：總決賽結束後，「抽獎名單」分頁會公開轉出全勤獎和參加獎的得主；冠軍和得獎的人會收到 osu! 私訊，有用 /link 綁定的也會收到 Discord 私訊。規則也寫清楚：違規會取消資格和獎品。",
+                'zh-Hans': "🎰 活动加上抽奖转盘：总决赛结束后，「抽奖名单」分页会公开转出全勤奖和参加奖的得主；冠军和得奖的人会收到 osu! 私信，有用 /link 绑定的也会收到 Discord 私信。规则也写清楚：违规会取消资格和奖品。",
+                en: "🎰 The event has a prize wheel: after the Grand Finals, the Prizes tab spins for the full attendance and taking-part winners in public; champions and winners get an osu! message, and a Discord DM if they used /link. The rules now also say that breaking them loses your place and prize.",
+                ja: "🎰 イベントに抽選ルーレットを追加：グランドファイナル後、「賞品」タブで皆勤賞と参加賞の当選者を公開抽選します。優勝者と当選者には osu! のメッセージ、/link 済みなら Discord DM も届きます。ルールに違反時は失格・賞品取り消しと明記しました。",
+                ko: "🎰 이벤트에 추첨 룰렛 추가: 그랜드 파이널 후 「상품」 탭에서 개근상과 참가상 당첨자를 공개 추첨해요. 우승자와 당첨자는 osu! 메시지를, /link 했다면 Discord DM도 받아요. 규칙에 위반 시 실격·상품 취소도 적었어요.",
+                de: "🎰 Das Event hat ein Glücksrad: Nach dem Grand Final werden im Tab „Preise“ die Gewinner für volle Teilnahme und Teilnahme öffentlich gezogen; Sieger und Gewinner bekommen eine osu!-Nachricht, mit /link auch eine Discord-DM. Die Regeln sagen jetzt auch: Verstöße kosten Platz und Preis.",
+                es: "🎰 El evento tiene ruleta de premios: tras la Gran Final, la pestaña Premios sortea en público a los ganadores de asistencia completa y participación; campeones y ganadores reciben un mensaje de osu!, y un DM de Discord si usaron /link. Las reglas ahora dicen que romperlas quita el puesto y el premio.",
+                fr: "🎰 L’événement a une roue des prix : après la Grande Finale, l’onglet Prix tire en public les gagnants assiduité et participation ; champions et gagnants reçoivent un message osu!, et un DM Discord s’ils ont fait /link. Les règles disent aussi qu’une infraction fait perdre place et prix.",
+                ru: "🎰 В ивенте появилось колесо розыгрыша: после Гранд-финала во вкладке «Призы» открыто разыгрываются призы за полное участие и участие; чемпионы и победители получат сообщение в osu!, а с /link — и DM в Discord. В правилах теперь сказано, что нарушение лишает места и приза.",
+                pl: "🎰 Wydarzenie ma koło losowania: po Wielkim Finale zakładka Nagrody publicznie losuje zwycięzców za pełną obecność i udział; mistrzowie i zwycięzcy dostaną wiadomość w osu!, a z /link także DM na Discordzie. Zasady mówią teraz też, że ich złamanie oznacza utratę miejsca i nagrody.",
+            },
+            {
+                zh: "🇵🇱 波蘭文改用玩家習慣的「skin」（原本是 skórka），感謝波蘭文校稿的朋友。",
+                'zh-Hans': "🇵🇱 波兰文改用玩家习惯的「skin」（原本是 skórka），感谢波兰文校稿的朋友。",
+                en: "🇵🇱 Polish now says “skin” as players do (it said “skórka”), thanks to our Polish proofreader.",
+                ja: "🇵🇱 ポーランド語をプレイヤーが使う「skin」に統一しました（以前は skórka）。校正してくれた方に感謝！",
+                ko: "🇵🇱 폴란드어를 플레이어들이 쓰는 「skin」으로 바꿨어요 (원래 skórka). 교정해 준 분께 감사해요.",
+                de: "🇵🇱 Polnisch sagt jetzt „skin“ wie die Spieler (vorher „skórka“) – danke an unseren polnischen Korrekturleser.",
+                es: "🇵🇱 El polaco ahora dice «skin» como los jugadores (antes «skórka»), gracias a nuestro corrector polaco.",
+                fr: "🇵🇱 Le polonais dit maintenant « skin » comme les joueurs (avant « skórka »), merci à notre relecteur polonais.",
+                ru: "🇵🇱 В польском теперь «skin», как говорят игроки (было «skórka») — спасибо нашему польскому корректору.",
+                pl: "🇵🇱 Po polsku piszemy teraz „skin”, jak gracze (wcześniej „skórka”) — dzięki naszemu korektorowi!",
+            },
+        ],
+    },
+    {
         date: '2026-12-13',
         items: [
             {
