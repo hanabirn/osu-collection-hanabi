@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-14',
         items: [
             {
+                zh: "🎬 重播更像 osu!stable：Catch 的打擊光束跟著接盤移動、只有大水果有長光束，HD 時盤子上不疊水果，combo 接到時會跳一下；遊戲畫面的 combo 會先跳出新數字，分數會滾動；Mania 的 Miss 會隨機傾斜。感謝幫忙對照的朋友！",
+                'zh-Hans': "🎬 回放更像 osu!stable：Catch 的打击光束跟着接盘移动、只有大水果有长光束，HD 时盘子上不叠水果，combo 接到时会跳一下；游戏画面的 combo 会先跳出新数字，分数会滚动；Mania 的 Miss 会随机倾斜。感谢帮忙对照的朋友！",
+                en: "🎬 Replays look more like osu!stable: in Catch the hit lighting moves with the catcher, only big fruit shoot a tall beam, HD leaves the plate empty and the combo pops on each catch; the game view’s combo pops the new number first and the score rolls up; Mania misses tilt at random. Thanks to the friends who compared them!",
+                ja: "🎬 リプレイがより osu!stable らしく：Catch のヒットライトがキャッチャーと一緒に動き、長い光は大きいフルーツだけ、HD では皿にフルーツが積まれず、コンボがキャッチごとに弾みます。ゲーム画面のコンボは新しい数字が先に飛び出し、スコアは回転して増えます。Mania の Miss はランダムに傾きます。比べてくれた友達に感謝！",
+                ko: "🎬 리플레이가 더 osu!stable 같아졌어요: Catch의 히트 라이팅이 캐처와 함께 움직이고, 긴 빛은 큰 과일만, HD에선 접시에 과일이 쌓이지 않고, 콤보가 잡을 때마다 튀어요. 게임 화면의 콤보는 새 숫자가 먼저 튀어나오고 점수는 굴러 올라가요. Mania의 Miss는 무작위로 기울어요. 비교해 준 친구들에게 감사해요!",
+                de: "🎬 Replays wirken mehr wie osu!stable: In Catch bewegt sich das Hit-Lighting mit dem Fänger, nur große Früchte werfen einen hohen Strahl, mit HD bleibt der Teller leer und die Combo hüpft bei jedem Fang; in der Spielansicht springt die neue Combo zuerst heraus und der Score rollt hoch; Mania-Misses kippen zufällig. Danke an die Freunde, die verglichen haben!",
+                es: "🎬 Las repeticiones se parecen más a osu!stable: en Catch la luz de golpe se mueve con el recolector, solo la fruta grande lanza un haz alto, con HD el plato queda vacío y el combo salta en cada atrapada; en la vista de juego el combo nuevo aparece primero y la puntuación sube rodando; los Miss de Mania se inclinan al azar. ¡Gracias a los amigos que compararon!",
+                fr: "🎬 Les replays ressemblent plus à osu!stable : en Catch l’éclairage suit le catcher, seuls les gros fruits lancent un long faisceau, en HD l’assiette reste vide et le combo rebondit à chaque prise ; en vue jeu le nouveau combo surgit d’abord et le score défile ; les Miss de Mania penchent au hasard. Merci aux amis qui ont comparé !",
+                ru: "🎬 Повторы ближе к osu!stable: в Catch подсветка движется вместе с ловцом, высокий луч только у больших фруктов, с HD тарелка пустая, а комбо подпрыгивает при каждой ловле; в игровом виде новое комбо сначала выскакивает, а счёт прокручивается; Miss в Mania наклоняется случайно. Спасибо друзьям, которые сравнивали!",
+                pl: "🎬 Powtórki bardziej jak osu!stable: w Catch podświetlenie trafienia porusza się z łapaczem, wysoki promień tylko przy dużych owocach, z HD talerz zostaje pusty, a combo podskakuje przy każdym złapaniu; w widoku gry nowe combo wyskakuje najpierw, a wynik się przewija; Miss w Mania przechyla się losowo. Dzięki znajomym za porównanie!",
+            },
+        ],
+    },
+    {
+        date: '2026-12-14',
+        items: [
+            {
                 zh: "🎰 活動加上抽獎轉盤：總決賽結束後，「抽獎名單」分頁會公開轉出全勤獎和參加獎的得主；冠軍和得獎的人會收到 osu! 私訊，有用 /link 綁定的也會收到 Discord 私訊。規則也寫清楚：違規會取消資格和獎品。",
                 'zh-Hans': "🎰 活动加上抽奖转盘：总决赛结束后，「抽奖名单」分页会公开转出全勤奖和参加奖的得主；冠军和得奖的人会收到 osu! 私信，有用 /link 绑定的也会收到 Discord 私信。规则也写清楚：违规会取消资格和奖品。",
                 en: "🎰 The event has a prize wheel: after the Grand Finals, the Prizes tab spins for the full attendance and taking-part winners in public; champions and winners get an osu! message, and a Discord DM if they used /link. The rules now also say that breaking them loses your place and prize.",
