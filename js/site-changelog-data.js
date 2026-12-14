@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "🎬 Повторы ближе к osu!stable: в Catch подсветка движется вместе с ловцом, высокий луч только у больших фруктов, с HD тарелка пустая, а комбо подпрыгивает при каждой ловле; в игровом виде новое комбо сначала выскакивает, а счёт прокручивается; Miss в Mania наклоняется случайно. Спасибо друзьям, которые сравнивали!",
                 pl: "🎬 Powtórki bardziej jak osu!stable: w Catch podświetlenie trafienia porusza się z łapaczem, wysoki promień tylko przy dużych owocach, z HD talerz zostaje pusty, a combo podskakuje przy każdym złapaniu; w widoku gry nowe combo wyskakuje najpierw, a wynik się przewija; Miss w Mania przechyla się losowo. Dzięki znajomym za porównanie!",
             },
+            {
+                zh: "🍌 Catch 重播接到香蕉時分數會加上（每根 1100 分）；結算畫面的 PERFECT 不再被表現圖蓋住，位置也和 stable 一樣。",
+                'zh-Hans': "🍌 Catch 回放接到香蕉时分数会加上（每根 1100 分）；结算画面的 PERFECT 不再被表现图盖住，位置也和 stable 一样。",
+                en: "🍌 Catch replays now add the score for bananas (1,100 each); the results screen’s PERFECT is no longer hidden under the graph and sits where stable puts it.",
+                ja: "🍌 Catch のリプレイでバナナのスコア（1 本 1,100）が加算されるように。リザルト画面の PERFECT がグラフに隠れず、stable と同じ位置に表示されます。",
+                ko: "🍌 Catch 리플레이에서 바나나 점수(개당 1,100)가 더해져요. 결과 화면의 PERFECT가 그래프에 가려지지 않고 stable과 같은 위치에 나와요.",
+                de: "🍌 Catch-Replays zählen jetzt die Bananen (je 1.100); das PERFECT im Ergebnisbildschirm liegt nicht mehr unter dem Graphen und sitzt wie in stable.",
+                es: "🍌 Las repeticiones de Catch ya suman los plátanos (1.100 cada uno); el PERFECT de la pantalla de resultados ya no queda bajo la gráfica y está donde lo pone stable.",
+                fr: "🍌 Les replays Catch comptent maintenant les bananes (1 100 chacune) ; le PERFECT de l’écran de résultats n’est plus caché sous le graphique et se place comme dans stable.",
+                ru: "🍌 В повторах Catch теперь засчитываются бананы (по 1 100); PERFECT на экране результатов больше не прячется под графиком и стоит там же, где в stable.",
+                pl: "🍌 Powtórki Catch doliczają teraz banany (po 1100); PERFECT na ekranie wyników nie chowa się już pod wykresem i jest tam, gdzie w stable.",
+            },
         ],
     },
     {

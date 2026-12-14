@@ -557,8 +557,8 @@
     /* the running score as the replay goes, shaped like osu!'s (each hit's value,
        catch's combo bonus) and scaled so it ends exactly on the score the replay recorded */
     function scoreTimeline(mode, prep, finalScore) {
-        const times = [], vals = [];
-        let sum = 0;
+        const times = [], vals = [], bonusAt = [];
+        let sum = 0, bonus = 0;
         if (mode === 3) {
             const v = { MAX: 320, 300: 300, 200: 200, 100: 100, 50: 50, MISS: 0 };
             for (const e of prep.events || []) { sum += v[e.judge] || 0; times.push(e.judgedAt); vals.push(sum); }
@@ -598,22 +598,25 @@
             }
         } else if (mode === 2) {
             for (const o of prep.flat || []) {
-                if (!o.caught || o.kind === 'banana') continue;
+                if (!o.caught) continue;
+                // a banana: a flat 1100, no combo (stable; lazer's LegacyScoreSimulator), so it is kept out of the scaling
+                if (o.kind === 'banana') { bonus += 1100; times.push(o.time); vals.push(sum); bonusAt.push(bonus); continue; }
                 const base = o.kind === 'fruit' ? 300 : o.kind === 'droplet' ? 100 : 10;
                 sum += base * (1 + Math.max(0, (o.comboAfter || 1) - 1) / 25);
-                times.push(o.time); vals.push(sum);
+                times.push(o.time); vals.push(sum); bonusAt.push(bonus);
             }
         }
-        const k = sum > 0 ? (Number(finalScore) || 0) / sum : 0;
+        const k = sum > 0 ? Math.max(0, (Number(finalScore) || 0) - bonus) / sum : 0;
+        const valAt = (i) => Math.round(vals[i] * k + (bonusAt.length ? bonusAt[i] : 0));
         const at = (t) => {
             let lo = 0, hi = times.length - 1, ans = -1;
             while (lo <= hi) { const mid = (lo + hi) >> 1; if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
-            return ans < 0 ? 0 : Math.round(vals[ans] * k);
+            return ans < 0 ? 0 : valAt(ans);
         };
         // when the running score first goes above s (Infinity if it never does)
         at.firstAbove = (s) => {
             let lo = 0, hi = times.length - 1, ans = -1;
-            while (lo <= hi) { const mid = (lo + hi) >> 1; if (Math.round(vals[mid] * k) > s) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
+            while (lo <= hi) { const mid = (lo + hi) >> 1; if (valAt(mid) > s) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
             return ans < 0 ? Infinity : times[ans];
         };
         return at;
@@ -2137,14 +2140,16 @@
             // (on the page, clear of the player's ✕ in the corner)
             const right = w - h * 0.012 - (v.hudInset || 0);
             const scoreH = h * 0.062, accH = h * 0.036;
-            // the score rolls up to each new value (as osu!'s score counter: 1 s, fast at first), jumps back on a seek
-            const sc = who.score(t), ra = who.roll || (who.roll = { from: sc, to: sc, at: 0 });
-            const nowR = hudNow();
-            if (sc !== ra.to) {
-                const cur = ra.from + (ra.to - ra.from) * (1 - Math.pow(1 - Math.min(1, (nowR - ra.at) / 1000), 5));
-                if (sc < cur) { ra.from = sc; ra.to = sc; } else { ra.from = cur; ra.to = sc; ra.at = nowR; }
-            }
-            const shownScore = Math.round(ra.from + (ra.to - ra.from) * (1 - Math.pow(1 - Math.min(1, (nowR - ra.at) / 1000), 5)));
+            /* the score chases each new value as stable's does (measured frame by frame from the owner's stable
+               recording 2026-12-14): every 1/60 s it covers about a fifth of what is left, so it settles within
+               ~0.2 s; it jumps straight back on a seek */
+            const sc = who.score(t), nowR = hudNow();
+            const ra = who.roll || (who.roll = { shown: sc, at: nowR });
+            if (sc < ra.shown || nowR < ra.at) ra.shown = sc;
+            else ra.shown += (sc - ra.shown) * (1 - Math.exp(-Math.min(1000, nowR - ra.at) / 75));
+            if (sc - ra.shown < 0.5) ra.shown = sc;
+            ra.at = nowR;
+            const shownScore = Math.round(ra.shown);
             drawScoreText(c, String(shownScore).padStart(8, '0'), right, h * 0.006, scoreH);
             const accY = h * 0.006 + scoreH + h * 0.008;
             const accText = `${(st.acc * 100).toFixed(2)}%`;

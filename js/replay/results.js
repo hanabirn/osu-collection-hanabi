@@ -134,7 +134,6 @@
         if (I['ranking-accuracy']) ctx.drawImage(I['ranking-accuracy'].bmp, 291, 482, I['ranking-accuracy'].bmp.width * I['ranking-accuracy'].s, I['ranking-accuracy'].bmp.height * I['ranking-accuracy'].s);
         drawNumber(ctx, I, `${data.replay.maxCombo}x`, 22, 530, 56);
         drawNumber(ctx, I, `${(data.acc * 100).toFixed(2)}%`, 314, 530, 56);
-        if (data.replay.perfect && I['ranking-perfect']) fit(ctx, I['ranking-perfect'], 330, 690, 320, 110);
 
         // the performance graph: the life bar over the play, green above half, red below
         const graph = I['ranking-graph'];
@@ -154,6 +153,10 @@
                 ctx.stroke();
             }
         }
+        // ranking-perfect over the graph, at the skin's own size, centred at (416, 688) as stable (measured from
+        // the owner's stable recording 2026-12-14: it was hidden under the graph and too far left)
+        const perf = data.replay.perfect && I['ranking-perfect'];
+        if (perf) { const pw = perf.bmp.width * perf.s, ph = perf.bmp.height * perf.s; ctx.drawImage(perf.bmp, 416 - pw / 2, 688 - ph / 2, pw, ph); }
 
         // the right side: "Ranking" and the rank letter
         const title = I['ranking-title'];
