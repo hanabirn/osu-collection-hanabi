@@ -58,7 +58,7 @@ exports.handler = async (event) => {
     const key = `${SEASON.id}/draw.json`;
     try {
         const draw = (await store.get(key, { type: 'json' })) || { full: [], part: [], notified: null };
-        if (event.httpMethod === 'GET') return reply(200, { full: draw.full, part: draw.part, notified: draw.notified ? { at: draw.notified.at } : null });
+        if (event.httpMethod === 'GET') return reply(200, { now: Date.now(), full: draw.full, part: draw.part, notified: draw.notified ? { at: draw.notified.at } : null });
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
         if (!user || String(user.id) !== String(OWNER_OSU_ID)) return reply(403, { error: '只有站長可以抽獎', error_en: 'Owner only' });
         let body;

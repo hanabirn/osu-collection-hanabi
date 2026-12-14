@@ -390,7 +390,6 @@
   "參加獎 · 抽 1 位": "Udział · 1",
   "已抽 {0} / {1}": "Wylosowano {0} / {1}",
   "名單裡沒有可以抽的人": "Na tej liście nie ma kogo losować",
-  "名單 {0} 人（冠軍和已經抽中的人不在裡面，一人最多一個獎）": "Na liście {0} (bez mistrzów i już wylosowanych: jedna nagroda na osobę)",
   "得獎": "Zwycięzcy",
   "還沒抽": "Jeszcze nie losowano",
   "通知得獎者": "Powiadom zwycięzców",
@@ -403,6 +402,7 @@
   "（{0} 位之前已通知）": "({0} powiadomionych wcześniej)",
   "📨 先傳一則測試訊息給自己（osu!）": "📨 Najpierw wyślij sobie wiadomość testową (osu!)",
   "傳送中…": "Wysyłanie…",
-  "✅ 已送出，去 osu! 看看有沒有收到": "✅ Wysłano: sprawdź wiadomości w osu!"
+  "✅ 已送出，去 osu! 看看有沒有收到": "✅ Wysłano: sprawdź wiadomości w osu!",
+  "名單 {0} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）": "Na liście {0} (mistrzowie nie biorą udziału w losowaniu za pełną obecność i udział; już wylosowani też nie: jedna nagroda na osobę)"
  }
 }

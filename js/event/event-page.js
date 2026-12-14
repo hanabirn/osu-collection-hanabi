@@ -738,8 +738,42 @@
         if (S.drawLoading) return;
         S.drawLoading = true;
         try { S.draw = S.sim ? (S.simDraw ||= { full: [], part: [], notified: null }) : await getJSON('event-draw'); } catch { S.draw = { full: [], part: [], notified: null }; }
+        S.drawSeen = new Set([...S.draw.full, ...S.draw.part].map((x) => String(x.id)));
         S.drawLoading = false;
         if (S.view === 'prize') render();
+        drawWatch();
+    }
+    /* Everyone with the Prizes tab open sees the owner's spin (owner 2026-12-14): every 3 s the page asks for the draw;
+       a winner it has not seen yet turns its wheel too, timed from when the owner pressed (the server's clock), so the
+       winner shows up at about the same moment everywhere. Stops when the draws are done or the tab is left. */
+    function drawDone() {
+        const P = S.prizes, D = S.draw;
+        return !!(P && D && D.full.length >= Math.min(DRAW_NEED.full, (P.full || []).length) && D.part.length >= Math.min(DRAW_NEED.part, (P.part || []).length));
+    }
+    function drawWatch() {
+        clearTimeout(S.drawTimer); S.drawTimer = null;
+        if (S.sim || S.view !== 'prize' || !S.prizes || !S.prizes.over || !S.draw || drawDone()) return;
+        S.drawTimer = setTimeout(async () => {
+            S.drawTimer = null;
+            if (S.view !== 'prize' || S.sim) return;
+            if (!document.hidden && !S.spinning) {
+                try {
+                    const d = await getJSON('event-draw');
+                    const fresh = ['full', 'part'].flatMap((k) => d[k].filter((x) => !S.drawSeen.has(String(x.id))).map((x) => ({ k, x })));
+                    if (fresh.length && !S.spinning) {
+                        const { k, x } = fresh[0];
+                        const names = wheelNames(S.prizes, k);
+                        S.drawSeen.add(String(x.id));
+                        S.drawKind = k;
+                        const left = Math.max(2500, 5700 - Math.max(0, (d.now || Date.now()) - (x.at || 0)));
+                        await spinTo(names, x, left, () => { S.draw = { ...S.draw, [k]: d[k].filter((y) => S.drawSeen.has(String(y.id))) }; });
+                        if (fresh.length > 1) S.draw = { ...S.draw, full: d.full, part: d.part };
+                        fresh.forEach((f) => S.drawSeen.add(String(f.x.id)));
+                    } else if (d.notified) S.draw = { ...S.draw, notified: d.notified };
+                } catch { /* try again next time */ }
+            }
+            drawWatch();
+        }, 3000);
     }
     async function drawApi(body) {
         if (S.sim) {
@@ -775,6 +809,7 @@
     }
     function drawWheel(P) {
         if (!S.draw && !S.drawLoading) setTimeout(loadDraw, 0);
+        else if (S.draw && !S.drawTimer && !S.spinning) setTimeout(drawWatch, 0);
         const D = S.draw || { full: [], part: [] };
         const kind = S.drawKind || 'full';
         const names = S.wheelNames || wheelNames(P, kind);
@@ -790,7 +825,7 @@
           <div class="ev-dw-body">
             <div class="ev-dw-stage">${names.length ? `<div class="ev-dw-wheel"><div class="ev-dw-ptr"></div><svg viewBox="0 0 400 400" id="ev-dw-svg" style="transform:rotate(${S.wheelRot || 0}deg)">${wheelSvg(names)}</svg><div class="ev-dw-hub">🎆</div></div>` : `<div class="ev-empty">${L('名單裡沒有可以抽的人', 'Nobody on this list to draw')}</div>`}
               ${owner ? `<button class="ev-dw-go" data-dwgo ${S.spinning || won.length >= DRAW_NEED[kind] || !names.length ? 'disabled' : ''}>${btn}</button>` : ''}</div>
-            <div class="ev-dw-side"><div class="ev-small">${L(`名單 ${names.length} 人（冠軍和已經抽中的人不在裡面，一人最多一個獎）`, `${names.length} on the list (champions and those already drawn are left out: one prize each)`)}</div>
+            <div class="ev-dw-side"><div class="ev-small">${L(`名單 ${names.length} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）`, `${names.length} on the list (champions are not in the full attendance or taking-part draws; those already drawn are left out too: one prize each)`)}</div>
               <div class="ev-dw-h">🎉 ${L('得獎', 'Winners')}</div><div class="ev-dw-wins">${winners || `<span class="dim">${L('還沒抽', 'Not drawn yet')}</span>`}</div>
               ${owner ? `<button class="ev-dw-send" data-dwsend ${S.notifying ? 'disabled' : ''}>🔔 ${L('通知得獎者', 'Tell the winners')}<small>${D.notified ? L('已通知過；再按只會通知還沒收到的人', 'Sent before; again only reaches those not told yet') : doneAll ? L('冠軍和抽中的人：osu! 私訊，有 /link 的也送 Discord 私訊', 'Champions and the drawn: an osu! message, and a Discord DM if they used /link') : L('兩個獎都抽完再通知', 'Finish both draws first')}</small></button>${S.notifyMsg ? `<div class="ev-small">${S.notifyMsg}</div>` : ''}${S.sim ? '' : `<button class="ev-mini" data-dwtest>${L('📨 先傳一則測試訊息給自己（osu!）', '📨 Send myself a test osu! message')}</button>`}` : ''}</div>
           </div><div class="ev-dw-conf" id="ev-dw-conf"></div></div>`;
@@ -802,17 +837,25 @@
         S.spinning = true; S.wheelNames = names; render();
         let r;
         try { r = await drawApi({ kind }); } catch (err) { S.spinning = false; S.wheelNames = null; S.notifyMsg = esc(err.message); render(); return; }
-        let i = names.findIndex((x) => String(x.id) === String(r.winner.id));
+        if (S.drawSeen) S.drawSeen.add(String(r.winner.id));
+        await spinTo(names, r.winner, 5700, () => { S.draw = S.sim ? S.simDraw : { full: r.full, part: r.part, notified: S.draw && S.draw.notified }; });
+    }
+    // turn the wheel (names as they were before this draw) to the winner in about ms, then show them with confetti
+    async function spinTo(names, winner, ms, after) {
+        S.spinning = true; S.wheelNames = names;
+        if (S.view === 'prize') render();
+        let i = names.findIndex((x) => String(x.id) === String(winner.id));
         if (i < 0) i = 0;
-        const N = names.length, seg = 360 / N;
+        const N = names.length || 1, seg = 360 / N;
         const target = 360 - (i + 0.5) * seg + (Math.random() - 0.5) * seg * 0.6;
-        S.wheelRot = (S.wheelRot || 0) + 360 * 6 + (((target - ((S.wheelRot || 0) % 360)) % 360) + 360) % 360;
+        S.wheelRot = (S.wheelRot || 0) + 360 * Math.max(3, Math.round(ms / 950)) + (((target - ((S.wheelRot || 0) % 360)) % 360) + 360) % 360;
         const svg = document.getElementById('ev-dw-svg');
-        if (svg) { svg.style.transition = 'transform 5.5s cubic-bezier(.12,.6,.12,1)'; svg.style.transform = `rotate(${S.wheelRot}deg)`; }
-        await new Promise((ok) => setTimeout(ok, svg ? 5700 : 0));
-        S.draw = S.sim ? S.simDraw : { full: r.full, part: r.part, notified: S.draw && S.draw.notified };
+        if (svg) { svg.offsetWidth; svg.style.transition = `transform ${((ms - 200) / 1000).toFixed(2)}s cubic-bezier(.12,.6,.12,1)`; svg.style.transform = `rotate(${S.wheelRot}deg)`; }
+        await new Promise((ok) => setTimeout(ok, svg ? ms : 0));
+        after();
         S.spinning = false; S.wheelNames = null; S.wheelRot = 0;
-        S.notifyMsg = `🎉 <b>${esc(r.winner.username)}</b>`;
+        S.notifyMsg = `🎉 <b>${esc(winner.username)}</b>`;
+        if (S.view !== 'prize') return;
         render();
         const c = document.getElementById('ev-dw-conf');
         if (c) c.innerHTML = Array.from({ length: 40 }, (_, k) => `<i style="left:${(k * 41) % 100}%;background:${WHEEL_COL[k % WHEEL_COL.length]};animation-delay:${((k * 0.13) % 0.6).toFixed(2)}s"></i>`).join('');
