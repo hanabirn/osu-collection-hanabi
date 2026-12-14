@@ -726,7 +726,7 @@
         const body = !P ? `<div class="ev-empty">${S.prizesErr ? esc(S.prizesErr) : L('載入中…', 'Loading…')}</div>`
             : !P.closed ? `<div class="ev-empty">${L('第一輪結束、成績公布後才會有名單。名單只看已經公布成績的輪次。', 'The lists appear once round 1 has closed and its results are out. They only count rounds whose results are published.')}</div>`
             : prizeLists(P, MODE_LABEL);
-        return `<div class="ev-panel">${head}${P && P.over && P.champions.length ? awardStage(P, MODE_LABEL) : ''}${P && P.over ? drawWheel(P) : ''}${body}</div>`;
+        return `<div class="ev-panel">${head}${P && P.over && P.champions.length ? awardStage(P, MODE_LABEL) : ''}${P && P.over ? drawWheel(P) : isOwner() && !S.sim ? `<div class="ev-dw-testbar"><span>${L('站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。', 'Owner: the winners are told by osu! message. Send yourself one first to check the setup.')}</span><button class="ev-mini" data-dwtest>${L('📨 先傳一則測試訊息給自己（osu!）', '📨 Send myself a test osu! message')}</button>${S.notifyMsg ? `<b>${S.notifyMsg}</b>` : ''}</div>` : ''}${body}</div>`;
     }
     /* 🎰 抽獎 (owner 2026-12-14, the wheel, layout A): after the season, the owner spins for 全勤獎 (3) and 參加獎 (1).
        The server picks the winner (netlify/functions/event-draw.js) and keeps the result; the wheel only turns to it.
