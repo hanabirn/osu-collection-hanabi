@@ -2141,12 +2141,12 @@
             const right = w - h * 0.012 - (v.hudInset || 0);
             const scoreH = h * 0.062, accH = h * 0.036;
             /* the score chases each new value as stable's does (measured frame by frame from the owner's stable
-               recording 2026-12-14): every 1/60 s it covers about a fifth of what is left, so it settles within
+               recording 2026-12-14): every 1/60 s it covers about a quarter of what is left (also in the cuttingedge recording: settles in ~0.4 s), so it settles within
                ~0.2 s; it jumps straight back on a seek */
             const sc = who.score(t), nowR = hudNow();
             const ra = who.roll || (who.roll = { shown: sc, at: nowR });
             if (sc < ra.shown || nowR < ra.at) ra.shown = sc;
-            else ra.shown += (sc - ra.shown) * (1 - Math.exp(-Math.min(1000, nowR - ra.at) / 75));
+            else ra.shown += (sc - ra.shown) * (1 - Math.exp(-Math.min(1000, nowR - ra.at) / 60));
             if (sc - ra.shown < 0.5) ra.shown = sc;
             ra.at = nowR;
             const shownScore = Math.round(ra.shown);
