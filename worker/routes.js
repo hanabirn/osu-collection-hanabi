@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 79
+ * 端點數: 80
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -33,12 +33,12 @@ const ROUTES = {
     "dm-read": adapt(require('../netlify/functions/dm-read').handler),
     "dm-send": adapt(require('../netlify/functions/dm-send').handler),
     "embed-collection": adapt(require('../netlify/functions/embed-collection').handler),
+    "event-draw": adapt(require('../netlify/functions/event-draw').handler),
     "event-health": adapt(require('../netlify/functions/event-health').handler),
     "event-pools": adapt(require('../netlify/functions/event-pools').handler),
     "event-register": adapt(require('../netlify/functions/event-register').handler),
     "event-results": adapt(require('../netlify/functions/event-results').handler),
     "event-review": adapt(require('../netlify/functions/event-review').handler),
-    "event-draw": adapt(require('../netlify/functions/event-draw').handler),
     "event-submit": adapt(require('../netlify/functions/event-submit').handler),
     "feedback": adapt(require('../netlify/functions/feedback').handler),
     "gallery-comments-delete": adapt(require('../netlify/functions/gallery-comments-delete').handler),
