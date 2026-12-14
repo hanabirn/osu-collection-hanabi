@@ -142,7 +142,9 @@
         const lb = data.lifeBar;
         if (lb && lb.length > 1) {
             const t0 = lb[0].t, t1 = lb[lb.length - 1].t || 1;
-            const ix = gx + gw * 0.05, iw = gw * 0.9, iy = gy + gh * 0.15, ih = gh * 0.7;
+            // a fixed box as stable's, whatever the size of the skin's graph image (measured from the owner's stable
+            // recording 2026-12-14: full life at y 616, from x 262; the box ends at ~569): it overflowed with big graph images
+            const ix = 262, iw = 300, iy = 616, ih = 140;
             ctx.lineWidth = 3;
             for (let i = 1; i < lb.length; i++) {
                 const a = lb[i - 1], b = lb[i];

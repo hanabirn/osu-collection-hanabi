@@ -34,6 +34,18 @@ const SITE_CHANGELOG = [
                 ru: "🍌 В повторах Catch теперь засчитываются бананы (по 1 100); PERFECT на экране результатов больше не прячется под графиком и стоит там же, где в stable.",
                 pl: "🍌 Powtórki Catch doliczają teraz banany (po 1100); PERFECT na ekranie wyników nie chowa się już pod wykresem i jest tam, gdzie w stable.",
             },
+            {
+                zh: "📊 重播的遊戲畫面在準確率下面多了即時 PP；Catch 和 Taiko 右邊多了按鍵顯示（Catch：左／右／Dash，Taiko：四個鼓鍵），會顯示按下的次數；結算畫面的血條不再超出框框。",
+                'zh-Hans': "📊 回放的游戏画面在准确率下面多了实时 PP；Catch 和 Taiko 右边多了按键显示（Catch：左／右／Dash，Taiko：四个鼓键），会显示按下的次数；结算画面的血条不再超出框框。",
+                en: "📊 The replay’s game view shows live pp under the accuracy; Catch and Taiko get a key overlay on the right (Catch: left / right / dash, Taiko: the four drum keys) with press counts; the results screen’s life graph stays inside its box.",
+                ja: "📊 リプレイのゲーム画面で精度の下にリアルタイムの PP を表示。Catch と Taiko の右側にキーオーバーレイ（Catch：左／右／ダッシュ、Taiko：4 つの太鼓キー）と押した回数を追加。リザルト画面のライフグラフが枠からはみ出さないように。",
+                ko: "📊 리플레이 게임 화면의 정확도 아래에 실시간 PP가 나와요. Catch와 Taiko 오른쪽에 키 오버레이(Catch: 왼쪽／오른쪽／대시, Taiko: 북 키 4개)와 누른 횟수가 생겼어요. 결과 화면의 체력 그래프가 칸을 벗어나지 않아요.",
+                de: "📊 Die Spielansicht der Replays zeigt live pp unter der Genauigkeit; Catch und Taiko bekommen rechts ein Tasten-Overlay (Catch: links / rechts / Dash, Taiko: die vier Trommeltasten) mit Anschlagzahlen; der Lebensgraph im Ergebnisbildschirm bleibt in seinem Kasten.",
+                es: "📊 La vista de juego de las repeticiones muestra los pp en vivo bajo la precisión; Catch y Taiko tienen a la derecha un indicador de teclas (Catch: izquierda / derecha / dash, Taiko: las cuatro teclas del tambor) con cuántas veces se pulsó; la gráfica de vida de los resultados ya no se sale de su recuadro.",
+                fr: "📊 La vue jeu des replays affiche les pp en direct sous la précision ; Catch et Taiko ont à droite un affichage des touches (Catch : gauche / droite / dash, Taiko : les quatre touches du tambour) avec le nombre d’appuis ; la courbe de vie de l’écran de résultats reste dans son cadre.",
+                ru: "📊 В игровом виде повтора под точностью теперь живой pp; у Catch и Taiko справа появился показ клавиш (Catch: влево / вправо / рывок, Taiko: четыре клавиши барабана) с числом нажатий; график жизни на экране результатов больше не выходит за рамку.",
+                pl: "📊 Widok gry w powtórkach pokazuje pp na żywo pod celnością; Catch i Taiko mają po prawej podgląd klawiszy (Catch: lewo / prawo / dash, Taiko: cztery klawisze bębna) z liczbą wciśnięć; wykres życia na ekranie wyników nie wychodzi już poza ramkę.",
+            },
         ],
     },
     {

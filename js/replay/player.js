@@ -1886,6 +1886,58 @@
         }
         window.__replayEntryText = drawEntryText;
         // a line of the skin's score font, its right edge at x (align 'right') or its left (align 'left')
+        /* the key overlay on the right for catch and taiko (owner 2026-12-14, visitors asked; osu! has its own in std.js,
+           mania shows its keys on the stage). As lazer reads a stable replay: catch Left / Right from which way the
+           catcher moved since the last frame, Dash from its key; taiko the four drum keys (rim = kat, centre = don).
+           Each key lit while held, with how many times it was pressed. Where stable puts osu!'s (768-tall screen:
+           24 px in from the right, the keys at heights 350 / 398 / 446 / 492). */
+        const keyTrack = (() => {
+            const fr = (replay.frames || []).filter((x) => x && Number.isFinite(x.t ?? x.time));
+            if (replay.mode !== 1 && replay.mode !== 2 || !fr.length) return null;
+            const keys = replay.mode === 2
+                ? [{ label: 'L', col: '#ffde00' }, { label: 'R', col: '#ffde00' }, { label: 'D', col: '#f8009e' }]
+                : [{ label: 'LK', col: '#448dab', bit: 2 }, { label: 'LD', col: '#eb452b', bit: 1 }, { label: 'RD', col: '#eb452b', bit: 4 }, { label: 'RK', col: '#448dab', bit: 8 }];
+            const times = [], states = [], press = keys.map(() => []);
+            let prevX = null, prev = 0;
+            for (const x of fr) {
+                const tt = x.t ?? x.time;
+                let st = 0;
+                if (replay.mode === 2) {
+                    if (prevX != null && x.x < prevX) st |= 1;
+                    if (prevX != null && x.x > prevX) st |= 2;
+                    if (x.keys & 1) st |= 4;
+                    prevX = x.x;
+                } else keys.forEach((k, i) => { if (x.keys & k.bit) st |= 1 << i; });
+                keys.forEach((k, i) => { if ((st & (1 << i)) && !(prev & (1 << i))) press[i].push(tt); });
+                times.push(tt); states.push(st); prev = st;
+            }
+            return { keys, times, states, press };
+        })();
+        function drawKeyOverlay(c, w, h, t) {
+            const kt = keyTrack;
+            if (!kt) return;
+            const find = (arr) => { let lo = 0, hi = arr.length - 1, n = 0; while (lo <= hi) { const mid = (lo + hi) >> 1; if (arr[mid] <= t) { n = mid + 1; lo = mid + 1; } else hi = mid - 1; } return n; };
+            const fi = find(kt.times) - 1;
+            const st = fi >= 0 ? kt.states[fi] : 0;
+            const g = h / 768, size = 46 * g, x0 = w - 24 * g;
+            const ys = [350, 398, 446, 492];
+            c.save();
+            kt.keys.forEach((k, i) => {
+                const on = !!(st & (1 << i));
+                const n = find(kt.press[i]);
+                const sc = on ? 0.92 : 1, sz = size * sc, y = ys[i] * g;
+                c.fillStyle = on ? k.col : 'rgba(20,20,24,0.75)';
+                c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = Math.max(1, g * 1.5);
+                c.beginPath();
+                if (c.roundRect) c.roundRect(x0 - sz / 2, y - sz / 2, sz, sz, 6 * g); else c.rect(x0 - sz / 2, y - sz / 2, sz, sz);
+                c.fill(); c.stroke();
+                c.fillStyle = on ? '#111' : '#fff';
+                c.font = `700 ${Math.round(size * (n > 999 ? 0.3 : 0.36))}px system-ui, sans-serif`;
+                c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(n ? String(n) : k.label, x0, y + 1);
+            });
+            c.restore();
+        }
         function drawScoreText(c, text, x, y, height, align = 'right') {
             const rs = view.rankSkin;
             const glyph = (ch) => rs && rs[`score-${ch === '.' ? 'dot' : ch === '%' ? 'percent' : ch === ',' ? 'comma' : ch}`];
@@ -2167,8 +2219,26 @@
                 c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = Math.max(1, r * 0.12);
                 c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
             }
+            /* the play's pp so far under the accuracy (owner 2026-12-14; stable has none): as the results screen
+               shows it (gold #ffd166, heavy, a smaller "pp" after it); the mod icons move down */
+            let ppRow = 0;
+            const ppNow = who.pp ? who.pp(t) : null;
+            if (ppNow != null) {
+                const ppH = h * 0.05, base = accY + accH + h * 0.006 + ppH;
+                c.save();
+                c.fillStyle = '#ffd166'; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
+                c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 8;
+                c.font = `700 ${Math.round(ppH * 0.48)}px system-ui, sans-serif`;
+                const lw = c.measureText(' pp').width;
+                c.fillText(' pp', right, base);
+                c.font = `800 ${Math.round(ppH)}px system-ui, sans-serif`;
+                c.fillText(Math.round(ppNow).toLocaleString(), right - lw, base);
+                c.restore();
+                ppRow = ppH + h * 0.006;
+            }
+            if (replay.mode === 1 || replay.mode === 2) drawKeyOverlay(c, w, h, t);
             // (stable's scrolling "REPLAY MODE - Watching ..." line is left out: the user asked for it gone)
-            const tickY = h * 0.138;
+            const tickY = h * 0.138 + ppRow;
             // the mod icons, right to left under the line: the visitor's skin's selection-mod-*
             // at the skin's own size, as stable draws them (its 768-high screen; measured from the
             // user's stable footage: a 1x 66-px icon is 66 there). A blank file hides that icon.
@@ -2733,6 +2803,7 @@
             while (lo <= hi) { const mid = (lo + hi) >> 1; if (ppTimes[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
             return ans < 0 ? 0 : ppValues[ans];
         };
+        hudA.pp = ppAt; // the game view's pp under the accuracy
         let lastShown = '';
         session.cmp = null;
         let lastStats = { combo: 0, acc: 1, counts: Object.fromEntries(JUDGES.map((j) => [j, 0])), ur: 0, lMiss: 0, rMiss: 0 };
