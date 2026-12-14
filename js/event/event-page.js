@@ -738,6 +738,7 @@
         if (S.drawLoading) return;
         S.drawLoading = true;
         try { S.draw = S.sim ? (S.simDraw ||= { full: [], part: [], notified: null }) : await getJSON('event-draw'); } catch { S.draw = { full: [], part: [], notified: null }; }
+        if (S.sim && S.prizes) S.draw = S.simDraw = drawAuto(S.prizes, S.draw);
         S.drawSeen = new Set([...S.draw.full, ...S.draw.part].map((x) => String(x.id)));
         S.drawLoading = false;
         if (S.view === 'prize') render();
@@ -784,10 +785,19 @@
             if (!pool.length) throw new Error(L('名單裡沒有可以抽的人了', 'Nobody left to draw'));
             const w = pool[Math.floor(Math.random() * pool.length)];
             D[body.kind].push({ id: w.id, username: w.username, cc: w.cc, at: Date.now() });
-            return { winner: w, ...D };
+            S.simDraw = drawAuto(S.prizes, D);
+            return { winner: w, ...S.simDraw };
         }
         const u = authed();
         return getJSON('event-draw', { method: 'POST', headers: { Authorization: `Bearer ${u && u.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+    /* No draw when a list is no longer than its prizes (owner 2026-12-14; the server does the same in event-draw.js) */
+    function drawAuto(P, D) {
+        const full = D.full.length ? D.full : (P.full || []).length <= DRAW_NEED.full ? (P.full || []).map((x) => ({ ...x, auto: true })) : [];
+        const taken = new Set(full.map((x) => String(x.id)));
+        const left = (P.part || []).filter((x) => !taken.has(String(x.id)));
+        const part = D.part.length ? D.part : full.length >= Math.min(DRAW_NEED.full, (P.full || []).length) && left.length <= DRAW_NEED.part ? left.map((x) => ({ ...x, auto: true })) : [];
+        return { ...D, full, part };
     }
     function wheelNames(P, kind) {
         const D = S.draw || { full: [], part: [] };
@@ -814,18 +824,19 @@
         const kind = S.drawKind || 'full';
         const names = S.wheelNames || wheelNames(P, kind);
         const won = D[kind] || [];
+        const auto = won.some((x) => x.auto);
         const owner = isOwner() || !!S.sim;
         const doneAll = D.full.length >= Math.min(DRAW_NEED.full, (P.full || []).length) && D.part.length >= Math.min(DRAW_NEED.part, (P.part || []).length + D.part.length);
         const btn = won.length >= DRAW_NEED[kind] ? L('抽完了', 'Done') : !names.length ? L('沒有人可以抽', 'Nobody to draw') : won.length ? L('抽下一位', 'Draw the next one') : L('開始抽獎', 'Start the draw');
-        const winners = won.map((x, i) => `<div class="ev-dw-win">${flag(x.cc)}<a href="https://osu.ppy.sh/users/${esc(x.id)}" target="_blank" rel="noopener"><b>${esc(x.username)}</b></a><small>${L(`第 ${i + 1} 位`, `#${i + 1}`)}</small></div>`).join('');
+        const winners = won.map((x, i) => `<div class="ev-dw-win">${flag(x.cc)}<a href="https://osu.ppy.sh/users/${esc(x.id)}" target="_blank" rel="noopener"><b>${esc(x.username)}</b></a><small>${x.auto ? L('直接得獎', 'wins') : L(`第 ${i + 1} 位`, `#${i + 1}`)}</small></div>`).join('');
         return `<div class="ev-dw">
           <div class="ev-dw-head"><b>🎰 ${L('抽獎', 'Prize draw')}</b>
             <div class="ev-dw-seg"><button data-dwk="full" class="${kind === 'full' ? 'on' : ''}">📅 ${L('全勤獎 · 抽 3 位', 'Full attendance · 3')}</button><button data-dwk="part" class="${kind === 'part' ? 'on' : ''}">🎟 ${L('參加獎 · 抽 1 位', 'Taking part · 1')}</button></div>
-            <span class="ev-dw-sub">${L(`已抽 ${won.length} / ${DRAW_NEED[kind]}`, `${won.length} / ${DRAW_NEED[kind]} drawn`)}</span></div>
+            <span class="ev-dw-sub">${auto ? '' : L(`已抽 ${won.length} / ${DRAW_NEED[kind]}`, `${won.length} / ${DRAW_NEED[kind]} drawn`)}</span></div>
           <div class="ev-dw-body">
-            <div class="ev-dw-stage">${names.length ? `<div class="ev-dw-wheel"><div class="ev-dw-ptr"></div><svg viewBox="0 0 400 400" id="ev-dw-svg" style="transform:rotate(${S.wheelRot || 0}deg)">${wheelSvg(names)}</svg><div class="ev-dw-hub">🎆</div></div>` : `<div class="ev-empty">${L('名單裡沒有可以抽的人', 'Nobody on this list to draw')}</div>`}
-              ${owner ? `<button class="ev-dw-go" data-dwgo ${S.spinning || won.length >= DRAW_NEED[kind] || !names.length ? 'disabled' : ''}>${btn}</button>` : ''}</div>
-            <div class="ev-dw-side"><div class="ev-small">${L(`名單 ${names.length} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）`, `${names.length} on the list (champions are not in the full attendance or taking-part draws; those already drawn are left out too: one prize each)`)}</div>
+            <div class="ev-dw-stage">${auto ? `<div class="ev-dw-auto">🎉 ${L(`名單只有 ${won.length} 人，不超過名額（${DRAW_NEED[kind]} 位），不用抽：名單上的人全部得獎`, `Only ${won.length} on the list, no more than the ${DRAW_NEED[kind]} prize(s): no draw, everyone on it wins`)}</div>` : names.length ? `<div class="ev-dw-wheel"><div class="ev-dw-ptr"></div><svg viewBox="0 0 400 400" id="ev-dw-svg" style="transform:rotate(${S.wheelRot || 0}deg)">${wheelSvg(names)}</svg><div class="ev-dw-hub">🎆</div></div>` : `<div class="ev-empty">${L('名單裡沒有可以抽的人', 'Nobody on this list to draw')}</div>`}
+              ${owner && !auto ? `<button class="ev-dw-go" data-dwgo ${S.spinning || won.length >= DRAW_NEED[kind] || !names.length ? 'disabled' : ''}>${btn}</button>` : ''}</div>
+            <div class="ev-dw-side"><div class="ev-small">${auto ? '' : L(`名單 ${names.length} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）`, `${names.length} on the list (champions are not in the full attendance or taking-part draws; those already drawn are left out too: one prize each)`)}</div>
               <div class="ev-dw-h">🎉 ${L('得獎', 'Winners')}</div><div class="ev-dw-wins">${winners || `<span class="dim">${L('還沒抽', 'Not drawn yet')}</span>`}</div>
               ${owner ? `<button class="ev-dw-send" data-dwsend ${S.notifying ? 'disabled' : ''}>🔔 ${L('通知得獎者', 'Tell the winners')}<small>${D.notified ? L('已通知過；再按只會通知還沒收到的人', 'Sent before; again only reaches those not told yet') : doneAll ? L('冠軍和抽中的人：osu! 私訊，有 /link 的也送 Discord 私訊', 'Champions and the drawn: an osu! message, and a Discord DM if they used /link') : L('兩個獎都抽完再通知', 'Finish both draws first')}</small></button>${S.notifyMsg ? `<div class="ev-small">${S.notifyMsg}</div>` : ''}${S.sim ? '' : `<button class="ev-mini" data-dwtest>${L('📨 先傳一則測試訊息給自己（osu!）', '📨 Send myself a test osu! message')}</button>`}` : ''}</div>
           </div><div class="ev-dw-conf" id="ev-dw-conf"></div></div>`;
@@ -838,7 +849,7 @@
         let r;
         try { r = await drawApi({ kind }); } catch (err) { S.spinning = false; S.wheelNames = null; S.notifyMsg = esc(err.message); render(); return; }
         if (S.drawSeen) S.drawSeen.add(String(r.winner.id));
-        await spinTo(names, r.winner, 5700, () => { S.draw = S.sim ? S.simDraw : { full: r.full, part: r.part, notified: S.draw && S.draw.notified }; });
+        await spinTo(names, r.winner, 5700, () => { S.draw = S.sim ? S.simDraw : drawAuto(S.prizes, { full: r.full, part: r.part, notified: S.draw && S.draw.notified }); });
     }
     // turn the wheel (names as they were before this draw) to the winner in about ms, then show them with confetti
     async function spinTo(names, winner, ms, after) {
@@ -1024,7 +1035,7 @@
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。<br>・每張圖都要有算分的成績：每輪 5 張，7 輪一共 35 張，作廢的重播不算。<br>・一個模式全勤就夠了：例如報了 osu! 和 Taiko，osu! 全部打完、Taiko 沒打完，一樣可以進名單。兩個模式都全勤也只進名單一次，抽中的機會一樣。</li>
             <li><b>參加獎</b>：至少有一張圖交了成績（有計分）就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
             <div class="ev-small">🔔 得獎的玩家會收到通知：osu! 遊戲裡的私訊；有在 Discord 伺服器用 /link 綁定 osu! 帳號的人也會收到 Discord 私訊。兌換獎品請在 Discord 找 Hanabi（使用者名稱 <b>hanabihanabi</b>）。</div>
-            <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div></div>`,
+            <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤；名單人數不超過名額（全勤獎 3 人以下、參加獎 1 人）就不抽，名單上的人全部得獎。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
           <p><b>只要打得一樣，分數就一樣。</b>同一張圖、同樣的 300／100／50／miss、同樣的 combo，不管你用 osu!stable 還是 osu!lazer、有沒有開 NF，活動分數都會一模一樣。</p>
           <p><b>怎麼做到的：</b>重播檔（.osr）記錄了你每一下按鍵和游標的位置。網站照這些重新判定每一顆，再用活動的公式算分：70 萬 × combo ＋ 30 萬 × 準確率，最後乘上 mod 倍率。交成績後兩個分數都看得到；差太多的話站長會人工看重播確認。</p>
@@ -1070,7 +1081,7 @@
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.<br>・Every map needs a counted score: 5 maps a round, 35 in all; rejected replays do not count.<br>・One mode is enough: signed up for osu! and Taiko, finished every osu! map but not every Taiko one? You are still in. Full attendance in two modes still puts you in the list once, with the same chance.</li>
             <li><b>Taking part</b>: at least one map with a counted score. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
             <div class="ev-small">🔔 Winners are told by a private message in osu!, and by a Discord DM too if they linked their osu! account with /link in the Discord server. To claim a prize, contact Hanabi on Discord (username <b>hanabihanabi</b>).</div>
-            <div class="ev-small">Both draws are public, after the Grand Finals. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div></div>`,
+            <div class="ev-small">Both draws are public, after the Grand Finals; a list no longer than its prizes (3 or fewer for full attendance, 1 for taking part) is not drawn: everyone on it wins. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>
           <p><b>How:</b> your replay (.osr) records every key press and where your cursor was. The site judges every object again from it, then scores with the event formula: 700,000 × combo + 300,000 × accuracy, times the mod multiplier. After you hand in you see both scores; if they differ a lot, the owner watches the replay.</p>

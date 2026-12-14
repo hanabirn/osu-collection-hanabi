@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "c11b12b698",
+  "cols": "7d0b189578",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -88,7 +88,7 @@
    "            <li><b>Pełna obecność</b>: oddaj wszystkie mapy ze wszystkich 7 rund w co najmniej jednym trybie. Losujemy <b>3 graczy</b>, każdy dostaje 1 miesiąc osu!supporter.<br>・Każda mapa potrzebuje liczonego wyniku: 5 map na rundę, razem 35; odrzucone powtórki się nie liczą.<br>・Jeden tryb wystarczy: zapisałeś się do osu! i Taiko, skończyłeś wszystkie mapy osu!, ale nie wszystkie Taiko? I tak jesteś na liście. Pełna obecność w dwóch trybach i tak daje jedno miejsce na liście, z tą samą szansą.</li>",
    "            <li><b>Za udział</b>: co najmniej jedna mapa z liczonym wynikiem. Losujemy <b>1 gracza</b>, który dostaje 1 miesiąc osu!supporter.</li></ul>",
    "            <div class=\"ev-small\">🔔 Zwycięzcy dostaną prywatną wiadomość w osu!, a także wiadomość na Discordzie, jeśli połączyli konto osu! przez /link na serwerze Discord. Aby odebrać nagrodę, napisz do Hanabi na Discordzie (nazwa użytkownika <b>hanabihanabi</b>).</div>",
-   "            <div class=\"ev-small\">Oba losowania są publiczne, po Wielkim Finale. Zwycięzcy (dowolnego trybu) <b>nie biorą udziału w obu losowaniach</b> (pełna obecność i udział): masz już nagrodę, więc pozostałe szanse dostają wszyscy inni 🙏</div></div>"
+   "            <div class=\"ev-small\">Oba losowania są publiczne, po Wielkim Finale. Jeśli lista nie jest dłuższa niż liczba nagród (3 lub mniej za pełną obecność, 1 za udział), nie ma losowania: wygrywają wszyscy z listy. Zwycięzcy (dowolnego trybu) <b>nie biorą udziału w obu losowaniach</b> (pełna obecność i udział): masz już nagrodę, więc pozostałe szanse dostają wszyscy inni 🙏</div></div>"
   ],
   "why": [
    "<h3>Jak liczony jest wynik wydarzenia? Dlaczego to nie wynik z mojej gry?</h3>",
@@ -403,6 +403,8 @@
   "📨 先傳一則測試訊息給自己（osu!）": "📨 Najpierw wyślij sobie wiadomość testową (osu!)",
   "傳送中…": "Wysyłanie…",
   "✅ 已送出，去 osu! 看看有沒有收到": "✅ Wysłano: sprawdź wiadomości w osu!",
-  "名單 {0} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）": "Na liście {0} (mistrzowie nie biorą udziału w losowaniu za pełną obecność i udział; już wylosowani też nie: jedna nagroda na osobę)"
+  "名單 {0} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）": "Na liście {0} (mistrzowie nie biorą udziału w losowaniu za pełną obecność i udział; już wylosowani też nie: jedna nagroda na osobę)",
+  "名單只有 {0} 人，不超過名額（{1} 位），不用抽：名單上的人全部得獎": "Na liście tylko {0}, nie więcej niż nagród ({1}): bez losowania, wygrywają wszyscy",
+  "直接得獎": "wygrywa"
  }
 }

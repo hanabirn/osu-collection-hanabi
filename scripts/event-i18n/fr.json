@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "c11b12b698",
+  "cols": "7d0b189578",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -88,7 +88,7 @@
    "            <li><b>Assiduité</b> : envoie toutes les maps des 7 manches dans au moins un mode. <b>3 joueurs</b> sont tirés au sort, 1 mois d'osu!supporter chacun.<br>・Chaque map doit avoir un score compté : 5 maps par manche, 35 en tout ; les replays refusés ne comptent pas.<br>・Un mode suffit : inscrit en osu! et en Taiko, tu as fini toutes les maps osu! mais pas toutes celles de Taiko ? Tu es dans la liste. L'assiduité dans deux modes te met quand même une seule fois dans la liste, avec la même chance.</li>",
    "            <li><b>Participation</b> : au moins une map avec un score compté. <b>1 joueur</b> est tiré au sort pour 1 mois d'osu!supporter.</li></ul>",
    "            <div class=\"ev-small\">🔔 Les gagnants sont prévenus par message privé dans osu!, et aussi par MP Discord s'ils ont lié leur compte osu! avec /link sur le serveur Discord. Pour récupérer un prix, contacte Hanabi sur Discord (pseudo <b>hanabihanabi</b>).</div>",
-   "            <div class=\"ev-small\">Les deux tirages sont publics, après la Grande finale. Les champions (de n'importe quel mode) <b>ne participent à aucun des deux tirages</b> (assiduité et participation) : tu as déjà un prix, alors laisse les autres chances aux autres 🙏</div></div>"
+   "            <div class=\"ev-small\">Les deux tirages sont publics, après la Grande finale. Une liste qui ne dépasse pas ses prix (3 ou moins pour l’assiduité, 1 pour la participation) n’est pas tirée : tous ceux qui y figurent gagnent. Les champions (de n'importe quel mode) <b>ne participent à aucun des deux tirages</b> (assiduité et participation) : tu as déjà un prix, alors laisse les autres chances aux autres 🙏</div></div>"
   ],
   "why": [
    "<h3>Comment le score d'événement est-il calculé ? Pourquoi ce n'est pas le score de mon jeu ?</h3>",
@@ -403,6 +403,8 @@
   "📨 先傳一則測試訊息給自己（osu!）": "📨 M’envoyer d’abord un message de test (osu!)",
   "傳送中…": "Envoi…",
   "✅ 已送出，去 osu! 看看有沒有收到": "✅ Envoyé : regarde tes messages osu!",
-  "名單 {0} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）": "{0} sur la liste (les champions ne participent pas aux tirages assiduité et participation ; les déjà tirés non plus : un prix par personne)"
+  "名單 {0} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）": "{0} sur la liste (les champions ne participent pas aux tirages assiduité et participation ; les déjà tirés non plus : un prix par personne)",
+  "名單只有 {0} 人，不超過名額（{1} 位），不用抽：名單上的人全部得獎": "Seulement {0} sur la liste, pas plus que {1} prix : pas de tirage, tous gagnent",
+  "直接得獎": "gagne"
  }
 }

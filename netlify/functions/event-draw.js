@@ -20,6 +20,18 @@ const OWNER_OSU_ID = process.env.CHAT_OWNER_OSU_ID || '26696007';
 const NEED = { full: 3, part: 1 };
 const MODE = { standard: 'osu!', taiko: 'Taiko', catch: 'Catch', mania: 'Mania' };
 const SITE = 'https://osu.hanabirn.xyz';
+
+/* No draw when the list is no longer than the prizes (owner 2026-12-14): 全勤獎 with 3 or fewer on the list, everyone on
+   it wins; 參加獎 likewise when at most 1 is left after the 全勤獎 winners. They are filled in here, marked auto. */
+function autoFill(draw, prizes) {
+    if (!prizes || !prizes.over) return draw;
+    const pick = (x) => ({ id: x.id, username: x.username, cc: x.cc, auto: true });
+    const full = draw.full.length ? draw.full : (prizes.full || []).length <= NEED.full ? (prizes.full || []).map(pick) : [];
+    const taken = new Set(full.map((x) => String(x.id)));
+    const left = (prizes.part || []).filter((x) => !taken.has(String(x.id)));
+    const part = draw.part.length ? draw.part : full.length >= Math.min(NEED.full, (prizes.full || []).length) && left.length <= NEED.part ? left.map(pick) : [];
+    return { ...draw, full, part };
+}
 const CLAIM = 'Hanabi (hanabihanabi)';
 
 function prizeText(w) {
@@ -57,7 +69,9 @@ exports.handler = async (event) => {
     const store = getEventStore();
     const key = `${SEASON.id}/draw.json`;
     try {
-        const draw = (await store.get(key, { type: 'json' })) || { full: [], part: [], notified: null };
+        const prizesP = store.get(`${SEASON.id}/results/prizes.json`, { type: 'json' }).catch(() => null);
+        let draw = (await store.get(key, { type: 'json' })) || { full: [], part: [], notified: null };
+        draw = autoFill(draw, await prizesP);
         if (event.httpMethod === 'GET') return reply(200, { now: Date.now(), full: draw.full, part: draw.part, notified: draw.notified ? { at: draw.notified.at } : null });
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
         if (!user || String(user.id) !== String(OWNER_OSU_ID)) return reply(403, { error: '只有站長可以抽獎', error_en: 'Owner only' });
@@ -74,12 +88,13 @@ exports.handler = async (event) => {
             return reply(200, { full: [], part: [], notified: null });
         }
 
-        const prizes = await store.get(`${SEASON.id}/results/prizes.json`, { type: 'json' });
+        const prizes = await prizesP;
         if (!prizes || (!prizes.over && !SEASON.test)) return reply(400, { error: '總決賽結束、最後一次算分之後才能抽獎', error_en: 'The draw opens after the Grand Finals are scored' });
 
         if (body.kind) {
             const kind = body.kind;
             if (!NEED[kind]) return reply(400, { error: 'Bad request' });
+            if (draw[kind].some((x) => x.auto)) return reply(400, { error: '名單人數不超過名額，不用抽，全部得獎', error_en: 'No draw needed: everyone on the list wins' });
             if (draw[kind].length >= NEED[kind]) return reply(400, { error: '這個獎已經抽完了', error_en: 'This draw is complete' });
             const taken = new Set([...draw.full, ...draw.part].map((x) => String(x.id)));
             const pool = (prizes[kind] || []).filter((x) => !taken.has(String(x.id)));
