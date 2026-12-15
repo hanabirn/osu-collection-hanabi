@@ -338,7 +338,8 @@ async function cmdVersus(options, interaction, origin) {
    mode uses. Private answers only. */
 const MODE_INDEX = { osu: 0, taiko: 1, fruits: 2, mania: 3 };
 const MODE_LABEL = ['osu!', 'osu!taiko', 'osu!catch', 'osu!mania'];
-const RSK_MAX = 50 * 1024 * 1024;
+// 100 MB (owner 2026-12-14, was 50): the file streams from Discord straight into R2, never whole in memory
+const RSK_MAX = 100 * 1024 * 1024;
 async function cmdRenderSkin(options, interaction) {
     const env = getEnv() || {};
     const bucket = env.R2_SKIN_BACKUPS;
@@ -374,7 +375,7 @@ async function cmdRenderSkin(options, interaction) {
     }
     if (!/\.(osk|zip)$/i.test(att.filename || '')) return L.ephemeral(t('rsk_bad'));
     if (att.size > RSK_MAX) return L.ephemeral(t('rsk_big', { max: RSK_MAX / 1048576 }));
-    // downloading up to 50 MB takes longer than Discord's 3 s: answer "thinking…", then edit it
+    // downloading up to 100 MB takes longer than Discord's 3 s: answer "thinking…", then edit it
     const lang = getLocale();
     const tr = (k, v) => runWithLocale(() => { setLocale(lang); return t(k, v); });
     const modesNow = modesText();
@@ -383,13 +384,24 @@ async function cmdRenderSkin(options, interaction) {
         try {
             const r = await fetch(att.url);
             if (!r.ok) throw new Error(`download ${r.status}`);
-            const buf = new Uint8Array(await r.arrayBuffer());
-            if (buf.length > RSK_MAX) msg = tr('rsk_big', { max: RSK_MAX / 1048576 });
-            else if (buf[0] !== 0x50 || buf[1] !== 0x4b) msg = tr('rsk_bad'); // a zip starts with "PK"
+            /* streamed into R2 under an id made from the attachment (64 hex like the others; the content's own hash
+               would need the whole file first), then checked: a zip starts with "PK" */
+            const size = Number(att.size) || Number(r.headers.get('content-length')) || 0;
+            if (!size || size > RSK_MAX) throw Object.assign(new Error('size'), { big: size > RSK_MAX });
+            const sha = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`discord:${att.id}:${size}`))).toString('hex');
+            const path = RSET.skinPath(owner, sha);
+            if (typeof FixedLengthStream === 'function') {
+                const { readable, writable } = new FixedLengthStream(size);
+                const piped = r.body.pipeTo(writable);
+                await bucket.put(path, readable, { httpMetadata: { contentType: 'application/zip' } });
+                await piped;
+            } else await bucket.put(path, new Uint8Array(await r.arrayBuffer()), { httpMetadata: { contentType: 'application/zip' } });
+            const head = await bucket.get(path, { range: { offset: 0, length: 2 } });
+            const pk = head ? new Uint8Array(await head.arrayBuffer()) : null;
+            if (!pk || pk[0] !== 0x50 || pk[1] !== 0x4b) { await bucket.delete(path).catch(() => {}); msg = tr('rsk_bad'); }
             else {
-                const sha = Buffer.from(await crypto.subtle.digest('SHA-256', buf)).toString('hex');
+                const buf = { length: size };
                 const name = String(att.filename).replace(/\.(osk|zip)$/i, '').replace(/[*_~`|<>@#]/g, '').trim().slice(0, 80) || 'skin';
-                if (!(await bucket.head(RSET.skinPath(owner, sha)))) await bucket.put(RSET.skinPath(owner, sha), buf, { httpMetadata: { contentType: 'application/zip' } });
                 const set = (await RSET.readSet(bucket, owner)) || { modes: {} };
                 const now = Date.now();
                 for (const m of targets) set.modes[m] = { sha, name, size: buf.length, at: now };
@@ -398,7 +410,7 @@ async function cmdRenderSkin(options, interaction) {
                 await RSET.prune(bucket, owner, set).catch(() => {});
                 msg = tr('rsk_saved', { n: name, size: mb(buf.length), modes: modesNow });
             }
-        } catch (e) { console.log('render-skin:', e && e.message); msg = tr('rsk_fail'); }
+        } catch (e) { console.log('render-skin:', e && e.message); msg = e && e.big ? tr('rsk_big', { max: RSK_MAX / 1048576 }) : tr('rsk_fail'); }
         await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
             method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg, allowed_mentions: { parse: [] } }),
         }).catch(() => {});
