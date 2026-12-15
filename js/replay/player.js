@@ -1278,7 +1278,7 @@
                 const skin = await window.replaySkin.loadSkin(f, f.name.replace(/\.(osk|zip)$/i, ''));
                 view.skin = await M.skin(skin, prep);
                 savedSkins[replay.mode] = skin;
-                loadRankSkin(skin);
+                await loadRankSkin(skin);
                 if (session.mixer) { session.mixer.close(); session.mixer = window.replaySounds.createMixer(skin, map.samples); session.mixer.setVolume(fxVol()); }
                 await window.replaySkin.saveSkin(f, skin.name, replay.mode).catch(() => {});
                 $('rp-skin-name').textContent = skin.name;
@@ -1431,11 +1431,11 @@
         const comboAnim = {};
         // the HUD's own animations (combo pop, rolling score) run on this clock: real time when watching,
         // the video's time while 🎬 records (frames are not made in real time)
-        let hudNow = () => performance.now();
+        let hudClock = () => performance.now();
         function drawCombo(st, h = view.h, key = 'main') {
             const combo = st.combo || 0, best = st.best || 0;
             const an = comboAnim[key] || (comboAnim[key] = { shown: 0, at: 0, hist: [{ at: -1e9, v: 0 }] });
-            const now0 = hudNow();
+            const now0 = hudClock();
             if (combo !== an.shown) {
                 if (combo > an.shown) { an.at = now0; an.hist.push({ at: now0, v: combo }); }
                 else an.hist = [{ at: -1e9, v: combo }]; // a break or a seek back: straight to it
@@ -2195,7 +2195,7 @@
             /* the score chases each new value as stable's does (measured frame by frame from the owner's stable
                recording 2026-12-14): every 1/60 s it covers about a quarter of what is left (also in the cuttingedge recording: settles in ~0.4 s), so it settles within
                ~0.2 s; it jumps straight back on a seek */
-            const sc = who.score(t), nowR = hudNow();
+            const sc = who.score(t), nowR = hudClock();
             const ra = who.roll || (who.roll = { shown: sc, at: nowR });
             if (sc < ra.shown || nowR < ra.at) ra.shown = sc;
             else ra.shown += (sc - ra.shown) * (1 - Math.exp(-Math.min(1000, nowR - ra.at) / 60));
@@ -2882,12 +2882,17 @@
             ctx.fillRect(half - 1, 0, 2, view.h);
             blackOver(1 - fadeIn);
         }
+        /* the ranking screen's and the game view's HUD images (health bar, score font, mod icons). Returns when they are
+           in (view.skinReady): the 🎬 recorder waits for it, else a piece of the video could start before they arrived
+           and show the default HUD for its whole length (a friend's catch video 2026-12-14: 54 s to 123 s) */
         const loadRankSkin = (sk) => {
             view.rankSkin = null;
-            (sk ? sk.forRanking() : window.replaySkin.loadDefaultRanking()).then((v) => { view.rankSkin = v; }).catch(() => { window.replaySkin.loadDefaultRanking().then((v) => { view.rankSkin = v; }); });
+            const a = (sk ? sk.forRanking() : window.replaySkin.loadDefaultRanking()).then((v) => { view.rankSkin = v; }).catch(() => window.replaySkin.loadDefaultRanking().then((v) => { view.rankSkin = v; }));
             // the game view's health bar and mod icons
             view.hudSkin = null;
-            (sk ? sk.forHud() : window.replaySkin.loadDefaultHud()).then((v) => { view.hudSkin = v; }).catch(() => { window.replaySkin.loadDefaultHud().then((v) => { view.hudSkin = v; }); });
+            const b = (sk ? sk.forHud() : window.replaySkin.loadDefaultHud()).then((v) => { view.hudSkin = v; }).catch(() => window.replaySkin.loadDefaultHud().then((v) => { view.hudSkin = v; }));
+            view.skinReady = Promise.all([a, b]).catch(() => {});
+            return view.skinReady;
         };
         loadRankSkin(savedSkins[replay.mode]);
         /* the background video (muted) follows the song: it starts at its offset, runs at
@@ -3096,6 +3101,7 @@
         session.renderVideo = async function renderVideo(opts = {}) {
             const W = opts.width || 1920, H = opts.height || 1080, FPS = opts.fps || 60; // 1080p60 (videos play from our own storage: no Discord size limit)
             const rate = prep.rate || 1;
+            if (view.skinReady) await view.skinReady; // the HUD's skin images first (see loadRankSkin)
             const hudReset = () => { for (const k in comboAnim) delete comboAnim[k]; hudA.roll = null; };
             hudReset();
             const INTRO_S = 3; // the opening card, in real seconds, over the song's own lead-in
@@ -3354,7 +3360,7 @@
                     if (sec < playSecs && session.cmp) {
                         // two players: a layout per mode (drawCompareVideo)
                         const t = t0 + sec * 1000 * rate;
-                        hudNow = () => sec * 1000;
+                        hudClock = () => sec * 1000;
                         drawCompareVideo(c2, vview, t);
                         const left = playSecs - sec;
                         if (left < 1) { c2.fillStyle = `rgba(0,0,0,${1 - left})`; c2.fillRect(0, 0, W, H); }
@@ -3365,7 +3371,7 @@
                         if (inP < 1) { c2.fillStyle = `rgba(0,0,0,${1 - inP})`; c2.fillRect(0, 0, W, H); }
                     } else if (sec < playSecs) {
                         const t = t0 + sec * 1000 * rate;
-                        hudNow = () => sec * 1000;
+                        hudClock = () => sec * 1000;
                         vview.deferMeter = true;
                         st = M.draw(c2, vview, prep, t);
                         drawFieldBorder(c2, vview);
@@ -3442,7 +3448,7 @@
             out.thumb = thumb; // a JPEG of the play, for the Discord preview
             if (aTarget) out.audio = new Blob([aTarget.buffer], { type: 'audio/mp4' });
             out.plan = { parts: PARTS, part: PART, from: fromF, to: toF };
-            hudNow = () => performance.now(); hudReset();
+            hudClock = () => performance.now(); hudReset();
             return out;
         };
         window.replayRenderVideo = (o) => session.renderVideo(o);
