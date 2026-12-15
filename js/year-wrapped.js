@@ -81,6 +81,8 @@ function ywCompute(year) {
 
 /* ---------- sound ---------- */
 const ywAudio = { el: null, id: null, muted: localStorage.getItem(YW_MUTE_KEY) === '1', desk: null };
+// the song plays at the collection preview's volume (its slider, as the ear hears it)
+function ywVolume() { return typeof osuPlaybackVolume === 'function' ? osuPlaybackVolume() : 0.25; }
 function ywFade(el, to, ms, done) {
     const from = el.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms); el.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (done) done(); };
@@ -119,7 +121,7 @@ async function ywPlay(setId) {
     ywAudio.el = el;
     if (local) el.addEventListener('loadedmetadata', () => { el.currentTime = local.at != null ? local.at : el.duration * 0.4; }, { once: true });
     if (yw.paused) return; // ywPause(false) starts it
-    try { await el.play(); ywFade(el, 0.6, 600); } catch { /* blocked or missing: stay silent */ }
+    try { await el.play(); ywFade(el, ywVolume(), 600); } catch { /* blocked or missing: stay silent */ }
 }
 function ywStopSound() {
     const el = ywAudio.el;
@@ -458,7 +460,7 @@ function ywPause(on) {
     if (!yw) return;
     yw.paused = on;
     document.getElementById('yw').classList.toggle('paused', on);
-    if (ywAudio.el) { if (on) ywAudio.el.pause(); else { ywAudio.el.play().then(() => ywFade(ywAudio.el, 0.6, 300)).catch(() => {}); } }
+    if (ywAudio.el) { if (on) ywAudio.el.pause(); else { ywAudio.el.play().then(() => ywFade(ywAudio.el, ywVolume(), 300)).catch(() => {}); } }
 }
 
 function ywClose() {

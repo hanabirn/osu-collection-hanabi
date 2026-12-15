@@ -125,7 +125,8 @@
         // animation runs silent (the desktop app allows it).
         let vol = NaN;
         try { vol = parseFloat(localStorage.getItem('osu_preview_volume')); } catch { /* ignore */ }
-        if (!(vol >= 0 && vol <= 1)) vol = 0.4;
+        if (!(vol >= 0 && vol <= 1)) vol = 0.5;
+        vol = vol * vol; // the slider's position as the ear hears it (osuVolumeCurve in js/osu.js)
         let audio = null;
         if (vol > 0) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; audio.preservesPitch = true; audio.playbackRate = 1 / K; }
 

@@ -93,8 +93,15 @@
 
     /* the visitor's choices, kept in this browser */
     const PREFS_KEY = 'osu_replay_prefs_v1';
-    const prefs = { volume: 0.6, muted: false, music: 1, fx: 0.7, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'custom' };
+    const prefs = { volume: 0.5, muted: false, music: 1, fx: 0.84, cursorScale: 1, meterScale: 1, scroll: 24, dim: 0.75, cmpSound: 'a', hud: 'custom' };
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch { /* defaults */ }
+    // 2026-12-15 the volume sliders became squared (earVol): a saved volume moves to its square root once,
+    // so the visitor hears the same loudness as before
+    if (!prefs.volCurve2) {
+        if (localStorage.getItem(PREFS_KEY)) for (const k of ['volume', 'music', 'fx']) prefs[k] = Math.round(Math.sqrt(Math.max(0, Math.min(1, Number(prefs[k]) || 0))) * 100) / 100;
+        prefs.volCurve2 = 1;
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ }
+    }
     // 資訊模式 was removed (user 2026-12-04): its viewers get 自訂, which shows the same song / player / judgements / pp
     if (prefs.hud !== 'game') prefs.hud = 'custom';
     // the custom view's designed looks (js/replay/hud.js PRESETS with a look), for the start card's picker
@@ -901,8 +908,11 @@
 
         const audio = new Audio(audioUrl);
         audio.preload = 'auto';
-        const musicVol = () => Math.max(0, Math.min(1, prefs.volume * prefs.music));
-        const fxVol = () => (prefs.muted ? 0 : Math.max(0, Math.min(1, prefs.volume * prefs.fx)));
+        // the sliders' positions as the ear hears them: squared, so the middle sounds like the middle of a
+        // headphone knob (owner 2026-12-15; osuVolumeCurve in js/osu.js)
+        const earVol = (v) => { v = Math.max(0, Math.min(1, v)); return v * v; };
+        const musicVol = () => earVol(prefs.volume * prefs.music);
+        const fxVol = () => (prefs.muted ? 0 : earVol(prefs.volume * prefs.fx));
         audio.volume = musicVol();
         audio.muted = !!prefs.muted;
         let userRate = 1;
@@ -3167,7 +3177,7 @@
                     outCh.forEach((d, i) => buf.copyToChannel(d, i));
                     src.buffer = buf; src.playbackRate.value = 1; stretched = true;
                 } else { src.buffer = music; src.playbackRate.value = rate; }
-                const g = actx.createGain(); g.gain.value = Math.max(0.05, prefs.music) * 0.8;
+                const g = actx.createGain(); g.gain.value = Math.max(0.05, prefs.music * prefs.music) * 0.8; // sliders are squared (earVol)
                 src.connect(g); g.connect(master);
                 // the song starts where the video's time reaches 0 (before that: silence);
                 // the offset is in the buffer's own seconds (a stretched buffer is 1/rate as long)
@@ -3188,7 +3198,7 @@
                     const data = await window.replaySounds.sampleData(skin, name, map.samples);
                     if (data) { try { bufs.set(name, await actx.decodeAudioData(data)); } catch { /* skip */ } }
                 }
-                const fx = actx.createGain(); fx.gain.value = Math.max(0.05, prefs.fx) * 0.8; fx.connect(master);
+                const fx = actx.createGain(); fx.gain.value = Math.max(0.05, prefs.fx * prefs.fx) * 0.8; fx.connect(master);
                 fxGain = fx.gain.value;
                 // in seconds of the video (ev.t is in the song's ms), plus stable's lag
                 const lag = (window.replaySounds.STABLE_LAG_MS || 0) / 1000;

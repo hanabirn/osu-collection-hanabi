@@ -258,9 +258,23 @@ let osuCurrentAudio = null;
 // loud default every time — read once at load, written on every slider move.
 const OSU_VOLUME_KEY = 'osu_preview_volume';
 let osuVolume = (() => {
+    // 2026-12-15 the slider became squared (osuVolumeCurve): a position saved before moves to its square
+    // root once, so the visitor hears the same loudness as before
+    try {
+        if (!localStorage.getItem('osu_volume_curve2')) {
+            const old = parseFloat(localStorage.getItem(OSU_VOLUME_KEY));
+            if (old >= 0 && old <= 1) localStorage.setItem(OSU_VOLUME_KEY, String(Math.round(Math.sqrt(old) * 100) / 100));
+            localStorage.setItem('osu_volume_curve2', '1');
+        }
+    } catch { /* storage blocked */ }
     const saved = parseFloat(localStorage.getItem(OSU_VOLUME_KEY));
-    return saved >= 0 && saved <= 1 ? saved : 0.4;
+    return saved >= 0 && saved <= 1 ? saved : 0.5;
 })();
+// Ears hear loudness on a log scale: a slider that sets the volume straight (half way = half the
+// amplitude, only -6 dB) still sounds loud in its middle. Squaring it puts the middle at -12 dB,
+// about where a system / headphone volume knob has its middle (owner 2026-12-15). Every sound
+// slider on the site uses this (replay player, intro; bgm.js uses the cube).
+function osuVolumeCurve(v) { v = Math.max(0, Math.min(1, Number(v) || 0)); return v * v; }
 // #osu-volume itself only exists once #osu-mini-player is first built
 // (ensureOsuMiniPlayer() in playOsuPreview()), where its initial value is
 // set inline from osuVolume directly — nothing to sync at load time here.
@@ -274,7 +288,7 @@ let osuVolume = (() => {
 // would stay stuck low with no way to raise it.
 const OSU_TOUCH_VOLUME = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 function osuPlaybackVolume() {
-    return OSU_TOUCH_VOLUME ? 1 : osuVolume;
+    return OSU_TOUCH_VOLUME ? 1 : osuVolumeCurve(osuVolume);
 }
 let osuPage = 0;
 let osuSortMode = 'default';
