@@ -9,6 +9,24 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-14',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎨 /render-skin 可以上傳的 skin 從 50 MB 放寬到 100 MB；也修好了用「自訂」畫面錄影時會失敗（Assignment to constant variable），以及長影片中間一段的 skin 畫面變回預設的問題。",
+                'zh-Hans': "🎨 /render-skin 可以上传的 skin 从 50 MB 放宽到 100 MB；也修好了用「自定义」画面录影时会失败（Assignment to constant variable），以及长视频中间一段的 skin 画面变回默认的问题。",
+                en: "🎨 /render-skin now takes skins up to 100 MB (was 50 MB); also fixed videos with the custom view failing (“Assignment to constant variable”) and the skin’s HUD turning back to the default for a stretch of longer videos.",
+                ja: "🎨 /render-skin でアップロードできるスキンを 50 MB から 100 MB に拡大。カスタム画面での録画が失敗する問題（Assignment to constant variable）と、長い動画の途中でスキンの HUD が初期状態に戻る問題も修正しました。",
+                ko: "🎨 /render-skin에 올릴 수 있는 스킨이 50 MB에서 100 MB로 늘었어요. 커스텀 화면 녹화가 실패하던 문제(Assignment to constant variable)와 긴 영상 중간에 스킨 HUD가 기본으로 돌아가던 문제도 고쳤어요.",
+                de: "🎨 /render-skin nimmt jetzt Skins bis 100 MB (vorher 50 MB); außerdem behoben: Videos mit der eigenen Ansicht schlugen fehl („Assignment to constant variable“), und bei längeren Videos fiel das Skin-HUD eine Zeit lang auf den Standard zurück.",
+                es: "🎨 /render-skin acepta ahora skins de hasta 100 MB (antes 50 MB); también se arregló que los vídeos con la vista personalizada fallaran («Assignment to constant variable») y que el HUD de la skin volviera al predeterminado durante un tramo de los vídeos largos.",
+                fr: "🎨 /render-skin accepte maintenant les skins jusqu’à 100 Mo (au lieu de 50 Mo) ; corrigé aussi l’échec des vidéos en vue personnalisée (« Assignment to constant variable ») et le HUD du skin qui revenait à celui par défaut pendant une partie des longues vidéos.",
+                ru: "🎨 /render-skin теперь принимает скины до 100 МБ (было 50 МБ); также исправлены сбой видео со своим видом («Assignment to constant variable») и возврат HUD скина к стандартному на отрезке длинных видео.",
+                pl: "🎨 /render-skin przyjmuje teraz skiny do 100 MB (wcześniej 50 MB); naprawiono też nieudane filmy z własnym widokiem („Assignment to constant variable”) oraz powrót HUD skina do domyślnego na fragmencie dłuższych filmów.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-14',
         items: [
             {
                 zh: "🎬 重播更像 osu!stable：Catch 的打擊光束跟著接盤移動、只有大水果有長光束，HD 時盤子上不疊水果，combo 接到時會跳一下；遊戲畫面的 combo 會先跳出新數字，分數會滾動；Mania 的 Miss 會隨機傾斜。感謝幫忙對照的朋友！",
