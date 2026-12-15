@@ -428,10 +428,13 @@
     })();
     const fcPpAt = (t) => { if (!fcPp.times) return null; let lo = 0, hi = fcPp.times.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (fcPp.times[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? 0 : fcPp.vals[r]; };
     const livePp = () => { const v = parseFloat(((document.getElementById('rp-pp') || {}).textContent || '').replace(/,/g, '')); return Number.isFinite(v) ? v : null; };
-    const rankStd = (c) => { const n = c[300] + c[100] + c[50] + c.MISS; if (!n) return 'SS'; const r3 = c[300] / n, r5 = c[50] / n; if (r3 === 1) return 'SS'; if (r3 > .9 && r5 <= .01 && !c.MISS) return 'S'; if ((r3 > .8 && !c.MISS) || r3 > .9) return 'A'; if ((r3 > .7 && !c.MISS) || r3 > .8) return 'B'; if (r3 > .6) return 'C'; return 'D'; };
-    const rankOf = (c, acc) => { if (MODE === 0) return rankStd(c); const a = acc ?? 100; if (a >= 100) return 'SS'; const th = MODE === 2 ? [98, 94, 90, 85] : [95, 90, 80, 70]; return a > th[0] ? 'S' : a > th[1] ? 'A' : a > th[2] ? 'B' : a > th[3] ? 'C' : 'D'; };
+    const rankStd = (c) => { const c50 = c[50] || 0; const n = c[300] + c[100] + c50 + c.MISS; if (!n) return 'SS'; const r3 = c[300] / n, r5 = c50 / n; if (r3 === 1) return 'SS'; if (r3 > .9 && r5 <= .01 && !c.MISS) return 'S'; if ((r3 > .8 && !c.MISS) || r3 > .9) return 'A'; if ((r3 > .7 && !c.MISS) || r3 > .8) return 'B'; if (r3 > .6) return 'C'; return 'D'; };
+    // osu! and taiko go by the share of 300s and misses as osu!stable does (taiko: no 50s, so S needs no miss);
+    // catch and mania by accuracy
+    const rankOf = (c, acc) => { if (MODE === 0 || MODE === 1) return rankStd(c); const a = acc ?? 100; if (a >= 100) return 'SS'; const th = MODE === 2 ? [98, 94, 90, 85] : [95, 90, 80, 70]; return a > th[0] ? 'S' : a > th[1] ? 'A' : a > th[2] ? 'B' : a > th[3] ? 'C' : 'D'; };
     const RANKS = ['SS', 'S', 'A', 'B', 'C', 'D'];
-    const rankBg = (r) => (r === 'SS' || r === 'S') ? (prep.hidden ? 'linear-gradient(#f8fafc,#94a3b8)' : 'linear-gradient(#fde68a,#f59e0b)') : r === 'A' ? 'linear-gradient(#bbf7d0,#22c55e)' : r === 'B' ? 'linear-gradient(#bfdbfe,#3b82f6)' : r === 'C' ? 'linear-gradient(#e9d5ff,#a855f7)' : 'linear-gradient(#fecaca,#ef4444)';
+    const silver = !!prep.hidden || !!((session.replay.mods >>> 0) & 1024); // HD or FL make S / SS silver
+    const rankBg = (r) => (r === 'SS' || r === 'S') ? (silver ? 'linear-gradient(#f8fafc,#94a3b8)' : 'linear-gradient(#fde68a,#f59e0b)') : r === 'A' ? 'linear-gradient(#bbf7d0,#22c55e)' : r === 'B' ? 'linear-gradient(#bfdbfe,#3b82f6)' : r === 'C' ? 'linear-gradient(#e9d5ff,#a855f7)' : 'linear-gradient(#fecaca,#ef4444)';
     const JC = { 300: '#7dd3fc', 100: '#86efac', 50: '#fcd34d', MISS: '#f87171' };
     // a colour for every key; mania mirrors them from the outside in, like most mania skins
     const KEYPAL = ['#f472b6', '#93c5fd', '#fcd34d', '#c4b5fd', '#86efac', '#fdba74', '#67e8f9', '#fca5a5', '#d8b4fe', '#bef264'];
@@ -653,7 +656,7 @@
         }
         el.classList.add('card', 'mapc'); const sid = 'm' + Math.random().toString(36).slice(2, 7);
         el.innerHTML = `<div class="cov" style="background-image:${coverVar}"><div class="t"><b>${hx(meta.Title || '')}</b><span>${hx(meta.Version || '')} · mapped by ${hx(meta.Creator || '')}</span></div></div>
-            <div class="row">${statChips().slice(0, 3).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span class="bpm">BPM <b class="bv">0</b></span><span style="margin-left:auto;color:#fbbf24;font-weight:800">${modsText.replace(/[^A-Z ]/g, '').trim()}</span></div>
+            <div class="row">${statChips().slice(0, 3).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span class="bpm">BPM <b class="bv">0</b></span><span style="margin-left:auto;color:#fbbf24;font-weight:800">${modsText.replace(/[^A-Z0-9 ]/g, '').trim()}</span></div>
             <svg viewBox="0 0 400 60" preserveAspectRatio="none"><defs><clipPath id="hdd${sid}"><rect class="dr" x="0" y="0" width="0" height="60"/></clipPath><linearGradient id="hdg${sid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cc)"/><stop offset="1" style="stop-color:var(--cc);stop-opacity:.12"/></linearGradient></defs>
             <path d="${curve}" fill="rgba(255,255,255,.13)"/><path d="${curve}" fill="url(#hdg${sid})" clip-path="url(#hdd${sid})"/><rect class="hd" y="0" width="2" height="60" fill="#fff"/></svg><div class="time tn"><span class="tn0"></span><span>${fmt(t1 - t0)}</span></div>`;
         requestAnimationFrame(() => { const b = el.querySelector('.t b'); if (b && b.scrollWidth > b.parentElement.clientWidth) b.classList.add('mq'); });
@@ -822,7 +825,7 @@
     const SC = { CS: '#9aa233', AR: '#3aa356', OD: '#2a9db5', HP: '#c43a6b' };
     const title = `${meta.Artist || ''} - ${meta.Title || ''}`;
     const mono = '"Roboto Mono", "Cascadia Mono", Consolas, monospace';
-    const rankTxt = (r) => (prep.hidden && (r === 'SS' || r === 'S') ? r + 'H' : r);
+    const rankTxt = (r) => (silver && (r === 'SS' || r === 'S') ? r + 'H' : r);
     const marquee = (box) => requestAnimationFrame(() => box.querySelectorAll('.mqx').forEach((b) => { if (b.scrollWidth > b.parentElement.clientWidth + 2) b.classList.add('mq'); }));
     const countsHtml = (cls) => K3.map((k) => `<div class="${cls}" style="--c:${TC[k] || JCOL(k)}"><b class="tn" data-k="${k}">0</b><i></i></div>`).join('');
     const setCounts = (el, c) => el.querySelectorAll('[data-k]').forEach((b) => { const v = String(c[b.dataset.k] ?? 0); if (b.textContent !== v) { b.textContent = v; } });
@@ -1001,7 +1004,7 @@
             const bp = el.querySelector('.bp'); return (S) => { bp.textContent = S.bpm; };
         },
         overlay: (el) => {
-            el.innerHTML = `<div class="tmo" style="background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.55)),${BG} center/cover"><i class="bar"></i><div class="t">${hx(title)}</div><div class="d">${hx((meta.Version || '').toUpperCase())} ${modsText.replace(/[^A-Z ]/g, '').trim()}</div>
+            el.innerHTML = `<div class="tmo" style="background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.55)),${BG} center/cover"><i class="bar"></i><div class="t">${hx(title)}</div><div class="d">${hx((meta.Version || '').toUpperCase())} ${modsText.replace(/[^A-Z0-9 ]/g, '').trim()}</div>
                 <div class="sts">${statChips().map(([k, v]) => `<span>${k} ${v}</span>`).join('')}<span>BPM <b class="bp tn">0</b></span>${starRating ? `<span>SR ${starRating.toFixed(2)}</span>` : ''}</div></div>`;
             const bar = el.querySelector('.bar'), bp = el.querySelector('.bp'); return (S) => { bar.style.width = `${S.prog * 100}%`; bp.textContent = S.bpm; };
         },
@@ -1015,7 +1018,7 @@
             return (S) => { dr.setAttribute('width', S.prog * 400); if (S.pp != null) shown = ease(shown, S.pp, S.dt, 200, S.jumped); pp.textContent = `${shown.toFixed(1)}pp`; setCounts(el, S.raw); };
         },
         mini: (el) => {
-            el.innerHTML = `<div class="tatd"><div class="ring">${ringSvg('')}<span class="tn tt"></span></div><div><b>${hx((meta.Title || '').toUpperCase())}</b><div class="a">${hx(meta.Artist || '')} - ${hx(meta.Creator || '')}</div><div><span class="dtag">${hx(meta.Version || '')}</span> <span style="font-size:.75cqw">${modsText.replace(/[^A-Z ]/g, '').trim() ? '+ ' + modsText.replace(/[^A-Z ]/g, '').trim() : ''}</span></div></div></div>`;
+            el.innerHTML = `<div class="tatd"><div class="ring">${ringSvg('')}<span class="tn tt"></span></div><div><b>${hx((meta.Title || '').toUpperCase())}</b><div class="a">${hx(meta.Artist || '')} - ${hx(meta.Creator || '')}</div><div><span class="dtag">${hx(meta.Version || '')}</span> <span style="font-size:.75cqw">${modsText.replace(/[^A-Z0-9 ]/g, '').trim() ? '+ ' + modsText.replace(/[^A-Z0-9 ]/g, '').trim() : ''}</span></div></div></div>`;
             const arc = el.querySelector('.arc'), tt = el.querySelector('.tt');
             return (S) => { arc.setAttribute('stroke-dashoffset', (106.8 * (1 - S.prog)).toFixed(2)); tt.textContent = fmt(Math.max(0, S.t - t0)); };
         },
@@ -1086,7 +1089,7 @@
     };
     TB.player = {
         banner: (el) => {
-            el.innerHTML = `<div class="tuc" style="background:linear-gradient(90deg,rgba(20,24,60,.55),rgba(20,24,60,.15)),${BG} center/cover"><div class="top"><div class="av" style="background-image:${ava && ava.src ? `url('${ava.src}')` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}"></div><div><div class="nm2">${hx(player)}</div><div class="tags">${flag && flag.src ? `<img src="${flag.src}" style="height:1cqw;border-radius:.15cqw">` : ''}${(modsText.match(/[A-Z]{2}/g) || []).map((m) => `<span>${m}</span>`).join('')}</div></div><div class="hex tn">#?</div></div>
+            el.innerHTML = `<div class="tuc" style="background:linear-gradient(90deg,rgba(20,24,60,.55),rgba(20,24,60,.15)),${BG} center/cover"><div class="top"><div class="av" style="background-image:${ava && ava.src ? `url('${ava.src}')` : 'linear-gradient(135deg,var(--acc),#a78bfa)'}"></div><div><div class="nm2">${hx(player)}</div><div class="tags">${flag && flag.src ? `<img src="${flag.src}" style="height:1cqw;border-radius:.15cqw">` : ''}${(modsText.match(/[A-Z][A-Z0-9]/g) || []).map((m) => `<span>${m}</span>`).join('')}</div></div><div class="hex tn">#?</div></div>
                 <div class="bot"><span class="gr tn">${whoNums.rank || '–'}</span><div>pp<b class="tn">${whoNums.pp || '–'}</b></div><div>country<b class="tn">${whoNums.country || '–'}</b></div></div></div>`;
             const hex = el.querySelector('.hex'); return (S) => { hex.textContent = `#${S.pos + 1}`; };
         },
@@ -1293,17 +1296,18 @@
 
     // what the next rank needs: how many top judgements in a row, and the best the play can still end as
     const totalObjs = counted.length;
+    const BY300 = MODE === 0 || MODE === 1; // ranks by the share of 300s (see rankOf)
     const gapInfo = (S) => {
-        const c = S.counts, n = c[300] + c[100] + c[50] + c.MISS, left = totalObjs - n;
-        const ratio = MODE === 0 ? (n ? c[300] / n : 1) : S.acc / 100;
+        const c = { ...S.counts, 50: S.counts[50] || 0 }, n = c[300] + c[100] + c[50] + c.MISS, left = totalObjs - n;
+        const ratio = BY300 ? (n ? c[300] / n : 1) : S.acc / 100;
         const order = ['D', 'C', 'B', 'A', 'S', 'SS'];
         const cur = S.rank; const nextR = order[order.indexOf(cur) + 1];
         // final rank if every object left is perfect
         let best;
-        if (MODE === 0) { const f = { ...c, 300: c[300] + left }; best = rankStd(f); } else { const fa = n + left ? (ratio * n + left) / (n + left) * 100 : 100; best = rankOf(null, fa); }
+        if (BY300) { const f = { ...c, 300: c[300] + left }; best = rankStd(f); } else { const fa = n + left ? (ratio * n + left) / (n + left) * 100 : 100; best = rankOf(null, fa); }
         let need = null, why = '';
         if (nextR) {
-            if (MODE === 0) {
+            if (BY300) {
                 const th = { SS: 1, S: .9, A: .8, B: .7, C: .6 }[nextR]; const noMissRule = ['S', 'A', 'B'].includes(nextR);
                 const relaxed = { A: .9, B: .8 }[nextR];
                 if (nextR === 'SS') { need = c[100] + c[50] + c.MISS ? Infinity : 0; why = L('已經有非 300'); }
@@ -1366,7 +1370,7 @@
 
     // when it was played, mods and score multiplier
     const playedAt = session.replay.playedAt instanceof Date && !isNaN(session.replay.playedAt) ? session.replay.playedAt : null;
-    const modList = (modsText.match(/[A-Z]{2}/g) || []);
+    const modList = (modsText.match(/[A-Z][A-Z0-9]/g) || []);
     const multOf = () => { const m = { EZ: .5, NF: .5, HT: .3, HD: 1.06, HR: 1.06, DT: 1.12, NC: 1.12, FL: 1.12, SO: .9 }; return modList.reduce((a, k) => a * (m[k] || 1), 1); };
     B.info = (el, st) => {
         const d = playedAt ? playedAt.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' }) : '—', tm = playedAt ? playedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';

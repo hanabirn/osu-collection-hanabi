@@ -475,12 +475,21 @@
         }
     };
 
+    /* a replay's mods: the site's decodeOsuMods (the usual ones) plus the bits a stable replay also
+       carries, which osu! shows as icons too (ScoreV2 above all: tournaments and our event use it) */
+    const MORE_MOD_BITS = [[4, 'TD'], [1 << 20, 'FI'], [1 << 21, 'RD'], [1 << 22, 'CN'], [1 << 23, 'TP'], [1 << 29, 'V2'], [1 << 30, 'MR']];
+    function replayModList(bits) {
+        const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(bits) : [];
+        const b = Number(bits) >>> 0;
+        for (const [bit, m] of MORE_MOD_BITS) if ((b & bit) && !list.includes(m)) list.push(m);
+        return list;
+    }
     function modsLabel(mods) {
-        if (typeof decodeOsuMods === 'function') { const m = decodeOsuMods(mods); return m.length ? m.join('') : 'NM'; }
+        if (typeof decodeOsuMods === 'function') { const m = replayModList(mods); return m.length ? m.join('') : 'NM'; }
         return String(mods);
     }
     function modsHtml(mods) {
-        const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(mods) : [];
+        const list = replayModList(mods);
         const shown = list.filter((m) => m !== 'NM' && !(m === 'DT' && list.includes('NC')) && !(m === 'SD' && list.includes('PF')));
         if (!shown.length) return '';
         const badge = (m) => (typeof scModBadge === 'function' ? scModBadge(m) : `<b class="rp-mod-text">${esc(m)}</b>`);
@@ -1767,7 +1776,8 @@
         };
         const hpAt = hpOf(lifeBar);
         // each break: sectionpass / sectionfail by the health as it starts, and the sign
-        const sections = window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpAt) : [];
+        // taiko has no section pass / fail in breaks (its bar starts empty and only decides pass / fail at the end)
+        const sections = replay.mode !== 1 && window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpAt) : [];
         if (sections.length) {
             for (const s of sections) sounds.push({ t: s.sound, names: [s.pass ? 'sectionpass' : 'sectionfail'], vol: 1 });
             sounds.sort((a, b) => a.t - b.t);
@@ -1805,7 +1815,7 @@
         }
         // the mods shown in the HUD for a replay's mod bits (NC over DT, PF over SD)
         const hudModsOf = (bits) => {
-            const list = typeof decodeOsuMods === 'function' ? decodeOsuMods(bits) : [];
+            const list = replayModList(bits);
             return list.filter((m) => m !== 'NM' && !(m === 'DT' && list.includes('NC')) && !(m === 'SD' && list.includes('PF')));
         };
         const hudMods = hudModsOf(replay.mods);
@@ -2514,7 +2524,7 @@
                     const hpB = hpOf(buildLifeBar(rB, prepB));
                     const modsB = hudModsOf(rB.mods);
                     modsB.forEach(modFallback);
-                    session.cmp.hud = { prep: prepB, hp: hpB, score: session.cmp.scoreB, mods: modsB, sections: window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpB) : [] };
+                    session.cmp.hud = { prep: prepB, hp: hpB, score: session.cmp.scoreB, mods: modsB, sections: rB.mode !== 1 && window.replaySounds && window.replaySounds.breakSections ? window.replaySounds.breakSections(map, hpB) : [] };
                 }
                 if (pick) pick.remove();
                 if (view.hud === 'custom') { view.hud = 'game'; if (window.replayHud) window.replayHud.stop(); }
@@ -3332,7 +3342,7 @@
                 } catch { /* no flag */ }
             }
             const realCtx = ctx, realView = view;
-            const mods = typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods).filter((m) => m !== 'NM') : [];
+            const mods = typeof decodeOsuMods === 'function' ? replayModList(replay.mods).filter((m) => m !== 'NM') : [];
             const head = `${map.metadata.Title || bm.title} [${map.metadata.Version || bm.version}]`;
             // the mod badges under the pp (the live player shows them as page elements,
             // which a recording doesn't see): the bot's hexagons, assets/discord-emoji/
@@ -3455,7 +3465,7 @@
         // what the Discord message says about the video (worker/replay-video.js)
         window.replayCurrentMeta = () => ({
             title: map.metadata.Title || bm.title, version: map.metadata.Version || bm.version, player: replay.player,
-            mods: typeof decodeOsuMods === 'function' ? decodeOsuMods(replay.mods).filter((m) => m !== 'NM').join('') : '',
+            mods: typeof decodeOsuMods === 'function' ? replayModList(replay.mods).filter((m) => m !== 'NM').join('') : '',
             mode: replay.mode, acc: accOf(record), skin: savedSkins[replay.mode] ? savedSkins[replay.mode].name : '',
             setId: Number(bm.beatmapset_id) || 0, // the cover on the video's link preview
             artist: map.metadata.Artist || bm.artist || '', stars: sr,
