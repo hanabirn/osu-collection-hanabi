@@ -8,6 +8,47 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-15',
+        items: [
+            {
+                zh: "🥁 Taiko 重播修正：自訂畫面的評級改照 osu!stable 算（有 miss 就不會是 S，開 HD／FL 時 S 變銀色）；休息時間不再跳出 pass／fail 的 X 圖示；有開 ScoreV2 的成績會顯示 V2 圖示。",
+                'zh-Hans': "🥁 Taiko 回放修正：自定义画面的评级改照 osu!stable 算（有 miss 就不会是 S，开 HD／FL 时 S 变银色）；休息时间不再跳出 pass／fail 的 X 图标；有开 ScoreV2 的成绩会显示 V2 图标。",
+                en: "🥁 Taiko replay fixes: the custom view’s grade now follows osu!stable (any miss rules out S; with HD / FL the S turns silver); breaks no longer flash the pass / fail X; plays with ScoreV2 show the V2 icon.",
+                ja: "🥁 Taiko リプレイの修正：カスタム画面のランクを osu!stable と同じ計算に（ミスがあると S にならず、HD／FL では S が銀色）。休憩中に pass／fail の X が出なくなり、ScoreV2 のプレイには V2 アイコンが表示されます。",
+                ko: "🥁 Taiko 리플레이 수정: 커스텀 화면의 랭크가 osu!stable과 같이 계산돼요(미스가 있으면 S가 아니고, HD／FL이면 S가 은색). 휴식 구간에 pass／fail X가 더 이상 뜨지 않고, ScoreV2 플레이에는 V2 아이콘이 나와요.",
+                de: "🥁 Taiko-Replay-Korrekturen: Der Rang in der eigenen Ansicht folgt jetzt osu!stable (jeder Miss verhindert S; mit HD / FL wird S silbern); in Pausen blinkt kein Pass/Fail-X mehr; Plays mit ScoreV2 zeigen das V2-Symbol.",
+                es: "🥁 Arreglos en repeticiones de Taiko: el rango de la vista personalizada sigue ahora a osu!stable (cualquier fallo impide la S; con HD / FL la S es plateada); en los descansos ya no aparece la X de pass / fail; las partidas con ScoreV2 muestran el icono V2.",
+                fr: "🥁 Corrections des replays Taiko : le rang de la vue personnalisée suit maintenant osu!stable (un seul miss empêche le S ; avec HD / FL le S devient argenté) ; les pauses n’affichent plus le X de pass / fail ; les parties en ScoreV2 montrent l’icône V2.",
+                ru: "🥁 Исправления повторов Taiko: ранг в своём виде теперь считается как в osu!stable (любой промах исключает S; с HD / FL S становится серебряным); в перерывах больше не появляется X pass / fail; у игр со ScoreV2 видна иконка V2.",
+                pl: "🥁 Poprawki powtórek Taiko: ranga w widoku własnym liczy się teraz jak w osu!stable (każdy miss wyklucza S; z HD / FL S jest srebrne); w przerwach nie pojawia się już X pass / fail; gry ze ScoreV2 pokazują ikonę V2.",
+            },
+            {
+                zh: "🔊 音量滑桿改成照耳朵的感覺：拉到中間大約是耳機音量的中間，新訪客的預設也小聲一點（收藏的播放預覽、重播、開場音效、年度回顧都一樣）。你原本調好的音量不會變。",
+                'zh-Hans': "🔊 音量滑杆改成照耳朵的感觉：拉到中间大约是耳机音量的中间，新访客的默认也小声一点（收藏的播放预览、回放、开场音效、年度回顾都一样）。你原本调好的音量不会变。",
+                en: "🔊 Volume sliders now follow how loud things sound: the middle is about the middle of your headphone volume, and the default for new visitors is quieter (collection previews, replays, the intro sound and the year recap). Volumes you already set stay as loud as before.",
+                ja: "🔊 音量スライダーを耳の感じ方に合わせました：真ん中がだいたいヘッドホン音量の真ん中になり、初めての人の初期値も小さめに（コレクションの試聴、リプレイ、イントロ音、年間まとめ）。すでに調整した音量はそのままです。",
+                ko: "🔊 음량 슬라이더가 귀로 듣는 느낌에 맞춰졌어요: 가운데가 대략 헤드폰 음량의 가운데이고, 처음 온 방문자의 기본값도 더 작아요(컬렉션 미리듣기, 리플레이, 인트로 소리, 연간 결산). 이미 맞춰 둔 음량은 그대로예요.",
+                de: "🔊 Lautstärkeregler folgen jetzt dem Gehör: Die Mitte entspricht etwa der Mitte deiner Kopfhörerlautstärke, und für neue Besucher ist es standardmäßig leiser (Vorschau in der Sammlung, Replays, Intro-Sound, Jahresrückblick). Bereits eingestellte Lautstärken bleiben gleich laut.",
+                es: "🔊 Los controles de volumen siguen ahora al oído: el centro equivale más o menos al centro del volumen de tus auriculares, y por defecto suena más bajo para quien llega por primera vez (vistas previas de la colección, repeticiones, sonido de entrada y resumen del año). El volumen que ya ajustaste suena igual que antes.",
+                fr: "🔊 Les curseurs de volume suivent maintenant l’oreille : le milieu correspond à peu près au milieu du volume de ton casque, et le réglage par défaut est plus bas pour les nouveaux visiteurs (aperçus de la collection, replays, son d’intro, bilan de l’année). Les volumes déjà réglés restent aussi forts qu’avant.",
+                ru: "🔊 Ползунки громкости теперь следуют слуху: середина примерно как середина громкости наушников, а по умолчанию для новых посетителей тише (превью в коллекции, повторы, звук заставки, итоги года). Уже настроенная громкость звучит как раньше.",
+                pl: "🔊 Suwaki głośności idą teraz za słuchem: środek to mniej więcej środek głośności słuchawek, a domyślnie dla nowych odwiedzających jest ciszej (podgląd w kolekcji, powtórki, dźwięk intro, podsumowanie roku). Ustawiona już głośność brzmi tak jak wcześniej.",
+            },
+            {
+                zh: "🇷🇺 俄文：星數改用玩家常說的「старрейт」，收藏統計的幾個說法也改得更自然（感謝俄國玩家的建議）。",
+                'zh-Hans': "🇷🇺 俄文：星数改用玩家常说的「старрейт」，收藏统计的几个说法也改得更自然（感谢俄国玩家的建议）。",
+                en: "🇷🇺 Russian: star rating now uses “старрейт” as players say it, and a few collection-stats labels read more naturally (thanks to a Russian player’s suggestions).",
+                ja: "🇷🇺 ロシア語：難易度の星をプレイヤーがよく使う「старрейт」に変更し、コレクション統計の表現もより自然に（ロシアのプレイヤーの提案に感謝）。",
+                ko: "🇷🇺 러시아어: 스타 레이팅을 플레이어들이 쓰는 「старрейт」로 바꾸고, 컬렉션 통계의 몇몇 표현도 더 자연스럽게 고쳤어요(러시아 플레이어의 제안 감사해요).",
+                de: "🇷🇺 Russisch: Die Sternebewertung heißt jetzt „старрейт“, wie Spieler es sagen, und einige Texte der Sammlungsstatistik klingen natürlicher (danke an einen russischen Spieler für die Vorschläge).",
+                es: "🇷🇺 Ruso: la dificultad en estrellas ahora usa «старрейт», como dicen los jugadores, y algunas etiquetas de las estadísticas de la colección suenan más naturales (gracias a las sugerencias de un jugador ruso).",
+                fr: "🇷🇺 Russe : la difficulté en étoiles utilise maintenant « старрейт », comme disent les joueurs, et quelques libellés des statistiques de la collection sont plus naturels (merci aux suggestions d’un joueur russe).",
+                ru: "🇷🇺 Русский: звёзды сложности теперь называются «старрейт», как говорят игроки, а несколько подписей в статистике коллекции звучат естественнее (спасибо русскому игроку за подсказки).",
+                pl: "🇷🇺 Rosyjski: gwiazdki trudności nazywają się teraz „старрейт”, jak mówią gracze, a kilka etykiet w statystykach kolekcji brzmi naturalniej (dzięki za sugestie rosyjskiego gracza).",
+            },
+        ],
+    },
+    {
         date: '2026-12-14',
         kind: 'bot',
         items: [
