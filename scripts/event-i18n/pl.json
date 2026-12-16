@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "7d0b189578",
+  "cols": "f6cb969b82",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -56,7 +56,7 @@
   "sub": "osu!, Taiko, Catch i Mania to osobne konkursy; możesz zapisać się do kilku",
   "cols": [
    "<div class=\"ev-col\"><h3>🗓️ Jak to przebiega</h3><ol>",
-   "            <li><b>Zapisy</b>: zaloguj się kontem osu! i wybierz tryby. Grupa zależy od twojej <b>oficjalnej rangi osu!</b> w danym trybie w chwili zapisu (rangi z Akatsuki i Mamestagram się nie liczą): osu! / Mania 1–4 cyfry albo 5–7 cyfr; Taiko / Catch 1–3 cyfry albo 4–7 cyfr (sprawdzamy za ciebie; bez rangi trafiasz do 5–7 cyfr (Taiko / Catch: 4–7 cyfr), a okno zapisu najpierw ci to powie). <b>Zapisy trwają do końca rundy 1 ({SIGNUP_END}, 23:59 UTC)</b>, nie dłużej; spóźnieni gracze trafiają do grupy według rangi w chwili zapisu, a opuszczone rundy liczą się jako 0. Jeśli w chwili startu w grupie jest mniej niż 3 graczy, grają oni pool drugiej grupy przez cały sezon i są z nią klasyfikowani (tak samo gracze, którzy dołączą później).</li>",
+   "            <li><b>Zapisy</b>: zaloguj się kontem osu! i wybierz tryby. Grupa zależy od twojej <b>oficjalnej rangi osu!</b> w danym trybie w chwili zapisu (rangi z Akatsuki i Mamestagram się nie liczą): osu! / Mania 1–4 cyfry albo 5–7 cyfr; Taiko / Catch 1–3 cyfry albo 4–7 cyfr (sprawdzamy za ciebie; bez rangi trafiasz do 5–7 cyfr (Taiko / Catch: 4–7 cyfr), a okno zapisu najpierw ci to powie). <b>Zapisy trwają do końca rundy 1 ({SIGNUP_END}, 23:59 UTC)</b>, nie dłużej; spóźnieni gracze trafiają do grupy według rangi w chwili zapisu, a opuszczone rundy liczą się jako 0. Jeśli w chwili startu w grupie jest mniej niż 3 graczy, grają oni pool drugiej grupy przez cały sezon i są z nią klasyfikowani (tak samo gracze, którzy dołączą później). Grupy ustala się na starcie wydarzenia: nawet jeśli późniejsze zapisy dobiją grupę do 3 osób, nie zostanie znowu rozdzielona.</li>",
    "            <li><b>Nie trzeba dołączać do serwera Discord</b>: zapisz się na stronie i jesteś w grze; wszystko oddasz na stronie albo w aplikacji.</li>",
    "            <li><b>7 rund</b>: Rozgrzewka → 1/16 finału → 1/8 finału → Ćwierćfinały → Półfinały → Finały → Wielki Finał. Nazwy oznaczają tylko, że każda runda jest trudniejsza od poprzedniej: mapy pochodzą z tego samego etapu prawdziwych turniejów. Nikt nie odpada; wszyscy grają wszystkie 7.</li>",
    "            <li><b>3 dni na rundę</b>: start 1. dnia o 00:00 UTC, koniec 3. dnia o 23:59 UTC, a następna runda rusza od razu.</li>",
