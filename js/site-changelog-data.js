@@ -8,6 +8,23 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-16',
+        items: [
+            {
+                zh: "🏁 伺服器活動說明補充：分組在活動開始時就定好，之後報名的人就算湊滿 3 人也不會再分回兩組；「計分方式」多了「不算分的部分」：osu! 的 spinner 只照轉的圈數算一次判定、多轉的加分不算，Taiko 的連打和轉鼓、Catch 的香蕉都不算分。",
+                'zh-Hans': "🏁 服务器活动说明补充：分组在活动开始时就定好，之后报名的人就算凑满 3 人也不会再分回两组；「计分方式」多了「不算分的部分」：osu! 的 spinner 只照转的圈数算一次判定、多转的加分不算，Taiko 的连打和转鼓、Catch 的香蕉都不算分。",
+                en: "🏁 Server event rules, clarified: groups are settled when the event starts, so later sign-ups never split a merged group back out; “How scoring works” now lists what doesn’t count: an osu! spinner is judged once by its turns with no extra-spin bonus, and Taiko drumrolls and swells and Catch bananas add nothing.",
+                ja: "🏁 サーバーイベントの説明を追加：グループは開始時点で確定し、あとから登録した人で 3 人に達しても 2 つに戻りません。「スコアの計算」に計算に入らないものを追加：osu! のスピナーは回転数で 1 回判定するだけで余分な回転のボーナスはなし、Taiko の連打と風船、Catch のバナナは計算に入りません。",
+                ko: "🏁 서버 이벤트 설명 보충: 조는 이벤트 시작 때 정해지고, 나중에 신청한 사람으로 3명이 채워져도 다시 두 조로 나뉘지 않아요. 「점수 계산」에 점수에 들어가지 않는 것을 추가했어요: osu! 스피너는 돌린 바퀴 수로 한 번만 판정하고 추가 회전 보너스는 없으며, Taiko의 연타와 풍선, Catch의 바나나는 점수에 들어가지 않아요.",
+                de: "🏁 Server-Event-Regeln ergänzt: Die Gruppen stehen mit dem Start fest, spätere Anmeldungen trennen eine zusammengelegte Gruppe nie wieder; „Wertung“ nennt jetzt, was nicht zählt: Ein osu!-Spinner wird einmal nach den Umdrehungen gewertet, ohne Bonus fürs Weiterdrehen, und Taiko-Trommelwirbel und Swells sowie Catch-Bananen zählen nicht.",
+                es: "🏁 Reglas del evento del servidor aclaradas: los grupos quedan fijados al empezar, así que las inscripciones posteriores nunca vuelven a separar un grupo unido; «Puntuación» indica ahora lo que no cuenta: un spinner de osu! se juzga una vez por sus vueltas, sin bonificación por girar de más, y los redobles y swells de Taiko y los plátanos de Catch no suman.",
+                fr: "🏁 Règles de l’événement du serveur précisées : les groupes sont fixés au début, donc les inscriptions tardives ne séparent jamais à nouveau un groupe fusionné ; « Calcul du score » indique maintenant ce qui ne compte pas : un spinner osu! est jugé une fois selon ses tours, sans bonus pour les tours en plus, et les roulements et swells de Taiko ainsi que les bananes de Catch ne rapportent rien.",
+                ru: "🏁 Правила события сервера уточнены: группы фиксируются при старте, поэтому поздние регистрации не разделяют объединённую группу обратно; в «Подсчёте очков» теперь указано, что не считается: спиннер в osu! оценивается один раз по оборотам, без бонуса за лишние обороты, а барабанная дробь и свеллы в Taiko и бананы в Catch ничего не дают.",
+                pl: "🏁 Doprecyzowane zasady wydarzenia serwera: grupy ustala się na starcie, więc późniejsze zapisy nigdy nie rozdzielą połączonej grupy; „Punktacja” wymienia teraz, co się nie liczy: spinner w osu! jest oceniany raz po obrotach, bez bonusu za dodatkowe obroty, a werble i swelle w Taiko oraz banany w Catch nic nie dają.",
+            },
+        ],
+    },
+    {
         date: '2026-12-15',
         items: [
             {
