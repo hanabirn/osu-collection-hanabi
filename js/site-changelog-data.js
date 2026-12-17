@@ -8,6 +8,23 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-17',
+        items: [
+            {
+                zh: "🍎 重播修正：譜面更新過的話，重播和活動頁改用 osu! 官方現在的版本判定（之前可能拿到舊版，SS 的 Catch 重播會被判成很多 miss）；Catch 的小水滴和剛好擦過接盤邊緣的水果，判定也和遊戲一樣了。",
+                'zh-Hans': "🍎 回放修正：谱面更新过的话，回放和活动页改用 osu! 官方现在的版本判定（之前可能拿到旧版，SS 的 Catch 回放会被判成很多 miss）；Catch 的小水滴和刚好擦过接盘边缘的水果，判定也和游戏一样了。",
+                en: "🍎 Replay fix: when a map has been updated, replays and the event page now judge with the version osu! has now (an old copy could turn an SS Catch replay into lots of misses); Catch tiny droplets and fruit caught right at the plate’s edge now judge the same as in the game.",
+                ja: "🍎 リプレイの修正：譜面が更新されている場合、リプレイとイベントページは osu! 公式の現在のバージョンで判定するように（古い版を使うと SS の Catch リプレイが大量のミスになることがありました）。Catch の小さい雫と、キャッチャーの端ぎりぎりで取ったフルーツの判定もゲームと同じになりました。",
+                ko: "🍎 리플레이 수정: 맵이 업데이트된 경우 리플레이와 이벤트 페이지가 osu! 공식의 현재 버전으로 판정해요(예전 버전을 쓰면 SS인 Catch 리플레이가 미스투성이가 될 수 있었어요). Catch의 작은 물방울과 캐처 가장자리에 아슬아슬하게 잡은 과일도 게임과 같게 판정돼요.",
+                de: "🍎 Replay-Korrektur: Wurde eine Map aktualisiert, werten Replays und die Event-Seite jetzt mit der aktuellen Version von osu! (eine alte Kopie konnte aus einem SS in Catch viele Misses machen); winzige Tropfen in Catch und Früchte ganz am Rand des Fängers werden jetzt wie im Spiel gewertet.",
+                es: "🍎 Arreglo de repeticiones: si un mapa se actualizó, las repeticiones y la página del evento juzgan ahora con la versión actual de osu! (una copia vieja podía convertir un SS de Catch en muchos fallos); las gotitas de Catch y la fruta atrapada justo en el borde del recolector se juzgan ahora igual que en el juego.",
+                fr: "🍎 Correction des replays : quand une map a été mise à jour, les replays et la page de l’événement jugent maintenant avec la version actuelle d’osu! (une vieille copie pouvait transformer un SS en Catch en plein de misses) ; les petites gouttes en Catch et les fruits attrapés tout au bord du catcher sont maintenant jugés comme dans le jeu.",
+                ru: "🍎 Исправление повторов: если карта обновлялась, повторы и страница события теперь судят по текущей версии osu! (старая копия могла превратить SS в Catch в кучу промахов); крошечные капли в Catch и фрукты, пойманные самым краем ловца, теперь засчитываются как в игре.",
+                pl: "🍎 Poprawka powtórek: gdy mapa była aktualizowana, powtórki i strona wydarzenia oceniają teraz według obecnej wersji z osu! (stara kopia mogła zrobić z SS w Catch mnóstwo missów); małe kropelki w Catch i owoce złapane na samej krawędzi łapacza są teraz oceniane jak w grze.",
+            },
+        ],
+    },
+    {
         date: '2026-12-16',
         items: [
             {
