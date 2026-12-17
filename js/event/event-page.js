@@ -1289,8 +1289,18 @@
     async function scoreLocally(buf, pick) {
         await loadEngine();
         const replay = window.replayFormats.parseOsr(buf);
-        const res = await fetch(`https://osu.direct/api/osu/${encodeURIComponent(pick.id)}`);
-        const text = res.ok ? await res.text() : '';
+        // the map as osu! has it now when it is the version the replay was played on (the mirror can hold an
+        // older version of an updated map); else the mirror's copy (netlify/functions/osu-file.js)
+        let text = '';
+        try {
+            const r = await fetch(`/.netlify/functions/osu-file?b=${encodeURIComponent(pick.id)}`);
+            const j = r.ok ? await r.json() : null;
+            if (j && j.text && String(j.md5).toLowerCase() === String(replay.beatmapMd5 || '').toLowerCase()) text = j.text;
+        } catch { /* the mirror below */ }
+        if (!text) {
+            const res = await fetch(`https://osu.direct/api/osu/${encodeURIComponent(pick.id)}`);
+            text = res.ok ? await res.text() : '';
+        }
         if (!text.includes('[HitObjects]')) throw new Error(L('下載不到這張圖的 .osu 檔', 'Could not download this map\u0027s .osu file'));
         const map = window.replayFormats.parseOsuFile(text);
         return { replay, r: window.eventScore.eventScoreOf(map, replay, pick && pick.slot) };

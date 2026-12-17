@@ -115,7 +115,8 @@
                 let last = null;
                 for (const e of sliderEvents(o.time, spanDuration, velocity, tickDistance, path.distance, o.slides)) {
                     if (last) {
-                        const since = e.time - last.time;
+                        // lazer: (int)e.Time - (int)lastEvent.Time, the tiny droplets' spacing from whole ms
+                        const since = Math.trunc(e.time) - Math.trunc(last.time);
                         if (since > 80) {
                             let step = since;
                             while (step > 100) step /= 2;
@@ -284,7 +285,24 @@
         let combo = 0, best = 0, hit = 0, total = 0, lMiss = 0, rMiss = 0;
         for (const o of flat) {
             const c = catcherAt(o.time);
-            o.caught = Math.abs(o.ex - c.x) <= catchWidth / 2;
+            o.edge = Math.abs(o.ex - c.x) - catchWidth / 2; // > 0: how far outside the plate
+            o.caught = o.edge <= 0;
+        }
+        /* A replay keeps the catcher only every few ms, with whole-ms times (lazer's export rounds them), so an
+           object the game caught by a hair can come out a fraction of a pixel outside here (2026-12-17: one tiny
+           droplet 0.46 px out in an SS). Where the game's own counts say more were caught, the misses closest to
+           the plate edge, within EDGE px, are counted as caught, never more than the difference. */
+        const EDGE = 2;
+        const settle = (kinds, gameMissed) => {
+            if (!(gameMissed >= 0)) return;
+            const missed = flat.filter((o) => kinds.includes(o.kind) && !o.caught);
+            const extra = missed.length - gameMissed;
+            if (extra <= 0) return;
+            missed.filter((o) => o.edge <= EDGE).sort((x, y) => x.edge - y.edge).slice(0, extra).forEach((o) => { o.caught = true; o.settled = true; });
+        };
+        settle(['tiny'], replay.nKatu);
+        settle(['fruit', 'droplet'], replay.nMiss);
+        for (const o of flat) {
             if (o.kind === 'banana') { if (o.caught) counts.BANANA++; }
             else if (o.kind === 'tiny') { counts[o.caught ? 'TINY' : 'TINYMISS']++; total++; if (o.caught) hit++; }
             else {

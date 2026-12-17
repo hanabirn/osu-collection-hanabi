@@ -418,6 +418,13 @@
                 }
             } else {
                 showStatus(steps, 2);
+                // the difficulty as osu! has it now, when that is the version the replay was played on: the
+                // set from osu.direct can still hold an older version of a map updated since (2026-12-17: an SS
+                // catch replay judged with the old map showed 136 misses); netlify/functions/osu-file.js
+                const official = fetch(`/.netlify/functions/osu-file?b=${encodeURIComponent(bm.beatmap_id)}`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((j) => (j && j.md5 && j.text && String(j.md5).toLowerCase() === String(replay.beatmapMd5 || '').toLowerCase() ? j.text : null))
+                    .catch(() => null);
                 const osz = await fetchWithProgress(`https://osu.direct/api/d/${encodeURIComponent(bm.beatmapset_id)}`, (got, total) => {
                     showStatus(steps, 2, total ? `${(got / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : `${(got / 1048576).toFixed(1)} MB`);
                 });
@@ -426,6 +433,18 @@
                 for (const e of zip.entries.filter((x) => /\.osu$/i.test(x.name))) {
                     const m = F.parseOsuFile(new TextDecoder().decode(await zip.read(e)));
                     if (String(m.metadata.BeatmapID) === String(bm.beatmap_id) || m.metadata.Version === bm.version) { map = m; break; }
+                }
+                const fresh = await official;
+                if (fresh) {
+                    const m = F.parseOsuFile(fresh);
+                    // the objects and timing from the official file; music, background and video from the set,
+                    // under the old file's names when the update renamed them (the set's copy is the old one)
+                    if (map) {
+                        if (!zip.byName(m.audio)) m.audio = map.audio;
+                        if (!(m.background && zip.byName(m.background))) m.background = map.background;
+                        if (!(m.video && zip.byName(m.video.file))) m.video = map.video;
+                    }
+                    map = m;
                 }
             }
             if (!map) throw new Error(L('譜面組裡找不到這個難度'));
