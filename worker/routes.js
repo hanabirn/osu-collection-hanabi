@@ -1,5 +1,5 @@
 /* 自動產生，請勿手動編輯 —— 改用 `node scripts/gen-worker-routes.mjs`。
- * 端點數: 80
+ * 端點數: 81
  * 排除: 排程 4 個（階段 4 改走 scheduled handler）、
  *       Discord 0 個（延後）、死程式碼 1 個
  */
@@ -54,6 +54,7 @@ const ROUTES = {
     "osu-beatmapset": adapt(require('../netlify/functions/osu-beatmapset').handler),
     "osu-callback": adapt(require('../netlify/functions/osu-callback').handler),
     "osu-cover": adapt(require('../netlify/functions/osu-cover').handler),
+    "osu-file": adapt(require('../netlify/functions/osu-file').handler),
     "osu-login": adapt(require('../netlify/functions/osu-login').handler),
     "osu-news": adapt(require('../netlify/functions/osu-news').handler),
     "osu-pp": adapt(require('../netlify/functions/osu-pp').handler),
