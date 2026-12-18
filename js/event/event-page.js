@@ -980,13 +980,13 @@
        mode. Parts: combo part (out of 700,000), accuracy part (out of 300,000), times the mod multiplier. */
     function examplesBlock() {
         const X = [
-            ['osu!', 'NM', 'Kakushigoto [Insane]', '', 88.28, 221826, 86278, '1.00', 308104, 294163,
+            ['osu!', 'NM', 'Kakushigoto [Insane]', '', 88.21, 221826, 85604, '1.00', 307430, 294163,
                 ['活動照 ScoreV2 算，跟遊戲很接近', 'The event follows ScoreV2, so it is close to the game']],
-            ['Taiko', 'HR', "Dragons [MM's Taiko]", '', 90.29, 303977, 180022, '1.10', 532399, 728711,
+            ['Taiko', 'HR', "Dragons [MM's Taiko]", '', 90.19, 303629, 179027, '1.10', 530921, 728711,
                 ['遊戲的 Taiko 分數很看重 combo；活動的 combo 算得比較寬鬆，準確率用 5 次方', 'The game&#39;s taiko score leans hard on combo; the event counts combo more gently, accuracy to the 5th power']],
-            ['Catch', 'DT', 'Million of Bravery [Platter]', '', 99.39, 574059, 298172, '1.20', 1046677, 929446,
+            ['Catch', 'DT', 'Million of Bravery [Platter]', '', 99.33, 574059, 297989, '1.20', 1046457, 929446,
                 ['DT ×1.20，所以超過 100 萬', 'DT ×1.20, so it goes past a million']],
-            ['Mania', 'LN', 'FREE [[4K] Euphoric [edit]]', '', 99.35, 635367, 298035, '1.00', 933402, 974404,
+            ['Mania', 'LN', 'FREE [[4K] Euphoric [edit]]', '', 99.35, 635407, 298035, '1.00', 933442, 974404,
                 ['遊戲的 Mania 分數幾乎只看準確率；活動是 combo 70%＋準確率 30%', 'The game&#39;s mania score is almost all accuracy; the event is 70% combo + 30% accuracy']],
         ];
         const rows = X.map(([mode, slot, map, , acc, cp, ap, mult, ev, game, why]) => `<tr><td><b>${mode}</b> <span class="ev-slot ${slot}">${slot}</span> ${esc(map)}</td>
@@ -1003,7 +1003,7 @@
     const INFO_ZH = {
         sub: 'osu!、Taiko、Catch、Mania 四個模式各自比，可以同時報名好幾個模式',
         cols: `<div class="ev-col"><h3>🗓️ 流程</h3><ol>
-            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的<b>官方 osu! 排名</b>分組（Akatsuki、Mamestagram 的排名不算）：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名到第一輪結束（{SIGNUP_END} 23:59 UTC）為止</b>，之後不能再報名；晚報名的人照報名當下的排名分組，錯過的輪次算 0 分。活動開始時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名（之後才報名的人也一樣）。分組在活動開始時就定好：之後報名的人就算湊滿 3 人，也不會再分回兩組。</li>
+            <li><b>報名</b>：用 osu! 帳號登入，選要參加的模式。照報名當下那個模式的<b>官方 osu! 排名</b>分組（Akatsuki、Mamestagram 的排名不算）：osu!／Mania 是 1–4 位數、5–7 位數；Taiko／Catch 是 1–3 位數、4–7 位數（網站會自動查；查不到排名的話分到 5–7 位數組（Taiko／Catch 是 4–7 位數組），報名時會先告訴你）。<b>報名到第一輪結束（{SIGNUP_END} 23:59 UTC）為止</b>，之後不能再報名；晚報名的人照報名當下的排名分組，錯過的輪次算 0 分。活動開始時如果某一組報名不到 3 人，這一組的玩家整場改打另一組的圖池、跟另一組一起排名（之後才報名的人也一樣）。分組在活動開始時就定好：之後報名湊滿 3 人也不會自動分回兩組，但站長可以視情況讓這一組改回打自己的圖池、自己排名（第一季的 Taiko 1–3 位數組就是這樣）。</li>
             <li><b>不用加入 Discord 伺服器</b>：在網站報名就能參加，交成績也可以全部在網站或 App 完成。</li>
             <li><b>7 輪</b>：熱身輪（Warmup）→ 32 強（RO32）→ 16 強（RO16）→ 8 強（QF）→ 4 強（SF）→ 決賽（F）→ 總決賽（GF）。名字代表難度一輪比一輪高，圖從真實比賽同一輪的圖池抽；不淘汰，每個人 7 輪都能打。</li>
             <li><b>每輪 3 天</b>：第一天 00:00（UTC）開放，第三天 23:59（UTC）截止，下一輪接著開始。</li>
@@ -1050,7 +1050,7 @@
     const INFO_EN = {
         sub: 'osu!, Taiko, Catch and Mania are separate contests; you can sign up for several',
         cols: `<div class="ev-col"><h3>🗓️ How it runs</h3><ol>
-            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your <b>official osu! rank</b> in that mode when you sign up (Akatsuki and Mamestagram ranks do not count): osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up is open until round 1 ends ({SIGNUP_END}, 23:59 UTC)</b>, not after; late players are grouped by their rank when they sign up, and rounds they missed count as 0. If a group has fewer than 3 players when the event starts, they play the other group\u0027s pool all season and are ranked with it (so do players who join later). Groups are settled when the event starts: even if later sign-ups bring a group up to 3, it is not split back out.</li>
+            <li><b>Sign up</b>: sign in with your osu! account and pick your modes. Your group follows your <b>official osu! rank</b> in that mode when you sign up (Akatsuki and Mamestagram ranks do not count): osu! / Mania 1–4 digit or 5–7 digit; Taiko / Catch 1–3 digit or 4–7 digit (looked up for you; with no rank you go in 5–7 digit (Taiko / Catch: 4–7 digit), and the sign-up box tells you first). <b>Sign-up is open until round 1 ends ({SIGNUP_END}, 23:59 UTC)</b>, not after; late players are grouped by their rank when they sign up, and rounds they missed count as 0. If a group has fewer than 3 players when the event starts, they play the other group\u0027s pool all season and are ranked with it (so do players who join later). Groups are settled when the event starts: later sign-ups that bring a group up to 3 don&#39;t split it back out by themselves, but the owner may let that group go back to its own pool and ranking (as with season 1&#39;s taiko 1–3 digit group).</li>
             <li><b>No need to join the Discord server</b>: sign up on the website and you are in; you can hand in everything on the website or in the app.</li>
             <li><b>7 rounds</b>: Warmup → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Finals → Grand Finals. The names only mean each round is harder than the last: maps come from the same stage of real tournaments. Nobody is knocked out; everyone plays all 7.</li>
             <li><b>3 days a round</b>: opens on day 1 at 00:00 UTC, closes on day 3 at 23:59 UTC, and the next round starts right away.</li>
