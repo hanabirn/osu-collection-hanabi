@@ -11,6 +11,18 @@ const SITE_CHANGELOG = [
         date: '2026-12-18',
         items: [
             {
+                zh: "🔗 分享連結的預覽圖會從歌曲中段隨機挑一個音符多的畫面（不會再停在 0:00 的空畫面），左上的模式圖示也放大了。",
+                'zh-Hans': "🔗 分享链接的预览图会从歌曲中段随机挑一个音符多的画面（不会再停在 0:00 的空画面），左上的模式图标也放大了。",
+                en: "🔗 A share link's preview picture now shows a random busy moment from the middle of the song (no more empty 0:00 frame), and the mode icon at the top left is bigger.",
+                ja: "🔗 共有リンクのプレビュー画像は、曲の中盤からノーツの多い場面をランダムに選ぶようになりました（0:00 の何もない画面にはなりません）。左上のモードアイコンも大きくなりました。",
+                ko: "🔗 공유 링크의 미리보기 그림이 곡 중반에서 노트가 많은 장면을 무작위로 골라요(0:00의 빈 화면이 나오지 않아요). 왼쪽 위 모드 아이콘도 커졌어요.",
+                de: "🔗 Das Vorschaubild eines Teilen-Links zeigt jetzt einen zufälligen, vollen Moment aus der Mitte des Songs (kein leeres Bild bei 0:00 mehr), und das Modus-Symbol oben links ist größer.",
+                es: "🔗 La imagen de vista previa de un enlace compartido muestra ahora un momento al azar con muchas notas de la mitad de la canción (ya no el cuadro vacío de 0:00), y el icono del modo arriba a la izquierda es más grande.",
+                fr: "🔗 L’image d’aperçu d’un lien partagé montre maintenant un moment chargé pris au hasard au milieu de la chanson (plus d’image vide à 0:00), et l’icône du mode en haut à gauche est plus grande.",
+                ru: "🔗 Картинка превью ссылки теперь берёт случайный насыщенный момент из середины песни (больше не пустой кадр на 0:00), а значок режима слева вверху стал крупнее.",
+                pl: "🔗 Obraz podglądu udostępnionego linku pokazuje teraz losowy, pełen nut moment ze środka utworu (już nie pusta klatka z 0:00), a ikona trybu w lewym górnym rogu jest większa.",
+            },
+            {
                 zh: "🎵 伺服器活動的圖池：每張圖左邊多了 ▶ 可以直接試聽（右下角會出現播放器），點圖名會開 osu! 官網的圖譜頁；德文、俄文、波蘭文等比較長的語言，「下載」和「在 osu! 開啟」按鈕不會再超出框外。",
                 'zh-Hans': "🎵 服务器活动的图池：每张图左边多了 ▶ 可以直接试听（右下角会出现播放器），点图名会开 osu! 官网的谱面页；德文、俄文、波兰文等比较长的语言，「下载」和「在 osu! 打开」按钮不会再超出框外。",
                 en: "🎵 Server event pool: each map now has a ▶ to preview its song (the player shows bottom right), and clicking a map's name opens its osu! page; in longer languages such as German, Russian and Polish the “Download” and “Open in osu!” buttons no longer spill over.",
