@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-19',
         items: [
             {
+                zh: "🏆 活動計分修正：用 osu!lazer 打的 osu! 重播，滑條現在照 lazer 自己的規則判定（滑條頭晚按時，游標在較大的跟隨圈內就算開始跟著；滑條尾在結束前 36 毫秒內有跟到就算），跟遊戲算出來的一樣了。",
+                'zh-Hans': "🏆 活动计分修正：用 osu!lazer 打的 osu! 回放，滑条现在照 lazer 自己的规则判定（滑条头晚按时，光标在较大的跟随圈内就算开始跟着；滑条尾在结束前 36 毫秒内有跟到就算），跟游戏算出来的一样了。",
+                en: "🏆 Event scoring fix: osu! replays played on osu!lazer now judge sliders by lazer's own rules (a slider head hit late starts tracking anywhere in the larger follow circle; a slider end counts if it is tracked at any point in its last 36 ms), so they match the game.",
+                ja: "🏆 イベントの採点修正：osu!lazer でプレイした osu! のリプレイは、スライダーを lazer 自身のルールで判定するように（スライダーの頭を遅れて押したときは大きいフォローサークル内ならトラッキング開始、スライダーの終わりは最後の 36 ms のどこかでトラッキングしていればヒット）。ゲームの結果と一致します。",
+                ko: "🏆 이벤트 채점 수정: osu!lazer로 플레이한 osu! 리플레이는 이제 슬라이더를 lazer 자체 규칙으로 판정해요(슬라이더 머리를 늦게 눌러도 큰 팔로우 서클 안이면 추적 시작, 슬라이더 끝은 마지막 36ms 중 한 번이라도 추적하면 인정). 게임 결과와 같아졌어요.",
+                de: "🏆 Event-Wertung korrigiert: osu!-Replays aus osu!lazer werten Slider jetzt nach lazers eigenen Regeln (ein spät getroffener Slider-Kopf startet das Tracking im größeren Follow-Kreis; ein Slider-Ende zählt, wenn es in den letzten 36 ms irgendwann getrackt wird) – so wie das Spiel.",
+                es: "🏆 Corrección de puntuación del evento: las repeticiones de osu! jugadas en osu!lazer juzgan ahora los sliders con las reglas de lazer (una cabeza de slider pulsada tarde empieza a seguirse en el círculo de seguimiento grande; el final cuenta si se sigue en algún momento de sus últimos 36 ms), igual que el juego.",
+                fr: "🏆 Correction du score de l’événement : les replays osu! joués sur osu!lazer jugent maintenant les sliders selon les règles de lazer (une tête de slider tapée en retard commence le suivi dans le grand cercle de suivi ; la fin compte si elle est suivie à un moment de ses 36 dernières ms), comme le jeu.",
+                ru: "🏆 Исправлен подсчёт ивента: в повторах osu!, сыгранных в osu!lazer, слайдеры теперь судятся по правилам lazer (если голова слайдера нажата поздно, слежение начинается в большом круге следования; конец засчитывается, если слайдер вели в любой момент последних 36 мс) — как в игре.",
+                pl: "🏆 Poprawka punktacji wydarzenia: powtórki osu! z osu!lazer oceniają teraz slidery według zasad lazera (spóźnione trafienie głowy slidera zaczyna śledzenie w większym kole śledzenia; koniec liczy się, jeśli był śledzony w dowolnej chwili ostatnich 36 ms) — tak jak gra.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-19',
+        items: [
+            {
                 zh: "🏆 活動圖池調整（依玩家回饋）：第 2～7 輪改成照比賽的同一階段抽（32 強的圖給第 2 輪、16 強給第 3 輪…），不夠時只從更早的階段補，不會再出現後面階段的難圖。Mania 5–7 位數組加入 Newcomers Mania World Cup 2025／2026 和 The Aphelion 2026 這些 5 位數以上玩家的比賽；它的熱身輪 SV 從 Focus（4DM 4 強的圖）換成 will u [Stage 1: Nuh uh]，之前交的 Focus 成績不再計分，請重打新的這張。",
                 'zh-Hans': "🏆 活动图池调整（依玩家反馈）：第 2～7 轮改成照比赛的同一阶段抽（32 强的图给第 2 轮、16 强给第 3 轮…），不够时只从更早的阶段补，不会再出现后面阶段的难图。Mania 5–7 位数组加入 Newcomers Mania World Cup 2025／2026 和 The Aphelion 2026 这些 5 位数以上玩家的比赛；它的热身轮 SV 从 Focus（4DM 4 强的图）换成 will u [Stage 1: Nuh uh]，之前交的 Focus 成绩不再计分，请重打新的这张。",
                 en: "🏆 Event pool update (after player feedback): rounds 2–7 now come from the same tournament stage (Round of 32 maps for round 2, Round of 16 for round 3…); when a stage is short, only earlier stages fill in, so no more late-stage maps early. Mania 5–7 digit now uses tournaments for 5-digit players and above (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), and its Warmup SV map changed from Focus (a 4DM semifinal map) to will u [Stage 1: Nuh uh]: Focus scores no longer count, please play the new map.",
