@@ -50,7 +50,7 @@
   "sub": "e4e0528efb",
   "cols": "6e797aea2c",
   "why": "a3acd48d25",
-  "poolsrc": "e80cc57823"
+  "poolsrc": "d1dd51b592"
  },
  "info": {
   "sub": "osu!, Taiko, Catch i Mania to osobne konkursy; możesz zapisać się do kilku",
@@ -101,8 +101,8 @@
    "            <span style=\"color:var(--text-faint);font-size:12px\">NF w lazerze obcina wynik o połowę, a w stable z V2 nie, więc liczba z gry może różnić się dwukrotnie; wynik wydarzenia za każdym razem jest ten sam. („~” to wyliczenie: lazer bez NF ×2; dla stable ok. ±3%, tyle zmierzyliśmy w trybie osu!. Taiko, Catch i Mania różnią się od stable o ok. 10%.)</span></div>"
   ],
   "poolsrc": [
-   "<div><h4>🎲 Skąd są mapy</h4>Wszystkie były <b>grane w prawdziwych dawnych turniejach</b>: turnieje z osu! wiki z podanym zakresem rang i pule turniejowe zebrane przez społeczność (World Cupy tylko wtedy, gdy brakuje map: są bardzo trudne). Używane są tylko turnieje dla zakresu rang twojej grupy.</div>",
-   "          <div><h4>Jak losowana jest runda</h4>Każdy etap turnieju trafia do rundy o tej samej nazwie (kwalifikacje, RO64 i RO128 liczą się jako Rozgrzewka). Każda kategoria losuje 1 mapę z tej kategorii na tym samym etapie kilku turniejów (HD z ćwierćfinałów pochodzi z map HD ich ćwierćfinałowych pooli), w granicach ±0,5★ od środka rundy. Środek rośnie co rundę, a mapy pochodzą z późniejszych etapów, więc każda runda jest trudniejsza od poprzedniej; ale gwiazdki pojedynczej mapy nie zawsze są wyższe niż w poprzedniej rundzie: mapy jednej kategorii sprawdzają różne umiejętności, a mapa z mniejszą liczbą gwiazdek może być trudniejsza. Żadna mapa się nie powtarza. Cały pool został wylosowany i ustalony przed startem; każda runda jest odkrywana, gdy rusza.</div>",
+   "<div><h4>🎲 Skąd są mapy</h4>Wszystkie były <b>grane w prawdziwych dawnych turniejach</b>: turnieje z osu! wiki z podanym zakresem rang pule turniejowe zebrane przez społeczność i arkusze pooli samych organizatorów (World Cupy tylko wtedy, gdy brakuje map: są bardzo trudne). Używane są tylko turnieje dla zakresu rang twojej grupy.</div>",
+   "          <div><h4>Jak losowana jest runda</h4>Każdy etap turnieju trafia do rundy o tej samej nazwie (kwalifikacje, RO64 i RO128 liczą się jako Rozgrzewka). Każda kategoria losuje 1 mapę z tej kategorii na tym samym etapie kilku turniejów (HD z ćwierćfinałów pochodzi z map HD ich ćwierćfinałowych pooli), w granicach ±0,5★ od środka rundy; gdy na danym etapie brakuje map, uzupełniają je tylko wcześniejsze etapy, nigdy późniejsze. Środek rośnie co rundę, a mapy pochodzą z późniejszych etapów, więc każda runda jest trudniejsza od poprzedniej; ale gwiazdki pojedynczej mapy nie zawsze są wyższe niż w poprzedniej rundzie: mapy jednej kategorii sprawdzają różne umiejętności, a mapa z mniejszą liczbą gwiazdek może być trudniejsza. Żadna mapa się nie powtarza. Cały pool został wylosowany i ustalony przed startem; każda runda jest odkrywana, gdy rusza. (Zmienione 19.12 po opiniach graczy: rundy 2–7 wylosowano ponownie według tej zasady, Mania 5–7 cyfr dostała turnieje dla graczy z 5 cyframi i więcej, a jej mapa SV z Rozgrzewki została wymieniona.)</div>",
    "          <div><h4>Kategorie</h4><span class=\"ev-slot NM\">NM</span> bez modów　<span class=\"ev-slot HD\">HD</span> <span class=\"ev-slot HR\">HR</span> <span class=\"ev-slot DT\">DT</span> z tym modem　<span class=\"ev-slot FM\">FM</span> wolny mod (wczesne poole rzadko mają FM, więc Rozgrzewka ma zamiast tego 2 NM)<br>Mania 4K: <span class=\"ev-slot RC\">RC</span> głównie pojedyncze nuty (rice)　<span class=\"ev-slot LN\">LN</span> głównie długie nuty　<span class=\"ev-slot HB\">HB</span> hybryda　<span class=\"ev-slot SV\">SV</span> zmienna prędkość przewijania; RC to największa kategoria w poolach turniejowych, więc każda runda ma 2.</div>"
   ]
  },

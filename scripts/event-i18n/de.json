@@ -50,7 +50,7 @@
   "sub": "e4e0528efb",
   "cols": "6e797aea2c",
   "why": "a3acd48d25",
-  "poolsrc": "e80cc57823"
+  "poolsrc": "d1dd51b592"
  },
  "info": {
   "sub": "osu!, Taiko, Catch und Mania sind getrennte Wettbewerbe; du kannst dich für mehrere anmelden",
@@ -101,8 +101,8 @@
    "            <span style=\"color:var(--text-faint);font-size:12px\">lazers NF halbiert den Score, das von stable mit V2 nicht, deshalb kann die Zahl im Spiel um das Doppelte abweichen; der Event-Score ist alle drei Male gleich. („~“ ist umgerechnet: lazer ohne NF ×2; für stable etwa ±3 %, so viel haben wir im osu!-Modus gemessen. Taiko, Catch und Mania weichen etwa 10 % von stable ab.)</span></div>"
   ],
   "poolsrc": [
-   "<div><h4>🎲 Woher die Maps kommen</h4>Alle wurden <b>in echten früheren Turnieren gespielt</b>: Turniere im osu!-Wiki mit Rangbereich und von der Community gesammelte Turnier-Pools (World Cups nur, wenn Maps fehlen: Die sind sehr schwer). Nur Turniere für den Rangbereich deiner Gruppe werden genutzt.</div>",
-   "          <div><h4>Wie eine Runde gezogen wird</h4>Jede Turnierphase geht in die Runde mit demselben Namen (Qualifiers, RO64 und RO128 zählen als Aufwärmrunde). Jede Kategorie zieht 1 Map aus dieser Kategorie in derselben Phase mehrerer Turniere (HD im Viertelfinale kommt aus den HD-Maps ihrer Viertelfinal-Pools), innerhalb von ±0,5★ um die Mitte der Runde. Die Mitte steigt jede Runde und die Maps kommen aus späteren Phasen, deshalb ist jede Runde schwerer als die vorige; die Sterne einer einzelnen Map sind aber nicht immer höher als in der Runde davor: Maps einer Kategorie prüfen verschiedene Fähigkeiten, und eine Map mit weniger Sternen kann die schwerere sein. Keine Map kommt doppelt. Der ganze Pool wurde vor dem Start gezogen und festgelegt; jede Runde wird bei ihrer Öffnung enthüllt.</div>",
+   "<div><h4>🎲 Woher die Maps kommen</h4>Alle wurden <b>in echten früheren Turnieren gespielt</b>: Turniere im osu!-Wiki mit Rangbereich von der Community gesammelte Turnier-Pools und die eigenen Pool-Tabellen der Veranstalter (World Cups nur, wenn Maps fehlen: Die sind sehr schwer). Nur Turniere für den Rangbereich deiner Gruppe werden genutzt.</div>",
+   "          <div><h4>Wie eine Runde gezogen wird</h4>Jede Turnierphase geht in die Runde mit demselben Namen (Qualifiers, RO64 und RO128 zählen als Aufwärmrunde). Jede Kategorie zieht 1 Map aus dieser Kategorie in derselben Phase mehrerer Turniere (HD im Viertelfinale kommt aus den HD-Maps ihrer Viertelfinal-Pools), innerhalb von ±0,5★ um die Mitte der Runde; fehlen in einer Phase Maps, wird nur aus früheren Phasen aufgefüllt, nie aus späteren. Die Mitte steigt jede Runde und die Maps kommen aus späteren Phasen, deshalb ist jede Runde schwerer als die vorige; die Sterne einer einzelnen Map sind aber nicht immer höher als in der Runde davor: Maps einer Kategorie prüfen verschiedene Fähigkeiten, und eine Map mit weniger Sternen kann die schwerere sein. Keine Map kommt doppelt. Der ganze Pool wurde vor dem Start gezogen und festgelegt; jede Runde wird bei ihrer Öffnung enthüllt. (Am 19.12. nach Feedback geändert: Runden 2–7 wurden nach dieser Regel neu gezogen, Mania 5–7 Stellen bekam Turniere für Spieler ab 5 Stellen, und dort wurde die SV-Map der Aufwärmrunde ersetzt.)</div>",
    "          <div><h4>Die Kategorien</h4><span class=\"ev-slot NM\">NM</span> ohne Mod　<span class=\"ev-slot HD\">HD</span> <span class=\"ev-slot HR\">HR</span> <span class=\"ev-slot DT\">DT</span> dieser Mod　<span class=\"ev-slot FM\">FM</span> freier Mod (frühe Pools haben selten FM, darum hat die Aufwärmrunde stattdessen 2 NM)<br>Mania 4K: <span class=\"ev-slot RC\">RC</span> vor allem Einzelnoten (Rice)　<span class=\"ev-slot LN\">LN</span> vor allem lange Noten　<span class=\"ev-slot HB\">HB</span> gemischt　<span class=\"ev-slot SV\">SV</span> wechselnde Scrollgeschwindigkeit; RC ist die größte Kategorie in Turnier-Pools, darum hat jede Runde 2.</div>"
   ]
  },

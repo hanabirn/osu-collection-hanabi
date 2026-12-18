@@ -8,6 +8,35 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-19',
+        items: [
+            {
+                zh: "🏆 活動圖池調整（依玩家回饋）：第 2～7 輪改成照比賽的同一階段抽（32 強的圖給第 2 輪、16 強給第 3 輪…），不夠時只從更早的階段補，不會再出現後面階段的難圖。Mania 5–7 位數組加入 Newcomers Mania World Cup 2025／2026 和 The Aphelion 2026 這些 5 位數以上玩家的比賽；它的熱身輪 SV 從 Focus（4DM 4 強的圖）換成 will u [Stage 1: Nuh uh]，之前交的 Focus 成績不再計分，請重打新的這張。",
+                'zh-Hans': "🏆 活动图池调整（依玩家反馈）：第 2～7 轮改成照比赛的同一阶段抽（32 强的图给第 2 轮、16 强给第 3 轮…），不够时只从更早的阶段补，不会再出现后面阶段的难图。Mania 5–7 位数组加入 Newcomers Mania World Cup 2025／2026 和 The Aphelion 2026 这些 5 位数以上玩家的比赛；它的热身轮 SV 从 Focus（4DM 4 强的图）换成 will u [Stage 1: Nuh uh]，之前交的 Focus 成绩不再计分，请重打新的这张。",
+                en: "🏆 Event pool update (after player feedback): rounds 2–7 now come from the same tournament stage (Round of 32 maps for round 2, Round of 16 for round 3…); when a stage is short, only earlier stages fill in, so no more late-stage maps early. Mania 5–7 digit now uses tournaments for 5-digit players and above (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), and its Warmup SV map changed from Focus (a 4DM semifinal map) to will u [Stage 1: Nuh uh]: Focus scores no longer count, please play the new map.",
+                ja: "🏆 イベントのプール調整（プレイヤーの意見を受けて）：第 2～7 ラウンドは大会の同じステージから選ぶように（RO32 の譜面は第 2 ラウンド、RO16 は第 3 ラウンド…）。足りないときは前のステージからだけ補うので、後半ステージの難しい譜面が早く出ることはなくなります。Mania 5～7 桁グループには 5 桁以上向けの大会（Newcomers Mania World Cup 2025／2026、The Aphelion 2026）を追加し、ウォームアップの SV を Focus（4DM 準決勝の譜面）から will u [Stage 1: Nuh uh] に変更。Focus のスコアは計算されなくなるので、新しい譜面を遊んでください。",
+                ko: "🏆 이벤트 맵풀 조정(플레이어 의견 반영): 2~7라운드는 대회의 같은 단계에서 뽑아요(32강 맵은 2라운드, 16강은 3라운드…). 모자라면 더 앞 단계에서만 채워서, 뒤 단계의 어려운 맵이 일찍 나오지 않아요. Mania 5~7자리 그룹에는 5자리 이상 플레이어용 대회(Newcomers Mania World Cup 2025/2026, The Aphelion 2026)를 추가했고, 워밍업 SV를 Focus(4DM 4강 맵)에서 will u [Stage 1: Nuh uh]로 바꿨어요. Focus 점수는 더 이상 계산되지 않으니 새 맵을 플레이해 주세요.",
+                de: "🏆 Event-Pool angepasst (nach Spieler-Feedback): Runden 2–7 kommen jetzt aus derselben Turnierphase (Round-of-32-Maps für Runde 2, Round of 16 für Runde 3 …); fehlen Maps, wird nur aus früheren Phasen aufgefüllt, also keine späten, schweren Maps mehr zu früh. Mania 5–7 Stellen nutzt jetzt Turniere für Spieler ab 5 Stellen (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), und die SV-Map der Aufwärmrunde wurde von Focus (eine 4DM-Halbfinal-Map) zu will u [Stage 1: Nuh uh] geändert: Focus-Scores zählen nicht mehr, bitte spiel die neue Map.",
+                es: "🏆 Ajuste del pool del evento (tras comentarios de jugadores): las rondas 2–7 salen ahora de la misma fase del torneo (mapas de Round of 32 para la ronda 2, Round of 16 para la 3…); si faltan, solo se completan con fases anteriores, así que ya no salen pronto mapas difíciles de fases finales. Mania 5–7 dígitos usa ahora torneos para jugadores de 5 dígitos o más (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), y su mapa SV del Calentamiento pasa de Focus (de una semifinal de 4DM) a will u [Stage 1: Nuh uh]: las puntuaciones de Focus ya no cuentan, juega el mapa nuevo.",
+                fr: "🏆 Pool de l’événement ajusté (après des retours de joueurs) : les manches 2–7 viennent maintenant de la même étape des tournois (maps de Round of 32 pour la manche 2, Round of 16 pour la 3…) ; s’il en manque, seules des étapes plus tôt complètent, donc plus de maps difficiles de fin de tournoi trop tôt. Mania 5–7 chiffres utilise maintenant des tournois pour joueurs à 5 chiffres et plus (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), et sa map SV d’Échauffement passe de Focus (une map de demi-finale 4DM) à will u [Stage 1: Nuh uh] : les scores sur Focus ne comptent plus, joue la nouvelle map.",
+                ru: "🏆 Пул ивента изменён (по отзывам игроков): раунды 2–7 теперь берутся из той же стадии турниров (карты Round of 32 — во 2-й раунд, Round of 16 — в 3-й…); если карт не хватает, добирают только из более ранних стадий, так что сложные карты поздних стадий больше не попадут рано. В Mania 5–7 цифр добавлены турниры для игроков с 5 цифрами и больше (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), а SV-карта Разминки заменена с Focus (карта полуфинала 4DM) на will u [Stage 1: Nuh uh]: результаты на Focus больше не засчитываются, сыграйте новую карту.",
+                pl: "🏆 Zmiana pooli wydarzenia (po opiniach graczy): rundy 2–7 pochodzą teraz z tego samego etapu turniejów (mapy z Round of 32 do rundy 2, Round of 16 do rundy 3…); gdy brakuje map, uzupełniają je tylko wcześniejsze etapy, więc trudne mapy z końcówek nie trafią już za wcześnie. Mania 5–7 cyfr korzysta teraz z turniejów dla graczy z 5 cyframi i więcej (Newcomers Mania World Cup 2025/2026, The Aphelion 2026), a jej mapa SV z Rozgrzewki zmieniła się z Focus (mapa z półfinału 4DM) na will u [Stage 1: Nuh uh]: wyniki na Focus już się nie liczą, zagraj nową mapę.",
+            },
+            {
+                zh: "🏆 活動：站長也有報名，但只是測試圖池——排行榜上看得到站長的成績（標「站長・測試」），不過不算名次，也不參加冠軍獎和抽獎。",
+                'zh-Hans': "🏆 活动：站长也有报名，但只是测试图池——排行榜上看得到站长的成绩（标「站长・测试」），不过不算名次，也不参加冠军奖和抽奖。",
+                en: "🏆 Event: the owner also signed up, only to test the pools — the owner's scores show on the leaderboard (marked “owner · test”) but take no place and win no prizes.",
+                ja: "🏆 イベント：サイト管理者も参加登録していますが、プールのテストのためだけです。ランキングにスコアは表示されますが（「管理者・テスト」と表示）、順位はつかず、賞品の対象外です。",
+                ko: "🏆 이벤트: 사이트 운영자도 참가 신청을 했지만 맵풀 테스트용일 뿐이에요. 순위표에 점수는 보이지만(‘운영자 · 테스트’ 표시) 순위는 매기지 않고 상품 대상에서도 빠져요.",
+                de: "🏆 Event: Auch die Seitenleitung ist angemeldet, aber nur zum Testen der Pools – ihre Scores stehen in der Rangliste (markiert „Seitenleitung · Test“), zählen aber für keinen Platz und keinen Preis.",
+                es: "🏆 Evento: la administración del sitio también se inscribió, pero solo para probar los pools: sus puntuaciones aparecen en la clasificación (marcadas «admin · prueba»), sin puesto ni premios.",
+                fr: "🏆 Événement : l’admin du site est aussi inscrit·e, mais seulement pour tester les pools — ses scores apparaissent au classement (marqués « admin · test »), sans place ni prix.",
+                ru: "🏆 Ивент: администрация сайта тоже записалась, но только чтобы проверять пулы — её результаты видны в таблице (с пометкой «админ · тест»), но без места и призов.",
+                pl: "🏆 Wydarzenie: administracja strony też jest zapisana, ale tylko po to, by testować poole — jej wyniki widać w tabeli (oznaczone „admin · test”), bez miejsca i nagród.",
+            },
+        ],
+    },
+    {
         date: '2026-12-18',
         items: [
             {

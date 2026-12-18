@@ -18,6 +18,7 @@
 const crypto = require('crypto');
 const { getOsuToken } = require('./_osu-auth');
 const { getWcMappoolsStore, getCommunityMappoolsStore } = require('./_blobs-store');
+const EXTRA_POOLS = require('./_event-extra-pools');
 const { parseMappools, parseHeader, DATASET_KEY: WC_DATASET_KEY, BEATMAP_CACHE_KEY: WC_CACHE_KEY } = require('./_wc-mappools-core');
 
 const STATE_KEY = 'event:state';
@@ -118,7 +119,7 @@ function roundIndex(name) {
     if (/final/.test(s)) return 6;
     if (/(round of|ro)\s*16|8[eè]mes|top\s*16/.test(s)) return 3;
     if (/(round of|ro)\s*(32|24)|16[eè]mes|top\s*32/.test(s)) return 2;
-    if (/(round of|ro)\s*(64|128)|qualif|swiss|group/.test(s)) return 1;
+    if (/(round of|ro)\s*(64|128)|qualif|swiss|group|tryout/.test(s)) return 1;
     return 0;
 }
 
@@ -280,6 +281,8 @@ async function buildBuckets() {
     };
 
     for (const p of wikiPools) walk(p.rounds, p.mode, groupOfRange(p.mode, p.lo, p.hi), p.label, false, (mp) => eventCache[mp.beatmapId]);
+    // pools read by hand from organisers' sheets (stars stored with them)
+    for (const p of EXTRA_POOLS) walk(p.rounds, p.mode, groupOfRange(p.mode, p.lo, p.hi), p.label, false, (mp) => mp);
 
     // Community / wybin pools: only those whose name gives a digit tier.
     const cStore = getCommunityMappoolsStore();
@@ -398,8 +401,12 @@ function rng(seed) {
 }
 
 /* Candidates for one slot, widening until there are MIN_CHOICES inside the
-   star window: this round's own maps → neighbouring rounds of the same group
-   → the other group → the World Cups. Returns { maps, from }. */
+   star window (owner 2026-12-19: a round takes its own round's maps — Round of 32 for 32 強 and so on — and
+   when that isn't enough it only borrows from EARLIER, easier rounds, never later ones):
+   this round of the same group → each earlier round of it → if still short, the maps of those rounds whose
+   stars are nearest the window (a slot's own rounds beat the star window) → the other group (this round, then
+   earlier) → the World Cups (this round, then earlier) → only then later rounds, so a slot is never empty.
+   Returns { maps, from }. */
 function candidatesFor(buckets, mode, group, round, slot, lo, hi, used) {
     const inWin = (m) => typeof m.stars === 'number' && m.stars >= lo && m.stars <= hi && !used.has(m.id);
     const get = (g, r) => ((((buckets[mode] || {})[g] || {})[r] || {})[slot] || []);
@@ -407,14 +414,24 @@ function candidatesFor(buckets, mode, group, round, slot, lo, hi, used) {
     const steps = [
         { from: 'round', list: () => get(group, round).filter((m) => !m.wc) },
     ];
-    for (let d = 1; d <= 6; d++) steps.push({ from: 'nearby', list: () => [round - d, round + d].filter((r) => r >= 1 && r <= 7).flatMap((r) => get(group, r).filter((m) => !m.wc)) });
-    steps.push({ from: 'other-group', list: () => [1, 2, 3, 4, 5, 6, 7].flatMap((r) => get(other, r).filter((m) => !m.wc)) });
-    steps.push({ from: 'world-cup', list: () => [1, 2, 3, 4, 5, 6, 7].flatMap((r) => [...get(group, r), ...get(other, r)].filter((m) => m.wc)) });
+    for (let r = round - 1; r >= 1; r--) steps.push({ from: 'earlier', list: () => get(group, r).filter((m) => !m.wc) });
+    const mid = (lo + hi) / 2;
+    steps.push({ from: 'nearest', any: true, list: () => {
+        const own = [];
+        for (let r = round; r >= 1; r--) own.push(...get(group, r).filter((m) => !m.wc && typeof m.stars === 'number' && !used.has(m.id)));
+        return own.sort((a, b) => Math.abs(a.stars - mid) - Math.abs(b.stars - mid));
+    } });
+    for (let r = round; r >= 1; r--) steps.push({ from: 'other-group', list: () => get(other, r).filter((m) => !m.wc) });
+    for (let r = round; r >= 1; r--) steps.push({ from: 'world-cup', list: () => [...get(group, r), ...get(other, r)].filter((m) => m.wc) });
+    for (let r = round + 1; r <= 7; r++) steps.push({ from: 'later', list: () => [...get(group, r), ...get(other, r)] });
     const seen = new Set();
     const maps = [];
     let from = 'round';
     for (const st of steps) {
-        for (const m of st.list()) if (inWin(m) && !seen.has(m.id)) { seen.add(m.id); maps.push(m); }
+        for (const m of st.list()) {
+            if (maps.length >= MIN_CHOICES && st.any) break;
+            if ((st.any || inWin(m)) && !seen.has(m.id)) { seen.add(m.id); maps.push(m); }
+        }
         from = st.from;
         if (maps.length >= MIN_CHOICES) break;
     }
@@ -424,13 +441,16 @@ function candidatesFor(buckets, mode, group, round, slot, lo, hi, used) {
 /* Draw all 7 rounds for one mode and group. Maps are never repeated across
    rounds. Each pick reports where it came from and how many maps it was
    drawn among, for the owner's review page. */
-function drawEvent(buckets, mode, group, seed) {
+function drawEvent(buckets, mode, group, seed, keep = null) {
     const offsets = slotOffsets(buckets, mode)[group];
     const rand = rng(`${seed}|${mode}|${group}`);
     const used = new Set();
     const rounds = [];
+    // keep: rounds already played stay as they are ({ <round>: [map, …] }); their maps count as used
+    for (const maps of Object.values(keep || {})) for (const m of maps) if (m) used.add(m.id);
     for (let round = 1; round <= 7; round++) {
         const centre = centreOf(mode, group, round);
+        if (keep && keep[round]) { rounds.push({ round, centre: Math.round(centre * 100) / 100, kept: true, picks: keep[round].map((m, i) => ({ slot: roundSlots(mode, round)[i], map: m, from: 'kept', choices: 1 })) }); continue; }
         const picks = roundSlots(mode, round).map((slot) => {
             const c = centre + offsets[slot];
             let lo; let hi; let maps = []; let from = 'none';
