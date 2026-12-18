@@ -193,6 +193,9 @@
         const rules = rulesOf(replay);
         if (rules === 'v2') {
             for (const r of prep.rolls) {
+                // a roll that ends where it starts (or a hair before: 95 of them in Central Nucleus [my braincell],
+                // 2026-12-18) has no ticks in stable and is always a 300; the player's one tick there doesn't count
+                if (!(r.end > r.time)) { items.push({ t: r.end, r: '300', x: 'roll' }); continue; }
                 const hit = r.ticks.filter((k) => k.hit).length, all = r.ticks.length || 1;
                 items.push({ t: r.end, r: hit === all ? '300' : hit * 2 >= all ? '100' : 'MISS', x: 'roll' });
             }
