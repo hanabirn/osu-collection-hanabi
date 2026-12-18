@@ -2526,6 +2526,78 @@
 
         /* ===== 🔗 分享: a link with a preview (worker/replay-share.js) ===== */
         $('rp-share-btn').addEventListener('click', () => openShare());
+        async function shareCard() {
+            const W = 1280, H = 720;
+            const c = document.createElement('canvas');
+            c.width = W; c.height = H;
+            const g = c.getContext('2d');
+            const FONT = '"Space Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
+            await document.fonts.load(`700 40px ${FONT}`).catch(() => {});
+            const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+            const [modeIcon, rankImg] = await Promise.all([
+                load(`assets/icons/mode-${['standard', 'taiko', 'catch', 'mania'][replay.mode]}.svg`),
+                rankImage ? load(`assets/osu-resources/skin-legacy/ranking-${rankImage}@2x.png`) : null,
+            ]);
+            const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+            const fit = (text, max, size, weight) => { let px = size; do { g.font = `${weight} ${px}px ${FONT}`; px -= 2; } while (g.measureText(text).width > max && px > 14); };
+            // the frame, cut to 16:9 from the middle
+            g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+            const k = Math.max(W / canvas.width, H / canvas.height);
+            g.drawImage(canvas, (W - canvas.width * k) / 2, (H - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
+            const low = g.createLinearGradient(0, H * 0.42, 0, H);
+            low.addColorStop(0, 'rgba(10,6,18,0)'); low.addColorStop(0.45, 'rgba(10,6,18,.82)'); low.addColorStop(1, 'rgba(10,6,18,.96)');
+            g.fillStyle = low; g.fillRect(0, 0, W, H);
+            const top = g.createLinearGradient(0, 0, 0, 160);
+            top.addColorStop(0, 'rgba(10,6,18,.75)'); top.addColorStop(1, 'rgba(10,6,18,0)');
+            g.fillStyle = top; g.fillRect(0, 0, W, 160);
+            // play button
+            const play = (x, y, r) => {
+                g.fillStyle = 'rgba(244,114,182,.92)'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - r * 0.32, y - r * 0.45); g.lineTo(x + r * 0.5, y); g.lineTo(x - r * 0.32, y + r * 0.45); g.closePath(); g.fill();
+            };
+            play(W / 2, 292, 74);
+            // mode and mods, top left
+            g.textBaseline = 'middle';
+            if (modeIcon) { g.save(); g.filter = 'invert(1)'; g.drawImage(modeIcon, 40, 38, 48, 48); g.restore(); }
+            const mods = typeof replayModList === 'function' ? replayModList(replay.mods).filter((x) => x !== 'NM') : [];
+            const lzMods = replay.lazer && replay.lazer.mods ? replay.lazer.mods.map((x) => x.acronym) : [];
+            let mx = 104;
+            g.font = `700 23px ${FONT}`;
+            for (const md of [...new Set([...mods, ...lzMods])]) {
+                const w = g.measureText(md).width + 26;
+                rr(mx, 40, w, 44, 12); g.fillStyle = '#f472b6'; g.fill();
+                g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(md, mx + w / 2, 63); g.textAlign = 'left';
+                mx += w + 8;
+            }
+            // grade, top right
+            if (rankImg) { const h = 170, w = rankImg.width * (h / rankImg.height); g.drawImage(rankImg, W - 36 - w, 18, w, h); }
+            // map and player, bottom left
+            const md = map.metadata || {};
+            const title = md.Title || bm.title || '';
+            g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; fit(title, 760, 60, 700); g.fillText(title, 44, 520);
+            g.font = `500 28px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)';
+            const sub = `${md.Artist || bm.artist || ''}  ·  [${md.Version || bm.version || ''}]`;
+            fit(sub, 760, 28, 500); g.fillText(sub, 44, 562);
+            const st = `★ ${Number(sr || 0).toFixed(2)}`;
+            g.font = `700 26px ${FONT}`; const sw = g.measureText(st).width + 34;
+            rr(44, 590, sw, 46, 23); g.fillStyle = srColor; g.fill();
+            g.fillStyle = Number(sr) >= 6.5 ? '#fff' : '#111'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(st, 44 + sw / 2, 614); g.textAlign = 'left';
+            g.fillStyle = '#fff'; fit(replay.player || '', 520, 32, 700); g.fillText(replay.player || '', 44 + sw + 18, 614);
+            // accuracy and counts, bottom right
+            g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `700 92px ${FONT}`;
+            g.fillText(`${(accOf(record) * 100).toFixed(2)}%`, W - 44, 540);
+            const nums = JUDGES.map((j) => `${record[j] || 0}${j === 'MISS' ? '✕' : ''}`).join(' / ');
+            g.fillStyle = '#f9a8d4'; fit(`${replay.maxCombo}x   ·   ${nums}`, 640, 32, 600);
+            g.fillText(`${replay.maxCombo}x   ·   ${nums}`, W - 44, 590); g.textAlign = 'left';
+            // a pink line along the bottom, and the site's mark
+            g.fillStyle = '#f472b6'; g.fillRect(0, H - 10, W, 10);
+            g.font = `700 26px ${FONT}`; g.textBaseline = 'middle';
+            const bw = g.measureText('Hanabi').width, bx = W - 44 - bw - 40;
+            g.fillStyle = '#f472b6'; g.beginPath(); g.arc(bx + 13, 660, 13, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#fff'; g.beginPath(); g.moveTo(bx + 9, 653); g.lineTo(bx + 19, 660); g.lineTo(bx + 9, 667); g.closePath(); g.fill();
+            g.fillText('Hanabi', bx + 36, 661);
+            return new Promise((done) => c.toBlob(done, 'image/jpeg', 0.86));
+        }
         async function openShare() {
             if (!currentOsr) return;
             if (window.replayPause) window.replayPause();
@@ -2534,18 +2606,9 @@
             const nowMs = session && session.clock ? session.clock.now() : 0;
             const at = Math.max(0, Math.floor(nowMs / 1000));
             const mmss = `${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`;
-            // the frame on screen, as a 1280×720 picture (cut to 16:9 from the middle)
-            const thumb = await new Promise((done) => {
-                try {
-                    const c = document.createElement('canvas');
-                    c.width = 1280; c.height = 720;
-                    const g = c.getContext('2d');
-                    g.fillStyle = '#000'; g.fillRect(0, 0, 1280, 720);
-                    const sw = canvas.width, sh = canvas.height, k = Math.max(1280 / sw, 720 / sh);
-                    g.drawImage(canvas, (1280 - sw * k) / 2, (720 - sh * k) / 2, sw * k, sh * k);
-                    c.toBlob(done, 'image/jpeg', 0.82);
-                } catch { done(null); }
-            });
+            // the link's picture (owner picked design C, 2026-12-18): the frame on screen full-size, like a video's
+            // thumbnail, with a play button, the map, player, accuracy and counts, and the grade top right
+            const thumb = await shareCard().catch((err) => { console.warn('[replay] share picture', err); return null; });
             const meta = window.replayCurrentMeta ? window.replayCurrentMeta() : {};
             const counts = JUDGES.map((j) => `${jl(j)} ${record[j] || 0}`).join(' / ');
             const title = `${meta.stars ? `[${Number(meta.stars).toFixed(2)} ⭐] ` : ''}${meta.player || ''} | ${meta.artist ? `${meta.artist} - ` : ''}${meta.title || ''} [${meta.version || ''}]${meta.mods ? ` +${meta.mods}` : ''} ${((meta.acc || 0) * 100).toFixed(2)}%`;
