@@ -281,8 +281,6 @@
             return { x: Math.min(WIDTH, Math.max(0, x)), dash: !!(a.keys & 1) };
         };
         // judgements, combo, accuracy over time
-        const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0, BANANA: 0 };
-        let combo = 0, best = 0, hit = 0, total = 0, lMiss = 0, rMiss = 0;
         for (const o of flat) {
             const c = catcherAt(o.time);
             o.edge = Math.abs(o.ex - c.x) - catchWidth / 2; // > 0: how far outside the plate
@@ -291,17 +289,27 @@
         /* A replay keeps the catcher only every few ms, with whole-ms times (lazer's export rounds them), so an
            object the game caught by a hair can come out a fraction of a pixel outside here (2026-12-17: one tiny
            droplet 0.46 px out in an SS). Where the game's own counts say more were caught, the misses closest to
-           the plate edge, within EDGE px, are counted as caught, never more than the difference. */
+           the plate edge, within EDGE px, are counted as caught, never more than the difference. And the other way
+           (2026-12-19: 45 of 87 stable replays), only for the player (both, from prep.alignToGame, which
+           js/event/game-judge.js align calls; the event's scoring settles on its own): where the game missed more,
+           the catches closest to the edge, within EDGE px inside, are counted as missed. */
         const EDGE = 2;
-        const settle = (kinds, gameMissed) => {
+        const settle = (kinds, gameMissed, both) => {
             if (!(gameMissed >= 0)) return;
             const missed = flat.filter((o) => kinds.includes(o.kind) && !o.caught);
             const extra = missed.length - gameMissed;
-            if (extra <= 0) return;
-            missed.filter((o) => o.edge <= EDGE).sort((x, y) => x.edge - y.edge).slice(0, extra).forEach((o) => { o.caught = true; o.settled = true; });
+            if (extra > 0) missed.filter((o) => o.edge <= EDGE).sort((x, y) => x.edge - y.edge).slice(0, extra).forEach((o) => { o.caught = true; o.settled = true; });
+            else if (extra < 0 && both) {
+                flat.filter((o) => kinds.includes(o.kind) && o.caught && o.edge >= -EDGE).sort((x, y) => y.edge - x.edge)
+                    .slice(0, -extra).forEach((o) => { o.caught = false; o.settled = true; });
+            }
         };
         settle(['tiny'], replay.nKatu);
         settle(['fruit', 'droplet'], replay.nMiss);
+        // the running totals; run again by alignToGame (the player)
+        const totals = () => {
+        const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0, BANANA: 0 };
+        let combo = 0, best = 0, hit = 0, total = 0, lMiss = 0, rMiss = 0;
         for (const o of flat) {
             if (o.kind === 'banana') { if (o.caught) counts.BANANA++; }
             else if (o.kind === 'tiny') { counts[o.caught ? 'TINY' : 'TINYMISS']++; total++; if (o.caught) hit++; }
@@ -318,13 +326,18 @@
             o.lMissAfter = lMiss;
             o.rMissAfter = rMiss;
         }
+        return { counts, bestCombo: best };
+        };
+        const { counts, bestCombo: best } = totals();
+        const retotal = function () { Object.assign(this, totals()); };
+        const alignToGame = function () { settle(['tiny'], replay.nKatu, true); settle(['fruit', 'droplet'], replay.nMiss, true); this.retotal(); };
         const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
         const lastTime = flat.length ? flat[flat.length - 1].time : 0;
         const kiai = map.timing.filter((tp) => tp.uninherited || true).map((tp) => ({ time: tp.time, kiai: !!tp.kiai }));
         const notes = flat; // the player's generic code reads .notes for the first object time
         // the map's own combo colours, which osu! uses before the skin's (unless "ignore beatmap skins")
         const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
-        return { mode: 2, mapColours, flat, notes, counts, bestCombo: best, catcherAt, catchWidth, scale, diff, preempt: preemptFor(diff.ar), rate, lastTime, kiai, hidden: !!(mods & 8), flashlight: !!(mods & 1024) };
+        return { mode: 2, retotal, alignToGame, mapColours, flat, notes, counts, bestCombo: best, catcherAt, catchWidth, scale, diff, preempt: preemptFor(diff.ar), rate, lastTime, kiai, hidden: !!(mods & 8), flashlight: !!(mods & 1024) };
     }
 
     function eventBefore(prep, t) {

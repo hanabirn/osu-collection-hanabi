@@ -267,6 +267,10 @@
             const o = heads[hi];
             const off = p.t - o.time;
             if (off < -w.miss) continue; // too early to count
+            // note lock as osu!lazer's Classic writes stable's (LegacyHitPolicy): while the slider before it is still
+            // running and ends before this circle (by over 3 ms), a press on the circle does nothing. 300 of the owner's
+            // stable replays (2026-12-19): counts as the game's 121 -> 164, max combo 240 -> 283
+            { const pv = heads[hi - 1]; if (pv && pv.kind === 'slider' && p.t < pv.end && pv.end + 3 < o.time) continue; }
             if (Math.hypot(p.x - o.sx, p.y - o.sy) > radius) continue; // not on it (and later ones are locked)
             const a = Math.abs(off);
             o.headResult = a <= w[300] ? '300' : a <= w[100] ? '100' : a <= w[50] ? '50' : 'MISS';
@@ -364,11 +368,14 @@
             } else events.push({ o, jt: o.end, result: o.result, combo: o.result !== 'MISS' ? 1 : 0, count: true });
         }
         events.sort((a, b) => a.jt - b.jt);
+        const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
+        // the running totals after each event; run again (prep.retotal) once the results follow the game's
+        // own rules (js/event/game-judge.js align, from the player)
+        const totals = () => {
         const counts = { 300: 0, 100: 0, 50: 0, MISS: 0 };
         let combo = 0, best = 0, offN = 0, offSum = 0, offSq = 0;
         let lzGot = 0, lzMax = 0; // lazer accuracy: objects, slider ticks (30) and ends (150)
         let ltHit = 0, seHit = 0; // slider ticks / repeats hit, slider ends hit (lazer pp)
-        const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
         for (const e of events) {
             if (e.combo === 'break') combo = 0; else combo += e.combo;
             if (e.count) {
@@ -393,6 +400,9 @@
             e.countsAfter = { ...counts };
             e.urAfter = offN > 1 ? 10 * Math.sqrt(Math.max(0, offSq / offN - (offSum / offN) ** 2)) : 0;
         }
+        return { counts, best };
+        };
+        const { counts, best } = totals();
 
         // hits with their timing, for the error bar
         const hitOffsets = heads.filter((o) => o.headResult && o.headResult !== 'MISS' && o.offset != null).map((o) => ({ t: o.headAt, off: o.offset, r: o.headResult })).sort((a, b) => a.t - b.t);
@@ -450,7 +460,8 @@
         // the map's own combo colours come first, as in osu! (unless the visitor ticks 忽略譜面皮膚,
         // stable's "Ignore all beatmap skins")
         const mapColours = (map.colours || []).filter((c) => c.length >= 3 && c.every(Number.isFinite)).map((c) => `rgba(${c[0]},${c[1]},${c[2]},1)`);
-        return { mode: 0, mapColours, scoreMult, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, smoke, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
+        const retotal = function () { const r = totals(); this.counts = r.counts; this.bestCombo = r.best; };
+        return { mode: 0, retotal, mapColours, scoreMult, keyPress, keyDown, keyList, hitOffsets, objs, notes: objs, events, counts, bestCombo: best, posAt, presses, smoke, radius, scale, preempt, fadeIn: 400 * Math.min(1, preempt / 450), windows: w, diff, rate, lastTime, kiai, kiaiAt, sparkKiai, sparkBreaks, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL), flip, cy };
     }
 
 

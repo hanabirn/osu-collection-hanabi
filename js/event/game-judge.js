@@ -161,10 +161,10 @@
     const STD_BACK = ['MISS', '50', '100', '300'];
     // osu!stable without ScoreV2: a slider by how many of its parts (head, ticks, repeats, end) were hit;
     // with ScoreV2 and in lazer: by the worse of its head's timing and its parts (a missed head with parts hit is a 50)
-    function std(map, replay) {
+    function std(map, replay, given) {
         const rules = rulesOf(replay);
         const classic = ((replay.lazer && replay.lazer.mods) || []).some((m) => m.acronym === 'CL');
-        const prep = window.replayStd.prepareStd(map, replay);
+        const prep = given || window.replayStd.prepareStd(map, replay);
         const w = prep.windows;
         const headOf = (off) => { const a = Math.abs(off); return a <= w[300] ? '300' : a <= w[100] ? '100' : a <= w[50] ? '50' : 'MISS'; };
         const items = prep.objs.map((o) => {
@@ -194,8 +194,8 @@
     }
 
     /* ---------- osu!taiko ---------- */
-    function taiko(map, replay) {
-        const prep = window.replayTaiko.prepareTaiko(map, replay);
+    function taiko(map, replay, given) {
+        const prep = given || window.replayTaiko.prepareTaiko(map, replay);
         const w = prep.windows;
         const res = (off, right) => { const a = Math.abs(off); return !right || a > w.ok ? 'MISS' : a <= w.great ? '300' : '100'; };
         const items = prep.events.map((e) => {
@@ -291,5 +291,164 @@
         return { moved, forced, combo: combo ? longest() : null };
     }
 
-    window.gameJudge = { mania, std, taiko, settle, rulesOf, maniaWindows };
+    /* ---------- the replay player (js/replay/*): judge as the game that played it ----------
+       The player's own judging follows one set of rules; align() re-judges the prepared replay by its own game's
+       rules (stable, stable ScoreV2, lazer, as above), settles to the counts the game wrote into the replay, and
+       writes the results back, so the judgements shown, the running counts and the accuracy follow the game and
+       end on its own numbers (owner 2026-12-19: the live accuracy ended up to 15% from the results screen).
+       Catch settles by the plate edge (js/replay/catch.js alignToGame). Returns false when it left the replay as it was. */
+    function align(map, replay, prep) {
+        if (!prep || typeof prep.retotal !== 'function') return false;
+        if (replay.mode === 0) {
+            const g = std(map, replay, prep);
+            const game = { 300: replay.n300, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss };
+            const itemOf = new Map(g.items.map((it) => [it.o, it]));
+            const resultOf = (o) => (itemOf.get(o) || {}).r;
+            // the longest combo with the results so far, as the player counts it (js/replay/std.js totals: an early
+            // slider head breaks the combo there; eventScoreStd's "early head keeps it" matched stable's max combo
+            // in 195 of 250 replays, this in 210, 2026-12-19)
+            const longest = () => {
+                let c = 0, best = 0;
+                for (const e of prep.events) {
+                    if (e.combo === 'break') c = 0;
+                    else c += e.combo;
+                    if (e.count && e.o.kind === 'circle' && resultOf(e.o) === 'MISS') c = 0;
+                    if (c > best) best = c;
+                }
+                return best;
+            };
+            /* A slider judged by its parts (stable without ScoreV2, lazer with CL) that the game counted lower
+               lost a part there that the replay's frames (every ~16 ms) only just kept here. So the settling takes
+               the sliders that held on by the least first, and the part they held by the least is then let go,
+               which moves the combo as the game's did (kept only if the max combo comes nearer the game's or
+               stays as near). */
+            const R = prep.radius, frames = replay.frames;
+            const partMargin = (o, q) => {
+                let i = 0, hi = frames.length - 1;
+                while (i < hi) { const m = (i + hi + 1) >> 1; if (frames[m].t <= q.time) i = m; else hi = m - 1; }
+                const f = frames[i];
+                const b = o.ballAt(Math.max(f.t, o.time));
+                const room = (R * 2.4 - Math.hypot(f.x - b.x, f.y - b.y)) / R; // follow circle left, in radii
+                let off = Infinity; // how soon tracking stops after it
+                for (const e of o.track || []) if (e.t > q.time && !e.on) { off = e.t - q.time; break; }
+                return Math.min(room / 0.3, off / 30);
+            };
+            const byParts = g.rules === 'v1' || (g.rules === 'lazer' && ((replay.lazer && replay.lazer.mods) || []).some((m) => m.acronym === 'CL'));
+            const v2rules = g.rules === 'v2';
+            const weakest = new Map(); // slider -> { part, m }
+            if (byParts || v2rules) {
+                for (const it of g.items) {
+                    const o = it.o;
+                    if (o.kind !== 'slider' || !o.parts) continue;
+                    let w = null;
+                    for (const q of o.parts) {
+                        if (q.type === 'head' || !q.hit) continue;
+                        const m = partMargin(o, q);
+                        if (!w || m < w.m) w = { part: q, m };
+                    }
+                    if (w) weakest.set(o, w);
+                }
+            }
+            // the settling's last resort moves items from the end of the list: the weakest sliders go last
+            const order = g.items.slice().sort((x, y) => ((weakest.get(y.o) || { m: Infinity }).m - (weakest.get(x.o) || { m: Infinity }).m));
+            settle(order, game, { G: replay.maxCombo, longest });
+            for (const e of prep.events) if (e.count && itemOf.has(e.o)) e.result = itemOf.get(e.o).r;
+            if (byParts || v2rules) {
+                const RANK = { 300: 3, 100: 2, 50: 1, MISS: 0 };
+                const gap = () => Math.abs(longest() - replay.maxCombo);
+                for (const it of byParts ? g.items : []) {
+                    const w = weakest.get(it.o);
+                    if (!w || !it.was || RANK[it.r] >= RANK[it.was]) continue;
+                    const ev = prep.events.find((e) => e.o === it.o && e.part && e.jt === w.part.time);
+                    if (!ev) continue;
+                    const before = gap(), keep = { combo: ev.combo, hit: ev.hit };
+                    ev.hit = false; ev.combo = ev.part === 'end' ? 0 : 'break';
+                    if (gap() <= before) w.part.hit = false; else Object.assign(ev, keep);
+                }
+                /* Still a longer combo than the game's: a judgement the settling moved by timing (a circle at a
+                   window's edge) is put back and the weakest slider part let go instead, when that gives the same
+                   counts and brings the max combo nearer (2026-12-19: no misses, the game's max combo one short of
+                   ours and the map's, i.e. a slider end the game lost). */
+                const resultByParts = (o) => {
+                    let got = 0, total = 0;
+                    for (const q of o.parts) { total++; if (q.hit) got++; }
+                    const parts = got === total ? '300' : got * 2 >= total ? '100' : got > 0 ? '50' : 'MISS';
+                    if (!v2rules) return parts;
+                    // ScoreV2: the worse of the head's timing and the parts (std() above)
+                    const head = o.headResult || 'MISS';
+                    return head === 'MISS' ? (parts === 'MISS' ? 'MISS' : '50') : STD_BACK[Math.min(STD_RANK[head], STD_RANK[parts])];
+                };
+                const weak = [...weakest.entries()].sort((x, y) => x[1].m - y[1].m);
+                for (let guard = 0; guard < 20 && longest() > replay.maxCombo; guard++) {
+                    let done = false;
+                    for (const [o, w] of weak) {
+                        if (!w.part.hit) continue;
+                        const it = itemOf.get(o);
+                        const ev = prep.events.find((e) => e.o === o && e.part && e.jt === w.part.time);
+                        if (!it || !ev || (v2rules && it.was)) continue;
+                        w.part.hit = false;
+                        const to = resultByParts(o);
+                        w.part.hit = true;
+                        const back = to === it.r ? null : g.items.find((c) => c !== it && c.was && c.r === to && c.was === it.r && c.o.kind === 'circle');
+                        if (to !== it.r && !back) continue;
+                        const before = gap(), keep = { combo: ev.combo, hit: ev.hit, r: it.r };
+                        ev.hit = false; ev.combo = ev.part === 'end' ? 0 : 'break'; w.part.hit = false;
+                        if (back) { it.r = to; back.r = back.was; }
+                        if (gap() < before) { done = true; break; }
+                        ev.hit = keep.hit; ev.combo = keep.combo; w.part.hit = true;
+                        if (back) { it.r = keep.r; back.r = to; }
+                    }
+                    if (!done) break;
+                }
+                for (const e of prep.events) if (e.count && itemOf.has(e.o)) e.result = itemOf.get(e.o).r;
+            }
+            prep.retotal();
+            return true;
+        }
+        if (replay.mode === 1) {
+            const g = taiko(map, replay, prep);
+            // in time order, ScoreV2's rolls and swells count in the combo too (js/replay/taiko.js totals)
+            const inOrder = g.items.slice().sort((a, b) => a.t - b.t);
+            settle(inOrder, { 300: replay.n300, 100: replay.n100, MISS: replay.nMiss }, { G: replay.maxCombo, weight: () => 1 });
+            for (const it of g.items) if (it.e) it.e.result = it.r;
+            prep.retotal(g.items.filter((it) => it.x).map((it) => ({ t: it.t, r: it.r })));
+            return true;
+        }
+        if (replay.mode === 2) {
+            if (typeof prep.alignToGame !== 'function') return false;
+            prep.alignToGame();
+            return true;
+        }
+        if (replay.mode === 3) {
+            const g = mania(map, replay);
+            const game = { MAX: replay.nGeki, 300: replay.n300, 200: replay.nKatu, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss };
+            const longNotes = map.objects.some((o) => o.type & 128);
+            settle(g.items, game, g.rules === 'v1' && longNotes ? null : { G: replay.maxCombo, weight: () => 1 });
+            // the player's notes by column and time (both sides mirror the columns for MR)
+            const noteAt = new Map();
+            for (const n of prep.notes || []) noteAt.set(`${n.col}:${Math.round(n.time)}`, n);
+            const twice = g.rules !== 'v1'; // ScoreV2 and lazer: a long note's head and tail apart
+            const noteOf = (it) => noteAt.get(`${it.c}:${Math.round(it.n.time)}`);
+            // a different conversion (e.g. another key count): keep the player's own, untouched
+            if (g.items.some((it) => !noteOf(it))) return false;
+            for (const it of g.items) {
+                const n = noteOf(it);
+                if (it.k === 'tail') { n.tailJudge = it.r; n.gTailAt = it.t; }
+                else { n.judge = it.r; n.gAt = it.t; }
+                // stable: let go before the tail's 50 window (by the game's own windows, which scale with DT/HT)
+                if (it.k === 'hold') {
+                    n.letGo = it.tl != null && it.tl < -g.windows[50];
+                    // the press and release the game used, and when it judged it (for the hold's combo, mania.js totals)
+                    n.gPress = it.h == null ? null : n.time + it.h;
+                    n.gRel = it.tl == null || !isFinite(it.tl) ? Infinity : n.end + it.tl;
+                }
+            }
+            if (!twice) for (const n of prep.notes) delete n.tailJudge;
+            prep.retotal();
+            return true;
+        }
+        return false;
+    }
+
+    window.gameJudge = { mania, std, taiko, settle, rulesOf, maniaWindows, align };
 })();

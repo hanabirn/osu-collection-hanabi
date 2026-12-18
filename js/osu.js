@@ -4056,7 +4056,9 @@ function calcOsuAccuracy(r, mode) {
         acc = total > 0 ? (c300 + c100 + c50) / total : 0;
     } else if (mode === 3) {
         const total = cgeki + c300 + ckatu + c100 + c50 + cmiss;
-        acc = total > 0 ? (cgeki * 300 + c300 * 300 + ckatu * 200 + c100 * 100 + c50 * 50) / (total * 300) : 0;
+        // with ScoreV2 a MAX counts 305 out of 305 (osu! wiki, Accuracy)
+        const top = (parseInt(r.enabled_mods ?? r.mods) || 0) & (1 << 29) ? 305 : 300;
+        acc = total > 0 ? (cgeki * top + c300 * 300 + ckatu * 200 + c100 * 100 + c50 * 50) / (total * top) : 0;
     } else {
         const total = c300 + c100 + c50 + cmiss;
         acc = total > 0 ? (c300 * 300 + c100 * 100 + c50 * 50) / (total * 300) : 0;

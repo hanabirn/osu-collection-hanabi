@@ -101,62 +101,104 @@
 
         // running combo / accuracy, in the order things were judged
         const events = notes.slice().sort((a, b) => a.judgedAt - b.judgedAt);
-        // combo as osu!lazer counts it: a long note's head and tail are one each
-        // each event keeps the running totals up to and including it, so a
-        // frame only looks them up: counts, UR (10 × the standard deviation
-        // of hit offsets in real time), and misses per hand
-        let combo = 0, best = 0, got = 0, max = 0;
-        let offN = 0, offSum = 0, offSq = 0, lMiss = 0, rMiss = 0;
-        const rateNow = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
-        const counts = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 };
+        // stable ScoreV2 judges a long note's head and tail apart (as lazer), and a MAX is worth 305 of 305
+        // (osu! wiki, Accuracy); without it one judgement a note, a MAX worth 300
+        const stable = !replay.lazer && !(replay.version >= 30000000);
+        const v2 = stable && !!(mods & (1 << 29));
         const mid = (keys - 1) / 2;
-        for (const n of events) {
-            counts[n.judge]++;
-            combo = n.judge === 'MISS' ? 0 : combo + (n.end != null ? 2 : 1);
-            best = Math.max(best, combo);
-            n.bestAfter = best;
-            got += JUDGE_VALUE[n.judge];
-            max += 300;
-            if (n.judge === 'MISS') {
-                if (n.col < mid) lMiss++; else if (n.col > mid) rMiss++;
-            } else if (n.hitAt != null) {
-                const o = (n.hitAt - n.time) / rateNow;
-                offN++; offSum += o; offSq += o * o;
+        /* The running totals; run again (prep.retotal) once the results follow the game's own rules
+           (js/event/game-judge.js align, from the player: it sets n.judge, and n.tailJudge for a long note's tail
+           where the game judges it apart). Each event keeps the totals up to and including it, so a frame only
+           looks them up: counts, UR (10 × the standard deviation of hit offsets in real time), misses per hand.
+           Combo as osu!lazer counts it: a long note's head and tail are one each. */
+        const totals = () => {
+            let combo = 0, best = 0, got = 0, max = 0;
+            let offN = 0, offSum = 0, offSq = 0, lMiss = 0, rMiss = 0;
+            const rateNow = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
+            const counts = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 };
+            const top = v2 || replay.lazer ? 305 : 300;
+            const value = { ...JUDGE_VALUE, MAX: top };
+            for (const n of events) {
+                const parts = n.tailJudge ? [n.judge, n.tailJudge] : [n.judge];
+                for (const j of parts) {
+                    counts[j]++;
+                    got += value[j];
+                    max += top;
+                }
+                if (n.tailJudge) for (const j of parts) combo = j === 'MISS' ? 0 : combo + 1;
+                else combo = n.judge === 'MISS' ? 0 : combo + (n.end != null ? 2 : 1);
+                best = Math.max(best, combo);
+                n.bestAfter = best;
+                if (n.judge === 'MISS') {
+                    if (n.col < mid) lMiss++; else if (n.col > mid) rMiss++;
+                } else if (n.hitAt != null) {
+                    const o = (n.hitAt - n.time) / rateNow;
+                    offN++; offSum += o; offSq += o * o;
+                }
+                n.comboAfter = combo;
+                n.accAfter = max ? got / max : 1;
+                n.countsAfter = { ...counts };
+                n.urAfter = offN > 1 ? 10 * Math.sqrt(Math.max(0, offSq / offN - (offSum / offN) ** 2)) : 0;
+                n.lMissAfter = lMiss;
+                n.rMissAfter = rMiss;
             }
-            n.comboAfter = combo;
-            n.accAfter = max ? got / max : 1;
-            n.countsAfter = { ...counts };
-            n.urAfter = offN > 1 ? 10 * Math.sqrt(Math.max(0, offSq / offN - (offSum / offN) ** 2)) : 0;
-            n.lMissAfter = lMiss;
-            n.rMissAfter = rMiss;
-        }
 
-        // The combo on screen as the game that played it showed it. osu!stable adds
-        // one for every 100 ms a long note is held (from its head; the tail adds
-        // none) and breaks on an early release; osu!lazer (above) counts the head
-        // and the tail. Checked against stable replays' max combo (within ~2%).
-        let comboAt = null, comboSteps = null;
-        if (!replay.lazer && !(replay.version >= 30000000)) {
-            const ce = [];
-            for (const n of notes) {
-                ce.push({ t: n.end == null ? n.judgedAt : n.hitAt ?? n.judgedAt, hit: n.judge !== 'MISS' });
-                if (n.end == null || n.judge === 'MISS') continue;
-                const ticks = Math.floor((n.end - n.time) / 100);
-                for (let i = 1; i <= ticks; i++) { const tt = n.time + 100 * i; if (n.releaseAt >= tt) ce.push({ t: tt, hit: true }); }
-                if (n.releaseAt < n.end - w[50]) ce.push({ t: n.releaseAt, hit: false });
-            }
-            ce.sort((a, b) => a.t - b.t);
-            const times = new Float64Array(ce.length), vals = new Int32Array(ce.length), bests = new Int32Array(ce.length);
-            let c = 0, b = 0;
-            ce.forEach((e, i) => { c = e.hit ? c + 1 : 0; b = Math.max(b, c); times[i] = e.t; vals[i] = c; bests[i] = b; });
-            best = b;
-            comboSteps = { times, vals };
-            comboAt = (t) => {
-                let lo = 0, hi = times.length - 1, ans = -1;
-                while (lo <= hi) { const mid = (lo + hi) >> 1; if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
-                return ans < 0 ? { combo: 0, best: 0 } : { combo: vals[ans], best: bests[ans] };
+            // The combo on screen as the game that played it showed it. osu!stable without ScoreV2 adds
+            // one for every 100 ms a long note is held and breaks on an early release (below); osu!lazer and
+            // ScoreV2 (above) count the head and the tail.
+            let comboAt = null, comboSteps = null;
+            const steps = (ce) => {
+                ce.sort((a, b) => a.t - b.t || a.hit - b.hit);
+                const times = new Float64Array(ce.length), vals = new Int32Array(ce.length), bests = new Int32Array(ce.length);
+                let c = 0, b = 0;
+                ce.forEach((e, i) => { c = e.hit ? c + 1 : 0; b = Math.max(b, c); times[i] = e.t; vals[i] = c; bests[i] = b; });
+                best = b;
+                comboSteps = { times, vals };
+                comboAt = (t) => {
+                    let lo = 0, hi = times.length - 1, ans = -1;
+                    while (lo <= hi) { const mid2 = (lo + hi) >> 1; if (times[mid2] <= t) { ans = mid2; lo = mid2 + 1; } else hi = mid2 - 1; }
+                    return ans < 0 ? { combo: 0, best: 0 } : { combo: vals[ans], best: bests[ans] };
+                };
             };
-        }
+            if (events.some((n) => n.tailJudge)) {
+                // head and tail apart (ScoreV2, lazer): each when the game judged it, the head at the press and the
+                // tail at the release (one moment for both, as before, matched stable ScoreV2's max combo in 84 of
+                // 200 of the owner's replays; this in 172 of 228, 2026-12-19)
+                const ce = [];
+                for (const n of notes) {
+                    ce.push({ t: n.gAt ?? n.judgedAt, hit: n.judge !== 'MISS' });
+                    if (n.tailJudge) ce.push({ t: n.gTailAt ?? n.judgedAt, hit: n.tailJudge !== 'MISS' });
+                }
+                steps(ce);
+            } else if (stable && !v2) {
+                /* stable: from the press, one more every 100 ms while the key stays down, up to the hold's end (not
+                   past it); letting go before the tail's 50 window breaks it. Fitted to 246 of the owner's stable
+                   replays (2026-12-19): max combo as the game's in 82 (counting from the note's time, as before: 31),
+                   1.9% off on average. The press and release are the game's own when js/event/game-judge.js align
+                   has set them (gPress, gRel). */
+                const ce = [];
+                for (const n of notes) {
+                    if (n.end == null) { ce.push({ t: n.judgedAt, hit: n.judge !== 'MISS' }); continue; }
+                    const press = n.gPress !== undefined ? n.gPress : n.hitAt;
+                    const rel = n.gRel !== undefined ? n.gRel : n.releaseAt;
+                    const at = n.gAt ?? n.judgedAt;
+                    if (press == null) { ce.push({ t: at, hit: n.judge !== 'MISS' }); continue; }
+                    ce.push({ t: press, hit: true });
+                    const to = Math.min(rel, n.end);
+                    for (let tt = press + 100; tt < to; tt += 100) ce.push({ t: tt, hit: true });
+                    if (n.letGo ?? rel < n.end - w[50]) ce.push({ t: rel, hit: false });
+                    if (n.judge === 'MISS') ce.push({ t: at, hit: false });
+                }
+                steps(ce);
+            }
+            // every change of the shown combo, for the counter's bounce and break (stable's own count, else lazer's)
+            const comboMarks = comboSteps || { times: Float64Array.from(events, (n) => n.judgedAt), vals: Int32Array.from(events, (n) => n.comboAfter) };
+            return { counts, bestCombo: best, comboAt, comboSteps, comboMarks };
+        };
+        const T = totals();
+        const { counts, comboAt, comboSteps, comboMarks } = T;
+        const best = T.bestCombo;
+        const retotal = function () { Object.assign(this, totals()); };
 
         // scroll position from slider velocity (inherited timing points)
         // sv[i] holds from sv[i].time until sv[i+1].time; pos is the scroll
@@ -173,9 +215,7 @@
 
         const rate = mods & (MOD.DT | MOD.NC) ? 1.5 : mods & MOD.HT ? 0.75 : 1;
         const lastTime = notes.reduce((m, n) => Math.max(m, n.end ?? n.time), 0);
-        // every change of the shown combo, for the counter's bounce and break (stable's own count, else lazer's)
-        const comboMarks = comboSteps || { times: Float64Array.from(events, (n) => n.judgedAt), vals: Int32Array.from(events, (n) => n.comboAfter) };
-        return { keys, notes, cols, presses, releases, timing: map.timing, comboSteps, comboMarks, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
+        return { retotal, v2, keys, notes, cols, presses, releases, timing: map.timing, comboSteps, comboMarks, frames: replay.frames, w, counts, bestCombo: best, comboAt, events, sv, rate, lastTime, hidden: !!(mods & 8), fadeIn: !!(mods & 1048576), flashlight: !!(mods & 1024) };
     }
 
     function scrollPos(prep, t) {

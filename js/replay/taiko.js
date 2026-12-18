@@ -162,12 +162,25 @@
 
         // judgements in the order they happened, with running totals
         const events = hits.slice().sort((a, b) => a.jt - b.jt);
+        // the running totals; run again (prep.retotal) once the results follow the game's own rules
+        // (js/event/game-judge.js align, from the player). extra: judgements with no hit of their own
+        // ([{ t, r }] by time: ScoreV2's drum rolls and swells), counted in when their time has come
+        const totals = (extra = []) => {
         const counts = { 300: 0, 100: 0, MISS: 0 };
-        let combo = 0, best = 0, offSum = 0, offSq = 0, offN = 0;
-        for (const e of events) {
+        let combo = 0, best = 0, offSum = 0, offSq = 0, offN = 0, xi = 0;
+        events.forEach((e, i) => {
+            const last = i === events.length - 1;
+            // ScoreV2's drum rolls and swells are a judgement each and add to the combo like a hit (a miss breaks it):
+            // stable ScoreV2's max combo in 145 of 150 of the owner's replays, without them 91 (2026-12-19)
+            while (xi < extra.length && (last || extra[xi].t <= e.jt)) {
+                const x = extra[xi++];
+                counts[x.r]++;
+                combo = x.r === 'MISS' ? 0 : combo + 1;
+                best = Math.max(best, combo);
+            }
             counts[e.result]++;
             if (e.result === 'MISS') combo = 0;
-            else { combo++; offSum += e.offset; offSq += e.offset * e.offset; offN++; }
+            else { combo++; if (e.offset != null) { offSum += e.offset; offSq += e.offset * e.offset; offN++; } }
             best = Math.max(best, combo);
             e.bestAfter = best;
             const n = counts[300] + counts[100] + counts.MISS;
@@ -175,7 +188,11 @@
             e.accAfter = n ? (counts[300] + 0.5 * counts[100]) / n : 1;
             e.countsAfter = { ...counts };
             e.urAfter = offN > 1 ? 10 * Math.sqrt(Math.max(0, offSq / offN - (offSum / offN) ** 2)) : 0;
-        }
+        });
+        return { counts, best };
+        };
+        const { counts, best } = totals();
+        const retotal = function (extra) { const r = totals(extra); this.counts = r.counts; this.bestCombo = r.best; };
 
         const tt = timingTools(map);
         // bar lines: every measure of each red line
@@ -203,7 +220,7 @@
         const kiai = map.timing.map((tp) => ({ time: tp.time, kiai: !!tp.kiai }));
         const beatAt = (t) => tt.redAt(t);
         // the player's generic code reads .notes for the first object time
-        return { mode: 1, objects, hits, rolls, swells, events, notes: objects, counts, bestCombo: best, presses, windows: win, diff, rate, lastTime, kiai, beatAt, barlines, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL) };
+        return { mode: 1, retotal, objects, hits, rolls, swells, events, notes: objects, counts, bestCombo: best, presses, windows: win, diff, rate, lastTime, kiai, beatAt, barlines, hidden: !!(mods & MOD.HD), flashlight: !!(mods & MOD.FL) };
     }
 
 

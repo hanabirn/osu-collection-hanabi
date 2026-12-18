@@ -16,6 +16,17 @@
 (function () {
     const L = (zh) => (window.replayText ? window.replayText(zh) : zh); // js/replay/strings.js
     const JUDGES = ['MAX', '300', '200', '100', '50', 'MISS'];
+    /* each replay judged as its own game judged it (stable, stable ScoreV2, lazer: js/event/game-judge.js align),
+       so the judgements shown, the running counts and the accuracy follow the game and end on its own numbers
+       (owner 2026-12-19). Without game-judge.js, or if it fails, the player's own judging stays. */
+    const prepareAligned = (M, map, replay) => {
+        const prep = M.prepare(map, replay);
+        try { if (window.gameJudge && window.gameJudge.align) prep.aligned = window.gameJudge.align(map, replay, prep); } catch (err) {
+            console.warn('[replay] align', err);
+            try { if (prep.retotal) prep.retotal(); } catch { /* keep */ }
+        }
+        return prep;
+    };
     /* What differs between modes: how to prepare and draw, the judgement
        names (and what to call them), the replay's own counts, accuracy,
        the skin part, and the map numbers on the info card. */
@@ -43,9 +54,10 @@
             judges: ['MAX', '300', '200', '100', '50', 'MISS'],
             labels: {},
             colors: () => window.replayMania.JUDGE_COLOR,
-            // a lazer score's accuracy as osu! shows it (a MAX counts 305; js/replay/formats.js)
-            record: (r) => ({ MAX: r.nGeki, 300: r.n300, 200: r.nKatu, 100: r.n100, 50: r.n50, MISS: r.nMiss, lazerAcc: r.lazerAcc }),
-            acc: (c) => { if (c.lazerAcc != null) return c.lazerAcc; const n = c.MAX + c[300] + c[200] + c[100] + c[50] + c.MISS; return n ? (300 * (c.MAX + c[300]) + 200 * c[200] + 100 * c[100] + 50 * c[50]) / (300 * n) : 1; },
+            // a lazer score's accuracy as osu! shows it (a MAX counts 305; js/replay/formats.js); stable with ScoreV2
+            // also counts a MAX as 305 out of 305 (osu! wiki, Accuracy), without it 300 out of 300
+            record: (r) => ({ MAX: r.nGeki, 300: r.n300, 200: r.nKatu, 100: r.n100, 50: r.n50, MISS: r.nMiss, lazerAcc: r.lazerAcc, v2: (r.version || 0) < 30000000 && !!((r.mods >>> 0) & (1 << 29)) }),
+            acc: (c) => { if (c.lazerAcc != null) return c.lazerAcc; const top = c.v2 ? 305 : 300; const n = c.MAX + c[300] + c[200] + c[100] + c[50] + c.MISS; return n ? (top * c.MAX + 300 * c[300] + 200 * c[200] + 100 * c[100] + 50 * c[50]) / (top * n) : 1; },
             prepare: (map, replay) => window.replayMania.prepareMania(map, replay),
             draw: (ctx, view, prep, t) => window.replayMania.drawMania(ctx, view, prep, t),
             skin: (skin, prep) => skin.forKeys(prep.keys),
@@ -487,7 +499,7 @@
 
             showStatus(steps, 4);
             await new Promise((r) => setTimeout(r, 0));
-            const prep = M.prepare(map, replay);
+            const prep = prepareAligned(M, map, replay);
             if (replay.mode === 2 && window.replaySkin.loadDefaultCatch) prep.defaultSkin = await window.replaySkin.loadDefaultCatch().catch(() => null);
             if (replay.mode === 1 && window.replaySkin.loadDefaultTaiko) prep.defaultSkin = await window.replaySkin.loadDefaultTaiko().catch(() => null);
             if (replay.mode === 0 && window.replaySkin.loadDefaultStd) prep.defaultSkin = await window.replaySkin.loadDefaultStd().catch(() => null);
@@ -889,7 +901,7 @@
                             ${replay.mode !== 1 ? `<label class="rp-opt rp-opt-check" title="${L('連擊到 30、60、100… 時從旁邊跳出皮膚的圖（osu! 預設關閉）')}"><input type="checkbox" id="rp-burst"${prefs.comboBurst ? ' checked' : ''}> ${L('連擊爆發圖')}</label>` : ''}
                             <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
                                 <tbody>${JUDGES.map((j) => `<tr><th style="color:${R.JUDGE_COLOR[j]}">${jl(j)}</th><td>${prep.counts[j]}</td><td>${record[j]}</td></tr>`).join('')}</tbody>
-                                <tfoot><tr><th>${L('準確率')}</th><td>${(accOf(prep.counts) * 100).toFixed(2)}%</td><td>${(accOf(record) * 100).toFixed(2)}%</td></tr></tfoot></table>
+                                <tfoot><tr><th>${L('準確率')}</th><td>${(accOf({ ...prep.counts, v2: record.v2 }) * 100).toFixed(2)}%</td><td>${(accOf(record) * 100).toFixed(2)}%</td></tr></tfoot></table>
                             <p class="rp-note">${L('「本站判定」是播放器依按鍵時間自己算的，和遊戲可能有些微差距；畫面上的即時數字也是用它算的。')}</p>
                         </div>
                     </details>
@@ -2738,7 +2750,7 @@
                 if (rB.beatmapMd5 !== replay.beatmapMd5) throw new Error(L('這個重播不是同一張譜面（或譜面版本不同）'));
                 if (rateOf(rB.mods) !== rateOf(replay.mods)) throw new Error(L('兩個重播的倍速不同（例如一個有 DT），沒辦法並排比較'));
                 if (rB.scoreId && rB.scoreId === replay.scoreId) throw new Error(L('這是同一份成績'));
-                const prepB = M.prepare(map, rB);
+                const prepB = prepareAligned(M, map, rB);
                 if (prep.defaultSkin) prepB.defaultSkin = prep.defaultSkin;
                 if ($('rp-start')) $('rp-start').hidden = true;
                 session.cmp = { replay: rB, prep: prepB, ppAt: ppLookup(rB, prepB, bm.beatmap_id), timing: timed ? timingTimeline(prepB) : timingA, ppA: ppAt, scoreA: scoreTimeline(replay.mode, prep, replay.score), scoreB: scoreTimeline(rB.mode, prepB, rB.score) };
