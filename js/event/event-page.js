@@ -314,7 +314,7 @@
           <div class="ev-top">
             <h1>${L('HAVE FUN !! 伺服器 osu 活動第一期！', 'HAVE FUN !! Server osu! Event #1')}<span class="ev-season">Season 1</span></h1>
             <div class="ev-seg" data-k="mode">${MODES.map((m) => `<button data-v="${m.key}" class="${m.key === S.mode ? 'on' : ''}">${signed[m.key] ? '<span class="ev-mine" title="' + L('你有報名', 'You signed up') + '"></span>' : ''}${m.label}</button>`).join('')}</div>
-            <div class="ev-seg" data-k="group">${['A', 'B'].map((g) => `<button data-v="${g}" class="${g === S.group ? 'on' : ''}" ${d.mergedInto && d.mergedInto[g] !== g ? `disabled title="${L('人數不到 3 人，已併到另一組', 'Fewer than 3 players: merged into the other group')}"` : ''}>${groupName(S.mode, g)}</button>`).join('')}</div>
+            <div class="ev-seg" data-k="group">${['A', 'B'].map((g) => `<button data-v="${g}" class="${g === S.group ? 'on' : ''}" ${d.mergedInto && d.mergedInto[g] !== g ? `disabled data-tip-pos="bottom" title="${L('人數不到 3 人，已併到另一組', 'Fewer than 3 players: merged into the other group')}"` : ''}>${groupName(S.mode, g)}</button>`).join('')}</div>
             <div class="ev-cd">${cdText}</div>
           </div>
           ${zh() || LANG() === 'en' || EV_LANGS.includes(LANG()) ? '' : `<div class="ev-lang">🌐 The event page is not in your language yet, so it is shown in English. More languages are coming soon.</div>`}

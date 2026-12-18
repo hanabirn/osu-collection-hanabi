@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-18',
         items: [
             {
+                zh: "🏆 活動：人數不到 3 人、已併到另一組的組別按鈕改成變淡加刪除線，一看就知道不能選；說明改在按鈕下方顯示，不會被頁首擋住。",
+                'zh-Hans': "🏆 活动：人数不到 3 人、已并到另一组的组别按钮改成变淡加删除线，一看就知道不能选；说明改在按钮下方显示，不会被页首挡住。",
+                en: "🏆 Event: a group merged into the other (fewer than 3 players) now shows a faded, struck-through button, so it's clear it can't be picked; its explanation appears below the button instead of hidden under the header.",
+                ja: "🏆 イベント：3 人未満で他の組に合流した組のボタンを薄く打ち消し線付きにし、選べないことがすぐ分かるようにしました。説明はボタンの下に表示され、ヘッダーに隠れなくなりました。",
+                ko: "🏆 이벤트: 3명 미만이라 다른 조에 합쳐진 조의 버튼을 흐리게, 취소선으로 바꿔 고를 수 없다는 걸 바로 알 수 있어요. 설명은 버튼 아래에 나와서 머리글에 가려지지 않아요.",
+                de: "🏆 Event: Eine mit der anderen zusammengelegte Gruppe (unter 3 Spieler) zeigt jetzt einen blassen, durchgestrichenen Button, damit klar ist, dass sie nicht wählbar ist; die Erklärung erscheint unter dem Button statt unter der Kopfzeile versteckt.",
+                es: "🏆 Evento: un grupo unido al otro (menos de 3 jugadores) muestra ahora un botón atenuado y tachado, para que se vea que no se puede elegir; la explicación aparece debajo del botón en vez de quedar tapada por la cabecera.",
+                fr: "🏆 Événement : un groupe fusionné avec l’autre (moins de 3 joueurs) affiche maintenant un bouton pâle et barré, pour qu’on voie qu’il ne peut pas être choisi ; l’explication s’affiche sous le bouton au lieu d’être cachée par l’en-tête.",
+                ru: "🏆 Ивент: группа, объединённая с другой (меньше 3 игроков), теперь показана бледной зачёркнутой кнопкой, чтобы было ясно, что её нельзя выбрать; пояснение появляется под кнопкой, а не прячется под шапкой.",
+                pl: "🏆 Wydarzenie: grupa połączona z drugą (mniej niż 3 graczy) ma teraz wyblakły, przekreślony przycisk, więc widać, że nie da się jej wybrać; wyjaśnienie pojawia się pod przyciskiem zamiast chować się pod nagłówkiem.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-18',
+        items: [
+            {
                 zh: "🏆 活動：太鼓 ScoreV2 的連打和氣球沒有打滿時，遊戲本身仍算 300，活動的判定改成一樣。之前會把這種情況算成 100，讓幾份 DT 重播被誤送去站長檢查、準確率也跟遊戲對不起來；受影響的成績已重新計算。",
                 'zh-Hans': "🏆 活动：太鼓 ScoreV2 的连打和气球没有打满时，游戏本身仍算 300，活动的判定改成一样。之前会把这种情况算成 100，让几份 DT 回放被误送去站长检查、准确率也和游戏对不上；受影响的成绩已重新计算。",
                 en: "🏆 Event: in taiko with ScoreV2 the game counts a drumroll or swell that isn't fully hit as a 300, and the event's judging now does the same. It used to count them as 100s, which sent a few DT replays to owner review by mistake and made the accuracy differ from the game; the affected scores have been recalculated.",

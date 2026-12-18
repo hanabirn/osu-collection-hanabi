@@ -78,7 +78,8 @@
         var GAP = 10, EDGE = 6;
         var placement = 'top';
         var top = r.top - box.height - GAP;
-        if (top < EDGE) { top = r.bottom + GAP; placement = 'bottom'; }
+        // data-tip-pos="bottom": below the control (one near the sticky header would be covered above it)
+        if (top < EDGE || target.getAttribute('data-tip-pos') === 'bottom') { top = r.bottom + GAP; placement = 'bottom'; }
         var left = r.left + r.width / 2 - box.width / 2;
         left = Math.max(EDGE, Math.min(left, window.innerWidth - box.width - EDGE));
         tipEl.style.top = Math.round(top) + 'px';

@@ -20,6 +20,8 @@ html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-disp
 .ev-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
 .ev-seg button { border: 0; background: none; color: var(--text-dim); font: 600 13px inherit; font-family: inherit; padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ev-seg button.on { background: var(--pink); color: #fff; }
+/* a group merged into the other (owner 2026-12-18): plainly not a choice */
+.ev-seg button:disabled { opacity: 0.38; cursor: not-allowed; text-decoration: line-through; }
 .ev-seg button .ev-mine { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
 .ev-seg button.on .ev-mine { background: #fff; }
 
