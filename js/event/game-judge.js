@@ -66,7 +66,10 @@
     function mania(map, replay) {
         const mods = replay.mods >>> 0;
         const rules = rulesOf(replay);
-        const w = maniaWindows(map, mods, rules);
+        // osu!lazer with Classic (CL) and without ScoreV2: stable's classic windows (lazer ManiaHitWindows),
+        // long notes still judged head and tail apart
+        const classic = rules === 'lazer' && ((replay.lazer && replay.lazer.mods) || []).some((m) => m.acronym === 'CL') && !((replay.lazer.mods || []).some((m) => m.acronym === 'SV2'));
+        const w = maniaWindows(map, mods, classic ? 'v1' : rules);
         // the latest a press still counts: stable has no late 50 (a late 50 is a miss); lazer has
         const late = rules === 'lazer' ? w[50] : w[100];
         const keys = Math.max(1, Math.min(18, Math.round(map.cs)));
