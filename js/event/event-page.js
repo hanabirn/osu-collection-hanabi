@@ -1429,7 +1429,15 @@
                 // the map, from the pool of any mode / group shown so far (the server checks it properly)
                 let header = null;
                 try { await loadEngine(); header = window.replayFormats.parseOsr(buf.buffer.slice(0)); } catch { throw new Error(L('這不是 osu! 的重播檔（.osr），或檔案壞掉了', 'This is not an osu! replay (.osr), or it is damaged')); }
-                const resp = await fetch(API + withTest('event-submit'), { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'text/plain' }, body: bytesToBase64(buf) });
+                /* the connection can drop on the way (no answer at all: "Failed to fetch"; Osu-Player from Russia,
+                   2026-12-19, 4 times in a row, then fine): tried again twice, then said plainly with a way round it */
+                const body = bytesToBase64(buf);
+                let resp = null;
+                for (const wait of [0, 1500, 4000]) {
+                    if (wait) { x.wait = L('連線中斷了，重新上傳中…', 'The connection dropped; uploading again…'); draw(); await new Promise((ok) => setTimeout(ok, wait)); }
+                    try { resp = await fetch(API + withTest('event-submit'), { method: 'POST', headers: { Authorization: `Bearer ${u.token}`, 'Content-Type': 'text/plain' }, body }); break; } catch { /* no answer: again */ }
+                }
+                if (!resp) throw new Error(L('連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。', 'The connection dropped and the replay did not reach the site (nothing is wrong with the replay). Please hand it in again; if it keeps failing, hand the replay file in on Discord with /submit.'));
                 const data = await resp.json().catch(() => ({}));
                 x.replay = header;
                 x.pick = data.sub ? picks.find((p) => p.id === data.sub.beatmapId) || { id: data.sub.beatmapId, setId: 0, title: `#${data.sub.beatmapId}`, version: '', slot: data.sub.slot } : null;

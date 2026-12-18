@@ -412,6 +412,8 @@
   "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "(davon {n} Trommelwirbel- und Swell-Bewertungen, nur mit ScoreV2; sie zählen nicht)",
   "試聽": "Vorhören",
   "站長只是測試圖池，不算名次、不參加抽獎": "Die Seitenleitung testet nur die Mappools: kein Platz, keine Preise",
-  "站長・測試": "Seitenleitung · Test"
+  "站長・測試": "Seitenleitung · Test",
+  "連線中斷了，重新上傳中…": "Die Verbindung ist abgebrochen; wird erneut hochgeladen…",
+  "連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。": "Die Verbindung ist abgebrochen und das Replay hat die Seite nicht erreicht (mit dem Replay ist alles in Ordnung). Bitte reiche es noch einmal ein; klappt es weiterhin nicht, reiche die Replay-Datei auf Discord mit /submit ein."
  }
 }

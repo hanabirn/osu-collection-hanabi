@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-19',
         items: [
             {
+                zh: "🏆 活動交成績：上傳到一半連線斷掉時，網站會自動重新上傳兩次；還是不行的話，會說明是連線的問題（不是重播檔壞了），並提醒可以改用 Discord 的 /submit 交。",
+                'zh-Hans': "🏆 活动交成绩：上传到一半连接断掉时，网站会自动重新上传两次；还是不行的话，会说明是连接的问题（不是回放文件坏了），并提醒可以改用 Discord 的 /submit 交。",
+                en: "🏆 Event hand-in: if the connection drops during an upload, the site now tries again twice by itself; if it still fails, it says the connection was the problem (not the replay) and that you can hand it in on Discord with /submit.",
+                ja: "🏆 イベントの提出：アップロード中に接続が切れたら、サイトが自動で 2 回までやり直します。それでも失敗したときは、接続の問題（リプレイの問題ではない）と説明し、Discord の /submit で提出できることを案内します。",
+                ko: "🏆 이벤트 제출: 업로드 중 연결이 끊기면 사이트가 알아서 두 번 다시 시도해요. 그래도 안 되면 연결 문제(리플레이 문제가 아님)라고 알려 주고, Discord의 /submit으로 제출할 수 있다고 안내해요.",
+                de: "🏆 Event-Einreichung: Bricht die Verbindung beim Hochladen ab, versucht die Seite es jetzt zweimal selbst erneut; klappt es trotzdem nicht, sagt sie, dass die Verbindung schuld war (nicht das Replay), und dass du es auf Discord mit /submit einreichen kannst.",
+                es: "🏆 Envíos del evento: si la conexión se corta durante la subida, el sitio ahora lo reintenta dos veces solo; si aun así falla, explica que fue la conexión (no la repetición) y que puedes enviarla en Discord con /submit.",
+                fr: "🏆 Envoi pour l’événement : si la connexion coupe pendant l’envoi, le site réessaie maintenant deux fois tout seul ; si ça échoue encore, il explique que c’est la connexion (pas le replay) et qu’on peut l’envoyer sur Discord avec /submit.",
+                ru: "🏆 Отправка в ивент: если соединение прерывается во время загрузки, сайт теперь сам пробует ещё два раза; если всё равно не выходит, он объясняет, что дело в соединении (а не в реплее), и что реплей можно отправить в Discord командой /submit.",
+                pl: "🏆 Zgłoszenia do wydarzenia: gdy połączenie zerwie się podczas wysyłania, strona sama spróbuje jeszcze dwa razy; jeśli dalej się nie uda, wyjaśni, że winne było połączenie (nie powtórka), i że można ją wysłać na Discordzie komendą /submit.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-19',
+        items: [
+            {
                 zh: "🏆 活動計分修正：用 osu!lazer 打的 osu! 重播，滑條現在照 lazer 自己的規則判定（滑條頭晚按時，游標在較大的跟隨圈內就算開始跟著；滑條尾在結束前 36 毫秒內有跟到就算），跟遊戲算出來的一樣了。",
                 'zh-Hans': "🏆 活动计分修正：用 osu!lazer 打的 osu! 回放，滑条现在照 lazer 自己的规则判定（滑条头晚按时，光标在较大的跟随圈内就算开始跟着；滑条尾在结束前 36 毫秒内有跟到就算），跟游戏算出来的一样了。",
                 en: "🏆 Event scoring fix: osu! replays played on osu!lazer now judge sliders by lazer's own rules (a slider head hit late starts tracking anywhere in the larger follow circle; a slider end counts if it is tracked at any point in its last 36 ms), so they match the game.",

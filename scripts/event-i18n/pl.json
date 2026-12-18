@@ -412,6 +412,8 @@
   "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "(w tym {n} ocen za werble i swelle, tylko w ScoreV2; nie liczą się)",
   "試聽": "Odsłuchaj",
   "站長只是測試圖池，不算名次、不參加抽獎": "Administracja tylko testuje mappoole: bez miejsca i nagród",
-  "站長・測試": "admin · test"
+  "站長・測試": "admin · test",
+  "連線中斷了，重新上傳中…": "Połączenie zostało przerwane; wysyłam ponownie…",
+  "連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。": "Połączenie zostało przerwane i powtórka nie dotarła na stronę (z samą powtórką wszystko w porządku). Wyślij ją jeszcze raz; jeśli dalej się nie udaje, wyślij plik powtórki na Discordzie komendą /submit."
  }
 }
