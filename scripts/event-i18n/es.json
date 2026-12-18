@@ -361,7 +361,6 @@
   "遊戲": "juego",
   "沒有加分的 mod": "sin mods que sumen",
   "怎麼算出來的（可以自己核對）": "Cómo se calculó (compruébalo tú)",
-  "網站重新判定": "Juzgado por la web",
   "combo 分": "Parte de combo",
   "（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo": "(proporción de combo: 1 es full combo, baja cuanto antes y más veces se rompe; combo máximo",
   "準確率分": "Parte de precisión",
@@ -407,6 +406,8 @@
   "名單 {0} 人（冠軍不參加全勤獎和參加獎；已經抽中的人也不在裡面，一人最多一個獎）": "{0} en la lista (los campeones no entran en los sorteos de asistencia completa ni de participación; tampoco los ya sorteados: un premio por persona)",
   "名單只有 {0} 人，不超過名額（{1} 位），不用抽：名單上的人全部得獎": "Solo {0} en la lista, no más que {1} premio(s): sin sorteo, ganan todos",
   "直接得獎": "gana",
-  "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Organizador: a los ganadores se les avisa por mensaje de osu!. Envíate uno primero para comprobar la configuración."
+  "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Organizador: a los ganadores se les avisa por mensaje de osu!. Envíate uno primero para comprobar la configuración.",
+  "判定（和遊戲一樣）": "Juicios (iguales que en el juego)",
+  "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "({n} de ellos son juicios de redobles y swells, solo con ScoreV2; no cuentan)"
  }
 }

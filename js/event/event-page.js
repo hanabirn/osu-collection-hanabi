@@ -1272,9 +1272,10 @@
     let engine = null;
     function loadEngine() {
         if (engine) return engine;
-        const files = ['js/replay/lzma.js', 'js/replay/curves.js', 'js/replay/formats.js', 'js/replay/std.js', 'js/replay/taiko.js', 'js/replay/catch.js', 'js/replay/mania.js', 'js/event/event-score.js'];
+        const files = ['js/replay/lzma.js', 'js/replay/curves.js', 'js/replay/formats.js', 'js/replay/std.js', 'js/replay/taiko.js', 'js/replay/catch.js', 'js/replay/mania.js', 'js/event/game-judge.js', 'js/event/event-score.js'];
+        const ready = { 'js/event/event-score.js': () => window.eventScore, 'js/event/game-judge.js': () => window.gameJudge };
         engine = files.reduce((p, src) => p.then(() => {
-            if (document.querySelector(`script[src="${src}"]`) && (src !== 'js/event/event-score.js' || window.eventScore)) return null;
+            if (document.querySelector(`script[src="${src}"]`) && (!ready[src] || ready[src]())) return null;
             return new Promise((ok, bad) => { const s = Object.assign(document.createElement('script'), { src }); s.onload = ok; s.onerror = () => bad(new Error(src)); document.head.append(s); });
         }), Promise.resolve());
         return engine;
@@ -1330,18 +1331,19 @@
             [['FRUIT', L('水果', 'Fruits')], ['DROP', L('大水滴', 'Drops')], ['TINY', L('小水滴', 'Droplets')], ['TINYMISS', L('漏接的小水滴', 'Missed droplets')], ['MISS', 'Miss']],
             [['MAX', 'MAX'], ['300', '300'], ['200', '200'], ['100', '100'], ['50', '50'], ['MISS', 'Miss']],
         ][mode];
-        const judged = LAB.map(([k, lab]) => `<span>${lab} <b>${c[k] ?? 0}</b>${g[k] != null ? ` <small>(${L('遊戲', 'game')} ${g[k]})</small>` : ''}</span>`).join('');
+        const judged = LAB.map(([k, lab]) => `<span>${lab} <b>${c[k] ?? 0}</b>${g[k] != null && g[k] !== (c[k] ?? 0) ? ` <small>(${L('遊戲', 'game')} ${g[k]})</small>` : ''}</span>`).join('')
+            + (r.unscored ? ` <small>${L('（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）', '({n} of them are drum roll and swell judgements, only in ScoreV2; they don’t count)').replace('{n}', r.unscored)}</small>` : '');
         const acc = [
             `(300×${c[300]} + 100×${c[100]} + 50×${c[50]}) ÷ (300×${r.objects})`,
-            `(${c[300]} + ½×${c[100]}) ÷ ${r.objects}`,
+            `(${(r.noteCounts || c)[300]} + ½×${(r.noteCounts || c)[100]}) ÷ ${r.objects}`,
             `(${c.FRUIT} + ${c.DROP} + ${c.TINY}) ÷ (${c.FRUIT} + ${c.DROP} + ${c.TINY} + ${c.TINYMISS} + ${c.MISS})`,
-            `(305×${c.MAX} + 300×${c[300]} + 200×${c[200]} + 100×${c[100]} + 50×${c[50]}) ÷ (305×${r.objects})`,
+            `(${r.maxValue || 305}×${c.MAX} + 300×${c[300]} + 200×${c[200]} + 100×${c[100]} + 50×${c[50]}) ÷ (${r.maxValue || 305}×${r.objects})`,
         ][mode];
         const cp = 700000 * r.comboPart, ap = 300000 * r.accuracy ** r.accPow;
         const pow = r.accPow === 1 ? '' : `<sup>${r.accPow}</sup>`;
         const mm = r.multMods.length ? `${r.multMods.map((k) => `${k} ${window.eventScore.multOf(k, replay.mode).toFixed(2)}`).join(' × ')} = ` : `${L('沒有加分的 mod', 'no scoring mods')} = `;
         return `<details class="ev-formula" open><summary>🧮 ${L('怎麼算出來的（可以自己核對）', 'How it was worked out (check it yourself)')}</summary>
-          <div class="ev-fx-j">${L('網站重新判定', 'Judged by the site')}: ${judged}</div>
+          <div class="ev-fx-j">${L('判定（和遊戲一樣）', 'Judgements (same as the game)')}: ${judged}</div>
           <div class="ev-fx"><i>${L('準確率', 'Accuracy')}</i><span>${acc} = <b>${n6(r.accuracy)}</b> (${(r.accuracy * 100).toFixed(2)}%)</span></div>
           <div class="ev-fx"><i>${L('combo 分', 'Combo part')}</i><span>700,000 × ${n6(r.comboPart)} = <b>${n(cp)}</b> <small>${L('（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo', '(combo share: 1 is a full combo, lower the earlier and more often you break; max combo')} ${r.maxCombo}）</small></span></div>
           <div class="ev-fx"><i>${L('準確率分', 'Accuracy part')}</i><span>300,000 × ${n6(r.accuracy)}${pow} = <b>${n(ap)}</b></span></div>

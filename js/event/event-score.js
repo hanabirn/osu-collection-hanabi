@@ -52,50 +52,64 @@
         return o.result || 'MISS'; // spinner
     }
 
+    /* The counts, accuracy and max combo shown are the game's own (owner 2026-12-17): each replay is judged by its
+       own game's rules (js/event/game-judge.js), then settled to the counts the game wrote into the replay.
+       mismatch, the share judged differently BEFORE settling, is what flags a replay for the owner. */
+    const tally = (items) => { const c = {}; for (const it of items) c[it.r] = (c[it.r] || 0) + 1; return c; };
+    const offOf = (a, b, keys) => keys.reduce((t, k) => t + Math.abs((a[k] || 0) - (b[k] || 0)), 0);
+    function settleTo(items, gameCounts, combo) {
+        const keys = Object.keys(gameCounts);
+        const before = tally(items);
+        const off = offOf(before, gameCounts, keys);
+        const s = window.gameJudge.settle(items, gameCounts, combo);
+        const counts = {};
+        for (const k of keys) counts[k] = 0;
+        Object.assign(counts, tally(items));
+        return { counts, off, settled: s.moved + s.forced, forced: s.forced };
+    }
+
     function eventScoreStd(map, replay) {
-        const prep = window.replayStd.prepareStd(map, replay);
-        const counts = { 300: 0, 100: 0, 50: 0, MISS: 0 };
-        const resultOf = new Map();
-        for (const o of prep.objs) {
-            const r = judgeV2(o);
-            resultOf.set(o, r);
-            counts[r]++;
-        }
+        const g = window.gameJudge.std(map, replay);
+        const prep = g.prep;
+        const gameCounts = { 300: replay.n300, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss };
+        const itemOf = new Map(g.items.map((it) => [it.o, it]));
+        const resultOf = (o) => (itemOf.get(o) || {}).r;
+        // combo when each object is judged, against a full-combo run of the same events
+        const run = () => {
+            let combo = 0, full = 0, got = 0, max = 0, best = 0;
+            for (const e of prep.events) {
+                // a slider head pressed too early (and held) doesn't break the combo in stable,
+                // it just gives none; only a head never pressed breaks it
+                const earlyHead = e.combo === 'break' && !e.part && !e.count && e.o.kind === 'slider' && e.o.offset != null;
+                if (earlyHead) { /* combo stays */ } else if (e.combo === 'break') combo = 0;
+                else combo += e.combo;
+                // a circle judged as a miss breaks the combo
+                if (e.count && e.o.kind === 'circle' && resultOf(e.o) === 'MISS') combo = 0;
+                // a full combo gains on every event that can add to the combo
+                // (slider heads, ticks, repeats and ends, circles, spinners; not a slider's own result)
+                if (e.part || !e.count || e.o.kind !== 'slider') full++;
+                best = Math.max(best, combo);
+                if (e.count) {
+                    max += full;
+                    if (resultOf(e.o) !== 'MISS') got += combo;
+                }
+            }
+            return { got, max, best };
+        };
+        const st = settleTo(g.items, gameCounts, { G: replay.maxCombo, longest: () => run().best });
+        const counts = { 300: 0, 100: 0, 50: 0, MISS: 0, ...st.counts };
         const n = prep.objs.length || 1;
         const accuracy = (300 * counts[300] + 100 * counts[100] + 50 * counts[50]) / (300 * n);
-
-        // combo when each object is judged, against a full-combo run of the same events
-        let combo = 0, full = 0, got = 0, max = 0, best = 0;
-        for (const e of prep.events) {
-            // a slider head pressed too early (and held) doesn't break the combo in stable,
-            // it just gives none; only a head never pressed breaks it
-            const earlyHead = e.combo === 'break' && !e.part && !e.count && e.o.kind === 'slider' && e.o.offset != null;
-            if (earlyHead) { /* combo stays */ } else if (e.combo === 'break') combo = 0;
-            else combo += e.combo;
-            // a circle judged as a miss breaks the combo
-            if (e.count && e.o.kind === 'circle' && resultOf.get(e.o) === 'MISS') combo = 0;
-            // a full combo gains on every event that can add to the combo
-            // (slider heads, ticks, repeats and ends, circles, spinners; not a slider's own result)
-            if (e.part || !e.count || e.o.kind !== 'slider') full++;
-            best = Math.max(best, combo);
-            if (e.count) {
-                max += full;
-                if (resultOf.get(e.o) !== 'MISS') got += combo;
-            }
-        }
+        const { got, max, best } = run();
         const comboPart = max ? got / max : 1;
         const mods = modList(replay.mods);
         const multiplier = multiplierOf(mods, replay.mode);
         const score = Math.round((700000 * comboPart + 300000 * accuracy ** 10) * multiplier);
-
-        // what the game itself recorded, to flag replays that don't judge the same way
-        const gameCounts = { 300: replay.n300, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss };
-        const off = ['300', '100', '50', 'MISS'].reduce((a, k) => a + Math.abs((gameCounts[k] || 0) - counts[k]), 0);
         return {
-            score, counts, maxCombo: best, accuracy, comboPart, multiplier, mods,
+            score, counts, maxCombo: replay.maxCombo, judgedMaxCombo: best, accuracy, comboPart, multiplier, mods,
             gameCounts, gameMaxCombo: replay.maxCombo, gameScore: replay.score,
-            // objects judged differently from the game, as a share of the map
-            mismatch: off / 2 / n,
+            // objects judged differently from the game (before settling), as a share of the map
+            mismatch: st.off / 2 / n, settled: st.settled, rules: g.rules,
             // for the worked formula the page shows (owner 2026-12-12): the accuracy power and the mods that count
             accPow: 10, multMods: mods.filter((k) => multOf(k, 0) !== 1), objects: n,
         };
@@ -124,12 +138,13 @@
         return { part: max ? got / max : 1, best };
     }
 
-    function finish(acc, combo, replay, mods, counts, gameCounts, compareKeys, n, accPow) {
+    // off: judgements that differed from the game's before settling (see settleTo)
+    function finish(acc, combo, replay, mods, counts, gameCounts, off, n, accPow, extra) {
         const multiplier = multiplierOf(mods, replay.mode);
         const score = Math.round((700000 * combo.part + 300000 * acc ** accPow) * multiplier);
-        const off = compareKeys.reduce((a, k) => a + Math.abs((gameCounts[k] || 0) - (counts[k] || 0)), 0);
         return {
-            score, counts, maxCombo: combo.best, accuracy: acc, comboPart: combo.part, multiplier, mods,
+            ...extra,
+            score, counts, maxCombo: replay.maxCombo, judgedMaxCombo: combo.best, accuracy: acc, comboPart: combo.part, multiplier, mods,
             gameCounts, gameMaxCombo: replay.maxCombo, gameScore: replay.score, mismatch: off / 2 / (n || 1),
             accPow, multMods: mods.filter((k) => multOf(k, replay.mode) !== 1), objects: n,
         };
@@ -138,15 +153,20 @@
     /* osu!taiko: notes only (drumrolls and swells add nothing);
        accuracy = (GREAT + ½ OK) / notes */
     function eventScoreTaiko(map, replay) {
-        const prep = window.replayTaiko.prepareTaiko(map, replay);
-        const counts = { 300: 0, 100: 0, MISS: 0 };
-        const seq = [];
-        for (const e of prep.events) { counts[e.result]++; seq.push(e.result !== 'MISS'); }
+        const g = window.gameJudge.taiko(map, replay);
+        const gameCounts = { 300: replay.n300, 100: replay.n100, MISS: replay.nMiss };
+        // combo: notes only (drum rolls and swells add none)
+        const st = settleTo(g.items, gameCounts, { G: replay.maxCombo, weight: (it) => (it.x ? 0 : 1) });
+        const counts = { 300: 0, 100: 0, MISS: 0, ...st.counts };
+        // notes only count (event rules): a ScoreV2 replay's drum roll and swell judgements are shown, not scored
+        const notes = g.items.filter((it) => !it.x);
+        const nc = { 300: 0, 100: 0, MISS: 0, ...tally(notes) };
+        const seq = notes.map((it) => it.r !== 'MISS');
         const n = seq.length;
-        const acc = n ? (counts[300] + 0.5 * counts[100]) / n : 1;
+        const acc = n ? (nc[300] + 0.5 * nc[100]) / n : 1;
         const f = MODE_FORMULA.taiko;
-        return finish(acc, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts,
-            { 300: replay.n300, 100: replay.n100, MISS: replay.nMiss }, ['300', '100', 'MISS'], n, f.accPow);
+        return finish(acc, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts, gameCounts, st.off, n, f.accPow,
+            { settled: st.settled, rules: g.rules, noteCounts: nc, unscored: g.items.length - n });
     }
 
     /* osu!catch: fruits and droplets make the combo; tiny droplets only count
@@ -157,22 +177,28 @@
     // a help, and FM's HDHR counts as HR alone (stable V2 gives it no bonus there either). HD on its own still counts.
     function eventScoreCatch(map, replay, slot) {
         const prep = window.replayCatch.prepareCatch(map, replay);
-        const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0 };
-        const seq = [];
-        let hit = 0, total = 0;
+        // fruit and droplets make the combo and can only be caught or missed; tiny droplets count for accuracy only
+        const items = [];
         for (const o of prep.flat) {
             if (o.kind === 'banana') continue;
-            total++;
-            if (o.caught) hit++;
-            if (o.kind === 'tiny') { counts[o.caught ? 'TINY' : 'TINYMISS']++; continue; }
-            counts[o.caught ? (o.kind === 'fruit' ? 'FRUIT' : 'DROP') : 'MISS']++;
-            seq.push(o.caught);
+            if (o.kind === 'tiny') items.push({ r: o.caught ? 'TINY' : 'TINYMISS', can: ['TINY', 'TINYMISS'], tiny: true });
+            // a caught fruit and a caught droplet score the same here; stable builds a few slider parts as the other
+            // kind (its own float maths), so those two labels may be swapped to match the game
+            else if (o.kind === 'fruit') items.push({ r: o.caught ? 'FRUIT' : 'MISS', can: ['FRUIT', 'DROP', 'MISS'] });
+            else items.push({ r: o.caught ? 'DROP' : 'MISS', can: ['DROP', 'FRUIT', 'MISS'] });
         }
+        const gameCounts = { FRUIT: replay.n300, DROP: replay.n100, TINY: replay.n50, TINYMISS: replay.nKatu, MISS: replay.nMiss };
+        const st = settleTo(items, gameCounts, { G: replay.maxCombo, weight: (it) => (it.tiny ? 0 : 1) });
+        const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0, ...st.counts };
+        const seq = items.filter((it) => !it.tiny).map((it) => it.r !== 'MISS');
+        let total = items.length, hit = items.filter((it) => it.r !== 'MISS' && it.r !== 'TINYMISS').length;
+        // stable can make a few more or fewer tiny droplets than this conversion: then accuracy is the game's own
+        const gTotal = Object.values(gameCounts).reduce((a, v) => a + (v || 0), 0);
+        if (gTotal !== total && gTotal > 0) { Object.assign(counts, gameCounts); total = gTotal; hit = gameCounts.FRUIT + gameCounts.DROP + gameCounts.TINY; }
         const f = MODE_FORMULA.catch;
         const all = modList(replay.mods);
         const mods = all.filter((k) => !(k === 'HD' && (all.includes('HR') || all.includes('DT') || all.includes('NC'))));
-        return finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, mods, counts,
-            { FRUIT: replay.n300, DROP: replay.n100, MISS: replay.nMiss }, ['FRUIT', 'DROP', 'MISS'], seq.length, f.accPow);
+        return finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, mods, counts, gameCounts, st.off, seq.length, f.accPow, { settled: st.settled });
     }
 
     /* osu!mania (ScoreV2 style): a long note is judged twice, at its head and at
@@ -182,60 +208,24 @@
        MR, FI, FL and HD add nothing. */
     const MANIA_VALUE = { MAX: 305, 300: 300, 200: 200, 100: 100, 50: 50, MISS: 0 };
     function eventScoreMania(map, replay) {
-        const prep = window.replayMania.prepareMania(map, replay);
-        const judged = judgeManiaV2(prep, maniaWindowsV2(map.od));
-        // the game's own counts, for the check only: stable ScoreV2 and lazer judge as above; lazer with Classic
-        // uses stable's older windows, so the closer of the two is compared
-        const alt = judgeManiaV2(prep, maniaWindowsClassic(map.od));
-        const counts = countOf(judged), altCounts = countOf(alt);
+        const g = window.gameJudge.mania(map, replay);
+        const gameCounts = { MAX: replay.nGeki, 300: replay.n300, 200: replay.nKatu, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss };
+        // combo: one per judgement, except stable without ScoreV2, whose long notes add combo while held
+        const longNotes = map.objects.some((o) => o.type & 128);
+        const st = settleTo(g.items, gameCounts, g.rules === 'v1' && longNotes ? null : { G: replay.maxCombo, weight: () => 1 });
+        const counts = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0, ...st.counts };
+        // accuracy as the game shows it: without ScoreV2 a MAX is worth 300, with it (and in lazer) 305 (osu! wiki, Accuracy)
+        const top = g.rules === 'v1' ? 300 : 305;
+        const value = { ...MANIA_VALUE, MAX: top };
         let got = 0;
-        for (const j of judged) got += MANIA_VALUE[j.r];
-        const n = judged.length;
+        for (const it of g.items) got += value[it.r];
+        const n = g.items.length;
         const mods = modList(replay.mods).filter((k) => !['HD', 'FL', 'FI', 'MR'].includes(k));
         const f = MODE_FORMULA.mania;
-        const res = finish(n ? got / (305 * n) : 1, comboPartOf(judged.map((j) => j.r !== 'MISS'), f.weight), replay, mods, counts,
-            { MAX: replay.nGeki, 300: replay.n300, 200: replay.nKatu, 100: replay.n100, 50: replay.n50, MISS: replay.nMiss },
-            ['MAX', '300', '200', '100', '50', 'MISS'], n, f.accPow);
+        const res = finish(n ? got / (top * n) : 1, comboPartOf(g.items.map((j) => j.r !== 'MISS'), f.weight), replay, mods, counts,
+            gameCounts, st.off, n, f.accPow, { settled: st.settled, rules: g.rules, maxValue: top });
         res.mods = modList(replay.mods);
-        const altOff = ['MAX', '300', '200', '100', '50', 'MISS'].reduce((t, k) => t + Math.abs(altCounts[k] - res.gameCounts[k]), 0) / 2 / (n || 1);
-        if (altOff < res.mismatch) res.mismatch = altOff;
         return res;
-    }
-
-    /* Mania windows as osu!lazer has them (ManiaHitWindows: stable's ScoreV2 and lazer use the OD ranges below; lazer's
-       Classic without ScoreV2 uses stable's old ones), each floor(x) + 0.5 ms. Checked 2026-12-11 against 120 of the
-       owner's own stable ScoreV2 4K replays: median 0.5% off the game's counts (was 7.9% with the old windows).
-       A long note's tail is judged by release offset / 1.5 (TailNote.RELEASE_WINDOW_LENIENCE). Lazer also gives a
-       tail 50 after a missed head or a broken hold (DrawableHoldNoteTail.GetCappedResult); tried, it matched stable's
-       counts worse (12 vs 10 of 120 over 2%), so it is left out. The rest over 2% were LN practice packs with
-       hundreds of misses. */
-    function odRange(od, [lo, mid, hi]) { return od > 5 ? mid + (hi - mid) * (od - 5) / 5 : od < 5 ? mid - (mid - lo) * (5 - od) / 5 : mid; }
-    function maniaWindowsV2(od) {
-        const R = { MAX: [22.4, 19.4, 13.9], 300: [64, 49, 34], 200: [97, 82, 67], 100: [127, 112, 97], 50: [151, 136, 121] };
-        return Object.fromEntries(Object.entries(R).map(([k, r]) => [k, Math.floor(odRange(od, r)) + 0.5]));
-    }
-    function maniaWindowsClassic(od) {
-        const inv = Math.min(10, Math.max(0, 10 - od));
-        return { MAX: 16.5, 300: Math.floor(34 + 3 * inv) + 0.5, 200: Math.floor(67 + 3 * inv) + 0.5, 100: Math.floor(97 + 3 * inv) + 0.5, 50: Math.floor(121 + 3 * inv) + 0.5 };
-    }
-    function judgeManiaV2(prep, w) {
-        const judge = (off) => { const a = Math.abs(off); for (const j of ['MAX', '300', '200', '100', '50']) if (a <= w[j]) return j; return 'MISS'; };
-        const judged = []; // { t, r }
-        for (const n of prep.notes) {
-            if (n.hitAt == null) {
-                judged.push({ t: n.time, r: 'MISS' });
-                if (n.end != null) judged.push({ t: n.end, r: 'MISS' });
-                continue;
-            }
-            judged.push({ t: n.hitAt, r: judge(n.hitAt - n.time) });
-            if (n.end != null) judged.push({ t: Math.max(n.releaseAt, n.hitAt), r: judge((n.releaseAt - n.end) / 1.5) });
-        }
-        return judged.sort((a, b) => a.t - b.t);
-    }
-    function countOf(judged) {
-        const c = { MAX: 0, 300: 0, 200: 0, 100: 0, 50: 0, MISS: 0 };
-        for (const j of judged) c[j.r]++;
-        return c;
     }
 
     // by the replay's own mode: 0 osu!, 1 taiko, 2 catch, 3 mania

@@ -46,8 +46,9 @@ const BUCKET = 'osu-event';
 const WRANGLER = 'wrangler@4.162.0';
 const LOCAL = process.argv.includes('--local');
 const FLAG_ABOVE = 0.02;
-// the judging's version: a replay scored by an older one is scored again (2: mania uses ScoreV2's windows, 2026-12-11)
-const ENGINE = 2;
+// the judging's version: a replay scored by an older one is scored again (2: mania uses ScoreV2's windows, 2026-12-11;
+// 3: each replay judged by its own game's rules and settled to the game's own counts, js/event/game-judge.js, 2026-12-17)
+const ENGINE = 3;
 const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
 
 if (!LOCAL) {
@@ -84,7 +85,7 @@ if (!SEASON.test) { const st = getJSON('start.json'); if (st && st.start) core.s
 
 /* ---------- the site's replay engine, as in the browser ---------- */
 globalThis.window = globalThis;
-for (const f of ['js/replay/lzma.js', 'js/replay/curves.js', 'js/replay/formats.js', 'js/replay/std.js', 'js/replay/taiko.js', 'js/replay/catch.js', 'js/replay/mania.js', 'js/event/event-score.js']) {
+for (const f of ['js/replay/lzma.js', 'js/replay/curves.js', 'js/replay/formats.js', 'js/replay/std.js', 'js/replay/taiko.js', 'js/replay/catch.js', 'js/replay/mania.js', 'js/event/game-judge.js', 'js/event/event-score.js']) {
     vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
 }
 
