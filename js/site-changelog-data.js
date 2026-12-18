@@ -8,6 +8,24 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-18',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 bot 的重播影片連結修正：有時 Discord 只顯示連結、沒有影片預覽（影片太大，Discord 來不及讀）。長的圖現在會自動壓低位元率，讓影片維持在 90 MB 左右（短圖畫質不變）；發出後約 20 秒還是沒有預覽的話，bot 會自己補上一張有標題和遊戲畫面的卡片，點了就能看影片。",
+                'zh-Hans': "🎬 bot 的回放视频链接修正：有时 Discord 只显示链接、没有视频预览（视频太大，Discord 来不及读）。长的图现在会自动压低比特率，让视频维持在 90 MB 左右（短图画质不变）；发出后约 20 秒还是没有预览的话，bot 会自己补上一张有标题和游戏画面的卡片，点了就能看视频。",
+                en: "🎬 Bot replay video links fixed: Discord sometimes showed only the link with no video preview (the video was too big to read in time). Long maps now get a lower bitrate so videos stay around 90 MB (short maps look the same); if there is still no preview about 20 s after posting, the bot adds a card with the title and a frame of play that opens the video.",
+                ja: "🎬 bot のリプレイ動画リンクを修正：Discord でリンクだけが表示され動画のプレビューが出ないことがありました（動画が大きすぎて Discord が読み込めなかった）。長い譜面はビットレートを自動で下げ、動画が 90 MB 前後に収まるようにしました（短い譜面の画質は同じ）。投稿から約 20 秒たってもプレビューがない場合は、bot がタイトルとプレイ画面のカードを付け、押すと動画が開きます。",
+                ko: "🎬 bot 리플레이 영상 링크 수정: Discord에서 링크만 보이고 영상 미리보기가 안 나오는 경우가 있었어요(영상이 너무 커서 Discord가 제때 못 읽음). 긴 맵은 비트레이트를 자동으로 낮춰 영상이 90 MB 안팎이 되게 했어요(짧은 맵 화질은 그대로). 올린 지 약 20초가 지나도 미리보기가 없으면 bot이 제목과 플레이 화면이 담긴 카드를 붙이고, 누르면 영상이 열려요.",
+                de: "🎬 Replay-Videolinks des Bots korrigiert: Discord zeigte manchmal nur den Link ohne Videovorschau (das Video war zu groß, um rechtzeitig gelesen zu werden). Lange Maps bekommen jetzt eine niedrigere Bitrate, damit Videos bei etwa 90 MB bleiben (kurze Maps sehen gleich aus); gibt es etwa 20 s nach dem Posten immer noch keine Vorschau, fügt der Bot eine Karte mit Titel und Spielszene hinzu, die das Video öffnet.",
+                es: "🎬 Enlaces de video de repeticiones del bot arreglados: a veces Discord mostraba solo el enlace sin vista previa (el video era demasiado grande para leerlo a tiempo). Los mapas largos usan ahora menos bitrate para que los videos queden en unos 90 MB (los cortos se ven igual); si unos 20 s después de publicarlo sigue sin vista previa, el bot añade una tarjeta con el título y una escena de la partida que abre el video.",
+                fr: "🎬 Liens vidéo des replays du bot corrigés : Discord n’affichait parfois que le lien, sans aperçu vidéo (la vidéo était trop lourde pour être lue à temps). Les longues maps ont maintenant un débit plus bas pour que les vidéos restent autour de 90 Mo (les courtes ne changent pas) ; s’il n’y a toujours pas d’aperçu environ 20 s après l’envoi, le bot ajoute une carte avec le titre et une image de la partie qui ouvre la vidéo.",
+                ru: "🎬 Исправлены ссылки бота на видео повторов: Discord иногда показывал только ссылку без превью видео (файл был слишком большим, чтобы успеть его прочитать). Для длинных карт битрейт теперь снижается, чтобы видео было около 90 МБ (короткие выглядят как раньше); если через ~20 с после публикации превью всё ещё нет, бот добавляет карточку с названием и кадром игры, которая открывает видео.",
+                pl: "🎬 Poprawione linki bota do filmów z powtórek: Discord czasem pokazywał sam link bez podglądu filmu (plik był za duży, by zdążył go odczytać). Długie mapy mają teraz niższy bitrate, żeby filmy miały około 90 MB (krótkie wyglądają tak samo); jeśli około 20 s po wysłaniu nadal nie ma podglądu, bot dodaje kartę z tytułem i klatką z gry, która otwiera film.",
+            },
+        ],
+    },
+    {
         date: '2026-12-17',
         items: [
             {

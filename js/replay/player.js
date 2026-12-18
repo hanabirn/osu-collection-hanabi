@@ -3168,7 +3168,10 @@
                 await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/vendor/mp4-muxer.js'; sc.onload = res; sc.onerror = () => rej(new Error('mp4-muxer')); document.head.appendChild(sc); });
             }
             const vCodec = 'avc1.64002A';
-            const vCfg = { codec: vCodec, width: W, height: H, bitrate: opts.bitrate || (playSecs > 300 ? 5_000_000 : 8_000_000) /* long maps a little lighter */, framerate: FPS, latencyMode: 'quality' };
+            // Discord shows a linked video only up to about 100 MB (2026-12-17: a 147 MB one got no preview):
+            // long maps get a lower bitrate so the file stays near 90 MB; 8 Mbps at most, 2 Mbps at least
+            const fitBitrate = Math.max(2_000_000, Math.min(8_000_000, Math.floor((90e6 * 8) / (playSecs + 10)) - 200_000));
+            const vCfg = { codec: vCodec, width: W, height: H, bitrate: opts.bitrate || fitBitrate, framerate: FPS, latencyMode: 'quality' };
             if (!(await VideoEncoder.isConfigSupported(vCfg)).supported) throw new Error(L('這個瀏覽器不支援錄製影片，請用最新版的 Chrome 或 Edge'));
             const SR = 48000;
             const aCfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160_000 };

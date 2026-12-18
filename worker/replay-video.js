@@ -99,6 +99,28 @@ function matchVideoPage(pathname) {
    have), so Discord shows it as a video embed with the map's cover, rather
    than the small player it gives a bare .mp4 link. In a browser it is just
    the video. */
+// as o!rdr's: "[6.16 ⭐] PLAYER | Artist - Title [Diff] +MODS 72.55%"
+function titleOf(meta) {
+    return meta.title
+        ? `${meta.stars ? `[${Number(meta.stars).toFixed(2)} ⭐] ` : ''}${meta.player || ''}${meta.playerB ? ` 🆚 ${meta.playerB}` : ''} | ${meta.artist ? `${meta.artist} - ` : ''}${meta.title} [${meta.version || ''}]${meta.mods ? ` +${meta.mods}` : ''}${Number.isFinite(meta.acc) ? ` ${(meta.acc * 100).toFixed(2)}%` : ''}${meta.playerB && Number.isFinite(meta.accB) ? ` / ${(meta.accB * 100).toFixed(2)}%` : ''}`
+        : 'osu! replay';
+}
+
+// the video's own size, from its header (the moov box sits at the start: fastStart)
+async function videoSize(env, id) {
+    try {
+        const o = await env.R2_REPLAYS.get(`video/${id}.mp4`, { range: { offset: 0, length: 65536 } });
+        const b = new Uint8Array(await o.arrayBuffer());
+        for (let i = 0; i + 92 < b.length; i++) {
+            if (b[i] !== 0x74 || b[i + 1] !== 0x6b || b[i + 2] !== 0x68 || b[i + 3] !== 0x64) continue; // 'tkhd'
+            const v = new DataView(b.buffer, b.byteOffset + i);
+            const w = v.getUint32(80) / 65536, h = v.getUint32(84) / 65536;
+            if (w > 0 && h > 0) return { w: Math.round(w), h: Math.round(h) };
+        }
+    } catch { /* unknown */ }
+    return null;
+}
+
 async function serveVideoPage(request, env, url) {
     const id = matchVideoPage(url.pathname);
     const head = id && env.R2_REPLAYS ? await env.R2_REPLAYS.head(`video/${id}.mp4`) : null;
@@ -111,10 +133,8 @@ async function serveVideoPage(request, env, url) {
     const thumb = await env.R2_REPLAYS.head(`video/${id}.jpg`).catch(() => null);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const video = `${url.origin}/video/${id}.mp4`;
-    // as o!rdr's: "[6.16 ⭐] PLAYER | Artist - Title [Diff] +MODS 72.55%"
-    const title = meta.title
-        ? `${meta.stars ? `[${Number(meta.stars).toFixed(2)} ⭐] ` : ''}${meta.player || ''}${meta.playerB ? ` 🆚 ${meta.playerB}` : ''} | ${meta.artist ? `${meta.artist} - ` : ''}${meta.title} [${meta.version || ''}]${meta.mods ? ` +${meta.mods}` : ''}${Number.isFinite(meta.acc) ? ` ${(meta.acc * 100).toFixed(2)}%` : ''}${meta.playerB && Number.isFinite(meta.accB) ? ` / ${(meta.accB * 100).toFixed(2)}%` : ''}`
-        : 'osu! replay';
+    const title = titleOf(meta);
+    const vw = Number(meta.w) || 1280, vh = Number(meta.h) || 720;
     const desc = 'Hanabi';
     const image = thumb ? `${url.origin}/video/${id}.jpg` : meta.setId ? `https://assets.ppy.sh/beatmaps/${Number(meta.setId)}/covers/card@2x.jpg` : `${url.origin}/assets/icons/icon-512.png`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -130,8 +150,8 @@ async function serveVideoPage(request, env, url) {
 <meta property="og:video:url" content="${esc(video)}">
 <meta property="og:video:secure_url" content="${esc(video)}">
 <meta property="og:video:type" content="video/mp4">
-<meta property="og:video:width" content="1280">
-<meta property="og:video:height" content="720">
+<meta property="og:video:width" content="${vw}">
+<meta property="og:video:height" content="${vh}">
 <meta name="theme-color" content="#f472b6">
 <style>html,body{margin:0;height:100%;background:#000}video{width:100%;height:100%}</style>
 </head><body><video src="${esc(video)}" controls autoplay playsinline></video></body></html>`;
@@ -229,20 +249,45 @@ async function postToDiscord(env, job, pageUrl, replyTo) {
             headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'Content-Type': 'application/json' },
             body: replyTo ? JSON.stringify({ ...msg, message_reference: { message_id: replyTo, fail_if_not_exists: false } }) : body,
         }).catch(() => null);
-        if (res && res.ok) return true;
+        if (res && res.ok) {
+            const m = await res.json().catch(() => ({}));
+            return { at: `https://discord.com/api/v10/channels/${job.channelId}/messages/${m.id}`, headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } };
+        }
     }
     // where the bot isn't in the server (a user-installed app): a follow-up to the
     // interaction, while its token lasts (15 minutes)
     if (job.appId && job.token && Date.now() - job.created < 14.5 * 60 * 1000) {
-        const res = await fetch(`https://discord.com/api/v10/webhooks/${job.appId}/${job.token}`, {
+        const hook = `https://discord.com/api/v10/webhooks/${job.appId}/${job.token}`;
+        const res = await fetch(`${hook}?wait=true`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
         }).catch(() => null);
-        if (res && res.ok) return true;
+        if (res && res.ok) {
+            const m = await res.json().catch(() => ({}));
+            return { at: `${hook}/messages/${m.id}`, headers: {} };
+        }
     }
-    return false;
+    return null;
 }
 
-async function serveRenderApi(request, env, url) {
+/* The preview's safety net (2026-12-17): Discord makes the video preview once, when the link is posted, and
+   leaves only the bare link when it can't read the video in time (seen with a 147 MB one). About 20 s later
+   the message is read again; with no preview, it gets a card of its own: the title, a frame of the play
+   (or the map's cover) and the link to the video page. */
+async function ensurePreview(where, pageUrl, meta, image) {
+    await new Promise((ok) => setTimeout(ok, 20000));
+    const r = await fetch(where.at, { headers: where.headers }).catch(() => null);
+    if (!r || !r.ok) return 'unread';
+    const m = await r.json().catch(() => null);
+    if (!m || (m.embeds && m.embeds.length)) return 'has preview';
+    const card = { title: titleOf(meta).slice(0, 256), url: pageUrl, color: 0xf472b6, image: { url: image }, footer: { text: 'Hanabi · ▶ osu! replay' } };
+    const e = await fetch(where.at, {
+        method: 'PATCH', headers: { ...where.headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ embeds: [card] }),
+    }).catch(() => null);
+    return e && e.ok ? 'card added' : `card failed ${e && e.status}`;
+}
+
+async function serveRenderApi(request, env, url, ctx) {
     const id = url.searchParams.get('job') || '';
     const action = url.searchParams.get('action') || '';
     const job = await readJob(env, id);
@@ -344,17 +389,24 @@ async function serveRenderApi(request, env, url) {
         delete job.uploadId; delete job.uploads;
         const m0 = (data && data.meta) || {};
         // kept for the /v/{id} page's preview
-        job.meta = { playerB: String(m0.playerB || '').slice(0, 40), accB: Number(m0.accB), artist: String(m0.artist || '').slice(0, 80), stars: Number(m0.stars) || 0, title: String(m0.title || '').slice(0, 120), version: String(m0.version || '').slice(0, 80), player: String(m0.player || '').slice(0, 40), mods: String(m0.mods || '').slice(0, 30), acc: Number(m0.acc), setId: Number(m0.setId) || 0 };
+        const size = await videoSize(env, id);
+        job.meta = { ...(size || {}), playerB: String(m0.playerB || '').slice(0, 40), accB: Number(m0.accB), artist: String(m0.artist || '').slice(0, 80), stars: Number(m0.stars) || 0, title: String(m0.title || '').slice(0, 120), version: String(m0.version || '').slice(0, 80), player: String(m0.player || '').slice(0, 40), mods: String(m0.mods || '').slice(0, 30), acc: Number(m0.acc), setId: Number(m0.setId) || 0 };
         // before the link goes out: Discord reads the page the moment it is posted
         try { await env.R2_REPLAYS.put(`video/${id}.json`, JSON.stringify(job.meta), { httpMetadata: { contentType: 'application/json' } }); } catch { /* the page falls back to the job */ }
         await saveJob(env, id, job);
         // the status message says it is done, and the video is posted as a reply to it
         let st = job.auto ? await readStatus(env, id) : null;
         if (st) { st = { ...st, step: 'done', pct: null, error: null, at: Date.now() }; await saveStatus(env, id, st); await editStatus(env, job, id, st, origin); }
-        const posted = await postToDiscord(env, job, `${origin}/v/${id}`, st && st.msg);
+        const pageUrl = `${origin}/v/${id}`;
+        const posted = await postToDiscord(env, job, pageUrl, st && st.msg);
+        if (posted && ctx && ctx.waitUntil) {
+            const thumb = await env.R2_REPLAYS.head(`video/${id}.jpg`).catch(() => null);
+            const image = thumb ? `${origin}/video/${id}.jpg` : job.meta.setId ? `https://assets.ppy.sh/beatmaps/${job.meta.setId}/covers/card@2x.jpg` : `${origin}/assets/icons/icon-512.png`;
+            ctx.waitUntil(ensurePreview(posted, pageUrl, job.meta, image).then((s) => console.log('影片預覽:', id, s)).catch((err) => console.error('影片預覽檢查失敗:', err?.stack || err)));
+        }
         delete job.token; // not needed any more
         await saveJob(env, id, job);
-        return json(200, { video: videoUrl, posted });
+        return json(200, { video: videoUrl, posted: !!posted });
     }
     return json(400, { error: 'Unknown action' });
 }
