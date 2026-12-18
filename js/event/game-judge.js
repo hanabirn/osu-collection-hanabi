@@ -144,6 +144,7 @@
     // with ScoreV2 and in lazer: by the worse of its head's timing and its parts (a missed head with parts hit is a 50)
     function std(map, replay) {
         const rules = rulesOf(replay);
+        const classic = ((replay.lazer && replay.lazer.mods) || []).some((m) => m.acronym === 'CL');
         const prep = window.replayStd.prepareStd(map, replay);
         const w = prep.windows;
         const headOf = (off) => { const a = Math.abs(off); return a <= w[300] ? '300' : a <= w[100] ? '100' : a <= w[50] ? '50' : 'MISS'; };
@@ -156,7 +157,15 @@
                 return it;
             }
             const parts = o.result || 'MISS';
-            if (rules === 'v1') { it.r = parts; return it; }
+            // lazer with Classic (CL): the slider by how many of its parts were hit, as in stable without V2
+            // (lazer DrawableSlider: ClassicSliderBehaviour); lazer without CL: the slider's own judgement is
+            // ignored and its head is judged like a circle
+            if (rules === 'v1' || (rules === 'lazer' && classic)) { it.r = parts; return it; }
+            if (rules === 'lazer') {
+                it.r = o.headResult || 'MISS';
+                if (o.offset != null) it.near = (d) => [headOf(o.offset - d), headOf(o.offset + d)];
+                return it;
+            }
             const v2 = (head) => (head === 'MISS' ? (parts === 'MISS' ? 'MISS' : '50') : STD_BACK[Math.min(STD_RANK[head], STD_RANK[parts])]);
             it.r = v2(o.headResult || 'MISS');
             if (o.offset != null) it.near = (d) => [v2(headOf(o.offset - d)), v2(headOf(o.offset + d))];

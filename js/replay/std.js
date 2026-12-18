@@ -233,7 +233,35 @@
         const heads = objs.filter((o) => o.kind !== 'spinner');
         let hi = 0;
         const missHead = (o) => { o.headResult = 'MISS'; o.headAt = o.time + w[50]; };
-        for (const p of presses) {
+        // osu!lazer without Classic (CL): its own note lock (StartTimeOrderedHitPolicy). A press goes to the
+        // earliest circle under the cursor; it is locked only while the circle before it is unjudged and its
+        // time hasn't come; hitting it makes every unjudged circle before it a miss.
+        const lazerLock = replay.version >= 30000000 && !((replay.lazer && replay.lazer.mods) || []).some((m) => m.acronym === 'CL');
+        if (lazerLock) {
+            const judge = (o, p) => {
+                const a = Math.abs(p.t - o.time);
+                o.headResult = a <= w[300] ? '300' : a <= w[100] ? '100' : a <= w[50] ? '50' : 'MISS';
+                o.headAt = p.t;
+                o.offset = p.t - o.time;
+            };
+            let lo = 0; // heads before lo are judged
+            for (const p of presses) {
+                while (lo < heads.length && (heads[lo].headResult || p.t - heads[lo].time > w[50])) { if (!heads[lo].headResult) missHead(heads[lo]); lo++; }
+                for (let i = lo; i < heads.length && heads[i].time - p.t <= w.miss; i++) {
+                    const o = heads[i];
+                    if (o.headResult || p.t - o.time > w[50]) continue;
+                    if (Math.hypot(p.x - o.sx, p.y - o.sy) > radius) continue;
+                    const before = i > 0 ? heads[i - 1] : null;
+                    if (before && !before.headResult && p.t - before.time <= w[50] && p.t < before.time) break; // locked: shakes
+                    judge(o, p);
+                    for (let j = lo; j < i; j++) if (!heads[j].headResult) missHead(heads[j]);
+                    break;
+                }
+            }
+            hi = heads.length;
+            for (const o of heads) if (!o.headResult) missHead(o);
+        }
+        for (const p of lazerLock ? [] : presses) {
             while (hi < heads.length && p.t - heads[hi].time > w[50]) { missHead(heads[hi]); hi++; }
             if (hi >= heads.length) break;
             const o = heads[hi];
@@ -246,7 +274,7 @@
             o.offset = off;
             hi++;
         }
-        for (; hi < heads.length; hi++) missHead(heads[hi]);
+        for (; hi < heads.length; hi++) if (!heads[hi].headResult) missHead(heads[hi]);
 
         // 2) sliders: tracking frame by frame over each slider
         for (const s of objs) {
