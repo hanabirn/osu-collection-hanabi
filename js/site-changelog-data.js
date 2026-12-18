@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "🏆 Ивент: в тайко со ScoreV2 игра засчитывает не до конца пробитый драмролл или свелл как 300, и судейство ивента теперь тоже. Раньше они считались как 100, из-за чего несколько реплеев с DT по ошибке уходили на проверку владельцу, а точность расходилась с игрой; затронутые результаты пересчитаны.",
                 pl: "🏆 Wydarzenie: w taiko ze ScoreV2 gra liczy nie w pełni wybity drumroll lub swell jako 300 i ocena wydarzenia teraz też. Wcześniej liczyły się jako 100, przez co kilka powtórek z DT trafiało omyłkowo do sprawdzenia przez właściciela, a celność różniła się od gry; dotknięte wyniki przeliczono.",
             },
+            {
+                zh: "🏆 活動：osu!mania 沒開 ScoreV2 時的長條判定更接近遊戲（太晚放開、頭沒按到的情況）。用站長電腦裡 1729 份重播測試，會被誤送站長檢查的從 137 份降到 5 份。",
+                'zh-Hans': "🏆 活动：osu!mania 没开 ScoreV2 时的长条判定更接近游戏（太晚放开、头没按到的情况）。用站长电脑里 1729 份回放测试，会被误送站长检查的从 137 份降到 5 份。",
+                en: "🏆 Event: osu!mania long notes without ScoreV2 are now judged closer to the game (late releases and missed heads). Tested on 1,729 of the owner's replays, those wrongly sent to owner review fell from 137 to 5.",
+                ja: "🏆 イベント：ScoreV2 なしの osu!mania のロングノーツ判定をゲームにより近づけました（離すのが遅い場合・頭を押し損ねた場合）。管理者の 1729 本のリプレイで試したところ、誤って管理者確認に回るものが 137 本から 5 本に減りました。",
+                ko: "🏆 이벤트: ScoreV2 없는 osu!mania 롱노트 판정을 게임에 더 가깝게 바꿨어요(늦게 뗀 경우, 머리를 놓친 경우). 관리자의 리플레이 1729개로 시험해 보니 잘못 관리자 검토로 가는 것이 137개에서 5개로 줄었어요.",
+                de: "🏆 Event: osu!mania-Long-Notes ohne ScoreV2 werden jetzt näher am Spiel bewertet (spätes Loslassen, verpasster Kopf). Getestet an 1.729 Replays des Betreibers: Fälschlich zur Prüfung geschickte sanken von 137 auf 5.",
+                es: "🏆 Evento: las notas largas de osu!mania sin ScoreV2 ahora se juzgan más como en el juego (soltar tarde y cabeza fallada). Probado con 1729 replays del administrador, los enviados por error a revisión bajaron de 137 a 5.",
+                fr: "🏆 Événement : les notes longues d’osu!mania sans ScoreV2 sont maintenant jugées plus près du jeu (relâchement tardif, tête manquée). Testé sur 1 729 replays de l’administrateur, ceux envoyés à tort en vérification passent de 137 à 5.",
+                ru: "🏆 Ивент: длинные ноты osu!mania без ScoreV2 теперь судятся ближе к игре (позднее отпускание, пропущенная голова). На 1729 реплеях владельца ошибочно отправленных на проверку стало 5 вместо 137.",
+                pl: "🏆 Wydarzenie: długie nuty osu!mania bez ScoreV2 są teraz oceniane bliżej gry (późne puszczenie, nietrafiona głowa). Na 1729 powtórkach właściciela omyłkowo wysłanych do sprawdzenia było 5 zamiast 137.",
+            },
         ],
     },
     {

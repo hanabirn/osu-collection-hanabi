@@ -111,12 +111,21 @@
                 // the key down at some moment from a to b (a hold picked up during its body still counts, as a 50)
                 const heldIn = (a, b) => { let down = false; for (const e of E) { if (e.t > b) break; if (e.t <= a) down = e.down; else if (e.down) return true; } return down; };
                 if (rules === 'v1') {
-                    // one judgement (osu! wiki, Judgement/osu!mania); a release later than the tail's 100 window
-                    // counts as that late (fitted to stable's own counts, 2026-12-17)
-                    if (h == null) { items.push({ t: n.end + w[100], r: (window.__GJX ? window.__GJX.noHead : true) && heldIn(n.end - w[50], n.end + w[100]) ? '50' : 'MISS', near: () => [], k: 'hold', c, n, h }); continue; }
+                    // one judgement (osu! wiki, Judgement/osu!mania); a release later than the tail's 50 window counts
+                    // as that late (fitted to stable's own counts: 1729 of the owner's stable replays, 2026-12-18;
+                    // with the 100 window, as before, 137 of them were judged over 2% differently, now 5)
+                    if (h == null) {
+                        // head missed: a 50 only if the key went down during the body and is still down 50-window before
+                        // the end (2026-12-18: a key merely down near the end, as before, gave thousands of 50s the game
+                        // counts as misses)
+                        let down = false, pressed = false;
+                        for (const e of E) { if (e.t > n.end) break; if (e.t > n.time && e.down) pressed = true; if (e.t <= n.end - w[50]) down = e.down; }
+                        items.push({ t: n.end + w[100], r: pressed && down ? '50' : 'MISS', near: () => [], k: 'hold', c, n, h });
+                        continue;
+                    }
                     // let go during the body (before the tail's 50 window): a 50 if the key is down again in time, else a miss
-                    if (rel < n.end - w[50]) { items.push({ t: n.end + w[100], r: (window.__GJX ? window.__GJX.broke : true) && heldIn(n.end - w[50], n.end + w[100]) ? '50' : 'MISS', near: () => [], k: 'hold', c, n, h, tl: rel - n.end }); continue; }
-                    const cap = (x) => (x > 0 ? Math.min(x, w[100]) : -x);
+                    if (rel < n.end - w[50]) { items.push({ t: n.end + w[100], r: heldIn(n.end - w[50], n.end + w[100]) ? '50' : 'MISS', near: () => [], k: 'hold', c, n, h, tl: rel - n.end }); continue; }
+                    const cap = (x) => (x > 0 ? Math.min(x, w[50]) : -x);
                     const tl = rel - n.end;
                     items.push({ t: Math.min(rel, n.end + w[100]), r: holdV1(h, cap(tl), w), near: (d) => [holdV1(h - d, cap(tl), w), holdV1(h + d, cap(tl), w), holdV1(h, cap(tl - d), w), holdV1(h, cap(tl + d), w)], k: 'hold', c, n, h, tl });
                     continue;
