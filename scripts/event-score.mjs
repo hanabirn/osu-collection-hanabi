@@ -147,6 +147,9 @@ for (const id of Object.keys(roster)) {
 }
 
 /* ---------- standings: best per map, round sums, total ---------- */
+/* The owner plays as a tester (owner 2026-12-19): their scores are shown, but they take no place in the ranking
+   (the page numbers the others only) and are in none of the prize lists. */
+const TESTER = (id) => String(id) === String(core.OWNER_OSU_ID());
 const standings = {}, flags = [];
 for (const mode of MODES) {
     standings[mode] = {};
@@ -169,7 +172,7 @@ for (const mode of MODES) {
                 });
                 return { maps, sum: maps.reduce((a, m) => a + (m ? m.score : 0), 0), played: maps.filter(Boolean).length };
             });
-            rows.push({ id, username: p.username, cc: p.cc, rank: reg.rank, signedGroup: reg.group, rounds, total: rounds.reduce((a, r) => a + r.sum, 0) });
+            rows.push({ id, username: p.username, cc: p.cc, rank: reg.rank, signedGroup: reg.group, rounds, total: rounds.reduce((a, r) => a + r.sum, 0), ...(TESTER(id) ? { tester: true } : {}) });
         }
         rows.sort((a, b) => b.total - a.total);
         standings[mode][group] = rows;
@@ -215,8 +218,9 @@ putJSON('results/subs.json', { at: Date.now(), subs });
     const champions = [], champ = new Set(), full = new Map(), part = new Map();
     const who = (row) => ({ id: row.id, username: row.username, cc: row.cc });
     for (const [mode, byGroup] of Object.entries(standings)) for (const [group, rows] of Object.entries(byGroup)) {
-        if (rows[0] && rows[0].total > 0) { champions.push({ ...who(rows[0]), mode, group, total: rows[0].total }); champ.add(rows[0].id); }
-        for (const row of rows) {
+        const ranked = rows.filter((row) => !row.tester);
+        if (ranked[0] && ranked[0].total > 0) { champions.push({ ...who(ranked[0]), mode, group, total: ranked[0].total }); champ.add(ranked[0].id); }
+        for (const row of ranked) {
             const shown = row.rounds.slice(0, open);
             const maps = row.rounds.reduce((a, r) => a + r.played, 0);
             if (maps) { const x = part.get(row.id) || { ...who(row), maps: 0, modes: [] }; x.maps += maps; x.modes.push(mode); part.set(row.id, x); }

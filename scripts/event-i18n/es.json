@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "d5dc2b31f1",
+  "cols": "6e797aea2c",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -89,7 +89,8 @@
    "            <li><b>Asistencia completa</b>: envía todos los mapas de las 7 rondas en al menos un modo. Se sortean <b>3 jugadores</b>, 1 mes de osu!supporter cada uno.<br>・Cada mapa necesita una puntuación válida: 5 mapas por ronda, 35 en total; las repeticiones rechazadas no cuentan.<br>・Con un modo basta: ¿inscrito en osu! y Taiko, terminaste todos los mapas de osu! pero no todos los de Taiko? Estás en la lista igual. Asistencia completa en dos modos te pone una sola vez en la lista, con la misma oportunidad.</li>",
    "            <li><b>Participación</b>: al menos un mapa con puntuación válida. Se sortea <b>1 jugador</b> para 1 mes de osu!supporter.</li></ul>",
    "            <div class=\"ev-small\">🔔 Los ganadores reciben un mensaje privado en osu!, y también un MD de Discord si vincularon su cuenta de osu! con /link en el servidor de Discord. Para canjear un premio, contacta a Hanabi en Discord (usuario <b>hanabihanabi</b>).</div>",
-   "            <div class=\"ev-small\">Los dos sorteos son públicos, tras la Gran final. Si una lista no supera sus premios (3 o menos en asistencia completa, 1 en participación), no hay sorteo: ganan todos los de la lista. Los campeones (de cualquier modo) <b>no entran en ninguno de los dos sorteos</b> (asistencia completa y participación): ya tienes un premio, así que deja las demás oportunidades para los demás 🙏</div></div>"
+   "            <div class=\"ev-small\">Los dos sorteos son públicos, tras la Gran final. Si una lista no supera sus premios (3 o menos en asistencia completa, 1 en participación), no hay sorteo: ganan todos los de la lista. Los campeones (de cualquier modo) <b>no entran en ninguno de los dos sorteos</b> (asistencia completa y participación): ya tienes un premio, así que deja las demás oportunidades para los demás 🙏</div>",
+   "            <div class=\"ev-small\">La administración del sitio también se inscribió, pero solo para probar los mappools: sus puntuaciones aparecen en la clasificación, pero no ocupan puesto ni optan a premios (ni campeón ni sorteos).</div></div>"
   ],
   "why": [
    "<h3>¿Cómo se calcula la puntuación del evento? ¿Por qué no es la de mi juego?</h3>",
@@ -409,6 +410,8 @@
   "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Organizador: a los ganadores se les avisa por mensaje de osu!. Envíate uno primero para comprobar la configuración.",
   "判定（和遊戲一樣）": "Juicios (iguales que en el juego)",
   "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "({n} de ellos son juicios de redobles y swells, solo con ScoreV2; no cuentan)",
-  "試聽": "Escuchar"
+  "試聽": "Escuchar",
+  "站長只是測試圖池，不算名次、不參加抽獎": "La administración solo prueba los mappools: sin puesto ni premios",
+  "站長・測試": "admin · prueba"
  }
 }

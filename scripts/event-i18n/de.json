@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "d5dc2b31f1",
+  "cols": "6e797aea2c",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -89,7 +89,8 @@
    "            <li><b>Volle Teilnahme</b>: Reiche alle Maps aller 7 Runden in mindestens einem Modus ein. <b>3 Spieler</b> werden gezogen, je 1 Monat osu!supporter.<br>・Jede Map braucht einen gewerteten Score: 5 Maps pro Runde, 35 insgesamt; abgelehnte Replays zählen nicht.<br>・Ein Modus reicht: Für osu! und Taiko angemeldet, alle osu!-Maps fertig, aber nicht alle in Taiko? Du bist trotzdem auf der Liste. Volle Teilnahme in zwei Modi bringt dich trotzdem nur einmal auf die Liste, mit derselben Chance.</li>",
    "            <li><b>Teilnahme</b>: mindestens eine Map mit gewertetem Score. <b>1 Spieler</b> wird für 1 Monat osu!supporter gezogen.</li></ul>",
    "            <div class=\"ev-small\">🔔 Gewinner bekommen eine private Nachricht in osu! und, falls sie ihr osu!-Konto auf dem Discord-Server mit /link verknüpft haben, auch eine Discord-DM. Um einen Preis einzulösen, schreib Hanabi auf Discord (Benutzername <b>hanabihanabi</b>).</div>",
-   "            <div class=\"ev-small\">Beide Verlosungen sind öffentlich, nach dem Grand Final. Ist eine Liste nicht länger als ihre Preise (3 oder weniger bei voller Teilnahme, 1 bei Teilnahme), wird nicht gezogen: alle darauf gewinnen. Sieger (in jedem Modus) <b>nehmen an keiner der beiden Verlosungen teil</b> (volle Teilnahme und Teilnahme): Du hast schon einen Preis, also lass die anderen Chancen den anderen 🙏</div></div>"
+   "            <div class=\"ev-small\">Beide Verlosungen sind öffentlich, nach dem Grand Final. Ist eine Liste nicht länger als ihre Preise (3 oder weniger bei voller Teilnahme, 1 bei Teilnahme), wird nicht gezogen: alle darauf gewinnen. Sieger (in jedem Modus) <b>nehmen an keiner der beiden Verlosungen teil</b> (volle Teilnahme und Teilnahme): Du hast schon einen Preis, also lass die anderen Chancen den anderen 🙏</div>",
+   "            <div class=\"ev-small\">Auch die Seitenleitung spielt mit, aber nur zum Testen der Mappools: Ihre Scores stehen in der Rangliste, zählen aber für keinen Platz und keinen Preis (weder Siegerpreis noch Verlosungen).</div></div>"
   ],
   "why": [
    "<h3>Wie wird der Event-Score berechnet? Warum ist es nicht der Score aus meinem Spiel?</h3>",
@@ -409,6 +410,8 @@
   "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Owner: Gewinner werden per osu!-Nachricht benachrichtigt. Schick dir zuerst eine, um die Einrichtung zu prüfen.",
   "判定（和遊戲一樣）": "Bewertungen (wie im Spiel)",
   "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "(davon {n} Trommelwirbel- und Swell-Bewertungen, nur mit ScoreV2; sie zählen nicht)",
-  "試聽": "Vorhören"
+  "試聽": "Vorhören",
+  "站長只是測試圖池，不算名次、不參加抽獎": "Die Seitenleitung testet nur die Mappools: kein Platz, keine Preise",
+  "站長・測試": "Seitenleitung · Test"
  }
 }

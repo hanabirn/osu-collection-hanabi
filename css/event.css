@@ -97,7 +97,8 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-lb th:nth-child(-n+2), .ev-lb td:nth-child(-n+2) { text-align: left; }
 .ev-lb tr.me td { background: rgba(var(--pink-rgb), .1); }
 .ev-lb .rk { width: 28px; font: 700 13px var(--ev-display); color: var(--text-dim); }
-.ev-lb tr:first-child .rk { color: #f6c453; }
+.ev-lb .rk.first { color: #f6c453; }
+.ev-lb .ev-tester { font-size: 10.5px; color: var(--text-faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: 2px; }
 .ev-lb .tot { font: 700 14px var(--ev-display); }
 .ev-flag { width: 18px; height: 13px; border-radius: 2px; object-fit: cover; vertical-align: -2px; }
 .ev-empty { color: var(--text-faint); font-size: 13px; padding: 14px; text-align: center; }

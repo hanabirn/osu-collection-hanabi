@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "d5dc2b31f1",
+  "cols": "6e797aea2c",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -89,7 +89,8 @@
    "            <li><b>Pełna obecność</b>: oddaj wszystkie mapy ze wszystkich 7 rund w co najmniej jednym trybie. Losujemy <b>3 graczy</b>, każdy dostaje 1 miesiąc osu!supporter.<br>・Każda mapa potrzebuje liczonego wyniku: 5 map na rundę, razem 35; odrzucone powtórki się nie liczą.<br>・Jeden tryb wystarczy: zapisałeś się do osu! i Taiko, skończyłeś wszystkie mapy osu!, ale nie wszystkie Taiko? I tak jesteś na liście. Pełna obecność w dwóch trybach i tak daje jedno miejsce na liście, z tą samą szansą.</li>",
    "            <li><b>Za udział</b>: co najmniej jedna mapa z liczonym wynikiem. Losujemy <b>1 gracza</b>, który dostaje 1 miesiąc osu!supporter.</li></ul>",
    "            <div class=\"ev-small\">🔔 Zwycięzcy dostaną prywatną wiadomość w osu!, a także wiadomość na Discordzie, jeśli połączyli konto osu! przez /link na serwerze Discord. Aby odebrać nagrodę, napisz do Hanabi na Discordzie (nazwa użytkownika <b>hanabihanabi</b>).</div>",
-   "            <div class=\"ev-small\">Oba losowania są publiczne, po Wielkim Finale. Jeśli lista nie jest dłuższa niż liczba nagród (3 lub mniej za pełną obecność, 1 za udział), nie ma losowania: wygrywają wszyscy z listy. Zwycięzcy (dowolnego trybu) <b>nie biorą udziału w obu losowaniach</b> (pełna obecność i udział): masz już nagrodę, więc pozostałe szanse dostają wszyscy inni 🙏</div></div>"
+   "            <div class=\"ev-small\">Oba losowania są publiczne, po Wielkim Finale. Jeśli lista nie jest dłuższa niż liczba nagród (3 lub mniej za pełną obecność, 1 za udział), nie ma losowania: wygrywają wszyscy z listy. Zwycięzcy (dowolnego trybu) <b>nie biorą udziału w obu losowaniach</b> (pełna obecność i udział): masz już nagrodę, więc pozostałe szanse dostają wszyscy inni 🙏</div>",
+   "            <div class=\"ev-small\">Administracja strony też jest zapisana, ale tylko po to, by testować mappoole: jej wyniki widać w tabeli, ale nie liczą się do miejsc ani nagród (ani mistrzostwo, ani losowania).</div></div>"
   ],
   "why": [
    "<h3>Jak liczony jest wynik wydarzenia? Dlaczego to nie wynik z mojej gry?</h3>",
@@ -409,6 +410,8 @@
   "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Organizator: zwycięzcy dostają wiadomość w osu!. Najpierw wyślij jedną sobie, aby sprawdzić ustawienia.",
   "判定（和遊戲一樣）": "Oceny (jak w grze)",
   "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "(w tym {n} ocen za werble i swelle, tylko w ScoreV2; nie liczą się)",
-  "試聽": "Odsłuchaj"
+  "試聽": "Odsłuchaj",
+  "站長只是測試圖池，不算名次、不參加抽獎": "Administracja tylko testuje mappoole: bez miejsca i nagród",
+  "站長・測試": "admin · test"
  }
 }

@@ -51,7 +51,7 @@ exports.handler = async (event) => {
         const rows = (res && res.standings[mode] && res.standings[mode][group]) || [];
         const standings = rows.map((row) => {
             const rounds = row.rounds.slice(0, closed);
-            return { id: row.id, username: row.username, cc: row.cc, rank: row.rank, rounds, total: rounds.reduce((a, r) => a + r.sum, 0) };
+            return { id: row.id, username: row.username, cc: row.cc, rank: row.rank, rounds, total: rounds.reduce((a, r) => a + r.sum, 0), ...(row.tester ? { tester: true } : {}) };
         }).sort((a, b) => b.total - a.total);
 
         return reply(200, {

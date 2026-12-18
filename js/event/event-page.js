@@ -375,7 +375,12 @@
         // column heads: Chinese names are short; other languages use the codes (RO32 …) so the table fits
         const rname = (i) => (S.data.test ? L('測試', 'Test') : (/^zh/.test(LANG()) && localRound(i)) || ROUND_CODE[i]);
         const note = d.test ? TN() : d.closed ? L(`到 ${localRound(d.closed - 1)}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
-        const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)}</td><td class="orank">${p.rank ? `#${fmt(p.rank)}` : ''}</td>`;
+        // the owner plays as a tester (owner 2026-12-19): shown, but not numbered and in no prize list
+        const TESTER_TIP = L('站長只是測試圖池，不算名次、不參加抽獎', 'The owner only tests the pools: no place, no prizes');
+        let n = 0;
+        const place = rows.map((p) => (p.tester ? null : ++n));
+        const rk = (i) => (place[i] == null ? `<td class="rk" title="${esc(TESTER_TIP)}">–</td>` : `<td class="rk${place[i] === 1 ? ' first' : ''}">${place[i]}</td>`);
+        const who = (p) => `<td class="who">${flag(p.cc)} ${esc(p.username)}${p.tester ? ` <span class="ev-tester" title="${esc(TESTER_TIP)}">${L('站長・測試', 'owner · test')}</span>` : ''}</td><td class="orank">${p.rank ? `#${fmt(p.rank)}` : ''}</td>`;
         const whoTh = `<th>${L('玩家', 'Player')}</th><th class="orank">${L('osu! 排名', 'osu! rank')}</th>`;
         const each = (p) => p.rounds.map((r, i) => `${localRound(i) || ROUND_CODE[i]}：${fmt(r.sum)}`).join('\n');
         // phones (owner 2026-12-12): only the latest round and the total fit, the rest is under 看每一輪
@@ -384,12 +389,12 @@
         let table;
         if (style === 'all') {
             table = `<table class="ev-lb"><thead><tr><th>#</th>${whoTh}${cols.map((i) => `<th>${rname(i)}</th>`).join('')}<th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
-              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}"><td class="rk">${i + 1}</td>${who(p)}${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
+              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}">${rk(i)}${who(p)}${p.rounds.map((r) => `<td>${fmt(r.sum)}</td>`).join('')}<td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
         } else {
             const last = cols.length - 1;
             table = `<table class="ev-lb"><thead><tr><th>#</th>${whoTh}<th>${rname(last)}</th><th>${L('活動總分', 'Total')}</th></tr></thead><tbody>
-              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}" title="${esc(each(p))}"><td class="rk">${i + 1}</td>${who(p)}<td>${fmt(p.rounds[last].sum)}</td><td class="tot">${fmt(p.total)}</td></tr>`).join('')}
+              ${rows.map((p, i) => `<tr class="${u && String(u.id) === String(p.id) ? 'me' : ''}" title="${esc(each(p))}">${rk(i)}${who(p)}<td>${fmt(p.rounds[last].sum)}</td><td class="tot">${fmt(p.total)}</td></tr>`).join('')}
               </tbody></table>`;
         }
         const toggle = cols.length > fit && (style === 'latest' || S.lbAll) ? `<button class="ev-lbtoggle" data-lball>${S.lbAll ? L('✕ 關閉', '✕ Close') : L(`看每一輪（${cols.length}）`, `Every round (${cols.length})`)}</button>` : '';
@@ -703,7 +708,7 @@
                     const d = await getJSON(`event-results?mode=${m.key}&group=${g}`);
                     if (d.mergedInto && d.mergedInto[g] !== g) { merged[`${m.key}|${g}`] = true; continue; } // merged: its players are in the other group
                     closed = Math.max(closed, d.closed || 0); rounds = d.rounds || rounds;
-                    const rows = d.standings || [];
+                    const rows = (d.standings || []).filter((row) => !row.tester); // the owner only tests (2026-12-19)
                     if (rows[0] && rows[0].total > 0) { champions.push({ ...who(rows[0]), mode: m.key, group: g, total: rows[0].total, rank: rows[0].rank || null }); champ.add(String(rows[0].id)); }
                     for (const row of rows) {
                         const maps = row.rounds.reduce((a, r) => a + (r.played != null ? r.played : r.maps.filter(Boolean).length), 0);
@@ -1036,7 +1041,8 @@
             <li><b>全勤獎</b>：至少一個模式，7 輪的圖池全部打完、每張都交了成績，就能進名單。抽 <b>3 位</b>，各送 osu!supporter 1 個月。<br>・每張圖都要有算分的成績：每輪 5 張，7 輪一共 35 張，作廢的重播不算。<br>・一個模式全勤就夠了：例如報了 osu! 和 Taiko，osu! 全部打完、Taiko 沒打完，一樣可以進名單。兩個模式都全勤也只進名單一次，抽中的機會一樣。</li>
             <li><b>參加獎</b>：至少有一張圖交了成績（有計分）就能進名單。抽 <b>1 位</b>，送 osu!supporter 1 個月。</li></ul>
             <div class="ev-small">🔔 得獎的玩家會收到通知：osu! 遊戲裡的私訊；有在 Discord 伺服器用 /link 綁定 osu! 帳號的人也會收到 Discord 私訊。兌換獎品請在 Discord 找 Hanabi（使用者名稱 <b>hanabihanabi</b>）。</div>
-            <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤；名單人數不超過名額（全勤獎 3 人以下、參加獎 1 人）就不抽，名單上的人全部得獎。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div></div>`,
+            <div class="ev-small">全勤獎和參加獎在總決賽結束後公開抽籤；名單人數不超過名額（全勤獎 3 人以下、參加獎 1 人）就不抽，名單上的人全部得獎。拿到冠軍獎的玩家，<b>全勤獎和參加獎的抽籤都不能參加</b>（任何一個模式拿到冠軍都一樣）：已經拿到冠軍獎了，請把其他得獎的機會留給其他人 🙏</div>
+            <div class="ev-small">站長也有報名，但只是用來測試圖池：排行榜上看得到站長的成績，不過不算名次，也不參加冠軍獎和抽獎。</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
           <p><b>只要打得一樣，分數就一樣。</b>同一張圖、同樣的 300／100／50／miss、同樣的 combo，不管你用 osu!stable 還是 osu!lazer、有沒有開 NF，活動分數都會一模一樣。</p>
           <p><b>怎麼做到的：</b>重播檔（.osr）記錄了你每一下按鍵和游標的位置。網站照這些重新判定每一顆，再用活動的公式算分：70 萬 × combo ＋ 30 萬 × 準確率，最後乘上 mod 倍率。交成績後兩個分數都看得到；差太多的話站長會人工看重播確認。</p>
@@ -1083,7 +1089,8 @@
             <li><b>Full attendance</b>: hand in every map of all 7 rounds in at least one mode. <b>3 players</b> are drawn, 1 month of osu!supporter each.<br>・Every map needs a counted score: 5 maps a round, 35 in all; rejected replays do not count.<br>・One mode is enough: signed up for osu! and Taiko, finished every osu! map but not every Taiko one? You are still in. Full attendance in two modes still puts you in the list once, with the same chance.</li>
             <li><b>Taking part</b>: at least one map with a counted score. <b>1 player</b> is drawn for 1 month of osu!supporter.</li></ul>
             <div class="ev-small">🔔 Winners are told by a private message in osu!, and by a Discord DM too if they linked their osu! account with /link in the Discord server. To claim a prize, contact Hanabi on Discord (username <b>hanabihanabi</b>).</div>
-            <div class="ev-small">Both draws are public, after the Grand Finals; a list no longer than its prizes (3 or fewer for full attendance, 1 for taking part) is not drawn: everyone on it wins. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div></div>`,
+            <div class="ev-small">Both draws are public, after the Grand Finals; a list no longer than its prizes (3 or fewer for full attendance, 1 for taking part) is not drawn: everyone on it wins. Champions (of any mode) <b>are left out of both draws</b> (full attendance and taking part): you already have a prize, so the other chances go to everyone else 🙏</div>
+            <div class="ev-small">The owner also signed up, only to test the pools: the owner's scores show on the leaderboard, but take no place and win no prizes (no champion prize, in neither draw).</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>
           <p><b>How:</b> your replay (.osr) records every key press and where your cursor was. The site judges every object again from it, then scores with the event formula: 700,000 × combo + 300,000 × accuracy, times the mod multiplier. After you hand in you see both scores; if they differ a lot, the owner watches the replay.</p>
