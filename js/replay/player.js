@@ -2540,10 +2540,27 @@
             ]);
             const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
             const fit = (text, max, size, weight) => { let px = size; do { g.font = `${weight} ${px}px ${FONT}`; px -= 2; } while (g.measureText(text).width > max && px > 14); };
-            // the frame, cut to 16:9 from the middle
+            // a busy moment of play, not whatever time the player is at (owner 2026-12-18: at 0:00 no notes show):
+            // of 24 random objects between 15% and 85% of the map, the one with the most others within a second;
+            // the player goes there for a moment, the frame is taken, and it goes back
+            const objs = (map.objects || []).map((o) => o.time).filter((x) => Number.isFinite(x));
+            let at = null;
+            if (objs.length > 4) {
+                const lo = Math.floor(objs.length * 0.15), hi = Math.max(lo + 1, Math.floor(objs.length * 0.85));
+                let best = -1;
+                for (let i = 0; i < 24; i++) {
+                    const tt = objs[lo + Math.floor(Math.random() * (hi - lo))];
+                    const near = objs.filter((x) => Math.abs(x - tt) <= 1000).length;
+                    if (near > best) { best = near; at = tt; }
+                }
+            }
+            const clk = session && session.clock, back = clk ? clk.now() : null;
+            const frames = (n) => new Promise((done) => { const step = () => (n-- <= 0 ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
+            if (clk && at != null) { clk.seekTo(at); await frames(3); }
             g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
             const k = Math.max(W / canvas.width, H / canvas.height);
             g.drawImage(canvas, (W - canvas.width * k) / 2, (H - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
+            if (clk && at != null && back != null) { clk.seekTo(back); await frames(1); }
             const low = g.createLinearGradient(0, H * 0.42, 0, H);
             low.addColorStop(0, 'rgba(10,6,18,0)'); low.addColorStop(0.45, 'rgba(10,6,18,.82)'); low.addColorStop(1, 'rgba(10,6,18,.96)');
             g.fillStyle = low; g.fillRect(0, 0, W, H);
@@ -2558,15 +2575,15 @@
             play(W / 2, 292, 74);
             // mode and mods, top left
             g.textBaseline = 'middle';
-            if (modeIcon) { g.save(); g.filter = 'invert(1)'; g.drawImage(modeIcon, 40, 38, 48, 48); g.restore(); }
+            if (modeIcon) { g.save(); g.filter = 'invert(1)'; g.drawImage(modeIcon, 36, 30, 72, 72); g.restore(); }
             const mods = typeof replayModList === 'function' ? replayModList(replay.mods).filter((x) => x !== 'NM') : [];
             const lzMods = replay.lazer && replay.lazer.mods ? replay.lazer.mods.map((x) => x.acronym) : [];
-            let mx = 104;
+            let mx = 126;
             g.font = `700 23px ${FONT}`;
             for (const md of [...new Set([...mods, ...lzMods])]) {
                 const w = g.measureText(md).width + 26;
-                rr(mx, 40, w, 44, 12); g.fillStyle = '#f472b6'; g.fill();
-                g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(md, mx + w / 2, 63); g.textAlign = 'left';
+                rr(mx, 44, w, 44, 12); g.fillStyle = '#f472b6'; g.fill();
+                g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(md, mx + w / 2, 67); g.textAlign = 'left';
                 mx += w + 8;
             }
             // grade, top right
