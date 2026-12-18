@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-18',
         items: [
             {
+                zh: "🏆 活動：太鼓 ScoreV2 的連打和氣球沒有打滿時，遊戲本身仍算 300，活動的判定改成一樣。之前會把這種情況算成 100，讓幾份 DT 重播被誤送去站長檢查、準確率也跟遊戲對不起來；受影響的成績已重新計算。",
+                'zh-Hans': "🏆 活动：太鼓 ScoreV2 的连打和气球没有打满时，游戏本身仍算 300，活动的判定改成一样。之前会把这种情况算成 100，让几份 DT 回放被误送去站长检查、准确率也和游戏对不上；受影响的成绩已重新计算。",
+                en: "🏆 Event: in taiko with ScoreV2 the game counts a drumroll or swell that isn't fully hit as a 300, and the event's judging now does the same. It used to count them as 100s, which sent a few DT replays to owner review by mistake and made the accuracy differ from the game; the affected scores have been recalculated.",
+                ja: "🏆 イベント：太鼓の ScoreV2 では、連打や風船を打ち切れなくてもゲームは 300 と数えます。イベントの判定も同じにしました。以前は 100 と数えていたため、いくつかの DT リプレイが誤って管理者確認に回り、精度もゲームと合いませんでした。該当スコアは再計算済みです。",
+                ko: "🏆 이벤트: 태고 ScoreV2에서는 연타나 풍선을 다 치지 못해도 게임이 300으로 셉니다. 이벤트 판정도 똑같이 바꿨어요. 전에는 100으로 세서 DT 리플레이 몇 개가 잘못 관리자 검토로 가고 정확도도 게임과 달랐어요. 해당 점수는 다시 계산했어요.",
+                de: "🏆 Event: Bei Taiko mit ScoreV2 zählt das Spiel einen nicht vollständig getroffenen Drumroll oder Swell als 300 – die Event-Wertung jetzt auch. Vorher wurden sie als 100 gezählt, wodurch einige DT-Replays fälschlich zur Prüfung durch den Betreiber gingen und die Genauigkeit vom Spiel abwich; die betroffenen Ergebnisse wurden neu berechnet.",
+                es: "🏆 Evento: en taiko con ScoreV2 el juego cuenta como 300 un redoble o un globo que no se golpea por completo, y ahora el evento también. Antes se contaban como 100, lo que mandó por error algunos replays con DT a revisión del administrador e hizo que la precisión no coincidiera con el juego; las puntuaciones afectadas se han recalculado.",
+                fr: "🏆 Événement : en taiko avec ScoreV2, le jeu compte comme un 300 un roulement ou un ballon pas entièrement frappé, et le jugement de l’événement fait désormais pareil. Avant, ils comptaient comme des 100, ce qui envoyait par erreur quelques replays DT en vérification par l’administrateur et faisait différer la précision du jeu ; les scores concernés ont été recalculés.",
+                ru: "🏆 Ивент: в тайко со ScoreV2 игра засчитывает не до конца пробитый драмролл или свелл как 300, и судейство ивента теперь тоже. Раньше они считались как 100, из-за чего несколько реплеев с DT по ошибке уходили на проверку владельцу, а точность расходилась с игрой; затронутые результаты пересчитаны.",
+                pl: "🏆 Wydarzenie: w taiko ze ScoreV2 gra liczy nie w pełni wybity drumroll lub swell jako 300 i ocena wydarzenia teraz też. Wcześniej liczyły się jako 100, przez co kilka powtórek z DT trafiało omyłkowo do sprawdzenia przez właściciela, a celność różniła się od gry; dotknięte wyniki przeliczono.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-18',
+        items: [
+            {
                 zh: "🏆 伺服器活動（mania + ScoreV2）：長條的頭沒按到、中途補按住時，尾端改照放開的時機判定（跟 osu! 一樣），不再一律算 50，這類成績不會再被誤標成「待檢查」。",
                 'zh-Hans': "🏆 服务器活动（mania + ScoreV2）：长条的头没按到、中途补按住时，尾端改按松开的时机判定（与 osu! 相同），不再一律算 50，这类成绩不会再被误标为「待检查」。",
                 en: "🏆 Server event (mania + ScoreV2): when a long note's head is missed but the key is held again during it, its tail is now judged by the release timing like osu! does, not always a 50, so such scores are no longer wrongly marked for review.",

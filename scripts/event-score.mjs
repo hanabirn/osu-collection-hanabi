@@ -48,7 +48,7 @@ const LOCAL = process.argv.includes('--local');
 const FLAG_ABOVE = 0.02;
 // the judging's version: a replay scored by an older one is scored again (2: mania uses ScoreV2's windows, 2026-12-11;
 // 3: each replay judged by its own game's rules and settled to the game's own counts, js/event/game-judge.js, 2026-12-17)
-const ENGINE = 5; // 5: stable ScoreV2 mania tails after a missed head (2026-12-18); 4: zero-length taiko rolls
+const ENGINE = 6; // 6: ScoreV2 taiko drum rolls and swells not fully hit are 300s (2026-12-18);  5: stable ScoreV2 mania tails after a missed head (2026-12-18); 4: zero-length taiko rolls
 const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
 
 if (!LOCAL) {

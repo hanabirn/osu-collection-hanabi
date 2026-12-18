@@ -196,17 +196,19 @@
             return it;
         });
         // ScoreV2 (stable) also gives every drum roll and swell one judgement of its own (checked on the owner's
-        // replays 2026-12-17); they are shown with the counts but never scored (event rules: x marks them)
+        // replays 2026-12-17); they are shown with the counts but never scored (event rules: x marks them).
+        // It is a 300 even when not every tick or hit was made (2026-12-18: 7/9 rolls and 9/12 swells on DT in the
+        // event, and 222 of the owner's 325 V2 replays match the game exactly only this way); one never hit is left a miss
+        // (no replay shows what the game gives then)
         const rules = rulesOf(replay);
         if (rules === 'v2') {
             for (const r of prep.rolls) {
                 // a roll that ends where it starts (or a hair before: 95 of them in Central Nucleus [my braincell],
                 // 2026-12-18) has no ticks in stable and is always a 300; the player's one tick there doesn't count
                 if (!(r.end > r.time)) { items.push({ t: r.end, r: '300', x: 'roll' }); continue; }
-                const hit = r.ticks.filter((k) => k.hit).length, all = r.ticks.length || 1;
-                items.push({ t: r.end, r: hit === all ? '300' : hit * 2 >= all ? '100' : 'MISS', x: 'roll' });
+                items.push({ t: r.end, r: r.ticks.some((k) => k.hit) ? '300' : 'MISS', x: 'roll' });
             }
-            for (const s of prep.swells) items.push({ t: s.end, r: s.done ? '300' : s.count * 2 >= s.required ? '100' : 'MISS', x: 'swell' });
+            for (const s of prep.swells) items.push({ t: s.end, r: s.count ? '300' : 'MISS', x: 'swell' });
             items.sort((p, q) => p.t - q.t);
         }
         return { items, rules, prep };
