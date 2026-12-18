@@ -5,7 +5,8 @@
    POST /.netlify/functions/replay-share   { osr: base64, thumb: base64 JPEG | null, meta }  → { id, url }
    GET  /r/{id}        a page with Open Graph tags; a browser is sent on to /?r={id} (the player)
    GET  /r/{id}.osr    the replay file     GET /r/{id}.jpg   the frame
-   Kept in R2 osu-replays under share/. The id is a hash of the replay itself, so the same replay keeps
+   Kept in R2 osu-replays under share/, deleted 30 days after the last share (lifecycle rule expire-share-30d,
+   owner 2026-12-18; sharing the same replay again stores it again, so its 30 days start over). The id is a hash of the replay itself, so the same replay keeps
    one link. Only real .osr files are kept (the header is checked), at most 4 MB, a frame at most 600 KB. */
 const SHARE_RE = /^\/r\/([0-9a-f]{24})(\.osr|\.jpg)?$/;
 const MAX_OSR = 4 * 1024 * 1024;
@@ -59,7 +60,10 @@ async function serveShare(request, env, url) {
         } });
     }
     const metaObj = await env.R2_REPLAYS.get(`share/${id}.json`);
-    if (!metaObj) return new Response('not found', { status: 404 });
+    if (!metaObj) {
+        const gone = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hanabi</title></head><body style="background:#1a1020;color:#eee;font:16px system-ui;padding:32px;line-height:1.7"><p>這個重播連結已經過期（分享的重播保留 30 天）。<br>This shared replay has expired (shared replays are kept for 30 days).</p><p><a style="color:#f472b6" href="/?replay">Hanabi replay player</a></p></body></html>`;
+        return new Response(gone, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+    }
     const meta = await metaObj.json().catch(() => ({}));
     const t = Math.max(0, Math.floor(Number(url.searchParams.get('t')) || 0));
     const target = `/?r=${id}${t ? `&t=${t}` : ''}`;
@@ -100,10 +104,15 @@ async function serveShareApi(request, env, url) {
     const id = [...hash.slice(0, 12)].map((x) => x.toString(16).padStart(2, '0')).join('');
     const meta = { ...cleanMeta(body.meta || {}), thumb: !!thumb, at: Date.now() };
     const had = await env.R2_REPLAYS.head(`share/${id}.osr`).catch(() => null);
-    if (!had) await env.R2_REPLAYS.put(`share/${id}.osr`, osr, { httpMetadata: { contentType: 'application/x-osu-replay' } });
+    await env.R2_REPLAYS.put(`share/${id}.osr`, osr, { httpMetadata: { contentType: 'application/x-osu-replay' } });
     // a later share of the same replay may bring a better frame: picture and details follow the latest
     if (thumb) await env.R2_REPLAYS.put(`share/${id}.jpg`, thumb, { httpMetadata: { contentType: 'image/jpeg' } });
-    else if (had) meta.thumb = !!(await env.R2_REPLAYS.head(`share/${id}.jpg`).catch(() => null));
+    else if (had) {
+        // keep the earlier picture, and give it 30 days more too
+        const old = await env.R2_REPLAYS.get(`share/${id}.jpg`).catch(() => null);
+        if (old) await env.R2_REPLAYS.put(`share/${id}.jpg`, await old.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+        meta.thumb = !!old;
+    }
     await env.R2_REPLAYS.put(`share/${id}.json`, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } });
     return json(200, { id, url: `${url.protocol}//${url.host}/r/${id}` });
 }

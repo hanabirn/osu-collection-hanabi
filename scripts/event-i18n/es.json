@@ -408,6 +408,7 @@
   "直接得獎": "gana",
   "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Organizador: a los ganadores se les avisa por mensaje de osu!. Envíate uno primero para comprobar la configuración.",
   "判定（和遊戲一樣）": "Juicios (iguales que en el juego)",
-  "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "({n} de ellos son juicios de redobles y swells, solo con ScoreV2; no cuentan)"
+  "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "({n} de ellos son juicios de redobles y swells, solo con ScoreV2; no cuentan)",
+  "試聽": "Escuchar"
  }
 }

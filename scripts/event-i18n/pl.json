@@ -408,6 +408,7 @@
   "直接得獎": "wygrywa",
   "站長：得獎通知會用 osu! 私訊送出。可以先傳一則給自己，確認設定沒問題。": "Organizator: zwycięzcy dostają wiadomość w osu!. Najpierw wyślij jedną sobie, aby sprawdzić ustawienia.",
   "判定（和遊戲一樣）": "Oceny (jak w grze)",
-  "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "(w tym {n} ocen za werble i swelle, tylko w ScoreV2; nie liczą się)"
+  "（其中 {n} 個是連打和轉鼓的判定，ScoreV2 才有，不算分）": "(w tym {n} ocen za werble i swelle, tylko w ScoreV2; nie liczą się)",
+  "試聽": "Odsłuchaj"
  }
 }

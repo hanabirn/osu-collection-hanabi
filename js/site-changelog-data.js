@@ -11,6 +11,18 @@ const SITE_CHANGELOG = [
         date: '2026-12-18',
         items: [
             {
+                zh: "🎵 伺服器活動的圖池：每張圖左邊多了 ▶ 可以直接試聽（右下角會出現播放器），點圖名會開 osu! 官網的圖譜頁；德文、俄文、波蘭文等比較長的語言，「下載」和「在 osu! 開啟」按鈕不會再超出框外。",
+                'zh-Hans': "🎵 服务器活动的图池：每张图左边多了 ▶ 可以直接试听（右下角会出现播放器），点图名会开 osu! 官网的谱面页；德文、俄文、波兰文等比较长的语言，「下载」和「在 osu! 打开」按钮不会再超出框外。",
+                en: "🎵 Server event pool: each map now has a ▶ to preview its song (the player shows bottom right), and clicking a map's name opens its osu! page; in longer languages such as German, Russian and Polish the “Download” and “Open in osu!” buttons no longer spill over.",
+                ja: "🎵 サーバーイベントのマッププール：各譜面の左に ▶ が付き、そのまま試聴できます（右下にプレイヤーが出ます）。譜面名を押すと osu! 公式の譜面ページが開きます。ドイツ語・ロシア語・ポーランド語など長い言語でも「ダウンロード」「osu! で開く」ボタンからはみ出さなくなりました。",
+                ko: "🎵 서버 이벤트 맵 풀: 맵마다 왼쪽에 ▶가 생겨 바로 미리 들을 수 있어요(오른쪽 아래에 플레이어가 떠요). 맵 이름을 누르면 osu! 공식 비트맵 페이지가 열려요. 독일어·러시아어·폴란드어처럼 긴 언어에서도 ‘다운로드’와 ‘osu!에서 열기’ 버튼이 넘치지 않아요.",
+                de: "🎵 Server-Event-Pool: Jede Map hat jetzt ein ▶ zum Vorhören (der Player erscheint unten rechts), und ein Klick auf den Map-Namen öffnet ihre osu!-Seite; in längeren Sprachen wie Deutsch, Russisch und Polnisch passen „Herunterladen“ und „In osu! öffnen“ jetzt in ihre Buttons.",
+                es: "🎵 Pool del evento del servidor: cada mapa tiene ahora un ▶ para escuchar su canción (el reproductor aparece abajo a la derecha) y al pulsar el nombre se abre su página de osu!; en idiomas más largos como alemán, ruso y polaco los botones «Descargar» y «Abrir en osu!» ya no se desbordan.",
+                fr: "🎵 Pool de l’événement du serveur : chaque map a maintenant un ▶ pour écouter sa musique (le lecteur s’affiche en bas à droite), et cliquer sur son nom ouvre sa page osu! ; dans les langues plus longues comme l’allemand, le russe et le polonais, les boutons « Télécharger » et « Ouvrir dans osu! » ne débordent plus.",
+                ru: "🎵 Пул события сервера: у каждой карты появилась ▶ для прослушивания (плеер появляется справа внизу), а нажатие на название открывает её страницу на osu!; в длинных языках вроде немецкого, русского и польского кнопки «Скачать» и «Открыть в osu!» больше не вылезают за край.",
+                pl: "🎵 Pula wydarzenia serwera: każda mapa ma teraz ▶ do odsłuchu (odtwarzacz pojawia się w prawym dolnym rogu), a kliknięcie nazwy otwiera jej stronę na osu!; w dłuższych językach, jak niemiecki, rosyjski i polski, przyciski „Pobierz” i „Otwórz w osu!” już nie wychodzą poza ramkę.",
+            },
+            {
                 zh: "🔗 重播播放器多了「分享」：產生一個重播連結，貼到 Discord 等地方會顯示預覽（歌名、玩家、準確率、判定數和一張遊戲畫面），點開就在網站的播放器看，不用下載；也可以選從目前的時間開始播。",
                 'zh-Hans': "🔗 回放播放器多了「分享」：生成一个回放链接，贴到 Discord 等地方会显示预览（歌名、玩家、准确率、判定数和一张游戏画面），点开就在网站的播放器看，不用下载；也可以选从目前的时间开始播。",
                 en: "🔗 The replay player can now “Share”: it makes a replay link that shows a preview when pasted in Discord and elsewhere (song, player, accuracy, judgement counts and a frame of play) and opens in the site's player, nothing to download; it can also start from the current time.",

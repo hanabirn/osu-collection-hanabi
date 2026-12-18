@@ -2627,7 +2627,7 @@
                         <label class="rp-opt rp-opt-check"><input type="checkbox" class="rp-share-t"> ${L('從目前的時間開始')} (${mmss})</label>
                         <div class="rp-share-link"><input type="text" readonly value="${L('產生連結中…')}"><button type="button" class="rp-btn rp-share-copy" disabled>📋 ${L('複製')}</button></div>
                         <p class="rp-share-msg" aria-live="polite"></p>
-                        <p class="rp-note">${L('會上傳這個重播檔和這張畫面，任何拿到連結的人都看得到。')}</p>
+                        <p class="rp-note">${L('會上傳這個重播檔和這張畫面，任何拿到連結的人都看得到；連結保留 30 天。')}</p>
                     </div>
                 </div></div>`;
             root.appendChild(box);

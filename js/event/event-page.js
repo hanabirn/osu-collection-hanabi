@@ -343,8 +343,8 @@
                 const objs = S.mode === 'mania' ? `${(p.circles || 0) + (p.holds || 0)} ${L('個音符', 'notes')}` : `${(p.circles || 0) + (p.sliders || 0) + (p.spinners || 0)} ${L('個物件', 'objects')}`;
                 return `<div class="ev-map"><div class="ev-bg" style="background-image:url('https://assets.ppy.sh/beatmaps/${p.setId}/covers/cover@2x.jpg')"></div><div class="ev-ov"></div>
                   <div style="min-width:0">
-                    <div class="ev-head"><span class="ev-slot ${esc(p.slot)}">${esc(p.slot)}</span><span class="ev-star" style="background:${starColor(p.stars)};color:${p.stars >= 6.5 ? '#ffd966' : '#111'}">${p.stars.toFixed(2)}★</span><span class="ev-t ev-ell">${esc(p.title)}</span></div>
-                    <div class="ev-sub ev-ell">${esc(p.artist)} · [${esc(p.version)}]${p.creator ? ` · ${L('作圖', 'mapped by')} ${esc(p.creator)}` : ''}</div>
+                    <div class="ev-head"><button type="button" class="ev-play" data-play="${p.setId}" title="${L('試聽', 'Preview')}" aria-label="${L('試聽', 'Preview')}">${typeof playBtnIcon === 'function' ? playBtnIcon() : '▶'}</button><span class="ev-slot ${esc(p.slot)}">${esc(p.slot)}</span><span class="ev-star" style="background:${starColor(p.stars)};color:${p.stars >= 6.5 ? '#ffd966' : '#111'}">${p.stars.toFixed(2)}★</span><a class="ev-t ev-ell" href="https://osu.ppy.sh/b/${p.id}" target="_blank" rel="noopener" title="${L('在 osu! 官網打開這張圖', 'Open this map on the osu! website')}">${esc(p.title)}</a></div>
+                    <div class="ev-sub ev-ell"><span class="ev-artist">${esc(p.artist)}</span> · [${esc(p.version)}]${p.creator ? ` · ${L('作圖', 'mapped by')} ${esc(p.creator)}` : ''}</div>
                     <div class="ev-src ev-ell"><a class="ev-id" href="https://osu.ppy.sh/b/${p.id}" target="_blank" rel="noopener" title="${L('在 osu! 官網打開這張圖', 'Open this map on the osu! website')}">ID ${p.id}</a><button class="ev-copy" data-copy="${p.id}" title="${L('複製譜面 ID', 'Copy the beatmap ID')}">${L('複製', 'Copy')}</button> · ${L('出自', 'from')} ${esc(p.src)} · ${objs}</div>
                   </div>
                   <div class="ev-stats">${S.mode === 'mania' ? stat(L('鍵數', 'Keys'), p.cs, v.cs, (x) => `${Math.round(x)}K`) : stat('CS', p.cs, v.cs)}${S.mode === 'mania' || S.mode === 'taiko' ? '' : stat('AR', p.ar, v.ar)}${stat('OD', p.od, v.od)}${stat('HP', p.hp, v.hp)}${stat('BPM', p.bpm, v.bpm, (x) => Math.round(x))}${stat(L('長度', 'Length'), p.length, v.length, mmss)}</div>
@@ -1165,6 +1165,19 @@
             b.textContent = ok ? L('已複製', 'Copied') : '✗';
             setTimeout(() => { b.textContent = L('複製', 'Copy'); }, 1500);
         }));
+        // the map's preview (js/osu.js playOsuPreview, with the site's mini player); the buttons follow what plays
+        const syncPlay = () => el.querySelectorAll('.ev-play').forEach((b) => {
+            const a = typeof osuCurrentAudio !== 'undefined' ? osuCurrentAudio : null;
+            b.classList.toggle('playing', !!(a && !a.paused && !a.ended && String(a._setId) === b.dataset.play));
+        });
+        el.querySelectorAll('.ev-play').forEach((b) => b.addEventListener('click', (e) => {
+            if (typeof playOsuPreview !== 'function') return;
+            playOsuPreview(Number(b.dataset.play), e);
+            const a = typeof osuCurrentAudio !== 'undefined' ? osuCurrentAudio : null;
+            if (a) for (const ev of ['play', 'pause', 'ended', 'error']) a.addEventListener(ev, syncPlay);
+            syncPlay();
+        }));
+        syncPlay();
         el.querySelectorAll('[data-dl]').forEach((b) => b.addEventListener('click', (e) => { if (typeof downloadBeatmapset === 'function') downloadBeatmapset(Number(b.dataset.dl), e); }));
         el.querySelectorAll('[data-tg]').forEach((b) => b.addEventListener('click', async (e) => {
             e.preventDefault(); e.stopPropagation();
