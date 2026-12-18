@@ -94,7 +94,7 @@ exports.handler = async (event) => {
             const to = Object.values(roster).filter((p) => p.modes && p.modes[mode] && p.modes[mode].group === group && p.username).map((p) => p.username);
             if (dry) return reply(200, { to });
             const r = await sendOsuMessages(to.map((name) => ({ to: name, text: lines })));
-            return reply(r.error ? 502 : 200, { to, sent: r.sent, error: r.error || null });
+            return reply(r.error ? 502 : 200, { to, sent: r.sent, offline: r.offline || [], error: r.error || null });
         }
         if (body.reset) {
             if (!SEASON.test) return reply(400, { error: '正式活動的抽獎結果不能清掉', error_en: 'Only the test round can be reset' });

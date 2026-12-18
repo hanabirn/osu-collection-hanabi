@@ -77,7 +77,9 @@ async function sendOsuMessages(list) {
         await sleep(300);
         sock.close();
         pump.catch(() => {});
-        return { sent: list.map((m) => !noSuch.has(nickOf(m.to).toLowerCase())) };
+        // Bancho answers 401 (no such nick) for a player who is offline, yet the message still reaches them when they
+        // log in (owner checked 2026-12-18: all three taiko group A players got it): so a 401 is not a failure, only noted
+        return { sent: list.map(() => true), offline: list.map((m) => noSuch.has(nickOf(m.to).toLowerCase())) };
     } catch (err) {
         if (sock) sock.close();
         return { ...none, error: String(err && err.message || err) };
