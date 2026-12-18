@@ -35,6 +35,7 @@ const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
 const { serveRenderSettings } = require('./render-settings');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
+const { matchShare, serveShare, serveShareApi } = require('./replay-share');
 const { announceChangelog } = require('./changelog-announce');
 const { expireDue } = require('../netlify/functions/_discord-expire');
 const { runHealth, kickScoring } = require('../netlify/functions/event-health');
@@ -53,6 +54,8 @@ function resolveRoute(url) {
         if (name === 'replay-render') return { direct: serveRenderApi };
         /* Discord 自動錄影用的設定（皮膚、畫面、自訂版面），從網站同步；皮膚最大 100 MB，直接進 R2（render-settings.js）。 */
         if (name === 'render-settings') return { direct: serveRenderSettings };
+        /* 重播的分享連結：上傳重播檔和一張畫面（replay-share.js）。 */
+        if (name === 'replay-share') return { direct: serveShareApi };
         const fn = ROUTES[name];
         return fn ? { fn } : null;
     }
@@ -66,6 +69,8 @@ function resolveRoute(url) {
     if (matchHowto(path)) return { direct: serveHowto };
     if (matchVideoPage(path)) return { direct: serveVideoPage };
     if (matchThumb(path)) return { direct: serveThumb };
+    /* 重播的分享連結 /r/{id}：有預覽的頁面，瀏覽器轉到網站的播放器（replay-share.js）。 */
+    if (matchShare(path)) return { direct: serveShare };
 
     /* Discord 的 Interactions Endpoint（Discord 開發者後台登記的網址）。 */
     if (path === '/discord') return { fn: ROUTES['discord-interactions'] };

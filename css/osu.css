@@ -9285,3 +9285,23 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
     .stc-head { padding-right: 54px; }
     .stc-x { position: absolute; top: 8px; right: 10px; }
 }
+
+/* replay player: 🔗 分享 (js/replay/player.js openShare) */
+.rp-share { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+.rp-share-card { width: min(860px, 100%); max-height: 100%; overflow: auto; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: #1c1424; color: #fff; padding: 14px 16px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.rp-share-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: var(--fs-15, 15px); }
+.rp-share-x { border: 0; background: none; color: #fff; font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.rp-share-x:hover { background: rgba(255, 255, 255, 0.1); }
+.rp-share-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.rp-share-prev small { display: block; margin-bottom: 6px; color: rgba(255, 255, 255, 0.6); font-size: var(--fs-12, 12px); }
+.rp-share-embed { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; border-left: 4px solid #f472b6; border-radius: 4px; background: #2b2d31; font-size: 13px; line-height: 1.35; }
+.rp-share-embed span { color: rgba(255, 255, 255, 0.65); font-size: 12px; }
+.rp-share-embed b { color: #00a8fc; overflow-wrap: anywhere; }
+.rp-share-embed em { font-style: normal; color: rgba(255, 255, 255, 0.85); overflow-wrap: anywhere; }
+.rp-share-embed img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; margin-top: 6px; }
+.rp-share-side { display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-13, 13px); }
+.rp-share-side p { margin: 0; }
+.rp-share-link { display: flex; gap: 8px; }
+.rp-share-link input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.35); color: #fff; font: inherit; }
+.rp-share-msg { min-height: 1.2em; color: #f9a8d4; }
+@media (max-width: 700px) { .rp-share-grid { grid-template-columns: 1fr; } }

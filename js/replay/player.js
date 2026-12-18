@@ -89,6 +89,8 @@
     };
     let root = null;
     let session = null; // { audio, raf, urls[], prep, map, replay, view, ro }
+    let currentOsr = null; // the loaded replay's own bytes, for 🔗 分享
+    let startAt = 0; // a shared link's start time (ms), taken when the music is ready
     const savedSkins = {}; // by mode; undefined = not looked up yet, null = none
 
     /* the visitor's choices, kept in this browser */
@@ -390,7 +392,9 @@
         const F = window.replayFormats;
         try {
             showStatus(steps, 0);
-            const replay = F.parseOsr(await file.arrayBuffer());
+            const osrBytes = await file.arrayBuffer();
+            const replay = F.parseOsr(osrBytes);
+            currentOsr = osrBytes;
             const M = MODES[replay.mode];
             if (!M) throw new Error(L('這個模式的重播目前還不支援（支援 Mania、Catch 和 Taiko）'));
 
@@ -889,6 +893,7 @@
                             <p class="rp-note">${L('「本站判定」是播放器依按鍵時間自己算的，和遊戲可能有些微差距；畫面上的即時數字也是用它算的。')}</p>
                         </div>
                     </details>
+                    <button type="button" class="rp-btn" id="rp-share-btn" title="${L('分享連結')}">🔗<span class="rp-btn-text"> ${L('分享')}</span></button>
                     ${MODES[replay.mode] ? `<button type="button" class="rp-btn" id="rp-compare-btn" title="${L('雙人比較')}">⚔<span class="rp-btn-text"> ${L('雙人比較')}</span></button>` : ''}
                     <button type="button" class="rp-btn" onclick="openReplayViewer()" title="${L('換一個重播')}" aria-label="${L('換一個重播')}">⏏<span class="rp-btn-text"> ${L('換一個重播')}</span></button>
                 </div>
@@ -1391,7 +1396,10 @@
             st.width = `${(w / v.w) * 100}%`; st.height = `${(h / v.h) * 100}%`;
             return true;
         };
-        audio.addEventListener('loadedmetadata', () => { if (START < 0) clock.seekTo(START); else audio.currentTime = START / 1000; }, { once: true });
+        audio.addEventListener('loadedmetadata', () => {
+            if (startAt) { clock.seekTo(startAt); startAt = 0; return; }
+            if (START < 0) clock.seekTo(START); else audio.currentTime = START / 1000;
+        }, { once: true });
 
         // the results: after the last object (as the game does); going back before it hides them
         const resultsEl = $('rp-results');
@@ -2516,6 +2524,75 @@
         });
         body.addEventListener('mouseleave', () => { clearTimeout(barTimer); barTimer = setTimeout(() => { if (!body.querySelector('.rp-menu[open]')) showBar(false); }, 150); });
 
+        /* ===== 🔗 分享: a link with a preview (worker/replay-share.js) ===== */
+        $('rp-share-btn').addEventListener('click', () => openShare());
+        async function openShare() {
+            if (!currentOsr) return;
+            if (window.replayPause) window.replayPause();
+            const old = root.querySelector('.rp-share');
+            if (old) old.remove();
+            const nowMs = session && session.clock ? session.clock.now() : 0;
+            const at = Math.max(0, Math.floor(nowMs / 1000));
+            const mmss = `${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`;
+            // the frame on screen, as a 1280×720 picture (cut to 16:9 from the middle)
+            const thumb = await new Promise((done) => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = 1280; c.height = 720;
+                    const g = c.getContext('2d');
+                    g.fillStyle = '#000'; g.fillRect(0, 0, 1280, 720);
+                    const sw = canvas.width, sh = canvas.height, k = Math.max(1280 / sw, 720 / sh);
+                    g.drawImage(canvas, (1280 - sw * k) / 2, (720 - sh * k) / 2, sw * k, sh * k);
+                    c.toBlob(done, 'image/jpeg', 0.82);
+                } catch { done(null); }
+            });
+            const meta = window.replayCurrentMeta ? window.replayCurrentMeta() : {};
+            const counts = JUDGES.map((j) => `${jl(j)} ${record[j] || 0}`).join(' / ');
+            const title = `${meta.stars ? `[${Number(meta.stars).toFixed(2)} ⭐] ` : ''}${meta.player || ''} | ${meta.artist ? `${meta.artist} - ` : ''}${meta.title || ''} [${meta.version || ''}]${meta.mods ? ` +${meta.mods}` : ''} ${((meta.acc || 0) * 100).toFixed(2)}%`;
+            const thumbUrl = thumb ? URL.createObjectURL(thumb) : '';
+            const box = document.createElement('div');
+            box.className = 'rp-share';
+            box.innerHTML = `<div class="rp-share-card" role="dialog" aria-label="${L('分享連結')}">
+                <div class="rp-share-head"><b>🔗 ${L('分享連結')}</b><button type="button" class="rp-share-x" aria-label="${L('關閉')}">✕</button></div>
+                <div class="rp-share-grid">
+                    <div class="rp-share-prev">
+                        <small>${L('貼到 Discord 等地方時的樣子')}</small>
+                        <div class="rp-share-embed"><span>Hanabi</span><b>${esc(title)}</b><em>${esc(counts)}${replay.maxCombo ? ` · ${replay.maxCombo}x` : ''}</em>${thumbUrl ? `<img src="${thumbUrl}" alt="">` : ''}</div>
+                    </div>
+                    <div class="rp-share-side">
+                        <p>${L('拿到連結的人點開就會在 Hanabi 的播放器看這個重播，不用下載任何東西。')}</p>
+                        <label class="rp-opt rp-opt-check"><input type="checkbox" class="rp-share-t"> ${L('從目前的時間開始')} (${mmss})</label>
+                        <div class="rp-share-link"><input type="text" readonly value="${L('產生連結中…')}"><button type="button" class="rp-btn rp-share-copy" disabled>📋 ${L('複製')}</button></div>
+                        <p class="rp-share-msg" aria-live="polite"></p>
+                        <p class="rp-note">${L('會上傳這個重播檔和這張畫面，任何拿到連結的人都看得到。')}</p>
+                    </div>
+                </div></div>`;
+            root.appendChild(box);
+            const close = () => { box.remove(); if (thumbUrl) URL.revokeObjectURL(thumbUrl); };
+            box.querySelector('.rp-share-x').addEventListener('click', close);
+            box.addEventListener('click', (e) => { if (e.target === box) close(); });
+            const input = box.querySelector('.rp-share-link input'), copy = box.querySelector('.rp-share-copy'), msg = box.querySelector('.rp-share-msg'), withT = box.querySelector('.rp-share-t');
+            let base = '';
+            const show = () => { if (base) input.value = withT.checked && at ? `${base}?t=${at}` : base; };
+            withT.addEventListener('change', show);
+            copy.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(input.value); msg.textContent = L('已複製'); } catch { input.select(); msg.textContent = L('按 Ctrl+C 複製'); }
+            });
+            const b64 = async (blob) => { const u = new Uint8Array(await blob.arrayBuffer()); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); };
+            try {
+                const res = await fetch('/.netlify/functions/replay-share', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ osr: await b64(new Blob([currentOsr])), thumb: thumb ? await b64(thumb) : null, meta: { ...meta, combo: replay.maxCombo, counts } }),
+                });
+                const j = await res.json().catch(() => ({}));
+                if (!res.ok || !j.url) throw new Error(j.error || res.status);
+                base = j.url; show(); copy.disabled = false;
+            } catch (err) {
+                console.warn('[replay] share', err);
+                input.value = ''; msg.textContent = L('產生連結失敗，稍後再試');
+            }
+        }
+
         /* ===== two replays of one map, side by side (as mania-tracker does) ===== */
         const body2 = $('rp-body');
         const cmpBtn = $('rp-compare-btn');
@@ -3529,6 +3606,24 @@
         const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (f && /\.osr$/i.test(f.name) && !(root && !root.hidden)) { e.preventDefault(); loadReplayFile(f); }
     });
+    // /?r={id}[&t=seconds]: a shared replay (worker/replay-share.js)
+    const shared = /[?&]r=([0-9a-f]{24})\b/.exec(location.search);
+    if (shared) {
+        const t = Number((/[?&]t=(\d+)/.exec(location.search) || [])[1]) || 0;
+        const go = async () => {
+            try {
+                const res = await fetch(`/r/${shared[1]}.osr`);
+                if (!res.ok) throw new Error(res.status);
+                startAt = t * 1000;
+                await window.loadReplayFile(new File([await res.arrayBuffer()], `${shared[1]}.osr`));
+            } catch (err) {
+                console.warn('[replay] shared link', err);
+                openReplayViewer();
+            }
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0));
+        else setTimeout(go, 0);
+    }
     // /?replay opens the replay page (the old link to the window keeps working)
     if (/[?&]replay\b/.test(location.search)) {
         const go = () => setTimeout(() => openReplayViewer(), 0);

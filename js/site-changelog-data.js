@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-18',
+        items: [
+            {
+                zh: "🔗 重播播放器多了「分享」：產生一個重播連結，貼到 Discord 等地方會顯示預覽（歌名、玩家、準確率、判定數和一張遊戲畫面），點開就在網站的播放器看，不用下載；也可以選從目前的時間開始播。",
+                'zh-Hans': "🔗 回放播放器多了「分享」：生成一个回放链接，贴到 Discord 等地方会显示预览（歌名、玩家、准确率、判定数和一张游戏画面），点开就在网站的播放器看，不用下载；也可以选从目前的时间开始播。",
+                en: "🔗 The replay player can now “Share”: it makes a replay link that shows a preview when pasted in Discord and elsewhere (song, player, accuracy, judgement counts and a frame of play) and opens in the site's player, nothing to download; it can also start from the current time.",
+                ja: "🔗 リプレイプレイヤーに「共有」を追加：リプレイのリンクを作れます。Discord などに貼るとプレビュー（曲名、プレイヤー、精度、判定数、プレイ画面）が表示され、開くとサイトのプレイヤーで見られます（ダウンロード不要）。今の時間から再生するリンクにもできます。",
+                ko: "🔗 리플레이 플레이어에 ‘공유’가 생겼어요: 리플레이 링크를 만들면 Discord 등에 붙여 넣을 때 미리보기(곡, 플레이어, 정확도, 판정 수, 플레이 화면)가 보이고, 열면 사이트 플레이어에서 바로 볼 수 있어요(다운로드 필요 없음). 지금 시간부터 시작하게 할 수도 있어요.",
+                de: "🔗 Der Replay-Player kann jetzt „Teilen“: Er erstellt einen Replay-Link, der beim Einfügen in Discord und anderswo eine Vorschau zeigt (Song, Spieler, Genauigkeit, Bewertungen und eine Spielszene) und sich im Player der Seite öffnet, ohne Download; er kann auch ab der aktuellen Stelle starten.",
+                es: "🔗 El reproductor de replays ya puede «Compartir»: crea un enlace que muestra una vista previa al pegarlo en Discord y otros sitios (canción, jugador, precisión, juicios y una escena de la partida) y se abre en el reproductor del sitio, sin descargas; también puede empezar desde el momento actual.",
+                fr: "🔗 Le lecteur de replays peut maintenant « Partager » : il crée un lien qui affiche un aperçu une fois collé dans Discord ou ailleurs (morceau, joueur, précision, jugements et une image de la partie) et s’ouvre dans le lecteur du site, sans téléchargement ; il peut aussi commencer au moment actuel.",
+                ru: "🔗 В плеере реплеев появилась кнопка «Поделиться»: она создаёт ссылку, которая в Discord и других местах показывает превью (трек, игрок, точность, оценки и кадр игры) и открывается в плеере сайта без скачивания; можно начать с текущего момента.",
+                pl: "🔗 Odtwarzacz powtórek ma teraz „Udostępnij”: tworzy link, który po wklejeniu na Discordzie i gdzie indziej pokazuje podgląd (utwór, gracz, celność, oceny i klatka z gry) i otwiera się w odtwarzaczu strony, bez pobierania; może też zaczynać od obecnego momentu.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-18',
         kind: 'bot',
         items: [
             {
