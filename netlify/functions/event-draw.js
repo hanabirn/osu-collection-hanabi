@@ -6,7 +6,7 @@
    POST { notify: true }     owner only: tells every winner (champions + drawn) once: an osu! private message to all
                              (Bancho IRC, _osu-irc.js) and a Discord DM to those who linked their osu! account with /link.
    POST { testPm: true }    owner only: a test osu! message to the owner's own account (checks the IRC secrets).
-   POST { pmGroup: { mode, group, text: [lines], dry } }  owner only: an osu! message from the owner's account to every
+   POST { pmGroup: { mode, group, text: [lines], dry, only: [usernames] } }  owner only: an osu! message from the owner's account to every
                             player signed up in that mode and group (owner 2026-12-18: tell taiko group A it plays its own pool);
                             dry: only the names. Each line under ~150 characters (IRC's 512 bytes; Chinese is 3 bytes a character).
    POST { reset: true }      owner only, test round only: clears the draw.
@@ -86,12 +86,14 @@ exports.handler = async (event) => {
             return reply(r.sent[0] ? 200 : 502, { ok: !!r.sent[0], error: r.error || null });
         }
         if (body.pmGroup) {
-            const { mode, group, text, dry } = body.pmGroup;
+            const { mode, group, text, dry, only } = body.pmGroup;
+            // only: usernames to keep (owner 2026-12-19: just the players whose replaced-map scores stopped counting)
+            const keep = Array.isArray(only) && only.length ? new Set(only.map((x) => String(x).toLowerCase())) : null;
             const lines = [].concat(text || []).map((x) => String(x).trim()).filter(Boolean);
             if (!['standard', 'taiko', 'catch', 'mania'].includes(mode) || !['A', 'B'].includes(group) || (!dry && !lines.length)) return reply(400, { error: 'Bad request' });
             if (lines.some((x) => new TextEncoder().encode(x).length > 440)) return reply(400, { error: '有一行太長了', error_en: 'A line is too long' });
             const roster = (await store.get(`${SEASON.id}/roster.json`, { type: 'json' }).catch(() => null)) || {};
-            const to = Object.values(roster).filter((p) => p.modes && p.modes[mode] && p.modes[mode].group === group && p.username).map((p) => p.username);
+            const to = Object.values(roster).filter((p) => p.modes && p.modes[mode] && p.modes[mode].group === group && p.username).map((p) => p.username).filter((u) => !keep || keep.has(u.toLowerCase()));
             if (dry) return reply(200, { to });
             const r = await sendOsuMessages(to.map((name) => ({ to: name, text: lines })));
             return reply(r.error ? 502 : 200, { to, sent: r.sent, offline: r.offline || [], error: r.error || null });
