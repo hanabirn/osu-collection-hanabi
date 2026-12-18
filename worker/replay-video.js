@@ -315,11 +315,13 @@ async function serveRenderApi(request, env, url, ctx) {
         return json(200, { prefs: (set && set.prefs) || null, layouts: (set && set.layouts) || null, at: (set && set.at) || null });
     }
     // skin&mode=N: the skin for the replay's mode (the website's or /render-skin's, whichever changed last)
+    // also for the presser's own browser (owner 2026-12-18: record with the synced skin there too); &info=1: only its
+    // name and size, so a browser that already has it doesn't download it again
     if (action === 'skin' && request.method === 'GET') {
-        if (!recorder) return json(403, { error: 'Recorder only' });
         const m = String(url.searchParams.get('mode') || '');
         if (!env.R2_SKIN_BACKUPS || !RSET.MODES.includes(m)) return new Response(null, { status: 204 });
         const { skin } = RSET.pickSkin(await RSET.ownerSets(env.R2_SKIN_BACKUPS, job.osuId, job.userId), m);
+        if (url.searchParams.get('info')) return skin ? json(200, { name: skin.name || '', size: skin.size || 0, sha: skin.sha }) : new Response(null, { status: 204 });
         const obj = skin ? await env.R2_SKIN_BACKUPS.get(RSET.skinPath(skin.owner, skin.sha)) : null;
         if (!obj) return new Response(null, { status: 204 });
         return new Response(obj.body, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(obj.size), 'X-Skin-Name': encodeURIComponent(skin.name || '') } });

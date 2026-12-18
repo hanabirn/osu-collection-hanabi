@@ -136,7 +136,7 @@ function pickSkin(sets, m) {
         if (v && (!best || v.at > best.v.at)) best = { owner, v };
     }
     if (!best || best.v.none) return { skin: null, from: best ? (best.owner.startsWith('dc-') ? 'discord' : 'site') : null };
-    return { skin: { owner: best.owner, sha: best.v.sha, name: best.v.name }, from: best.owner.startsWith('dc-') ? 'discord' : 'site' };
+    return { skin: { owner: best.owner, sha: best.v.sha, name: best.v.name, size: best.v.size || 0 }, from: best.owner.startsWith('dc-') ? 'discord' : 'site' };
 }
 // the owners a render job (or a Discord user) reads: the linked osu! account's, then the Discord user's
 async function ownerSets(bucket, osuId, discordId) {

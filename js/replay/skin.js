@@ -769,5 +769,8 @@
         } catch { /* nothing saved */ }
     }
 
-    window.replaySkin = { loadSkin, saveSkin, loadSavedSkin, savedSkinRaw, clearSkin, columnType, splitStages, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
+    // a mode's stored entry exactly as it is (undefined when there is none), and putting it back (render-job.js)
+    async function entryOf(mode) { try { return await idb('readonly', (s) => s.get(`mode-${mode}`)); } catch { return undefined; } }
+    async function restoreEntry(mode, v) { await idb('readwrite', (s) => (v === undefined ? s.delete(`mode-${mode}`) : s.put(v, `mode-${mode}`))); }
+    window.replaySkin = { loadSkin, saveSkin, entryOf, restoreEntry, loadSavedSkin, savedSkinRaw, clearSkin, columnType, splitStages, parseSkinIni, loadDefaultCatch, loadDefaultTaiko, loadDefaultRanking, loadDefaultStd, loadDefaultHud, HUD_MOD_FILE };
 })();

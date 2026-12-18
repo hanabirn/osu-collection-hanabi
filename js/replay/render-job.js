@@ -70,7 +70,27 @@
             synced = s;
         } catch { /* this browser's own then */ }
     }
+    // the synced skin for the replay's mode (the website's or /render-skin's, whichever changed last): downloaded only when
+    // this browser's skin for that mode is a different one; this browser's own is put back afterwards
+    let skinKept = null;
+    async function useSyncedSkin(id, mode) {
+        if (!window.replaySkin || !window.replayApplySkinFile || !(mode >= 0)) return;
+        const info = await api(id, `action=skin&mode=${mode}&info=1`).catch(() => null);
+        if (!info || !info.name) return;
+        const cur = await window.replaySkin.savedSkinRaw(mode);
+        if (cur && cur.name === info.name && (!info.size || (cur.blob && cur.blob.size === info.size))) return;
+        show(bar(L('下載同步的皮膚…'), 0));
+        const res = await fetch(`${API}?job=${encodeURIComponent(id)}&action=skin&mode=${mode}`).catch(() => null);
+        if (!res || res.status !== 200) return;
+        skinKept = { mode, entry: await window.replaySkin.entryOf(mode) };
+        await window.replayApplySkinFile(new File([await res.blob()], `${info.name}.osk`), false);
+    }
     function putBack() {
+        if (skinKept && window.replaySkin) {
+            const { mode, entry } = skinKept;
+            skinKept = null;
+            window.replaySkin.restoreEntry(mode, entry).catch(() => {});
+        }
         try { for (const [k, v] of kept) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } } catch { /* nothing to undo */ }
         kept.clear();
     }
@@ -170,6 +190,7 @@
         if (s && s.prefs && (s.prefs.hud === 'custom' || s.prefs.hud === 'game')) hudPick = s.prefs.hud;
         try {
             await load(job);
+            if (!job.scoreIdB) await useSyncedSkin(id, Number((window.replayCurrentMeta() || {}).mode)).catch(() => {});
             ready(id);
         } catch (e) { fail(e && e.message ? e.message : String(e)); }
     }
