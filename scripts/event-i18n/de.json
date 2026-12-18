@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "96fe3ff9b4",
+  "cols": "a951c487ba",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -79,7 +79,7 @@
    "            <div>Der <b>Event-Score</b> wird von der Seite aus deinem Replay mit der Formel des Events neu berechnet. <b>Er ist nicht dein Score im Spiel.</b> Rangliste und Preise nutzen nur den Event-Score.</div>",
    "            <ul style=\"margin-top:8px\">",
    "              <li><b>Pro Map</b>: höchstens 1.000.000 = 700.000 für die Combo + 300.000 für die Genauigkeit, mal Mod-Multiplikator. osu! folgt ScoreV2 (Genauigkeit¹⁰); in Taiko, Catch und Mania zählt die Combo milder, ein oder zwei Misses kosten also nicht viel.</li>",
-   "              <li><b>Was nicht zählt</b>: Ein osu!-Spinner wird wie jedes andere Objekt einmal gewertet (nach deinen Umdrehungen), der Bonus fürs Weiterdrehen zählt aber nicht; Taiko-Trommelwirbel (gelbe Balken) und Swells sowie Catch-Bananen zählen gar nicht, weder für Score noch Genauigkeit oder Combo. Gleich auf stable, lazer und privaten Servern.</li>",
+   "              <li><b>Was nicht zählt</b>: Ein osu!-Spinner wird wie jedes andere Objekt einmal gewertet (nach deinen Umdrehungen), der Bonus fürs Weiterdrehen zählt aber nicht; Taiko-Trommelwirbel (gelbe Balken) und Swells sowie Catch-Bananen zählen gar nicht, weder für Score noch Genauigkeit oder Combo. Gleich auf stable, lazer und privaten Servern. (Mit ScoreV2 auf stable zählt das Spiel jeden Trommelwirbel und Swell zusätzlich als ein 300 / 100 / Miss, daher kann die Genauigkeit im Ergebnisbildschirm leicht abweichen; lazer und stable ohne V2 tun das nicht. Das Event zählt nur Noten – eine Regel für alle.)</li>",
    "              <li><b>Eine Runde</b> = die Event-Scores ihrer 5 Maps zusammen; <b>das Gesamt</b> = alle 35 Maps der 7 Runden. Eine nicht eingereichte Map zählt 0.</li>",
    "              <li>Bei Gleichstand im Gesamt wird eine Tiebreaker-Map gespielt.</li></ul>",
    "            {MULT}",

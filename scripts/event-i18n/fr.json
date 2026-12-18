@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "96fe3ff9b4",
+  "cols": "a951c487ba",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -79,7 +79,7 @@
    "            <div>Le <b>score d'événement</b> est recalculé par le site à partir de ton replay avec la formule de l'événement. <b>Ce n'est pas ton score en jeu.</b> Le classement et les prix utilisent seulement le score d'événement.</div>",
    "            <ul style=\"margin-top:8px\">",
    "              <li><b>Par map</b> : au plus 1 000 000 = 700 000 pour le combo + 300 000 pour la précision, multiplié par le multiplicateur des mods. osu! suit ScoreV2 (précision¹⁰) ; en Taiko, Catch et Mania, le combo compte plus doucement, donc un ou deux miss ne coûtent pas trop.</li>",
-   "              <li><b>Ce qui ne compte pas</b> : un spinner osu! est jugé une fois comme tout autre objet (selon tes tours), mais le bonus des tours en plus ne compte pas ; les roulements (barres jaunes) et les swells de Taiko, et les bananes de Catch, ne rapportent rien : ni score, ni précision, ni combo. Pareil sur stable, lazer et les serveurs privés.</li>",
+   "              <li><b>Ce qui ne compte pas</b> : un spinner osu! est jugé une fois comme tout autre objet (selon tes tours), mais le bonus des tours en plus ne compte pas ; les roulements (barres jaunes) et les swells de Taiko, et les bananes de Catch, ne rapportent rien : ni score, ni précision, ni combo. Pareil sur stable, lazer et les serveurs privés. (Avec ScoreV2 sur stable, le jeu compte aussi chaque roulement et swell comme un 300 / 100 / miss, donc la précision de l’écran de résultats peut différer un peu ; lazer et stable sans V2 ne le font pas. L’événement ne compte que les notes : une règle pour tous.)</li>",
    "              <li><b>Une manche</b> = les scores d'événement de ses 5 maps additionnés ; <b>le total</b> = les 35 maps des 7 manches. Une map non envoyée vaut 0.</li>",
    "              <li>En cas d'égalité au total, on joue une map de départage.</li></ul>",
    "            {MULT}",

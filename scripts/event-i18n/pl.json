@@ -48,7 +48,7 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "96fe3ff9b4",
+  "cols": "a951c487ba",
   "why": "a3acd48d25",
   "poolsrc": "e80cc57823"
  },
@@ -79,7 +79,7 @@
    "            <div><b>Wynik wydarzenia</b> liczy strona z twojej powtórki według własnego wzoru wydarzenia. <b>To nie jest wynik z gry.</b> Rankingi i nagrody opierają się tylko na wyniku wydarzenia.</div>",
    "            <ul style=\"margin-top:8px\">",
    "              <li><b>Na mapę</b>: maksymalnie 1 000 000 = 700 000 za combo + 300 000 za celność, razy mnożnik modów. osu! liczy według ScoreV2 (celność¹⁰); w Taiko, Catch i Mania combo liczy się łagodniej, więc jeden czy dwa missy nie kosztują za dużo.</li>",
-   "              <li><b>Co się nie liczy</b>: spinner w osu! jest oceniany raz, jak każdy inny obiekt (po liczbie obrotów), ale bonus za dodatkowe obroty się nie liczy; werble (żółte paski) i swelle w Taiko oraz banany w Catch nie dają nic — ani punktów, ani celności, ani combo. Tak samo na stable, lazer i serwerach prywatnych.</li>",
+   "              <li><b>Co się nie liczy</b>: spinner w osu! jest oceniany raz, jak każdy inny obiekt (po liczbie obrotów), ale bonus za dodatkowe obroty się nie liczy; werble (żółte paski) i swelle w Taiko oraz banany w Catch nie dają nic — ani punktów, ani celności, ani combo. Tak samo na stable, lazer i serwerach prywatnych. (Z ScoreV2 na stable gra liczy też każdy werbel i swell jako jedno 300 / 100 / miss, więc celność na ekranie wyników może się nieco różnić; lazer i stable bez V2 tego nie robią. Event liczy tylko nuty – jedna zasada dla wszystkich.)</li>",
    "              <li><b>Runda</b> = suma wyników wydarzenia z jej 5 map; <b>suma końcowa</b> = wszystkie 35 map z 7 rund. Mapa, której nie oddałeś, daje 0.</li>",
    "              <li>Przy równych sumach rozgrywana jest mapa dogrywki.</li></ul>",
    "            {MULT}",

@@ -1026,7 +1026,7 @@
             <div><b>活動分數</b>是網站讀你的重播檔、用活動統一的公式重新算出來的分數，<b>不是你遊戲裡（本機）的分數</b>。排名、獎品都只看活動分數。</div>
             <ul style="margin-top:8px">
               <li><b>每張圖</b>：滿分 100 萬 = 70 萬 combo + 30 萬準確率，再乘 mod 倍率。osu! 照 ScoreV2（準確率¹⁰）；Taiko、Catch、Mania 的 combo 算得比較寬鬆，miss 一兩顆不會掉太多。</li>
-              <li><b>不算分的部分</b>：osu! 的 spinner 跟一般物件一樣算一次判定（照轉的圈數），但多轉的加分不算；Taiko 的連打（黃條）和轉鼓、Catch 的香蕉都完全不算分，也不影響準確率和 combo。stable、lazer、私服都一樣。</li>
+              <li><b>不算分的部分</b>：osu! 的 spinner 跟一般物件一樣算一次判定（照轉的圈數），但多轉的加分不算；Taiko 的連打（黃條）和轉鼓、Catch 的香蕉都完全不算分，也不影響準確率和 combo。stable、lazer、私服都一樣。（stable 開 ScoreV2 時，遊戲會把每個連打和轉鼓多算成一個 300／100／miss，所以結算畫面的準確率會跟活動差一點點；lazer 和沒開 V2 的 stable 本來就不算。活動統一只算音符，三種玩家同一個標準。）</li>
               <li><b>每一輪</b> = 5 張圖的活動分數加起來；<b>總分</b> = 7 輪 35 張全部加起來。沒交的圖是 0 分。</li>
               <li>總分一樣時加打一張 TB。</li></ul>
             ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ（只有 FM）osu!', '1.75'], ['EZ（只有 FM）Taiko／Catch', '0.50'], ['Mania 的 MR／FI／FL／HD', '1.00'], ['Catch 的 HD（跟 HR／DT 一起開時）', '1.00']])}
@@ -1073,7 +1073,7 @@
             <div>The <b>event score</b> is worked out by the site from your replay with the event\u0027s own formula. <b>It is not your in-game score.</b> Rankings and prizes use the event score only.</div>
             <ul style="margin-top:8px">
               <li><b>Per map</b>: at most 1,000,000 = 700,000 for combo + 300,000 for accuracy, times the mod multiplier. osu! follows ScoreV2 (accuracy¹⁰); in Taiko, Catch and Mania combo counts more gently, so one or two misses don\u0027t cost too much.</li>
-              <li><b>What doesn't count</b>: an osu! spinner is judged once like any other object (by how many turns you made), but extra-spin bonus is not counted; Taiko drumrolls (yellow bars) and swells, and Catch bananas, add nothing at all, to the score, accuracy or combo. The same on stable, lazer and private servers.</li>
+              <li><b>What doesn't count</b>: an osu! spinner is judged once like any other object (by how many turns you made), but extra-spin bonus is not counted; Taiko drumrolls (yellow bars) and swells, and Catch bananas, add nothing at all, to the score, accuracy or combo. The same on stable, lazer and private servers. (With ScoreV2 on stable, the game also counts each drumroll and swell as one 300 / 100 / miss, so its results screen may show a slightly different accuracy; lazer and stable without V2 don\u0027t. The event counts notes only, one rule for everyone.)</li>
               <li><b>A round</b> = the event scores of its 5 maps added up; <b>the total</b> = all 35 maps of the 7 rounds. A map you didn\u0027t hand in scores 0.</li>
               <li>Equal totals play a tiebreaker map.</li></ul>
             ${MULT_TABLE([['NF', '1.00'], ['HD', '1.06'], ['HR', '1.10'], ['DT', '1.20'], ['FL', '1.12'], ['EZ (FM only) osu!', '1.75'], ['EZ (FM only) Taiko / Catch', '0.50'], ['Mania MR / FI / FL / HD', '1.00'], ['Catch HD (with HR / DT)', '1.00']])}
