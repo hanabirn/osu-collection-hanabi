@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "🏆 Событие сервера (mania + ScoreV2): если начало длинной ноты пропущено, но клавиша снова зажата во время неё, конец теперь оценивается по моменту отпускания, как в osu!, а не всегда как 50; такие результаты больше не попадают на проверку по ошибке.",
                 pl: "🏆 Wydarzenie serwera (mania + ScoreV2): gdy początek długiej nuty zostanie pominięty, ale klawisz zostanie ponownie wciśnięty w jej trakcie, koniec jest teraz oceniany według momentu puszczenia, jak w osu!, a nie zawsze jako 50; takie wyniki nie trafiają już błędnie do sprawdzenia.",
             },
+            {
+                zh: "🏆 伺服器活動：太鼓 A 組開賽後又有一位玩家報名，人數到了 3 人，所以第一季太鼓 A 組不再併入 B 組，改打 A 組自己的圖池、自己排名。",
+                'zh-Hans': "🏆 服务器活动：太鼓 A 组开赛后又有一位玩家报名，人数到了 3 人，所以第一季太鼓 A 组不再并入 B 组，改打 A 组自己的图池、自己排名。",
+                en: "🏆 Server event: another player signed up for taiko group A just after the start, making 3, so this season taiko group A is no longer merged into group B; it plays its own pool and has its own ranking.",
+                ja: "🏆 サーバーイベント：開始直後に太鼓 A グループへもう 1 人が登録して 3 人になったため、今シーズンの太鼓 A グループは B グループに統合せず、A グループ自身のマッププールと順位で行います。",
+                ko: "🏆 서버 이벤트: 시작 직후 태고 A 그룹에 한 명이 더 등록해 3명이 되어, 이번 시즌 태고 A 그룹은 B 그룹에 합치지 않고 A 그룹 자체 맵 풀과 순위로 진행해요.",
+                de: "🏆 Server-Event: Kurz nach dem Start hat sich ein weiterer Spieler für Taiko-Gruppe A angemeldet, damit sind es 3. Diese Saison wird Taiko-Gruppe A daher nicht mehr mit Gruppe B zusammengelegt; sie spielt ihren eigenen Pool und hat ihre eigene Rangliste.",
+                es: "🏆 Evento del servidor: otro jugador se inscribió en el grupo A de taiko justo después del inicio, llegando a 3, así que esta temporada el grupo A de taiko ya no se une al grupo B: juega su propio pool y tiene su propia clasificación.",
+                fr: "🏆 Événement du serveur : un autre joueur s’est inscrit dans le groupe A de taiko juste après le début, ce qui fait 3 ; cette saison, le groupe A de taiko n’est donc plus fusionné avec le groupe B : il joue son propre pool et a son propre classement.",
+                ru: "🏆 Событие сервера: сразу после старта в группу A по taiko записался ещё один игрок, их стало 3, поэтому в этом сезоне группа A по taiko больше не объединяется с группой B: у неё свой пул и свой рейтинг.",
+                pl: "🏆 Wydarzenie serwera: tuż po starcie do grupy A w taiko zapisał się kolejny gracz, więc jest ich 3; w tym sezonie grupa A w taiko nie jest już łączona z grupą B: gra własną pulę i ma własny ranking.",
+            },
         ],
     },
     {

@@ -49,6 +49,9 @@ const SEASON = {
     rounds: 7,
     roundDays: 3,
     seed: 'hanabi-2026',
+    // modes whose two groups are never merged this season, whatever the count at the start (owner 2026-12-18: taiko
+    // group A had 2 at the start, a third player signed up just after; it plays its own pool. Catch may join later)
+    keepApart: ['taiko'],
 };
 
 const MODES = ['standard', 'taiko', 'catch', 'mania']; // .osr mode byte 0..3
@@ -188,6 +191,7 @@ function modProblem(slot, mode, bits) {
 const MIN_GROUP = 3;
 function playGroup(mode, group, roster, now = Date.now(), season = SEASON) {
     if (now < season.start || season.test) return group;
+    if ((season.keepApart || []).includes(mode)) return group;
     const n = { A: 0, B: 0 };
     for (const p of Object.values(roster || {})) {
         // a sign-up withdrawn after the start still counts (p.gone, event-register.js): the merge is settled at the start
