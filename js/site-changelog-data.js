@@ -22,8 +22,13 @@ const SITE_CHANGELOG = [
                 ru: "🏆 Событие сервера (mania + ScoreV2): если начало длинной ноты пропущено, но клавиша снова зажата во время неё, конец теперь оценивается по моменту отпускания, как в osu!, а не всегда как 50; такие результаты больше не попадают на проверку по ошибке.",
                 pl: "🏆 Wydarzenie serwera (mania + ScoreV2): gdy początek długiej nuty zostanie pominięty, ale klawisz zostanie ponownie wciśnięty w jej trakcie, koniec jest teraz oceniany według momentu puszczenia, jak w osu!, a nie zawsze jako 50; takie wyniki nie trafiają już błędnie do sprawdzenia.",
             },
+        ],
+    },
+    {
+        date: '2026-12-18',
+        kind: 'bot',
+        items: [
             {
-                kind: 'bot',
                 zh: "🎬 用「自訂」畫面錄影時，錄影頁面改用你在網站「🎬 同步到 Discord 自動錄影」同步的版面，不再只看當下這個瀏覽器存的版面（之前同步後再錄，畫面可能還是舊的）。錄完會把瀏覽器原本的版面放回去。",
                 'zh-Hans': "🎬 用「自订」画面录像时，录像页面改用你在网站「🎬 同步到 Discord 自动录像」同步的版面，不再只看当前这个浏览器保存的版面（之前同步后再录，画面可能还是旧的）。录完会把浏览器原本的版面放回去。",
                 en: "🎬 When recording with the custom view, the recording page now uses the layout you synced with “🎬 Sync to Discord auto-recording” on the website, not just whatever that browser holds (before, a recording after syncing could still show the old layout). The browser's own layout is put back afterwards.",
@@ -35,6 +40,11 @@ const SITE_CHANGELOG = [
                 ru: "🎬 При записи со своим видом страница записи теперь использует раскладку, синхронизированную через «🎬 Синхронизировать с автозаписью Discord» на сайте, а не только ту, что хранится в браузере (раньше после синхронизации запись могла показать старую). После записи раскладка браузера возвращается.",
                 pl: "🎬 Przy nagrywaniu z własnym widokiem strona nagrywania używa teraz układu zsynchronizowanego przez „🎬 Synchronizuj z automatycznym nagrywaniem na Discordzie” na stronie, a nie tylko tego zapisanego w przeglądarce (wcześniej nagranie po synchronizacji mogło pokazać stary układ). Potem przywracany jest układ przeglądarki.",
             },
+        ],
+    },
+    {
+        date: '2026-12-18',
+        items: [
             {
                 zh: "🏆 伺服器活動：catch B 組第 2 輪的 FM 圖〈subconsciousness [lost [4DCI Edit]]〉被出圖者從 osu! 刪掉、已經下載不到，換成〈katagiri - Urushi [Platter]〉（3.24★，同一個星數範圍、用同一套規則抽出）。另外修正 taiko 長度為 0 的連打被誤判，讓成績不會被誤標成「待檢查」（分數本來就正確）。",
                 'zh-Hans': "🏆 服务器活动：catch B 组第 2 轮的 FM 图〈subconsciousness [lost [4DCI Edit]]〉被作者从 osu! 删除、已经下载不到，换成〈katagiri - Urushi [Platter]〉（3.24★，同一个星数范围、用同一套规则抽出）。另外修正 taiko 长度为 0 的连打被误判，让成绩不会被误标为「待检查」（分数本来就正确）。",
