@@ -127,7 +127,14 @@
                 else items.push({ t: p, r: noteResult(h, w), near: (d) => [noteResult(h - d, w), noteResult(h + d, w)], k: 'head', c, n, h });
                 const pickedUp = heldIn(n.end - w[50] * 1.5, n.end + late * 1.5);
                 const tailRes = (x) => {
-                    if (h == null || noteResult(h, w) === 'MISS') return pickedUp ? '50' : 'MISS';
+                    // a missed head: lazer gives the tail at most a 50; stable ScoreV2 judges the tail by its release as
+                    // usual once the key is down again (owner's Focus [4K] Blur, NF+V2, 2026-12-18: 25 tails, counts then match)
+                    if (h == null || noteResult(h, w) === 'MISS') {
+                        if (rules === 'lazer' || !pickedUp) return pickedUp ? '50' : 'MISS';
+                        // ... and up to its 50 window late (1.5 × the 50 window), where a hit head would have missed
+                        if (rel === Infinity || x > w[50] * 1.5) return 'MISS';
+                        return noteResult(x / 1.5, w);
+                    }
                     if (rel === Infinity || x / 1.5 > late) return 'MISS'; // held past the tail's last chance
                     const r = noteResult(x / 1.5, w);
                     return r !== 'MISS' && rel < n.end - w[50] * 1.5 ? '50' : r;
