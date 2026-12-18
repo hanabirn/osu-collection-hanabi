@@ -34,6 +34,18 @@ const SITE_CHANGELOG = [
                 ru: "🏆 Событие сервера: сразу после старта в группу A по taiko записался ещё один игрок, их стало 3, поэтому в этом сезоне группа A по taiko больше не объединяется с группой B: у неё свой пул и свой рейтинг.",
                 pl: "🏆 Wydarzenie serwera: tuż po starcie do grupy A w taiko zapisał się kolejny gracz, więc jest ich 3; w tym sezonie grupa A w taiko nie jest już łączona z grupą B: gra własną pulę i ma własny ranking.",
             },
+            {
+                zh: "▶ 重播的分享連結可以「附上影片」：勾選後會用你現在的畫面和皮膚，在瀏覽器裡把重播錄成影片（大約要歌曲長度的一半，限 Chrome／Edge），貼到 Discord 時就能直接按播放，跟 bot 的影片一樣。影片也是 30 天後自動刪除。",
+                'zh-Hans': "▶ 回放的分享链接可以「附上视频」：勾选后会用你现在的画面和皮肤，在浏览器里把回放录成视频（大约要歌曲长度的一半，限 Chrome／Edge），贴到 Discord 时就能直接按播放，和 bot 的视频一样。视频也是 30 天后自动删除。",
+                en: "▶ Replay share links can now “Add a video”: tick it and the replay is recorded in your browser with your current view and skin (about half the song's length; Chrome/Edge only), so the link plays right inside Discord, like the bot's videos. Videos are also deleted after 30 days.",
+                ja: "▶ リプレイの共有リンクに「動画を付ける」ができるようになりました。チェックすると今の画面とスキンでブラウザ内で録画し（曲の長さの半分ほど、Chrome／Edge のみ）、Discord に貼るとそのまま再生できます（bot の動画と同じ）。動画も 30 日後に自動削除されます。",
+                ko: "▶ 리플레이 공유 링크에 ‘영상 첨부’가 생겼어요. 체크하면 지금 화면과 스킨으로 브라우저에서 녹화해(곡 길이의 절반쯤, Chrome/Edge만) Discord에 붙이면 바로 재생돼요(bot 영상과 같아요). 영상도 30일 뒤 자동 삭제돼요.",
+                de: "▶ Replay-Teilen-Links können jetzt „Video anhängen“: Anhaken, und das Replay wird mit deiner aktuellen Ansicht und deinem Skin im Browser aufgenommen (etwa halb so lang wie der Song; nur Chrome/Edge), sodass der Link direkt in Discord abspielt – wie die Videos des Bots. Videos werden ebenfalls nach 30 Tagen gelöscht.",
+                es: "▶ Los enlaces para compartir replays pueden «Añadir un vídeo»: márcalo y el replay se graba en tu navegador con tu vista y skin actuales (la mitad de la canción aprox.; solo Chrome/Edge), así el enlace se reproduce dentro de Discord, como los vídeos del bot. Los vídeos también se borran a los 30 días.",
+                fr: "▶ Les liens de partage de replay peuvent maintenant « Ajouter une vidéo » : coche-la et le replay est enregistré dans ton navigateur avec ta vue et ton skin actuels (environ la moitié du morceau ; Chrome/Edge seulement), et le lien se lit directement dans Discord, comme les vidéos du bot. Les vidéos sont aussi supprimées après 30 jours.",
+                ru: "▶ К ссылке на реплей теперь можно «Добавить видео»: отметь, и реплей запишется в браузере с текущим видом и скином (примерно половина длины песни; только Chrome/Edge), а ссылка будет играть прямо в Discord, как видео бота. Видео тоже удаляются через 30 дней.",
+                pl: "▶ Linki do powtórek mogą teraz „Dołączyć wideo”: zaznacz, a powtórka nagra się w przeglądarce z obecnym widokiem i skinem (ok. połowa długości utworu; tylko Chrome/Edge), więc link odtworzy się w Discordzie, jak wideo bota. Wideo też jest usuwane po 30 dniach.",
+            },
         ],
     },
     {

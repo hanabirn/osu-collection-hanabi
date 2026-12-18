@@ -4,11 +4,17 @@
 
    POST /.netlify/functions/replay-share   { osr: base64, thumb: base64 JPEG | null, meta }  → { id, url }
    GET  /r/{id}        a page with Open Graph tags; a browser is sent on to /?r={id} (the player)
-   GET  /r/{id}.osr    the replay file     GET /r/{id}.jpg   the frame
+   GET  /r/{id}.osr    the replay file     GET /r/{id}.jpg   the frame     GET /r/{id}.mp4   the video, if one was added
+   A video (owner 2026-12-18: a link that plays inside Discord, as the bot's videos do; Discord shows a player only
+   for an .mp4, never an embedded page from a site like ours): the sharer's browser records it (player.js
+   renderVideo) and uploads it in parts with the key the POST answered with:
+   POST ?action=vstart&id&key · PUT ?action=vpart&id&key&n · POST ?action=vcomplete&id&key { parts }
    Kept in R2 osu-replays under share/, deleted 30 days after the last share (lifecycle rule expire-share-30d,
    owner 2026-12-18; sharing the same replay again stores it again, so its 30 days start over). The id is a hash of the replay itself, so the same replay keeps
    one link. Only real .osr files are kept (the header is checked), at most 4 MB, a frame at most 600 KB. */
-const SHARE_RE = /^\/r\/([0-9a-f]{24})(\.osr|\.jpg)?$/;
+const SHARE_RE = /^\/r\/([0-9a-f]{24})(\.osr|\.jpg|\.mp4)?$/;
+const V = () => require('./replay-video');
+const VPART = 16 * 1024 * 1024, VPARTS = 8; // at most 128 MB (the recording aims at about 90 MB)
 const MAX_OSR = 4 * 1024 * 1024;
 const MAX_THUMB = 600 * 1024;
 
@@ -50,6 +56,7 @@ async function serveShare(request, env, url) {
     const m = SHARE_RE.exec(url.pathname);
     if (!m || !env.R2_REPLAYS) return new Response('not found', { status: 404 });
     const id = m[1];
+    if (m[2] === '.mp4') return V().serveR2(request, env, `share/${id}.mp4`, 'video/mp4', 86400);
     if (m[2] === '.osr' || m[2] === '.jpg') {
         const obj = await env.R2_REPLAYS.get(`share/${id}${m[2]}`);
         if (!obj) return new Response('not found', { status: 404 });
@@ -69,6 +76,9 @@ async function serveShare(request, env, url) {
     const target = `/?r=${id}${t ? `&t=${t}` : ''}`;
     const title = titleOf(meta);
     const desc = [MODE_NAME[meta.mode] || '', meta.counts || '', Number.isFinite(meta.combo) && meta.combo ? `${meta.combo}x` : '', '▶ Hanabi replay player'].filter(Boolean).join(' · ');
+    const vid = meta.video ? await env.R2_REPLAYS.head(`share/${id}.mp4`).catch(() => null) : null;
+    const video = `${url.origin}/r/${id}.mp4`;
+    const vTags = vid ? `\n<meta property="og:video" content="${esc(video)}">\n<meta property="og:video:url" content="${esc(video)}">\n<meta property="og:video:secure_url" content="${esc(video)}">\n<meta property="og:video:type" content="video/mp4">\n<meta property="og:video:width" content="${Number(meta.video.w) || 1280}">\n<meta property="og:video:height" content="${Number(meta.video.h) || 720}">` : '';
     const image = meta.thumb ? `${url.origin}/r/${id}.jpg` : meta.setId ? `https://assets.ppy.sh/beatmaps/${meta.setId}/covers/card@2x.jpg` : `${url.origin}/assets/icons/icon-512.png`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -76,10 +86,10 @@ async function serveShare(request, env, url) {
 <meta property="og:site_name" content="Hanabi">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${vid ? 'video.other' : 'website'}">
 <meta property="og:url" content="${esc(`${url.origin}/r/${id}`)}">
 <meta property="og:image" content="${esc(image)}">${meta.thumb ? '\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="720">' : ''}
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary_large_image">${vTags}
 <meta name="theme-color" content="#f472b6">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)})</script>
@@ -88,8 +98,10 @@ async function serveShare(request, env, url) {
 }
 
 async function serveShareApi(request, env, url) {
-    if (request.method !== 'POST') return json(405, { error: 'POST only' });
     if (!env.R2_REPLAYS) return json(503, { error: 'Storage unavailable' });
+    const action = url.searchParams.get('action');
+    if (action) return videoApi(request, env, url, action);
+    if (request.method !== 'POST') return json(405, { error: 'POST only' });
     if (Number(request.headers.get('content-length') || 0) > 6 * 1024 * 1024) return json(413, { error: 'Too large' });
     const body = await request.json().catch(() => null);
     if (!body || typeof body.osr !== 'string') return json(400, { error: 'No replay' });
@@ -102,8 +114,15 @@ async function serveShareApi(request, env, url) {
     }
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', osr));
     const id = [...hash.slice(0, 12)].map((x) => x.toString(16).padStart(2, '0')).join('');
-    const meta = { ...cleanMeta(body.meta || {}), thumb: !!thumb, at: Date.now() };
+    // a key only this sharer gets: adding the video needs it
+    const key = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const meta = { ...cleanMeta(body.meta || {}), thumb: !!thumb, at: Date.now(), key };
     const had = await env.R2_REPLAYS.head(`share/${id}.osr`).catch(() => null);
+    // a video from an earlier share of this replay stays (while R2 still has it)
+    if (had) {
+        const prev = await (await env.R2_REPLAYS.get(`share/${id}.json`).catch(() => null))?.json().catch(() => null);
+        if (prev && prev.video && (await env.R2_REPLAYS.head(`share/${id}.mp4`).catch(() => null))) meta.video = prev.video;
+    }
     await env.R2_REPLAYS.put(`share/${id}.osr`, osr, { httpMetadata: { contentType: 'application/x-osu-replay' } });
     // a later share of the same replay may bring a better frame: picture and details follow the latest
     if (thumb) await env.R2_REPLAYS.put(`share/${id}.jpg`, thumb, { httpMetadata: { contentType: 'image/jpeg' } });
@@ -114,7 +133,44 @@ async function serveShareApi(request, env, url) {
         meta.thumb = !!old;
     }
     await env.R2_REPLAYS.put(`share/${id}.json`, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } });
-    return json(200, { id, url: `${url.protocol}//${url.host}/r/${id}` });
+    return json(200, { id, url: `${url.protocol}//${url.host}/r/${id}`, key, video: !!meta.video });
+}
+
+async function videoApi(request, env, url, action) {
+    const id = String(url.searchParams.get('id') || '');
+    if (!/^[0-9a-f]{24}$/.test(id)) return json(400, { error: 'Bad id' });
+    const metaObj = await env.R2_REPLAYS.get(`share/${id}.json`);
+    const meta = metaObj ? await metaObj.json().catch(() => null) : null;
+    if (!meta || !meta.key || meta.key !== url.searchParams.get('key')) return json(403, { error: 'Not yours' });
+    const save = () => env.R2_REPLAYS.put(`share/${id}.json`, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } });
+    const vkey = `share/${id}.mp4`;
+    if (action === 'vstart' && request.method === 'POST') {
+        const up = await env.R2_REPLAYS.createMultipartUpload(vkey, { httpMetadata: { contentType: 'video/mp4' } });
+        meta.vup = up.uploadId;
+        await save();
+        return json(200, { ok: true });
+    }
+    if (action === 'vpart' && request.method === 'PUT') {
+        const n = Number(url.searchParams.get('n'));
+        if (!meta.vup || !Number.isInteger(n) || n < 1 || n > VPARTS) return json(400, { error: 'Bad part' });
+        const len = Number(request.headers.get('content-length') || 0);
+        if (!len || len > VPART) return json(413, { error: 'Part too large' });
+        const part = await env.R2_REPLAYS.resumeMultipartUpload(vkey, meta.vup).uploadPart(n, request.body);
+        return json(200, { partNumber: part.partNumber, etag: part.etag });
+    }
+    if (action === 'vcomplete' && request.method === 'POST') {
+        if (!meta.vup) return json(400, { error: 'Not started' });
+        const data = await request.json().catch(() => null);
+        const parts = data && Array.isArray(data.parts) ? data.parts.filter((p) => Number.isInteger(p.partNumber) && typeof p.etag === 'string').slice(0, VPARTS) : [];
+        if (!parts.length) return json(400, { error: 'No parts' });
+        await env.R2_REPLAYS.resumeMultipartUpload(vkey, meta.vup).complete(parts);
+        const size = await V().videoSize(env, id, vkey);
+        meta.video = { w: (size && size.w) || 1280, h: (size && size.h) || 720, at: Date.now() };
+        delete meta.vup;
+        await save();
+        return json(200, { ok: true, video: `${url.protocol}//${url.host}/r/${id}.mp4` });
+    }
+    return json(405, { error: 'Bad action' });
 }
 
 module.exports = { matchShare, serveShare, serveShareApi, looksLikeOsr };

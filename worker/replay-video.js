@@ -107,9 +107,9 @@ function titleOf(meta) {
 }
 
 // the video's own size, from its header (the moov box sits at the start: fastStart)
-async function videoSize(env, id) {
+async function videoSize(env, id, key = `video/${id}.mp4`) {
     try {
-        const o = await env.R2_REPLAYS.get(`video/${id}.mp4`, { range: { offset: 0, length: 65536 } });
+        const o = await env.R2_REPLAYS.get(key, { range: { offset: 0, length: 65536 } });
         const b = new Uint8Array(await o.arrayBuffer());
         for (let i = 0; i + 92 < b.length; i++) {
             if (b[i] !== 0x74 || b[i + 1] !== 0x6b || b[i + 2] !== 0x68 || b[i + 3] !== 0x64) continue; // 'tkhd'
@@ -414,4 +414,4 @@ async function serveRenderApi(request, env, url, ctx) {
     return json(400, { error: 'Unknown action' });
 }
 
-module.exports = { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi, jobKey, JOB_TTL };
+module.exports = { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi, jobKey, JOB_TTL, serveR2, videoSize };

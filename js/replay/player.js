@@ -2630,6 +2630,8 @@
             const counts = JUDGES.map((j) => `${jl(j)} ${record[j] || 0}`).join(' / ');
             const title = `${meta.stars ? `[${Number(meta.stars).toFixed(2)} ⭐] ` : ''}${meta.player || ''} | ${meta.artist ? `${meta.artist} - ` : ''}${meta.title || ''} [${meta.version || ''}]${meta.mods ? ` +${meta.mods}` : ''} ${((meta.acc || 0) * 100).toFixed(2)}%`;
             const thumbUrl = thumb ? URL.createObjectURL(thumb) : '';
+            // a video needs the browser's encoder (Chrome, Edge)
+            const canVideo = typeof VideoEncoder !== 'undefined' && typeof session.renderVideo === 'function' && !session.cmp;
             const box = document.createElement('div');
             box.className = 'rp-share';
             box.innerHTML = `<div class="rp-share-card" role="dialog" aria-label="${L('分享連結')}">
@@ -2642,18 +2644,21 @@
                     <div class="rp-share-side">
                         <p>${L('拿到連結的人點開就會在 Hanabi 的播放器看這個重播，不用下載任何東西。')}</p>
                         <label class="rp-opt rp-opt-check"><input type="checkbox" class="rp-share-t"> ${L('從目前的時間開始')} (${mmss})</label>
+                        ${canVideo ? `<label class="rp-opt rp-opt-check"><input type="checkbox" class="rp-share-v"> ${L('附上影片（Discord 裡可以直接按播放）')}</label>
+                        <p class="rp-note rp-share-vnote" hidden>${L('會先在這個瀏覽器把重播錄成影片（用你現在的畫面和皮膚），大約要歌曲長度的一半；好了才能複製連結，期間請不要關掉這個視窗。')}</p>` : ''}
                         <div class="rp-share-link"><input type="text" readonly value="${L('產生連結中…')}"><button type="button" class="rp-btn rp-share-copy" disabled>📋 ${L('複製')}</button></div>
                         <p class="rp-share-msg" aria-live="polite"></p>
                         <p class="rp-note">${L('會上傳這個重播檔和這張畫面，任何拿到連結的人都看得到；連結保留 30 天。')}</p>
                     </div>
                 </div></div>`;
             root.appendChild(box);
-            const close = () => { box.remove(); if (thumbUrl) URL.revokeObjectURL(thumbUrl); };
+            let abort = null; // the video being recorded, stopped when the window closes
+            const close = () => { if (abort) abort.abort(); box.remove(); if (thumbUrl) URL.revokeObjectURL(thumbUrl); };
             box.querySelector('.rp-share-x').addEventListener('click', close);
             box.addEventListener('click', (e) => { if (e.target === box) close(); });
             const input = box.querySelector('.rp-share-link input'), copy = box.querySelector('.rp-share-copy'), msg = box.querySelector('.rp-share-msg'), withT = box.querySelector('.rp-share-t');
-            let base = '';
-            const show = () => { if (base) input.value = withT.checked && at ? `${base}?t=${at}` : base; };
+            let base = '', shareId = '', shareKey = '', busy = false;
+            const show = () => { if (base && !busy) input.value = withT.checked && at ? `${base}?t=${at}` : base; };
             withT.addEventListener('change', show);
             copy.addEventListener('click', async () => {
                 try { await navigator.clipboard.writeText(input.value); msg.textContent = L('已複製'); } catch { input.select(); msg.textContent = L('按 Ctrl+C 複製'); }
@@ -2666,10 +2671,47 @@
                 });
                 const j = await res.json().catch(() => ({}));
                 if (!res.ok || !j.url) throw new Error(j.error || res.status);
-                base = j.url; show(); copy.disabled = false;
+                base = j.url; shareId = j.id; shareKey = j.key; show(); copy.disabled = false;
+                const vBox = box.querySelector('.rp-share-v');
+                if (vBox && j.video) { vBox.checked = true; vBox.disabled = true; msg.textContent = L('這個重播已經有影片了'); }
+                else if (vBox) vBox.addEventListener('change', () => { if (vBox.checked) addVideo(vBox); });
             } catch (err) {
                 console.warn('[replay] share', err);
                 input.value = ''; msg.textContent = L('產生連結失敗，稍後再試');
+            }
+            /* The video (owner 2026-12-18): recorded here like the bot's 🎬 (renderVideo, 720p, about 90 MB at most),
+               uploaded in parts; the link is copied only once it is there, as Discord reads a link once, when posted */
+            async function addVideo(vBox) {
+                const note = box.querySelector('.rp-share-vnote');
+                busy = true; vBox.disabled = true; copy.disabled = true; if (note) note.hidden = false;
+                const say = (t) => { input.value = t; };
+                abort = new AbortController();
+                try {
+                    say(L('準備中…'));
+                    const blob = await session.renderVideo({ width: 1280, height: 720, hud: prefs.hud === 'custom' ? 'custom' : 'game', signal: abort.signal,
+                        onProgress: (q) => say(q < 0.03 ? L('準備中…') : L('錄影中 {0}%').replace('{0}', Math.round(q * 100))) });
+                    if (!blob) throw new Error('no video');
+                    const api = async (action, init, extra = '') => {
+                        const res = await fetch(`/.netlify/functions/replay-share?action=${action}&id=${shareId}&key=${shareKey}${extra}`, init);
+                        const d = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(d.error || res.status);
+                        return d;
+                    };
+                    await api('vstart', { method: 'POST' });
+                    const PART = 16 * 1024 * 1024, n = Math.ceil(blob.size / PART), parts = [];
+                    if (n > 8) throw new Error(L('影片太大了'));
+                    for (let i = 0; i < n; i++) {
+                        say(L('上傳中 {0}%').replace('{0}', Math.round((i / n) * 100)));
+                        parts.push(await api('vpart', { method: 'PUT', body: blob.slice(i * PART, Math.min(blob.size, (i + 1) * PART)) }, `&n=${i + 1}`));
+                    }
+                    await api('vcomplete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts }) });
+                    busy = false; abort = null; show(); copy.disabled = false;
+                    msg.textContent = L('影片好了，可以貼到 Discord 了');
+                } catch (err) {
+                    console.warn('[replay] share video', err);
+                    busy = false; abort = null; show(); copy.disabled = false; vBox.checked = false; vBox.disabled = false;
+                    if (box.isConnected) msg.textContent = L('影片沒有做成，連結還是可以用（只有圖片）');
+                }
             }
         }
 
