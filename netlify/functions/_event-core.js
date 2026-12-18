@@ -150,8 +150,8 @@ function modNames(bits) {
     return out;
 }
 
-/* Does the replay's mods fit the slot? NF is required everywhere (checked
-   separately), and so is ScoreV2 on stable. NC counts as DT and PF as SD.
+/* Does the replay's mods fit the slot? NF may be on or off (owner 2026-12-11; event-submit.js);
+   ScoreV2 is required on stable (checked separately). NC counts as DT and PF as SD.
    Mania may add MR, FI, FL, HD and nothing else. FM: one of HD, HR, HDHR,
    FL, EZ, EZFL. Returns null when fine, else the reason shown to the player,
    { zh, en } (season 1 is in Chinese and English). */

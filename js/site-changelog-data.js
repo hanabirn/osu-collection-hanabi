@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-19',
         items: [
             {
+                zh: "🏆 活動計分：用 osu!lazer 打的 osu! 重播，滑條的判定更貼近遊戲——滑條頭沒打到時，滑條的尾巴要等滑條頭被判 miss 之後才判定；比較晚打到滑條頭時，已經過去的部分也照遊戲的方式補判。lazer 的 osu! 成績已重新計分。",
+                'zh-Hans': "🏆 活动计分：用 osu!lazer 打的 osu! 回放，滑条的判定更贴近游戏——滑条头没打到时，滑条的尾巴要等滑条头被判 miss 之后才判定；比较晚打到滑条头时，已经过去的部分也照游戏的方式补判。lazer 的 osu! 成绩已重新计分。",
+                en: "🏆 Event scoring: osu! replays played on osu!lazer now have their sliders judged closer to the game: when the slider head is missed, the end is only judged once the head has been counted as a miss, and when the head is hit late, the parts already passed are judged the way the game does. lazer osu! scores have been re-scored.",
+                ja: "🏆 イベントの採点：osu!lazer でプレイした osu! のリプレイで、スライダーの判定をゲームにより近づけました。スライダーの始点を外したときは、始点がミスと判定されてから終点を判定し、始点を遅れて押したときは、すでに過ぎた部分もゲームと同じ方法で判定します。lazer の osu! スコアは再採点済みです。",
+                ko: "🏆 이벤트 채점: osu!lazer로 플레이한 osu! 리플레이의 슬라이더 판정이 게임에 더 가까워졌어요. 슬라이더 머리를 놓치면 머리가 미스로 판정된 뒤에 끝을 판정하고, 머리를 늦게 누르면 이미 지나간 부분도 게임과 같은 방식으로 판정해요. lazer osu! 점수는 다시 채점했어요.",
+                de: "🏆 Event-Wertung: Bei osu!-Replays aus osu!lazer werden Slider jetzt näher am Spiel bewertet: Wird der Sliderkopf verpasst, wird das Ende erst bewertet, nachdem der Kopf als Miss gezählt wurde; wird der Kopf spät getroffen, werden die bereits vergangenen Teile so bewertet wie im Spiel. Die lazer-osu!-Ergebnisse wurden neu gewertet.",
+                es: "🏆 Puntuación del evento: en las repeticiones de osu! jugadas en osu!lazer, los sliders se juzgan ahora más como en el juego: si se falla la cabeza del slider, el final solo se juzga cuando la cabeza ya cuenta como fallo, y si la cabeza se pulsa tarde, las partes ya pasadas se juzgan como lo hace el juego. Las puntuaciones de osu! en lazer se han vuelto a puntuar.",
+                fr: "🏆 Score de l’événement : pour les replays osu! joués sur osu!lazer, les sliders sont maintenant jugés plus près du jeu : si la tête du slider est ratée, la fin n’est jugée qu’une fois la tête comptée comme ratée, et si la tête est touchée en retard, les parties déjà passées sont jugées comme dans le jeu. Les scores osu! sur lazer ont été recalculés.",
+                ru: "🏆 Подсчёт очков ивента: в реплеях osu!, сыгранных в osu!lazer, слайдеры теперь оцениваются ближе к игре: если начало слайдера пропущено, конец оценивается только после того, как начало засчитано как промах, а если начало нажато поздно, уже пройденные части оцениваются так же, как в игре. Результаты osu! из lazer пересчитаны.",
+                pl: "🏆 Punktacja wydarzenia: w powtórkach osu! zagranych w osu!lazer slidery są teraz oceniane bliżej gry: gdy początek slidera zostanie pominięty, koniec jest oceniany dopiero po uznaniu początku za pudło, a gdy początek zostanie trafiony późno, już miniona część jest oceniana tak jak w grze. Wyniki osu! z lazera przeliczono ponownie.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-19',
+        items: [
+            {
                 zh: "🎬 重播播放器：判定改成照打這份重播的遊戲版本的規則（stable、stable 開 ScoreV2、lazer），播放時跳出來的 300／100／50、即時的數量和準確率都跟遊戲一樣，播完剛好是結算畫面的數字（以前開 ScoreV2 的 osu! 和 Mania 會差很多）。Mania 開 ScoreV2 的準確率也改成跟遊戲一樣，MAX 算 305 分。",
                 'zh-Hans': "🎬 回放播放器：判定改成照打这份回放的游戏版本的规则（stable、stable 开 ScoreV2、lazer），播放时跳出来的 300／100／50、实时的数量和准确率都跟游戏一样，播完刚好是结算画面的数字（以前开 ScoreV2 的 osu! 和 Mania 会差很多）。Mania 开 ScoreV2 的准确率也改成跟游戏一样，MAX 算 305 分。",
                 en: "🎬 Replay player: judging now follows the rules of the game version the replay was played on (stable, stable with ScoreV2, lazer), so the 300/100/50 pop-ups, the live counts and the accuracy match the game and end exactly on the results screen's numbers (osu! and mania with ScoreV2 used to be far off). Mania accuracy with ScoreV2 now also matches the game: a MAX counts 305.",

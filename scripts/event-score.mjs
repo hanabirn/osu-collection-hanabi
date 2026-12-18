@@ -48,7 +48,7 @@ const LOCAL = process.argv.includes('--local');
 const FLAG_ABOVE = 0.02;
 // the judging's version: a replay scored by an older one is scored again (2: mania uses ScoreV2's windows, 2026-12-11;
 // 3: each replay judged by its own game's rules and settled to the game's own counts, js/event/game-judge.js, 2026-12-17)
-const ENGINE = 8; // 8: stable / lazer Classic note lock: a press on a circle does nothing while the slider before it still runs and ends before the circle (lazer LegacyHitPolicy, 2026-12-19);  7: osu!lazer std sliders: a head hit starts tracking in the expanded follow area, an end is hit if tracked anywhere in its last 36 ms (2026-12-19);  6: ScoreV2 taiko drum rolls and swells not fully hit are 300s, stable mania long notes released late or with a missed head (2026-12-18);  5: stable ScoreV2 mania tails after a missed head (2026-12-18); 4: zero-length taiko rolls
+const ENGINE = 9; // 9: osu!lazer sliders: ticks and the end wait for the head to be judged (a missed head: after its 50 window), a head hit checks the parts already due (SliderInputManager.PostProcessHeadJudgement) (2026-12-19); 8: 8: stable / lazer Classic note lock: a press on a circle does nothing while the slider before it still runs and ends before the circle (lazer LegacyHitPolicy, 2026-12-19);  7: osu!lazer std sliders: a head hit starts tracking in the expanded follow area, an end is hit if tracked anywhere in its last 36 ms (2026-12-19);  6: ScoreV2 taiko drum rolls and swells not fully hit are 300s, stable mania long notes released late or with a missed head (2026-12-18);  5: stable ScoreV2 mania tails after a missed head (2026-12-18); 4: zero-length taiko rolls
 const UA = 'Mozilla/5.0 (compatible; HanabiOsuSite/1.0; +https://osu.hanabirn.xyz/)';
 
 if (!LOCAL) {
@@ -108,6 +108,11 @@ async function osuFile(beatmapId, md5) {
     throw new Error(`could not download map ${beatmapId}`);
 }
 
+// the mods a replay was played with as shown: the header's (sub.mods) and lazer's own with no stable bit (owner 2026-12-19)
+const STABLE_MODS = new Set(['NF', 'EZ', 'TD', 'HD', 'HR', 'SD', 'DT', 'RX', 'HT', 'NC', 'FL', 'AT', 'SO', 'AP', 'PF', 'FI', 'MR', 'SV2', 'CN', 'TP', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9', 'RD', 'CP']);
+const lazerOnlyMods = (replay) => ((replay.lazer && replay.lazer.mods) || []).map((m) => m.acronym).filter((a) => a && !STABLE_MODS.has(a));
+const modsShown = (sub, s) => [...(sub.mods || []), ...((s && s.lazerMods) || []).filter((a) => !(sub.mods || []).includes(a))];
+
 /* ---------- score what is new ---------- */
 const pool = getJSON('pool.json');
 if (!pool) { console.log('no pool.json yet: nothing to do'); process.exit(0); }
@@ -134,6 +139,8 @@ for (const id of Object.keys(roster)) {
             scored[sub.replayMd5] = {
                 score: r.score, accuracy: r.accuracy, maxCombo: r.maxCombo, counts: r.counts, mismatch: r.mismatch,
                 gameScore: replay.score, gameMaxCombo: replay.maxCombo, at: Date.now(), engine: ENGINE,
+                // osu!lazer's own mods with no stable bit (CL…): the replay header can't name them, its lazer part does
+                ...(lazerOnlyMods(replay).length ? { lazerMods: lazerOnlyMods(replay) } : {}),
             };
             fresh++;
             touched.add(id);
@@ -166,7 +173,7 @@ for (const mode of MODES) {
                     for (const sub of p.subs || []) {
                         if (sub.round !== ri + 1 || sub.beatmapMd5 !== pk.md5 || sub.mode !== mode || rejected(sub.replayMd5)) continue;
                         const s = scored[sub.replayMd5];
-                        if (s && !s.error && (!best || s.score > best.score)) best = { score: s.score, accuracy: s.accuracy, maxCombo: s.maxCombo, mods: sub.mods, client: sub.client, replayMd5: sub.replayMd5 };
+                        if (s && !s.error && (!best || s.score > best.score)) best = { score: s.score, accuracy: s.accuracy, maxCombo: s.maxCombo, mods: modsShown(sub, s), client: sub.client, replayMd5: sub.replayMd5 };
                     }
                     return best;
                 });
@@ -190,7 +197,7 @@ for (const [id, p] of Object.entries(players)) {
         const s = scored[sub.replayMd5] || {};
         const pk = pickOf[sub.beatmapMd5] || {};
         const flagged = !!(s.error || s.mismatch > FLAG_ABOVE);
-        const row = { id, username: p.username, cc: p.cc, ...sub, ...s, title: pk.title, version: pk.version, setId: pk.setId, stars: pk.stars, flagged, best: bestOf.has(sub.replayMd5) };
+        const row = { id, username: p.username, cc: p.cc, ...sub, ...s, mods: modsShown(sub, s), title: pk.title, version: pk.version, setId: pk.setId, stars: pk.stars, flagged, best: bestOf.has(sub.replayMd5) };
         subs.push(row);
         if (flagged) flags.push(row);
     }

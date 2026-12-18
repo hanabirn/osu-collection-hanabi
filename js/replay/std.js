@@ -299,15 +299,33 @@
             let tracking = false;
             const track = []; // [{t, on}]
             const headHitAt = lazer && s.headResult && s.headResult !== 'MISS' ? s.headAt : null;
-            for (let i = lo; i < frames.length && frames[i].t <= s.end + 20; i++) {
+            /* osu!lazer (SliderInputManager, DrawableSlider; checked in its source 2026-12-19). The ticks, repeats and
+               end wait for the head to be judged (a missed head: when its 50 window has passed): one that came before
+               is judged then, by the tracking at that moment. When the head is hit with the cursor in the expanded
+               follow area, the parts already due are hit if all lie in that area (else missed), and tracking starts
+               if they did or the cursor is on the ball (PostProcessHeadJudgement). */
+            const headJudgedAt = lazer ? s.headAt : s.time;
+            const postHit = new Map(); // part event -> hit, from the head hit
+            const posOf = (e) => (e.type === 'legacylast' ? ballAt(s.end) : ballAt(e.time));
+            const until = Math.max(s.end, lazer ? headJudgedAt : s.end) + 20;
+            for (let i = lo; i < frames.length && frames[i].t <= until; i++) {
                 const f = frames[i];
                 const t = Math.max(f.t, s.time);
-                const b = ballAt(t);
+                const b = ballAt(Math.min(t, s.end));
                 const held = (f.keys & 3) !== 0;
-                // osu!lazer (SliderInputManager.PostProcessHeadJudgement): when the head is hit, tracking starts if the
-                // cursor is within the expanded follow area, not only on the ball (a late head hit then keeps the slider;
-                // LuigiChan710's lazer DT replay, 2026-12-18: 9 more heads/repeats and 12 more ends, as the game counted)
-                const reach = tracking || f.t === headHitAt ? radius * 2.4 : radius;
+                if (f.t === headHitAt) {
+                    // LuigiChan710's lazer DT replay (2026-12-18) and saki san's lazer CL replay (2026-12-19)
+                    if (Math.hypot(f.x - b.x, f.y - b.y) <= radius * 2.4) {
+                        const due = s.events.filter((e) => e.type !== 'head' && e.type !== 'tail' && (e.type === 'legacylast' ? s.end : e.time) <= f.t);
+                        let allIn = true;
+                        for (const e of due) { const q = posOf(e); if (Math.hypot(f.x - q.x, f.y - q.y) > radius * 2.4) { allIn = false; break; } }
+                        for (const e of due) postHit.set(e, allIn);
+                        tracking = held && (allIn || Math.hypot(f.x - b.x, f.y - b.y) <= radius);
+                    } else tracking = held && Math.hypot(f.x - b.x, f.y - b.y) <= radius;
+                    track.push({ t: f.t, on: tracking });
+                    continue;
+                }
+                const reach = tracking ? radius * 2.4 : radius;
                 tracking = held && Math.hypot(f.x - b.x, f.y - b.y) <= reach && f.t >= s.time - 0.5;
                 track.push({ t: f.t, on: tracking });
             }
@@ -317,9 +335,15 @@
             s.parts = [{ type: 'head', time: s.time, hit: got === 1, at: s.headAt }];
             for (const e of s.events) {
                 if (e.type === 'head' || e.type === 'tail') continue;
-                // osu!lazer (DrawableSliderTail): the end is hit if the slider is tracked at any time from 36 ms
-                // before its end to the end; stable looks only at that one moment (the legacy last tick)
-                const hit = trackingAt(e.time) || (lazer && e.type === 'legacylast' && track.some((x) => x.on && x.t >= e.time && x.t <= s.end));
+                let hit;
+                if (!lazer) hit = trackingAt(e.time); // stable: at that one moment (the end: the legacy last tick)
+                else if (postHit.has(e)) hit = postHit.get(e);
+                else if (e.type === 'legacylast') {
+                    // the end (DrawableSliderTail): hit if tracked at any time from 36 ms before the slider's end to
+                    // its end, once the head is judged; if that comes later, by the tracking then
+                    const from = Math.max(e.time, headJudgedAt);
+                    hit = from > s.end ? trackingAt(from) : trackingAt(from) || track.some((x) => x.on && x.t >= from && x.t <= s.end);
+                } else hit = trackingAt(Math.max(e.time, headJudgedAt));
                 total++; if (hit) got++;
                 s.parts.push({ type: e.type, time: e.time, hit, progress: e.progress });
             }
