@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-18',
         items: [
             {
+                zh: "🏆 活動說明：分組規則補上一句——之後報名湊滿 3 人的組不會自動分回兩組，但站長可以視情況讓它改回打自己的圖池、自己排名（第一季的 Taiko 1–3 位數組）。計分方式的實際例子也改成目前判定算出的數字。",
+                'zh-Hans': "🏆 活动说明：分组规则补上一句——之后报名凑满 3 人的组不会自动分回两组，但站长可以视情况让它改回打自己的图池、自己排名（第一季的 Taiko 1–3 位数组）。计分方式的实际例子也改成目前判定算出的数字。",
+                en: "🏆 Event rules: one line added to grouping — a group that later reaches 3 players isn't split back out by itself, but the owner may let it go back to its own pool and ranking (season 1's taiko 1–3 digit group). The scoring page's worked examples now use numbers from the current judging.",
+                ja: "🏆 イベント説明：グループ分けのルールに一文追加。あとから 3 人に達したグループは自動では分かれませんが、管理者の判断で自分のプールと順位に戻ることがあります（シーズン 1 の Taiko 1–3 桁グループ）。計算方法の実例も現在の判定による数字にしました。",
+                ko: "🏆 이벤트 설명: 조 나누기 규칙에 한 줄 추가 — 나중에 3명이 된 조는 저절로 나뉘지 않지만, 관리자가 상황에 따라 자기 맵풀과 순위로 돌려보낼 수 있어요(시즌 1 Taiko 1–3자리 조). 점수 계산의 실제 예시도 지금 판정으로 계산한 숫자로 바꿨어요.",
+                de: "🏆 Event-Regeln: ein Satz zur Gruppeneinteilung ergänzt – eine Gruppe, die später 3 Spieler erreicht, wird nicht von selbst getrennt, der Veranstalter kann sie aber wieder ihren eigenen Pool und ihre eigene Wertung spielen lassen (Taiko-Gruppe 1–3 Stellen in Saison 1). Die Rechenbeispiele nutzen jetzt Zahlen der aktuellen Wertung.",
+                es: "🏆 Reglas del evento: se añade una frase sobre los grupos — un grupo que después llega a 3 jugadores no se separa por sí solo, pero el administrador puede devolverlo a su propio pool y clasificación (el grupo de taiko de 1–3 cifras de la temporada 1). Los ejemplos de puntuación usan ahora cifras del juicio actual.",
+                fr: "🏆 Règles de l’événement : une phrase ajoutée sur les groupes — un groupe qui atteint ensuite 3 joueurs n’est pas séparé de lui-même, mais l’administrateur peut le remettre sur son propre pool et son propre classement (groupe taiko 1–3 chiffres de la saison 1). Les exemples de calcul utilisent maintenant les chiffres du jugement actuel.",
+                ru: "🏆 Правила ивента: добавлена фраза о группах — группа, которая позже набрала 3 игрока, не разделяется сама, но владелец может вернуть её к своему пулу и своей таблице (группа тайко 1–3 цифры в сезоне 1). Примеры подсчёта теперь с числами текущего судейства.",
+                pl: "🏆 Zasady wydarzenia: dodano zdanie o grupach — grupa, która później ma 3 graczy, nie rozdziela się sama, ale właściciel może przywrócić jej własny pool i klasyfikację (grupa taiko 1–3 cyfry w sezonie 1). Przykłady liczenia używają teraz liczb z obecnej oceny.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-18',
+        items: [
+            {
                 zh: "🏆 活動：人數不到 3 人、已併到另一組的組別按鈕改成變淡加刪除線，一看就知道不能選；說明改在按鈕下方顯示，不會被頁首擋住。",
                 'zh-Hans': "🏆 活动：人数不到 3 人、已并到另一组的组别按钮改成变淡加删除线，一看就知道不能选；说明改在按钮下方显示，不会被页首挡住。",
                 en: "🏆 Event: a group merged into the other (fewer than 3 players) now shows a faded, struck-through button, so it's clear it can't be picked; its explanation appears below the button instead of hidden under the header.",
