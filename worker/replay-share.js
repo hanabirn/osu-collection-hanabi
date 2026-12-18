@@ -9,6 +9,7 @@
    for an .mp4, never an embedded page from a site like ours): the sharer's browser records it (player.js
    renderVideo) and uploads it in parts with the key the POST answered with:
    POST ?action=vstart&id&key · PUT ?action=vpart&id&key&n · POST ?action=vcomplete&id&key { parts }
+   · PUT ?action=vthumb&id&key (the picture without the play button)
    Kept in R2 osu-replays under share/, deleted 30 days after the last share (lifecycle rule expire-share-30d,
    owner 2026-12-18; sharing the same replay again stores it again, so its 30 days start over). The id is a hash of the replay itself, so the same replay keeps
    one link. Only real .osr files are kept (the header is checked), at most 4 MB, a frame at most 600 KB. */
@@ -148,6 +149,14 @@ async function videoApi(request, env, url, action) {
         const up = await env.R2_REPLAYS.createMultipartUpload(vkey, { httpMetadata: { contentType: 'video/mp4' } });
         meta.vup = up.uploadId;
         await save();
+        return json(200, { ok: true });
+    }
+    // the picture without the play button (Discord draws its own on a video)
+    if (action === 'vthumb' && request.method === 'PUT') {
+        const pic = new Uint8Array(await request.arrayBuffer());
+        if (pic.length > MAX_THUMB || pic[0] !== 0xff || pic[1] !== 0xd8) return json(400, { error: 'Bad picture' });
+        await env.R2_REPLAYS.put(`share/${id}.jpg`, pic, { httpMetadata: { contentType: 'image/jpeg' } });
+        if (!meta.thumb) { meta.thumb = true; await save(); }
         return json(200, { ok: true });
     }
     if (action === 'vpart' && request.method === 'PUT') {
