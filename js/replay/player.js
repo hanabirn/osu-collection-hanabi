@@ -2526,10 +2526,7 @@
 
         /* ===== 🔗 分享: a link with a preview (worker/replay-share.js) ===== */
         $('rp-share-btn').addEventListener('click', () => openShare());
-        // opts.at: the moment to show (the same one again), opts.play: false leaves out the play button (a link with a
-        // video: Discord puts its own on the picture, owner 2026-12-18)
-        let shareCardAt = null;
-        async function shareCard(opts = {}) {
+        async function shareCard() {
             const W = 1280, H = 720;
             const c = document.createElement('canvas');
             c.width = W; c.height = H;
@@ -2547,8 +2544,8 @@
             // of 24 random objects between 15% and 85% of the map, the one with the most others within a second;
             // the player goes there for a moment, the frame is taken, and it goes back
             const objs = (map.objects || []).map((o) => o.time).filter((x) => Number.isFinite(x));
-            let at = opts.at != null ? opts.at : null;
-            if (at == null && objs.length > 4) {
+            let at = null;
+            if (objs.length > 4) {
                 const lo = Math.floor(objs.length * 0.15), hi = Math.max(lo + 1, Math.floor(objs.length * 0.85));
                 let best = -1;
                 for (let i = 0; i < 24; i++) {
@@ -2557,7 +2554,6 @@
                     if (near > best) { best = near; at = tt; }
                 }
             }
-            shareCardAt = at;
             const clk = session && session.clock, back = clk ? clk.now() : null;
             const frames = (n) => new Promise((done) => { const step = () => (n-- <= 0 ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
             if (clk && at != null) { clk.seekTo(at); await frames(3); }
@@ -2571,12 +2567,7 @@
             const top = g.createLinearGradient(0, 0, 0, 160);
             top.addColorStop(0, 'rgba(10,6,18,.75)'); top.addColorStop(1, 'rgba(10,6,18,0)');
             g.fillStyle = top; g.fillRect(0, 0, W, 160);
-            // play button
-            const play = (x, y, r) => {
-                g.fillStyle = 'rgba(244,114,182,.92)'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-                g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - r * 0.32, y - r * 0.45); g.lineTo(x + r * 0.5, y); g.lineTo(x - r * 0.32, y + r * 0.45); g.closePath(); g.fill();
-            };
-            if (opts.play !== false) play(W / 2, 292, 74);
+            // no play button (owner 2026-12-18): the picture can't be clicked, and on a link with a video Discord draws its own
             // mode and mods, top left
             g.textBaseline = 'middle';
             if (modeIcon) { g.save(); g.filter = 'invert(1)'; g.drawImage(modeIcon, 36, 30, 72, 72); g.restore(); }
@@ -2677,7 +2668,7 @@
                 if (!res.ok || !j.url) throw new Error(j.error || res.status);
                 base = j.url; shareId = j.id; shareKey = j.key; show(); copy.disabled = false;
                 const vBox = box.querySelector('.rp-share-v');
-                if (vBox && j.video) { vBox.checked = true; vBox.disabled = true; msg.textContent = L('這個重播已經有影片了'); plainThumb(); }
+                if (vBox && j.video) { vBox.checked = true; vBox.disabled = true; msg.textContent = L('這個重播已經有影片了'); }
                 else if (vBox) vBox.addEventListener('change', () => { if (vBox.checked) addVideo(vBox); });
             } catch (err) {
                 console.warn('[replay] share', err);
@@ -2685,16 +2676,6 @@
             }
             /* The video (owner 2026-12-18): recorded here like the bot's 🎬 (renderVideo, 720p, about 90 MB at most),
                uploaded in parts; the link is copied only once it is there, as Discord reads a link once, when posted */
-            // the picture again without the play button, for a link with a video
-            async function plainThumb() {
-                try {
-                    const pic = await shareCard({ at: shareCardAt, play: false });
-                    if (!pic) return;
-                    await fetch(`/.netlify/functions/replay-share?action=vthumb&id=${shareId}&key=${shareKey}`, { method: 'PUT', body: pic });
-                    const img = box.querySelector('.rp-share-embed img');
-                    if (img) img.src = URL.createObjectURL(pic);
-                } catch (err) { console.warn('[replay] share picture', err); }
-            }
             async function addVideo(vBox) {
                 const note = box.querySelector('.rp-share-vnote');
                 busy = true; vBox.disabled = true; copy.disabled = true; if (note) note.hidden = false;
@@ -2719,7 +2700,6 @@
                         parts.push(await api('vpart', { method: 'PUT', body: blob.slice(i * PART, Math.min(blob.size, (i + 1) * PART)) }, `&n=${i + 1}`));
                     }
                     await api('vcomplete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts }) });
-                    await plainThumb();
                     busy = false; abort = null; show(); copy.disabled = false;
                     msg.textContent = L('影片好了，可以貼到 Discord 了');
                 } catch (err) {
