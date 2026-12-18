@@ -46,8 +46,10 @@ const SITE_SECTIONS = [
     ] },
     { id: 'player', label: 'nav_player', tabs: [{ tab: 'lookup', label: 'nav_lookup' }, { tab: 'tournaments', label: 'nav_tournaments' }, { tab: 'mp', label: 'nav_mp' }] },
     { id: 'replay', label: 'nav_replay_section', tabs: [{ tab: 'replay', label: 'nav_replay' }] },
+    // the server event has its own place in the bar (owner 2026-12-17: under 社群 nobody found it); js/home.js badges it
+    { id: 'event', label: 'nav_event_section', tabs: [{ tab: 'event', label: 'nav_event' }] },
     // 私訊 lives inside the chat page's sidebar now (switchTab maps 'dm' to 'chat').
-    { id: 'community', label: 'nav_community', tabs: [{ tab: 'chat', label: 'nav_chat' }, { tab: 'servers', label: 'nav_servers' }, { tab: 'event', label: 'nav_event' }] },
+    { id: 'community', label: 'nav_community', tabs: [{ tab: 'chat', label: 'nav_chat' }, { tab: 'servers', label: 'nav_servers' }] },
     { id: 'more', label: 'nav_more', tabs: [
         { tab: 'howto', label: 'nav_howto' }, { tab: 'updates', label: 'nav_updates' }, { tab: 'changelog', label: 'nav_changelog' },
         { tab: 'resources', label: 'nav_resources' },
@@ -98,6 +100,7 @@ function buildNavDropdowns() {
         drop.innerHTML = items.join('');
         wrap.appendChild(drop);
     });
+    if (typeof renderHomeEvent === 'function') renderHomeEvent(); // the 活動 item's 報名中 badge (js/home.js)
 }
 // after a pick: the pointer is still over the menu, so close it until it leaves
 function closeNavDropdowns() {

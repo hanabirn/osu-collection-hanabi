@@ -664,7 +664,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     join_sent: "Wysłano! Otwieranie zaproszenia…",
     ssc_more_osuck: "Więcej skinów na osuck",
     nav_servers: "Serwery Discord",
-    nav_event: "Wydarzenie serwera",
+    nav_event: "Wydarzenie serwera", nav_event_section: "Wydarzenie", nav_event_open: "Zapisy otwarte", home_event_title: "Wydarzenie osu! serwera · Sezon {n}", home_event_free: "Za darmo", home_event_sub: "osu!, Taiko, Catch i Mania osobno · grupy według rangi · {rounds} rund po {days} dni · bez Discorda", home_event_cd: "{d} d {h} godz. {m} min", home_event_ends: "Koniec zapisów ({date})", home_event_join: "Zapisz się", home_event_info: "Zasady", home_event_hide: "Ukryj",
     servers_title: "Serwery Discord",
     servers_hint: "Społeczności Discord dla graczy osu!. Zgłoś też własny serwer: gdy właściciel strony go zatwierdzi, pojawi się tutaj.",
     servers_featured_tag: "Serwer Hanabi",

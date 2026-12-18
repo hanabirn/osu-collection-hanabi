@@ -1,4 +1,4 @@
-/* ===== Server event page (社群 → 伺服器活動) =====
+/* ===== Server event page (上方「活動」→ 伺服器活動；2026-12-17 前在 社群 下) =====
    The page the owner chose on 2026-12-10 (layout A, "儀表板"), on real data:
      /.netlify/functions/event-results   pool of opened rounds + standings (public)
      /.netlify/functions/event-register  sign up (POST) / roster (GET)

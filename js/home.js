@@ -15,6 +15,7 @@ function ensureHomeLoaded() {
     renderHomeHero();
     renderHomeTracked();
     renderHomeApp();
+    renderHomeEvent();
     if (homeLoaded) return;
     homeLoaded = true;
     loadHomeNews();
@@ -185,6 +186,7 @@ function refreshHomeLocalized() {
     renderHomeHero();
     renderHomeTracked();
     renderHomeApp();
+    renderHomeEvent();
     const box = document.getElementById('home-new');
     if (box && !box.hidden) {
         const smart = Object.entries(getSmartCategories()).find(([, meta]) => meta && meta.facet);
@@ -223,5 +225,77 @@ function renderHomeApp() {
         try { localStorage.setItem(HOME_APP_HIDE_KEY, '1'); } catch { /* private mode */ }
         box.hidden = true;
     };
+    box.hidden = false;
+}
+
+/* The server event's sign-up banner (owner 2026-12-17, layout A): top of 首頁 while sign-up is open, with a
+   countdown; closable per season. The nav's 活動 item gets a 報名中 badge for the same time (layout B).
+   Times come from the event's own data (event-results: start, roundDays; sign-up ends with round 1). */
+const HOME_EVENT_HIDE_KEY = 'home_event_hidden';
+let homeEventData = null;
+let homeEventLoading = null;
+let homeEventTimer = null;
+function homeEventInfo() {
+    if (homeEventData || homeEventLoading) return homeEventLoading;
+    homeEventLoading = fetch('/.netlify/functions/event-results?mode=osu&group=A')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+            if (d && d.start && d.roundDays && !d.test) {
+                const n = parseInt(String(d.season || '').replace(/\D/g, ''), 10) || 1;
+                homeEventData = { season: String(d.season || 's' + n), n, rounds: d.rounds || 7, days: d.roundDays, end: d.start + d.roundDays * 864e5 - 1 };
+            }
+            homeEventLoading = null;
+            renderHomeEvent();
+        })
+        .catch(() => { homeEventLoading = null; });
+    return homeEventLoading;
+}
+function homeEventOpen() { return !!homeEventData && Date.now() <= homeEventData.end; }
+function homeEventGo(view) {
+    try { sessionStorage.setItem('hanabi-event-place', JSON.stringify({ view })); } catch { /* private mode */ }
+    switchTab('event');
+}
+function renderHomeEvent() {
+    const nav = document.querySelector('#site-nav .site-nav-event');
+    if (!homeEventData) { homeEventInfo(); return; }
+    const open = homeEventOpen();
+    if (nav) {
+        nav.querySelector('.site-nav-badge')?.remove();
+        if (open) nav.insertAdjacentHTML('beforeend', `<i class="site-nav-badge">${escHtml(t('nav_event_open'))}</i>`);
+    }
+    const box = document.getElementById('home-event');
+    if (!box) return;
+    let hidden = false;
+    try { hidden = localStorage.getItem(HOME_EVENT_HIDE_KEY) === homeEventData.season; } catch { /* private mode */ }
+    clearInterval(homeEventTimer);
+    if (!open || hidden) { box.hidden = true; box.innerHTML = ''; return; }
+    const E = homeEventData;
+    const left = () => {
+        const s = Math.max(0, Math.floor((E.end - Date.now()) / 1000));
+        return t('home_event_cd', { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60) });
+    };
+    const e = new Date(E.end + 1);
+    const p2 = (x) => String(x).padStart(2, '0');
+    const date = `${e.getUTCMonth() + 1}/${e.getUTCDate() - (e.getUTCHours() || e.getUTCMinutes() ? 0 : 1)} ${e.getUTCHours() || e.getUTCMinutes() ? p2(e.getUTCHours()) + ':' + p2(e.getUTCMinutes()) : '23:59'} UTC`;
+    box.innerHTML = `<div class="home-event-ic" aria-hidden="true">🏁</div>
+      <div class="home-event-tx"><b>${escHtml(t('home_event_title', { n: E.n }))}<small>${escHtml(t('home_event_free'))}</small></b>
+        <span>${escHtml(t('home_event_sub', { rounds: E.rounds, days: E.days }))}</span></div>
+      <div class="home-event-cd"><b>${escHtml(left())}</b><small>${escHtml(t('home_event_ends', { date }))}</small></div>
+      <div class="home-event-go"><button type="button" class="home-event-btn">${escHtml(t('home_event_join'))}</button>
+        <button type="button" class="home-event-btn ghost">${escHtml(t('home_event_info'))}</button></div>
+      <button type="button" class="home-app-x home-event-x" title="${escHtml(t('home_event_hide'))}" aria-label="${escHtml(t('home_event_hide'))}">✕</button>`;
+    const [join, info] = box.querySelectorAll('.home-event-btn');
+    join.onclick = () => homeEventGo('info');
+    info.onclick = () => homeEventGo('info');
+    box.querySelector('.home-event-x').onclick = () => {
+        try { localStorage.setItem(HOME_EVENT_HIDE_KEY, E.season); } catch { /* private mode */ }
+        box.hidden = true;
+        clearInterval(homeEventTimer);
+    };
+    homeEventTimer = setInterval(() => {
+        if (!homeEventOpen()) { renderHomeEvent(); return; }
+        const b = box.querySelector('.home-event-cd b');
+        if (b) b.textContent = left();
+    }, 30000);
     box.hidden = false;
 }

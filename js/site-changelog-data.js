@@ -11,6 +11,18 @@ const SITE_CHANGELOG = [
         date: '2026-12-17',
         items: [
             {
+                zh: "🏁 伺服器活動搬到上方導覽列自己的「活動」（原本在「社群」底下），報名期間會標「報名中」；首頁最上面也有活動橫幅，倒數報名截止時間，可以直接報名。",
+                'zh-Hans': "🏁 服务器活动搬到上方导航栏自己的「活动」（原本在「社群」底下），报名期间会标「报名中」；首页最上面也有活动横幅，倒数报名截止时间，可以直接报名。",
+                en: "🏁 The server event moved to its own “Event” item in the top bar (it was under “Community”), marked “Sign-up open” while you can join; the home page also shows an event banner with a countdown to the sign-up deadline and a button to sign up.",
+                ja: "🏁 サーバーイベントを上部メニューの「イベント」に移動しました（以前は「コミュニティ」の中）。受付期間中は「受付中」と表示されます。ホームの一番上にも締切までのカウントダウン付きのバナーがあり、そのまま参加できます。",
+                ko: "🏁 서버 이벤트가 상단 메뉴의 ‘이벤트’로 옮겨졌어요(예전엔 ‘커뮤니티’ 안). 신청 기간에는 ‘모집 중’ 표시가 붙어요. 홈 맨 위에도 마감 카운트다운이 있는 이벤트 배너가 있어 바로 신청할 수 있어요.",
+                de: "🏁 Das Server-Event hat jetzt einen eigenen Punkt „Event“ in der oberen Leiste (vorher unter „Community“), mit „Anmeldung offen“, solange man mitmachen kann; auf der Startseite zeigt ein Banner den Countdown bis Anmeldeschluss und einen Button zum Anmelden.",
+                es: "🏁 El evento del servidor tiene ahora su propio «Evento» en la barra superior (antes estaba en «Comunidad»), marcado «Inscripción abierta» mientras puedas unirte; la página de inicio muestra además un banner con cuenta atrás hasta el cierre y un botón para inscribirte.",
+                fr: "🏁 L’événement du serveur a maintenant son propre onglet « Événement » dans la barre du haut (il était dans « Communauté »), marqué « Inscriptions ouvertes » tant qu’on peut participer ; l’accueil affiche aussi une bannière avec un compte à rebours jusqu’à la fin des inscriptions et un bouton pour s’inscrire.",
+                ru: "🏁 Событие сервера теперь отдельным пунктом «Событие» в верхнем меню (раньше было в «Сообществе»), с пометкой «Идёт запись», пока можно присоединиться; на главной также есть баннер с обратным отсчётом до конца записи и кнопкой «Записаться».",
+                pl: "🏁 Wydarzenie serwera ma teraz własną pozycję „Wydarzenie” na górnym pasku (wcześniej było w „Społeczności”), z oznaczeniem „Zapisy otwarte”, póki można dołączyć; na stronie głównej jest też baner z odliczaniem do końca zapisów i przyciskiem zapisu.",
+            },
+            {
                 zh: "🍎 重播修正：譜面更新過的話，重播和活動頁改用 osu! 官方現在的版本判定（之前可能拿到舊版，SS 的 Catch 重播會被判成很多 miss）；Catch 的小水滴和剛好擦過接盤邊緣的水果，判定也和遊戲一樣了。",
                 'zh-Hans': "🍎 回放修正：谱面更新过的话，回放和活动页改用 osu! 官方现在的版本判定（之前可能拿到旧版，SS 的 Catch 回放会被判成很多 miss）；Catch 的小水滴和刚好擦过接盘边缘的水果，判定也和游戏一样了。",
                 en: "🍎 Replay fix: when a map has been updated, replays and the event page now judge with the version osu! has now (an old copy could turn an SS Catch replay into lots of misses); Catch tiny droplets and fruit caught right at the plate’s edge now judge the same as in the game.",

@@ -177,6 +177,7 @@
         <button class="site-nav-sec" type="button" data-section="explore" onclick="goSection('explore')" data-i18n="nav_explore">探索</button>
         <button class="site-nav-sec" type="button" data-section="player" onclick="goSection('player')" data-i18n="nav_player">玩家</button>
         <button class="site-nav-sec" type="button" data-section="replay" onclick="goSection('replay')" data-i18n="nav_replay_section">重播</button>
+        <button class="site-nav-sec site-nav-event" type="button" data-section="event" onclick="goSection('event')" data-i18n="nav_event_section">活動</button>
         <button class="site-nav-sec" type="button" data-section="community" onclick="goSection('community')" data-i18n="nav_community">社群</button>
         <button class="site-nav-sec" type="button" data-section="more" onclick="goSection('more')" data-i18n="nav_more">更多</button>
     </nav>
@@ -290,6 +291,7 @@
          then things to do next. Filled by js/home.js; the digest, 今日推薦,
          熱門新曲 and 探索更多 blocks moved here unchanged from 收藏. -->
     <section id="page-home" class="site-page">
+        <div id="home-event" class="home-event" hidden></div>
         <div class="home-top">
             <div class="home-hero" id="home-hero"></div>
             <div class="home-card home-tracked">
@@ -1116,7 +1118,7 @@
         <div id="servers-mine" class="srv-mine" hidden></div>
     </section>
 
-    <!-- 社群 → 伺服器活動 (js/event/event-page.js, css/event.css, netlify/functions/event-*.js) -->
+    <!-- 活動 → 伺服器活動 (js/event/event-page.js, css/event.css, netlify/functions/event-*.js) -->
     <section id="page-event" class="site-page" style="display:none;">
         <div id="event-root"></div>
     </section>
