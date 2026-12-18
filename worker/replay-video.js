@@ -308,10 +308,11 @@ async function serveRenderApi(request, env, url, ctx) {
 
     // the presser's recording skin (/render-skin, discord-interactions.js), for the recorder only
     // settings: the view and the custom HUD layouts synced from the website (render-settings.js), before the page opens
+    // also for the presser's own browser (js/replay/render-job.js): the 自訂 view is recorded there, with the layouts
+    // synced for Discord rather than whatever that browser holds (owner 2026-12-18: the synced layout wasn't used)
     if (action === 'settings' && request.method === 'GET') {
-        if (!recorder) return json(403, { error: 'Recorder only' });
         const set = env.R2_SKIN_BACKUPS && job.osuId ? await RSET.readSet(env.R2_SKIN_BACKUPS, `osu-${job.osuId}`) : null;
-        return json(200, { prefs: (set && set.prefs) || null, layouts: (set && set.layouts) || null });
+        return json(200, { prefs: (set && set.prefs) || null, layouts: (set && set.layouts) || null, at: (set && set.at) || null });
     }
     // skin&mode=N: the skin for the replay's mode (the website's or /render-skin's, whichever changed last)
     if (action === 'skin' && request.method === 'GET') {

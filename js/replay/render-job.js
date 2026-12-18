@@ -54,6 +54,28 @@
     // the video's HUD: the in-game one, or the visitor's own layout (自訂); starts as the player's view
     let hudPick = 'game';
     try { hudPick = JSON.parse(localStorage.getItem('osu_replay_prefs_v1') || '{}').hud === 'custom' ? 'custom' : 'game'; } catch { /* the in-game one */ }
+    /* The layouts and view synced for Discord (render-sync.js, saved with the presser's osu! account): used for this
+       recording instead of what this browser holds, put back when the recording ends or the page closes. The live HUD
+       reads them when the replay loads, the video's copy when the recording starts (hud.js). */
+    let synced = null;
+    const kept = new Map();
+    function useSynced(s) {
+        if (!s || !s.layouts) return;
+        try {
+            for (const [m, v] of Object.entries(s.layouts)) {
+                const k = `hd-layouts-v1-mode${m}`;
+                if (!kept.has(k)) kept.set(k, localStorage.getItem(k));
+                localStorage.setItem(k, v);
+            }
+            synced = s;
+        } catch { /* this browser's own then */ }
+    }
+    function putBack() {
+        try { for (const [k, v] of kept) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } } catch { /* nothing to undo */ }
+        kept.clear();
+    }
+    window.addEventListener('pagehide', putBack);
+
     function ready(id) {
         if (window.replayPause) window.replayPause();
         const meta = window.replayCurrentMeta ? window.replayCurrentMeta() : {};
@@ -66,7 +88,7 @@
                 </span></div>
             ${meta.playerB ? '' : `<div class="rj-skin rj-hud"><span>${esc(L('影片的畫面'))}</span>
                 <span class="rp-seg" role="radiogroup">${[['game', L('遊戲畫面')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-hud="${v}" aria-checked="${hudPick === v}">${esc(lab)}</button>`).join('')}</span>
-                <p class="rj-hint" id="rj-hud-hint" ${hudPick === 'custom' ? '' : 'hidden'}>${esc(L('用你在這個瀏覽器排好的版面（重播選「自訂」，再按「✏️ 編輯版面」）'))}</p></div>`}
+                <p class="rj-hint" id="rj-hud-hint" ${hudPick === 'custom' ? '' : 'hidden'}>${esc(synced ? L('用你同步到 Discord 的版面（在網站重播的「🎬 同步到 Discord 自動錄影」更新）') : L('用你在這個瀏覽器排好的版面（重播選「自訂」，再按「✏️ 編輯版面」）'))}</p></div>`}
             <p class="rj-hint">${esc(L('影片是 720p 60fps，錄好後會自動貼到 Discord。'))}</p>
             <div class="rj-acts"><button type="button" class="rh-link" data-close>${esc(L('取消'))}</button><button type="button" class="rh-go rh-go-big" data-start>${esc(L('開始錄影'))}</button></div>`);
         // the skin: one from 我的皮膚 (js/skins.js), or a new file (it's kept there too)
@@ -132,7 +154,7 @@
         } catch (e) {
             if (e && e.status === 409 && e.data && e.data.video) { done(e.data.video); return; }
             fail(e && e.message ? e.message : String(e));
-        }
+        } finally { putBack(); }
     }
     const done = (video) => show(`<p class="rj-ok">${esc(L('這支影片已經錄好了'))}</p><p class="rj-link"><a href="${esc(video)}" target="_blank" rel="noopener">${esc(video)}</a></p><div class="rj-acts"><button type="button" class="rh-go" data-close>${esc(L('關閉'))}</button></div>`);
 
@@ -142,6 +164,10 @@
         try { job = await api(id, ''); }
         catch (e) { fail(e.status === 404 ? L('這個錄影連結已經失效（24 小時內有效），請在 Discord 重新按一次') : L('osu! 暫時連不上，稍後再試')); return; }
         if (job.status === 'done' && job.video) { done(job.video); return; }
+        // the synced layouts and view, before the replay (and its HUD) loads
+        const s = await api(id, 'action=settings').catch(() => null);
+        useSynced(s);
+        if (s && s.prefs && (s.prefs.hud === 'custom' || s.prefs.hud === 'game')) hudPick = s.prefs.hud;
         try {
             await load(job);
             ready(id);
