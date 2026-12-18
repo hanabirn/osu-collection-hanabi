@@ -52,6 +52,24 @@ async function getUserLang(discordId) {
     }
 }
 
+// The main mode a user picked with /mode (an osu! API mode), if any
+async function getUserMode(interaction) {
+    const uid = L.invokerId(interaction);
+    if (!uid) return null;
+    try { const v = await getDiscordBotStore().get(`mode:${uid}`, { type: 'json' }); return L.API_MODE[v] ? L.API_MODE[v] : null; } catch { return null; }
+}
+async function cmdMode(options, interaction) {
+    const uid = L.invokerId(interaction);
+    const choice = String(L.optVal(options, 'mode') || '');
+    const store = getDiscordBotStore();
+    if (!L.API_MODE[choice]) {
+        try { await store.delete(`mode:${uid}`); } catch { /* ignore */ }
+        return L.ephemeral(t('mode_reset'));
+    }
+    await store.setJSON(`mode:${uid}`, L.API_MODE[choice]);
+    return L.ephemeral(t('mode_set', { mode: L.MODE_LABEL[L.API_MODE[choice]] }));
+}
+
 async function cmdLanguage(options, interaction) {
     const uid = L.invokerId(interaction);
     const choice = String(L.optVal(options, 'lang') || '');
@@ -149,7 +167,7 @@ async function cmdPp(options, interaction) {
     const sv = serverOf(options);
     const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
-    const apiMode = L.API_MODE[L.optVal(options, 'mode')] || 'osu';
+    const apiMode = L.API_MODE[L.optVal(options, 'mode')] || (await getUserMode(interaction)) || 'osu';
 
     const token = sv.priv ? null : await getOsuToken();
     const u = await svUser(sv, token, who, apiMode);
@@ -846,7 +864,7 @@ async function cmdRecent(options, interaction, origin, forcedMode) {
     const sv = serverOf(options);
     const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
-    const apiMode = forcedMode || L.API_MODE[L.optVal(options, 'mode')] || 'osu';
+    const apiMode = forcedMode || L.API_MODE[L.optVal(options, 'mode')] || (await getUserMode(interaction)) || 'osu';
     const idx = Math.max(1, Math.min(50, Number(L.optVal(options, 'index')) || 1));
 
     return deferInto(interaction, async () => {
@@ -880,7 +898,7 @@ const HELP_GROUPS = [
     ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'leaderboard', 'versus', 'render-skin', 'submit']],
     ['help_sec_maps', ['map', 'mappool', 'tourneypool']],
     ['help_sec_collections', ['collection', 'gallery', 'collect-channel', 'follow', 'unfollow', 'following', 'skin']],
-    ['help_sec_settings', ['unlink', 'language', 'help']],
+    ['help_sec_settings', ['unlink', 'mode', 'language', 'help']],
 ];
 const DISCORD_LOCALE = { zh: 'zh-TW', zhs: 'zh-CN', es: 'es-ES' };
 let commandIds = null; // name -> id, cached per isolate
@@ -936,7 +954,7 @@ async function cmdTop(options, interaction, origin) {
     const sv = serverOf(options);
     const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
-    const apiMode = L.API_MODE[L.optVal(options, 'mode')] || 'osu';
+    const apiMode = L.API_MODE[L.optVal(options, 'mode')] || (await getUserMode(interaction)) || 'osu';
     const idxOpt = L.optVal(options, 'index');
     const modeName = `${L.MODE_LABEL[apiMode]}${sv.priv ? ` (${svLabel(sv)})` : ''}`;
 
@@ -2030,6 +2048,7 @@ async function handleInteraction(event) {
                 case 'link': return await cmdLink(options, interaction);
                 case 'unlink': return await cmdUnlink(interaction);
                 case 'language': return await cmdLanguage(options, interaction);
+                case 'mode': return await cmdMode(options, interaction);
                 default: return L.ephemeral(t('unknown_command'));
             }
         }

@@ -52,6 +52,18 @@ const SITE_CHANGELOG = [
                 ru: "🎬 При записи своего вида в собственном браузере страница записи теперь использует раскладку и скин, синхронизированные через «🎬 Синхронизировать с автозаписью Discord» на сайте, а не только то, что хранится в браузере (раньше после синхронизации запись могла выглядеть по-старому). Скин, который уже есть в браузере, не скачивается повторно, а после записи раскладка и скин браузера возвращаются.",
                 pl: "🎬 Przy nagrywaniu własnego widoku we własnej przeglądarce strona nagrywania używa teraz układu i skina zsynchronizowanych przez „🎬 Synchronizuj z automatycznym nagrywaniem na Discordzie” na stronie, a nie tylko tego, co ma przeglądarka (wcześniej nagranie po synchronizacji mogło wyglądać po staremu). Skin, który przeglądarka już ma, nie jest pobierany ponownie, a potem przywracane są układ i skin przeglądarki.",
             },
+            {
+                zh: "🎮 新指令 /mode：設定你的主要模式（例如 osu!catch），之後 /pp、/recent、/top 沒選模式時就會用它，不用每次都選。選「Reset」可以回到 osu!。",
+                'zh-Hans': "🎮 新指令 /mode：设置你的主要模式（例如 osu!catch），之后 /pp、/recent、/top 没选模式时就会用它，不用每次都选。选「Reset」可以回到 osu!。",
+                en: "🎮 New command /mode: set your main mode (e.g. osu!catch) and /pp, /recent and /top use it whenever you don't pick a mode. Pick “Reset” to go back to osu!.",
+                ja: "🎮 新コマンド /mode：メインモード（例：osu!catch）を設定すると、/pp・/recent・/top でモードを選ばないときにそのモードを使います。「Reset」で osu! に戻せます。",
+                ko: "🎮 새 명령어 /mode: 주 모드(예: osu!catch)를 설정하면 /pp, /recent, /top에서 모드를 안 고를 때 그 모드를 써요. 「Reset」을 고르면 osu!로 돌아가요.",
+                de: "🎮 Neuer Befehl /mode: Lege deinen Hauptmodus fest (z. B. osu!catch), dann nutzen /pp, /recent und /top ihn, wenn du keinen Modus wählst. Mit „Reset“ geht es zurück zu osu!.",
+                es: "🎮 Nuevo comando /mode: elige tu modo principal (p. ej. osu!catch) y /pp, /recent y /top lo usarán cuando no elijas modo. Elige «Reset» para volver a osu!.",
+                fr: "🎮 Nouvelle commande /mode : choisis ton mode principal (par ex. osu!catch) et /pp, /recent et /top l’utilisent quand tu ne choisis pas de mode. « Reset » pour revenir à osu!.",
+                ru: "🎮 Новая команда /mode: выбери основной режим (например, osu!catch), и /pp, /recent и /top будут использовать его, если режим не указан. «Reset» возвращает osu!.",
+                pl: "🎮 Nowa komenda /mode: ustaw główny tryb (np. osu!catch), a /pp, /recent i /top użyją go, gdy nie wybierzesz trybu. „Reset” przywraca osu!.",
+            },
         ],
     },
     {
