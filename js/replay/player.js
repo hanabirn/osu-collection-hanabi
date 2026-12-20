@@ -589,7 +589,7 @@
         return states.filter((_, i) => i % k === k - 1 || i === states.length - 1);
     };
 
-    function ppLookup(replay, prep, beatmapId) {
+    function ppLookup(replay, prep, beatmapId, onFinal) {
         const states = ppStatesFor(replay.mode, prep);
         const out = { times: null, values: null };
         if (states.length && beatmapId) {
@@ -600,15 +600,40 @@
             }).then((res) => (res.ok ? res.json() : null)).then((data) => {
                 if (!data || !Array.isArray(data.pp) || data.pp.length !== states.length) return;
                 out.times = states.map((s2) => s2.t);
-                out.values = data.pp;
+                out.raw = data.pp;
+                applyOfficial();
             }).catch(() => {});
         }
-        return (t) => {
+        /* owner 2026-12-20 (option 1): osu! now runs the 2026-07 pp update, which rosu-pp has not
+           released yet; a score that is on osu! ends on osu!'s own pp, the curve before it scaled to
+           match. Only when the score osu! returns is this replay's (same map, same player) */
+        out.official = null;
+        function applyOfficial() {
+            if (!out.raw) return;
+            const last = out.raw[out.raw.length - 1];
+            const k = out.official != null && last > 0 ? out.official / last : 1;
+            out.values = k === 1 ? out.raw : out.raw.map((v) => v * k);
+            if (onFinal && out.values.length) onFinal(out.values[out.values.length - 1]);
+        }
+        const sid = Number(replay.scoreId) || 0;
+        if (sid > 0 && beatmapId) {
+            const m = ['osu', 'taiko', 'fruits', 'mania'][replay.mode | 0];
+            fetch(`/.netlify/functions/osu-score?id=${sid}&m=${m}`).then((res) => (res.ok ? res.json() : null)).then((d) => {
+                const sc = d && d.score; const pp = sc && Number(sc.pp);
+                if (!sc || !Number.isFinite(pp) || pp <= 0) return;
+                if (String(d.beatmapId) !== String(beatmapId)) return;
+                if (replay.player && sc.username && sc.username.toLowerCase() !== String(replay.player).toLowerCase()) return;
+                out.official = pp; applyOfficial();
+            }).catch(() => {});
+        }
+        const look = (t) => {
             if (!out.times) return null;
             let lo = 0, hi = out.times.length - 1, ans = -1;
             while (lo <= hi) { const mid = (lo + hi) >> 1; if (out.times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
             return ans < 0 ? 0 : out.values[ans];
         };
+        look.official = () => out.official;
+        return look;
     }
 
     /* the running score as the replay goes, shaped like osu!'s (each hit's value,
@@ -3035,26 +3060,8 @@
             pieEl.setAttribute('d', `M18 18 L18 2.5 A15.5 15.5 0 ${q > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`);
         };
         // the pp as the replay goes: worked out on the server in one pass
-        const ppStates = ppStatesFor(replay.mode, prep);
-        let ppTimes = null, ppValues = null, lastPp = null;
-        if (ppStates.length && bm.beatmap_id) {
-            fetch(window.REPLAY_PP_ENDPOINT || '/.netlify/functions/replay-pp', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: Number(bm.beatmap_id), mods: replay.mods >>> 0, mode: replay.mode, states: ppStates.map(({ t: _t, ...rest }) => rest) }),
-            }).then((res) => (res.ok ? res.json() : null)).then((data) => {
-                if (!data || !Array.isArray(data.pp) || data.pp.length !== ppStates.length) return;
-                ppTimes = ppStates.map((s2) => s2.t);
-                ppValues = data.pp;
-                if ($('rp-start-pp') && ppValues.length) $('rp-start-pp').textContent = Math.round(ppValues[ppValues.length - 1]).toLocaleString();
-            }).catch(() => {});
-        }
-        const ppAt = (t) => {
-            if (!ppTimes) return null;
-            let lo = 0, hi = ppTimes.length - 1, ans = -1;
-            while (lo <= hi) { const mid = (lo + hi) >> 1; if (ppTimes[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
-            return ans < 0 ? 0 : ppValues[ans];
-        };
+        let lastPp = null;
+        const ppAt = ppLookup(replay, prep, bm.beatmap_id, (v) => { if ($('rp-start-pp')) $('rp-start-pp').textContent = Math.round(v).toLocaleString(); });
         hudA.pp = ppAt; // the game view's pp under the accuracy
         let lastShown = '';
         session.cmp = null;

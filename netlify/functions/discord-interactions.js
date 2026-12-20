@@ -705,7 +705,9 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
     const modStr = L.modsTag(score.mods);
     const passed = score.passed !== false;
     const acc = score.accuracy != null ? `${(score.accuracy * 100).toFixed(2)}%` : '—';
-    const pp = ex ? ex.pp : (score.pp != null ? Number(score.pp) : null);
+    // osu!'s own pp first (owner 2026-12-20): osu! runs the 2026-07 pp update that rosu-pp hasn't released;
+    // our own number only where osu! gives none (a fail, an unranked map)
+    const pp = Number(score.pp) > 0 ? Number(score.pp) : ex ? ex.pp : null;
     const ppFc = ex ? ex.ppFc : null;
     const maxCombo = (ex && ex.maxCombo) || bm.max_combo;
 
