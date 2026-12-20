@@ -9199,6 +9199,18 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .isel-st.is-ranked { color: #7cd4ff; }
 .isel-st.is-loved { color: #ff8bcd; }
 .isel-st.is-loved svg { fill: currentColor; }
+.isel-st.is-have { color: #7be3a1; }
+.isel-st.is-missing { color: var(--text-dim); }
+/* 收藏 > 篩選 popover: the icon dropdowns share a row like the plain selects */
+.collection-panel .col-toolbar .collection-filters .isel { flex: 1 1 190px; max-width: none; }
+.col-filter-chip .isel-ic { margin-right: 5px; vertical-align: -3px; }
+.col-filter-chip .isel-ic svg, .col-filter-chip .mode-icon-inline { width: 14px; height: 14px; }
+.col-filter-chip .isel-flag { width: 16px; height: 11px; }
+/* language badge on a card: the flag as an image (Windows has no flag emoji) */
+.osu-lang-badge { display: inline-flex; align-items: center; gap: 4px; }
+.osu-lang-flag { width: 14px; height: 10px; border-radius: 2px; object-fit: cover; display: block; }
+.osu-lang-flag--icon { width: auto; height: auto; display: inline-grid; place-items: center; }
+.osu-lang-flag--icon svg { width: 11px; height: 11px; }
 /* phones: the long 建立此分類的收藏 label (German / Russian / French) wraps instead of running past the panel */
 @media (max-width: 640px) { #catalog-create-collection-btn { max-width: 100%; white-space: normal; text-align: center; } }
 

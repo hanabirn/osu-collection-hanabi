@@ -352,7 +352,7 @@ function jumpToOsuSet(setId) {
     const indexInView = () => osuCurrentViewSets.findIndex(s => s.beatmapset_id === setId);
     showTab(home);
     if (indexInView() < 0) {
-        osuLangFilter = osuGenreFilter = osuSourceFilter = osuArtistFilter = 'all';
+        osuModeFilter = osuLangFilter = osuGenreFilter = osuSourceFilter = osuArtistFilter = 'all';
         renderOsuCollection();
     }
     if (indexInView() < 0) showTab('all');
@@ -453,6 +453,31 @@ function groupOsuSetsByArtist(sets) {
     named.sort(([, a], [, b]) => (b.sets.length - a.sets.length) || a.label.localeCompare(b.label));
     if (others.length) named.push([OSU_GROUP_OTHERS, { label: t('osu_group_others'), sets: others }]);
     return named.flatMap(([key, g]) => g.sets.map(s => ({ ...s, __groupKey: key, __groupLabel: g.label, __groupSize: g.sets.length })));
+}
+
+/* 最愛 / 全部歌曲 / a category mix every mode: 模式 picks one (a set counts if it
+   has a difficulty in that mode). Hidden on the mode tabs themselves. */
+let osuModeFilter = 'all';
+function switchOsuModeFilter(v) {
+    osuModeFilter = v;
+    osuPage = 0;
+    renderOsuCollection();
+}
+function osuSetHasMode(s, m) {
+    return (s.beatmaps || []).some(b => (OSU_MODE_NAMES[b.mode_int] || s.__mode) === m);
+}
+function renderOsuModeFilterOptions(sets) {
+    const sel = document.getElementById('osu-mode-filter');
+    if (!sel) return;
+    const show = !OSU_MODES.includes(osuCurrentTab);
+    sel.style.display = show ? '' : 'none';
+    if (!show) return;
+    const label = { standard: 'osu!', taiko: 'Taiko', catch: 'Catch', mania: 'Mania' };
+    const counts = Object.fromEntries(OSU_MODES.map(m => [m, sets.filter(s => osuSetHasMode(s, m)).length]));
+    if (osuModeFilter !== 'all' && !counts[osuModeFilter]) osuModeFilter = 'all';
+    sel.innerHTML = `<option value="all">${escHtml(t('catalog_mode_all'))}</option>`
+        + OSU_MODES.filter(m => counts[m]).map(m => `<option value="${m}">${label[m]} (${counts[m]})</option>`).join('');
+    sel.value = osuModeFilter;
 }
 
 function switchOsuLangFilter(v) {
@@ -1411,12 +1436,15 @@ function renderOsuCategoryTabsRow() {
 function renderCollectionFilterChips() {
     const box = document.getElementById('col-filter-chips');
     if (!box) return;
-    const ids = ['osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter', 'osu-dl-filter'];
+    const ids = ['osu-mode-filter', 'osu-lang-filter', 'osu-genre-filter', 'osu-source-filter', 'osu-artist-filter', 'osu-rating-filter', 'osu-dl-filter'];
     box.innerHTML = ids.map((id) => {
         const el = document.getElementById(id);
         if (!el || el.style.display === 'none' || !el.value || el.value === 'all') return '';
-        const label = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : el.value;
-        return `<button type="button" class="col-filter-chip" data-for="${id}" onclick="clearCollectionFilter(this.dataset.for)" title="✕">${escHtml(label)} <span aria-hidden="true">✕</span></button>`;
+        const opt = el.options[el.selectedIndex];
+        // flag / mode / download icon drawn as an image (js/icon-select.js), not an emoji
+        const label = typeof iselText === 'function' ? iselText(opt) : (opt ? opt.text : el.value);
+        const ic = typeof iselIcon === 'function' ? iselIcon(el.dataset.isel, el.value) : '';
+        return `<button type="button" class="col-filter-chip" data-for="${id}" onclick="clearCollectionFilter(this.dataset.for)" title="✕">${ic ? `<span class="isel-ic">${ic}</span>` : ''}${escHtml(label)} <span aria-hidden="true">✕</span></button>`;
     }).join('');
 }
 function clearCollectionFilter(id) {
@@ -3794,6 +3822,10 @@ function renderOsuCollection() {
     // Filter dropdowns track whatever's actually in this tab's sets; build
     // all three from the same snapshot before any of them narrows `sets`, so
     // each dropdown still lists every option regardless of the others.
+    renderOsuModeFilterOptions(sets);
+    if (osuModeFilter !== 'all' && !OSU_MODES.includes(osuCurrentTab)) {
+        sets = sets.filter(s => osuSetHasMode(s, osuModeFilter));
+    }
     renderOsuLangFilterOptions(sets);
     renderOsuGenreFilterOptions(sets);
     renderOsuSourceFilterOptions(sets);
@@ -3909,7 +3941,7 @@ function renderOsuCollection() {
         // Language badge (API v2, via backfill / add / refresh). A set that
         // hasn't been backfilled yet shows 🌐 未標記 until it fills in.
         const langLabel = osuLangName(set) || t('lang_unknown');
-        const langBadge = `<span class="osu-lang-badge" data-tip="${escHtml(langLabel)}">${set.language ? osuLangFlag(set) : '🌐'} ${escHtml(langLabel)}</span>`;
+        const langBadge = `<span class="osu-lang-badge" data-tip="${escHtml(langLabel)}">${osuLangFlagHtml(set.language ? set.language.id : 1, 'osu-lang-flag')}${escHtml(langLabel)}</span>`;
         const noteEntry = notes[set.beatmapset_id] || null;
         if (wall) return header + osuWallTileHtml(set, isFav, hardestDiff, noteEntry);
         return header + `

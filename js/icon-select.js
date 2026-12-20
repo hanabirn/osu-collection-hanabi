@@ -14,7 +14,10 @@ const ISEL_ICONS = {
     status: v => (v === 'ranked' ? `<span class="isel-st is-ranked">${icon('chevronsUp')}</span>`
         : v === 'loved' ? `<span class="isel-st is-loved">${icon('heart', { filled: true })}</span>` : ''),
     lang: v => (v === 'all' || v === '' ? '' : osuLangFlagHtml(v === 'unknown' ? 1 : v, 'isel-flag')),
+    dl: v => (v === 'have' ? `<span class="isel-st is-have">${icon('check')}</span>`
+        : v === 'missing' ? `<span class="isel-st is-missing">${icon('download')}</span>` : ''),
 };
+function iselIcon(kind, v) { const f = ISEL_ICONS[kind]; return f ? f(v) : ''; }
 
 // option text without a leading emoji flag (older option builders add one)
 function iselText(opt) {
@@ -47,6 +50,8 @@ function iconSelect(sel, kind) {
     const row = (o, i) => `<button type="button" role="option" class="isel-opt${o.selected ? ' on' : ''}" data-i="${i}" aria-selected="${o.selected}">
         <span class="isel-ic">${iconFor(o.value)}</span><span class="isel-tx">${escHtml(iselText(o))}</span></button>`;
     function sync() {
+        // code that hides the <select> (style.display) hides the whole dropdown
+        wrap.style.display = sel.style.display === 'none' ? 'none' : '';
         const o = sel.options[sel.selectedIndex];
         btn.innerHTML = `<span class="isel-ic">${o ? iconFor(o.value) : ''}</span><span class="isel-tx">${escHtml(iselText(o))}</span><span class="isel-caret" aria-hidden="true"></span>`;
         btn.classList.toggle('isel-set', !!o && sel.selectedIndex > 0);
@@ -115,4 +120,8 @@ document.addEventListener('DOMContentLoaded', () => {
     iconSelect(document.getElementById('catalog-mode-select'), 'mode');
     iconSelect(document.getElementById('catalog-status-filter'), 'status');
     iconSelect(document.getElementById('catalog-lang-filter'), 'lang');
+    // 收藏 > 篩選
+    iconSelect(document.getElementById('osu-mode-filter'), 'mode');
+    iconSelect(document.getElementById('osu-lang-filter'), 'lang');
+    iconSelect(document.getElementById('osu-dl-filter'), 'dl');
 });
