@@ -3018,39 +3018,12 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
     margin-right: 0;
 }
 
-/* Played-status badge (checkCollectionPlayedStatus()) — bottom-left corner,
-   mirroring .osu-card-mode-badge's bottom-right star-rating badge. Reuses
-   the same rank-ss/s/a/b/c/d/f palette as .osu-recent-rank so a card's
-   "you got an S here" reads the same everywhere on the site. Hidden until
-   a check has actually run for this card (see renderOsuCollection()). */
-.osu-play-status {
-    position: absolute;
-    bottom: 8px;
-    left: 8px;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-    font-weight: bold;
-    font-size: var(--fs-11);
-    color: #fff;
-    background: rgba(0,0,0,0.55);
-}
-.osu-play-status.unplayed { color: rgba(255,255,255,0.5); }
-.osu-play-status.rank-ss { background: linear-gradient(135deg, #f4d03f, #f7ecb5); color: #6b5900; }
-.osu-play-status.rank-s { background: linear-gradient(135deg, #f4c542, #e8a628); color: #5c3d00; }
-.osu-play-status.rank-a { background: #6ee7b7; color: #064e3b; }
-.osu-play-status.rank-b { background: #60a5fa; color: #172554; }
-.osu-play-status.rank-c { background: #c084fc; color: #3b0764; }
-.osu-play-status.rank-d { background: #f87171; color: #450a0a; }
-.osu-play-status.rank-f { background: #94a3b8; color: #1e293b; }
-.osu-card.has-play-status .osu-card-info { padding-left: 44px; }
-
-#osu-check-played-btn.checking .icon-svg { animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* The player's grade on each difficulty, beside its dot (js/clear-progress.js, owner 2026-12-20 option A):
+   stable's rank letter; a difficulty checked and never passed shows its dot dimmed. */
+.osu-diff-item { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.osu-diff-grade { height: 13px; width: auto; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.osu-diff-item.is-unplayed .mode-diff-icon { opacity: .45; }
+.osu-card-diff-row.has-grades { opacity: 1; gap: 6px; }
 
 /* Star-rating-tinted mode icon: colour set inline per icon (see
    starRatingColor() in js/osu.js), this just governs sizing/interaction.
@@ -6741,6 +6714,10 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .bm-diff-dot i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .bm-diff-dot svg { width: 17px; height: 17px; margin: 0; }
 .bm-diff-sr { font-variant-numeric: tabular-nums; opacity: 0.8; }
+.bm-diff-grade { display: inline-flex; align-items: center; gap: 4px; padding-left: 8px; margin-left: 2px; border-left: 1px solid rgba(255,255,255,.14); }
+.bm-diff-grade-img { height: 15px; width: auto; display: block; }
+.bm-diff-grade small { font-size: var(--fs-11); font-variant-numeric: tabular-nums; opacity: .85; font-weight: 400; }
+.bm-diff-grade.is-unplayed small { opacity: .5; }
 
 /* two columns */
 .bm-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }

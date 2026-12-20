@@ -128,7 +128,7 @@
     };
 
     /* ----- 通關進度 from local scores ----- */
-    let localSets = 0; // sets of the collection worked out from scores.db
+    let localSets = 0; // difficulties of the collection worked out from scores.db
     async function applyLocalClear() {
         if (typeof clearTargets !== 'function' || typeof window.osuLocalDb !== 'function') return 0;
         const [db, sc] = await Promise.all([window.osuLocalDb(), localScores()]);
@@ -150,15 +150,15 @@
                 if (!r || order(g) > order(r)) r = g;
                 if (s.perfect) fc = true;
             }
-            const cur = cache[x.setId];
+            const cur = cache[x.beatmapId];
             if (r) {
                 const better = !cur || !cur.r || order(r) > order(cur.r);
                 if (better || (fc && !cur.fc)) {
-                    cache[x.setId] = { r: better ? r : cur.r, fc: fc || !!(cur && cur.fc), t: Date.now(), local: 1 };
+                    cache[x.beatmapId] = better ? { r, fc: fc || !!(cur && cur.fc), t: Date.now(), local: 1 } : { ...cur, fc: true, t: Date.now() };
                     changed++;
                 }
             } else if (!cur) {
-                cache[x.setId] = { r: '', fc: false, t: Date.now(), local: 1 };
+                cache[x.beatmapId] = { r: '', fc: false, t: Date.now(), local: 1 };
                 changed++;
             }
         }

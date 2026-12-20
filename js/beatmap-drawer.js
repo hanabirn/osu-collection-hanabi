@@ -124,6 +124,11 @@ async function openBeatmapDrawer(setId) {
                 <div class="bm-mine" id="bm-mine" hidden></div>
             </section>
         </div>`;
+    // the player's grade and accuracy on each difficulty (js/clear-progress.js)
+    if (typeof setDrawerDiffGrade === 'function') {
+        const cache = getClearCache();
+        body.querySelectorAll('.bm-diff[data-beatmap-id]').forEach((b) => setDrawerDiffGrade(b, cache[b.dataset.beatmapId]));
+    }
     const hardest = diffs.filter((d) => String(d.mode) === String(first.mode)).pop() || diffs[diffs.length - 1];
     selectDrawerDiff(Number(hardest.beatmap_id), Number(hardest.mode) || 0);
 }
@@ -285,6 +290,7 @@ async function selectDrawerDiff(beatmapId, mode) {
     const meJob = me && me.id
         ? Promise.all([osuFetch(`scoreBeatmap=${beatmapId}&scoreUser=${encodeURIComponent(me.id)}&m=${mode}`).catch(() => null), lbJob])
             .then(([mine, top]) => {
+                if (Array.isArray(mine) && typeof clearRecordScore === 'function') clearRecordScore(beatmapId, mine[0] || null, mode);
                 if (stale()) return;
                 renderMyBest(Array.isArray(mine) ? mine[0] : null, Array.isArray(top) ? top : [], beatmapId, mode, me);
             })

@@ -299,11 +299,6 @@ let osuSourceFilter = 'all';   // 'all' | 'none' | '<source string>'
 let osuArtistFilter = 'all';   // 'all' | '<primary artist string>'
 // 12 fills 4, 3 or 2 columns evenly (the grid drops columns as the page narrows).
 const OSU_PAGE_SIZE = 12;
-// Populated by renderOsuCollection() on every render — the current page's
-// sets, one representative (hardest-visible-difficulty) beatmap id + mode
-// each, for checkCollectionPlayedStatus() to check against. See its own
-// comment at the assignment site for why it's per-set, not per-difficulty.
-let osuPageCheckTargets = [];
 // The current tab+search+filter's full set list (every page, pre-pagination)
 // — batchDownloadCollectionView() downloads this, not just the visible page.
 let osuCurrentViewSets = [];
@@ -3902,12 +3897,6 @@ function renderOsuCollection() {
     if (osuPage < 0) osuPage = 0;
     const pageSets = sets.slice(osuPage * pageSize, (osuPage + 1) * pageSize);
 
-    // Repopulated on every render so "checkCollectionPlayedStatus()" (the
-    // 已遊玩 button) always checks exactly the sets currently on screen —
-    // representative of each set by its hardest visible difficulty, so the
-    // check stays bounded to one API call per card instead of one per
-    // difficulty (a set can have a dozen).
-    osuPageCheckTargets = [];
 
     container.innerHTML = pageSets.map((set, i) => {
         // Group header before the first set of each artist (repeated at the
@@ -3936,8 +3925,8 @@ function renderOsuCollection() {
         // Mania beatmapsets often mix key counts (4K/7K/etc, from CS) across
         // difficulties of the same set — surface that in the hover label.
         const diffLabel = (b) => (diffMode(b) === 'mania' && b.key_count) ? `${b.version} [${Math.round(b.key_count)}K]` : b.version;
-        const diffIconsRow = `<div class="osu-card-diff-row">${diffBeatmaps.map(b => modeDiffIcon(diffMode(b), b.difficulty_rating, diffLabel(b), diffUrl(b.beatmap_id, diffMode(b)))).join('')}</div>`;
-        osuPageCheckTargets.push({ setId: set.beatmapset_id, beatmapId: hardestDiff.beatmap_id, mode: OSU_MODES.indexOf(diffMode(hardestDiff)) });
+        // each dot in a .osu-diff-item, where js/clear-progress.js puts the player's grade on that difficulty
+        const diffIconsRow = `<div class="osu-card-diff-row">${diffBeatmaps.map(b => `<span class="osu-diff-item" data-bid="${Number(b.beatmap_id)}">${modeDiffIcon(diffMode(b), b.difficulty_rating, diffLabel(b), diffUrl(b.beatmap_id, diffMode(b)))}</span>`).join('')}</div>`;
         // Language badge (API v2, via backfill / add / refresh). A set that
         // hasn't been backfilled yet shows 🌐 未標記 until it fills in.
         const langLabel = osuLangName(set) || t('lang_unknown');
@@ -3963,7 +3952,6 @@ function renderOsuCollection() {
             </div>
             <div class="osu-card-lang-corner">${osuNoteBadgeHtml(set.beatmapset_id, noteEntry)}${langBadge}</div>
             <div class="osu-card-mode-badge"><span class="mode-diff-icon" title="${escHtml((starsMin === starsMax ? `${starsMax.toFixed(2)} ⭐` : `${starsMin.toFixed(2)}~${starsMax.toFixed(2)} ⭐`) + (diffMode(hardestDiff) === 'mania' && hardestDiff.key_count ? ` [${Math.round(hardestDiff.key_count)}K]` : ''))}" onclick="event.stopPropagation();window.open('${diffUrl(hardestDiff.beatmap_id, diffMode(hardestDiff))}','_blank')" style="cursor:pointer">${modeIconSvg(diffMode(hardestDiff), starRatingColor(starsMax))}</span></div>
-            <div class="osu-play-status" id="play-status-${set.beatmapset_id}" style="display:none;"></div>
             <div class="osu-card-info">
                 <div class="osu-card-title">${escHtml(set.title)}</div>
                 ${diffIconsRow}
@@ -4014,53 +4002,6 @@ document.addEventListener('keydown', (e) => {
         d.querySelector('summary')?.focus();
     });
 });
-
-/* ===== 收藏 vs 已遊玩比對 — cross-references the current page's collected
-   sets against the logged-in osu! account's actual scores, via get_scores'
-   own `u` filter (added as netlify/functions/osu.js's `scoreBeatmap`
-   branch). Bounded to one score lookup per *set* (its hardest visible
-   difficulty, from osuPageCheckTargets — see renderOsuCollection()) rather
-   than per difficulty, and only for the visible page, rather than the
-   whole collection, so a click here stays a handful of parallel requests
-   instead of potentially hundreds. ===== */
-async function checkCollectionPlayedStatus() {
-    const user = getLoggedInOsuUser();
-    const btn = document.getElementById('osu-check-played-btn');
-    if (!user || osuPageCheckTargets.length === 0) return;
-
-    if (btn) { btn.disabled = true; btn.classList.add('checking'); }
-    try {
-        await Promise.all(osuPageCheckTargets.map(async ({ setId, beatmapId, mode }) => {
-            const el = document.getElementById(`play-status-${setId}`);
-            if (!el || mode < 0) return;
-            try {
-                const scores = await osuFetch(`scoreBeatmap=${beatmapId}&scoreUser=${user.id}&m=${mode}`);
-                const score = Array.isArray(scores) ? scores[0] : null;
-                if (!score) {
-                    el.className = 'osu-play-status unplayed';
-                    el.title = t('play_status_unplayed_title');
-                    el.textContent = '–';
-                } else {
-                    const rankClass = OSU_RANK_CLASS[score.rank] || 'f';
-                    const isFc = (parseInt(score.countmiss) || 0) === 0;
-                    el.className = `osu-play-status rank-${rankClass}`;
-                    el.title = t(isFc ? 'play_status_fc_title' : 'play_status_played_title', { rank: score.rank || '?' });
-                    el.textContent = score.rank || '?';
-                }
-                el.style.display = 'flex';
-                // Reserves room in .osu-card-info's left padding so the badge
-                // doesn't sit on top of the title/artist text below it — only
-                // applied once a card is actually checked, so cards nobody's
-                // checked yet keep their original (un-padded) layout.
-                el.closest('.osu-card')?.classList.add('has-play-status');
-            } catch (e) {
-                console.error('Played-status check failed for beatmap', beatmapId, e);
-            }
-        }));
-    } finally {
-        if (btn) { btn.disabled = false; btn.classList.remove('checking'); }
-    }
-}
 
 const COUNTRY_NAMES = {
     TW: 'Taiwan', JP: 'Japan', KR: 'South Korea', US: 'United States',
