@@ -357,7 +357,7 @@ const SITE_CHANGELOG = [
                 de: "🏁 Das Server-Event hat jetzt einen eigenen Punkt „Event“ in der oberen Leiste (vorher unter „Community“), mit „Anmeldung offen“, solange man mitmachen kann; auf der Startseite zeigt ein Banner den Countdown bis Anmeldeschluss und einen Button zum Anmelden.",
                 es: "🏁 El evento del servidor tiene ahora su propio «Evento» en la barra superior (antes estaba en «Comunidad»), marcado «Inscripción abierta» mientras puedas unirte; la página de inicio muestra además un banner con cuenta atrás hasta el cierre y un botón para inscribirte.",
                 fr: "🏁 L’événement du serveur a maintenant son propre onglet « Événement » dans la barre du haut (il était dans « Communauté »), marqué « Inscriptions ouvertes » tant qu’on peut participer ; l’accueil affiche aussi une bannière avec un compte à rebours jusqu’à la fin des inscriptions et un bouton pour s’inscrire.",
-                ru: "🏁 Событие сервера теперь отдельным пунктом «Событие» в верхнем меню (раньше было в «Сообществе»), с пометкой «Идёт запись», пока можно присоединиться; на главной также есть баннер с обратным отсчётом до конца записи и кнопкой «Записаться».",
+                ru: "🏁 Событие сервера теперь отдельным пунктом «Событие» в верхнем меню (раньше было в «Сообществе»), с пометкой «Идёт регистрация», пока можно присоединиться; на главной также есть баннер с обратным отсчётом до конца регистрации и кнопкой «Записаться».",
                 pl: "🏁 Wydarzenie serwera ma teraz własną pozycję „Wydarzenie” na górnym pasku (wcześniej było w „Społeczności”), z oznaczeniem „Zapisy otwarte”, póki można dołączyć; na stronie głównej jest też baner z odliczaniem do końca zapisów i przyciskiem zapisu.",
             },
             {
