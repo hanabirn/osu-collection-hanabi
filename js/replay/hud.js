@@ -372,7 +372,10 @@
             hpPts.push({ t: e.jt, hp });
         }
     }
-    const hpAt = (t) => { let lo = 0, hi = hpPts.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (hpPts[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? 1 : Math.max(0, hpPts[r].hp - ((t - hpPts[r].t) / 1000) * 0.012); };
+    // the game's own health line when the player gives it (the replay's life bar from the game, else its mode's rules:
+    // taiko starts empty and fills): the same as 遊戲畫面. Our simple model below only without it
+    const ownHp = typeof ctx.hp === 'function' ? ctx.hp : null;
+    const hpAt = (t) => { if (ownHp) return Math.max(0, Math.min(1, ownHp(t))); let lo = 0, hi = hpPts.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (hpPts[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? 1 : Math.max(0, hpPts[r].hp - ((t - hpPts[r].t) / 1000) * 0.012); };
     // keys held, sampled from the replay
     const keyNames = P.keyList.filter((k) => (P.keyPress[k] || []).length > 0).slice(0, MODE === 3 ? 10 : 4);
     const held = {}; for (const k of keyNames) held[k] = P.held ? P.held[k] : [];
@@ -686,12 +689,22 @@
                 x.stroke(); x.shadowBlur = 0; x.fillStyle = col; x.font = `700 ${H * .32}px Segoe UI`; x.fillText(`${Math.round(S.hp * 100)}%`, 2, H * .32); };
         }
         if (st === 'skin') {
-            const sk = view.hudSkin || {}; const bar = sk['scorebar-colour'];
-            if (!bar) { el.innerHTML = '<div style="width:30cqw;height:1cqw;border-radius:.2cqw;background:rgba(0,0,0,.4);overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(90deg,#fff,#cfe8ff)"></i></div>'; const i = el.querySelector('i'); return (S) => { i.style.width = `${S.hpShown * 100}%`; }; }
-            el.innerHTML = '<canvas style="display:block"></canvas>'; const cv = el.firstChild;
-            return (S) => { const k = (root.clientHeight / 768); const bw = bar.bmp.width * bar.s * k, bh = bar.bmp.height * bar.s * k, dpr = window.devicePixelRatio || 1;
+            /* the replay mode's own skin bar (view.hudSkin, loaded by the player for this mode). It may still be loading
+               when the layout is built (the bar then stayed the plain one for the whole replay, or showed what an
+               earlier replay had): look again each frame until it is in */
+            let drawn = null; // 'plain' | 'img'
+            let i = null, cv = null;
+            const plain = () => { el.innerHTML = '<div style="width:30cqw;height:1cqw;border-radius:.2cqw;background:rgba(0,0,0,.4);overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(90deg,#fff,#cfe8ff)"></i></div>'; i = el.querySelector('i'); drawn = 'plain'; };
+            plain();
+            return (S) => {
+                const sk = view.hudSkin;
+                const bar = sk && sk['scorebar-colour'];
+                if (bar && drawn !== 'img') { el.innerHTML = '<canvas style="display:block"></canvas>'; cv = el.firstChild; drawn = 'img'; }
+                if (drawn === 'plain') { i.style.width = `${S.hpShown * 100}%`; return; }
+                const k = (root.clientHeight / 768); const bw = bar.bmp.width * bar.s * k, bh = bar.bmp.height * bar.s * k, dpr = window.devicePixelRatio || 1;
                 if (cv.width !== Math.round(bw * dpr)) { cv.width = Math.round(bw * dpr); cv.height = Math.round(bh * dpr); cv.style.width = `${bw}px`; cv.style.height = `${bh}px`; }
-                const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, bw, bh); x.save(); x.beginPath(); x.rect(0, 0, bw * S.hpShown, bh); x.clip(); x.drawImage(bar.bmp, 0, 0, bw, bh); x.restore(); };
+                const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, bw, bh); x.save(); x.beginPath(); x.rect(0, 0, bw * S.hpShown, bh); x.clip(); x.drawImage(bar.bmp, 0, 0, bw, bh); x.restore();
+            };
         }
         el.classList.add('cx'); el.innerHTML = `<div style="width:24cqw;height:.4cqw;border-radius:.3cqw;background:rgba(255,255,255,.12)"><i style="display:block;height:100%;border-radius:.3cqw"></i></div>`; const i = el.querySelector('i');
         return (S) => { i.style.width = `${S.hpShown * 100}%`; i.style.background = S.hp > .5 ? 'linear-gradient(90deg,rgba(var(--acc-a),.5),var(--acc))' : S.hp > .25 ? '#fcd34d' : '#f87171'; i.style.boxShadow = `0 0 ${(.3 + S.pulse * S.pw * .8).toFixed(2)}cqw var(--acc)`; };
@@ -2444,7 +2457,7 @@
     const PDESC = {
         player: L('玩家頭像、名字、國旗、pp 與排名（資料來自玩家頁）。'), score: L('目前分數。每一種樣式都可以在設定裡選要不要顯示 PP（這頁的預覽都打開了）。'), acc: L('準確率與評級。'), combo: L('目前的 combo。'), judg: L('每一種判定的次數（各模式用自己的判定名稱）。'),
         he: L('每一下打得太早或太晚（打擊誤差）與 UR。'), keys: L('按鍵：按下狀態、按了幾次、每秒按幾下。'), lb: L('排行榜與你目前的名次。'), map: L('歌名、難度、圖譜數值與歌曲進度。有難度曲線的樣式，曲線顏色可以自己選。'), pp: L('即時 pp（mania 以外另有「如果目前都沒 miss」的 FC pp）。'),
-        hp: L('血條（我們自己的簡化算法，不是 osu! 的）。'), acccurve: L('準確率隨時間的變化。'), pop: L('打到不是最高判定時跳出的判定字。'), el: L('打得太早 / 太晚時的大字提示。'), tbpm: L('你敲擊的速度（換算成 BPM）和譜面本身的速度。'),
+        hp: L('血條（和遊戲畫面一樣：重播裡遊戲記下的血量，taiko 從空的開始慢慢加）。'), acccurve: L('準確率隨時間的變化。'), pop: L('打到不是最高判定時跳出的判定字。'), el: L('打得太早 / 太晚時的大字提示。'), tbpm: L('你敲擊的速度（換算成 BPM）和譜面本身的速度。'),
         diff: L('和前一名 / 第一名的分數差。'), fc: L('目前還是不是 Full Combo。'), mile: L('每 100 combo 在畫面中央出現的大數字。'), mods: L('這次用的 Mod。圖示用訪客皮膚的 selection-mod 圖（皮膚沒有就用 stable 預設圖）。這頁示範用 HD HR DT FL。'), time: L('歌曲剩下的時間。「時間＋曲線＋休息」把剩餘時間、難度曲線和休息倒數合在一起。'), text: L('訪客自己輸入的文字。可以調大小、顏色、字型、粗體 / 斜體和動態效果（下面示範各種效果）。'),
         spec: L('跟著音樂動的頻譜。'), vinyl: L('旋轉的唱片（中間是譜面封面）。'), brk: L('休息時間（break）出現的倒數。卡片樣式附整首歌的難度曲線（顏色可選）。'), prog: L('歌曲進度，並標出 miss 和 100 發生的位置。有難度曲線的樣式，曲線顏色可選。'), cgraph: L('整首歌的 combo 變化圖。'),
         scatter: L('每一下點擊時游標離圓心多遠、偏哪邊。'), minifield: L('縮小版的遊戲畫面。'), sect: L('目前這一段有多難（每秒物件數，對比整首最難的地方）。'), next: L('要升到下一個評級還需要幾個最高判定，或已經不可能。'),

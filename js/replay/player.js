@@ -180,16 +180,22 @@
         return { go: Math.trunc(go), beat: Math.trunc(beat) };
     }
 
-    function taikoLife(events, hpDiff) {
-        const n = events.length || 1;
-        const up = 1 / (n * diffRange(hpDiff, 0.5, 0.75, 0.98));
+    /* taiko's health (osu!lazer TaikoHealthProcessor + AccumulatingHealthProcessor + TaikoJudgement / TaikoSwellJudgement,
+       read 2026-12-20): it starts EMPTY, never drains with time and only decides at the end (pass at half or more).
+       m = 1 / (3 · hits · range(HP, 0.5, 0.75, 0.98)); great +3m, ok +1.1m, miss −range(HP, 0.0018, 0.0075, 0.012),
+       a swell not finished −0.65 of that; drum roll ticks and the strong bonus give nothing */
+    function taikoLife(events, hpDiff, swells = []) {
+        const n = Math.max(1, events.length);
+        const m = 1 / (3 * n * diffRange(hpDiff, 0.5, 0.75, 0.98));
         const down = diffRange(hpDiff, 0.0018, 0.0075, 0.012);
+        const steps = events.map((e) => ({ t: e.jt, d: e.result === '300' ? 3 * m : e.result === '100' ? 1.1 * m : -down }));
+        for (const s of swells) if (!s.done) steps.push({ t: s.end, d: -0.65 * down });
+        steps.sort((a, b) => a.t - b.t);
         let hp = 0;
-        const out = [{ t: events.length ? events[0].jt - 1 : 0, hp }];
-        for (const e of events) {
-            hp += e.result === '300' ? 2 * up : e.result === '100' ? 1.1 * up : -down;
-            hp = Math.min(1, Math.max(0, hp));
-            out.push({ t: e.jt, hp });
+        const out = [{ t: steps.length ? steps[0].t - 1 : 0, hp }];
+        for (const st of steps) {
+            hp = Math.min(1, Math.max(0, hp + st.d));
+            out.push({ t: st.t, hp });
         }
         return out;
     }
@@ -712,7 +718,7 @@
         // (replays from the website carry none)
         function buildLifeBar(r, p) {
             let lb = String(r.lifeBar || '').split(',').map((x) => { const [a, b] = x.split('|'); return { t: Number(a), hp: Number(b) }; }).filter((x) => Number.isFinite(x.t) && Number.isFinite(x.hp));
-            if (lb.length < 2 && r.mode === 1) lb = taikoLife(p.events, Number(p.diff && p.diff.hp != null ? p.diff.hp : map.hp) || 5);
+            if (lb.length < 2 && r.mode === 1) lb = taikoLife(p.events, Number(p.diff && p.diff.hp != null ? p.diff.hp : map.hp) || 5, p.swells || []);
             else if (lb.length < 2) {
                 const q = r.mode === 3 ? p.events.map((e) => ({ t: e.judgedAt, q: { MAX: 1, 300: 1, 200: 0.6, 100: 0.3, 50: 0, MISS: -1 }[e.judge] }))
                     : r.mode === 1 ? p.events.map((e) => ({ t: e.jt, q: { 300: 1, 100: 0.5, MISS: -1 }[e.result] }))
@@ -1645,7 +1651,7 @@
             if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
             Promise.all([loadHud(), Promise.race([boardP, new Promise((r) => setTimeout(r, 3000))])]).then(() => {
                 if (view.hud !== 'custom' || session !== mySession || session.cmp) return;
-                window.replayHud.start({ prep, map, clock, session, bm, audioUrl, stage: $('rp-stage'), live: (t) => liveScore(t), board: () => board });
+                window.replayHud.start({ prep, map, clock, session, bm, audioUrl, stage: $('rp-stage'), live: (t) => liveScore(t), board: () => board, hp: (t) => { try { return hpAt(t); } catch { return 1; } } }); // (hpAt is set further down this function)
             }).catch((err) => console.warn('replay hud', err));
         }
         startOwnHud();
@@ -3513,7 +3519,7 @@
                 try {
                     await loadHud();
                     await Promise.race([boardP, new Promise((r) => setTimeout(r, 3000))]);
-                    hv = window.replayHud.video({ prep, map, session, bm, audioUrl, w: W, h: H, live: (t) => liveScore(t), board: () => board, pp: (t) => ppAt(t) });
+                    hv = window.replayHud.video({ prep, map, session, bm, audioUrl, w: W, h: H, live: (t) => liveScore(t), board: () => board, pp: (t) => ppAt(t), hp: (t) => hpAt(t) });
                 } catch (err) { console.warn('replay hud video', err); hv = null; }
             }
             const vview = { ...view, hud: hv ? 'custom' : wantHud === 'custom' ? 'game' : wantHud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Number.isFinite(Number(view.bgDim)) ? Number(view.bgDim) : 0.75 }; // the visitor's own dim (it was held at 85% or more)
