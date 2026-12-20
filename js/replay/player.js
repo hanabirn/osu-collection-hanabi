@@ -919,6 +919,9 @@
                             <div class="rp-opt rp-opt-sync" id="rp-render-sync"></div>
                             <label class="rp-opt">${L('音樂音量')} <output id="rp-music-val">${Math.round(prefs.music * 100)}%</output><input type="range" id="rp-music" min="0" max="1" step="0.01" value="${prefs.music}"></label>
                             <label class="rp-opt">${L('音效音量')} <output id="rp-fx-val">${Math.round(prefs.fx * 100)}%</output><input type="range" id="rp-fx" min="0" max="1" step="0.01" value="${prefs.fx}"></label>
+                            <div class="rp-opt rp-opt-offset"><div class="rp-offset-head"><label for="rp-offset">${L('音樂偏移（offset）')}</label><output id="rp-offset-val"></output><button type="button" class="rp-offset-reset" id="rp-offset-reset">${L('歸零')}</button></div>
+                                <input type="range" id="rp-offset" min="-300" max="300" step="1" value="${Number(prefs.audioOffset) || 0}">
+                                <small class="rp-opt-hint">${L('音樂比畫面早就往右拉，比畫面晚就往左拉；方向鍵一次 1 ms')}</small></div>
                             <div class="rp-opt rp-opt-cmp">${L('比較時的打擊音效')}
                                 <span class="rp-seg" id="rp-cmp-sound" role="radiogroup">${[['a', L('左邊玩家')], ['b', L('右邊玩家')], ['both', L('兩邊')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(prefs.cmpSound || 'a') === v}">${lab}</button>`).join('')}</span>
                                 <small class="rp-opt-hint">${L('兩邊：左耳是左邊玩家，右耳是右邊玩家')}</small></div>
@@ -1055,6 +1058,12 @@
             for (const x of $('rp-cmp-sound').children) x.setAttribute('aria-checked', String(x === b));
         });
         volSlider('rp-cursor', 'cursorScale', 'rp-cursor-val');
+        {
+            const off = $('rp-offset'), out = $('rp-offset-val');
+            const show = () => { const v = Number(prefs.audioOffset) || 0; out.textContent = `${v > 0 ? '+' : ''}${v} ms`; off.value = v; };
+            const setOff = (v) => { const t = clock.now(); prefs.audioOffset = Math.round(v); savePrefs(); show(); clock.seekTo(t); };
+            if (off) { show(); off.addEventListener('input', (e) => setOff(Number(e.target.value))); $('rp-offset-reset').addEventListener('click', () => setOff(0)); }
+        }
         volSlider('rp-error', 'meterScale', 'rp-error-val'); // (meterScale: 100% is stable's own size; the old errorScale was relative to a smaller bar)
         $('rp-rate').addEventListener('change', (e) => { userRate = Number(e.target.value) || 1; applyRate(); });
         $('rp-fs').addEventListener('click', () => {
@@ -1119,11 +1128,16 @@
         /* The player's clock: the music's own time, and once the music has ended,
            a silent stretch that keeps counting (at the same speed) to the end of
            the timeline. Play / pause / seek work the same in both. */
+        /* music offset (owner 2026-12-20, dragged in the settings): positive = the music comes later than
+           the picture and the hit sounds. The game's time is the music's time plus it */
+        const audioOffset = () => Math.max(-300, Math.min(300, Number(prefs.audioOffset) || 0));
         const clock = {
             tail: null, // { base, start, running } past the music's end
             head: null, // { base, start, running } in the silence before the music (time < 0)
             musicEnd: () => (audio.duration || 0) * 1000,
-            now() {
+            now() { return this.rawNow() + audioOffset(); },
+            seekTo(ms) { this.rawSeek(ms - audioOffset()); },
+            rawNow() {
                 const hd = this.head;
                 if (hd) {
                     const t = hd.base + (hd.running ? (performance.now() - hd.start) * (audio.playbackRate || 1) : 0);
@@ -1141,7 +1155,7 @@
                 return t;
             },
             running() { return this.head ? this.head.running : this.tail ? this.tail.running : !audio.paused; },
-            seekTo(ms) {
+            rawSeek(ms) {
                 ms = Math.max(START, Math.min(endMs(), ms));
                 const d = this.musicEnd();
                 const wasRunning = this.running();
@@ -1179,13 +1193,13 @@
             toggle() {
                 const hd = this.head;
                 if (hd) {
-                    if (hd.running) { hd.base = this.now(); if (this.head) { hd.running = false; setPlayIcon(false); } else audio.pause(); }
+                    if (hd.running) { hd.base = this.rawNow(); if (this.head) { hd.running = false; setPlayIcon(false); } else audio.pause(); }
                     else { hd.start = performance.now(); hd.running = true; setPlayIcon(true); }
                     return;
                 }
                 const tl = this.tail;
                 if (tl) {
-                    if (tl.running) { tl.base = this.now(); tl.running = false; setPlayIcon(false); }
+                    if (tl.running) { tl.base = this.rawNow(); tl.running = false; setPlayIcon(false); }
                     else if (this.now() >= endMs() - 1) this.restart();
                     else { tl.start = performance.now(); tl.running = true; setPlayIcon(true); }
                     return;
@@ -3423,7 +3437,8 @@
                 src.connect(g); g.connect(master);
                 // the song starts where the video's time reaches 0 (before that: silence);
                 // the offset is in the buffer's own seconds (a stretched buffer is 1/rate as long)
-                src.start(Math.max(0, -t0 / 1000 / rate), Math.max(0, t0 / 1000) / (stretched ? rate : 1));
+                const tm = t0 - (Math.max(-300, Math.min(300, Number(prefs.audioOffset) || 0))); // the music offset, as in the player
+                src.start(Math.max(0, -tm / 1000 / rate), Math.max(0, tm / 1000) / (stretched ? rate : 1));
                 // the music fades out under the ranking screen
                 g.gain.setValueAtTime(g.gain.value, playSecs);
                 g.gain.linearRampToValueAtTime(0, total);
