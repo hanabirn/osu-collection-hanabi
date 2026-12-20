@@ -896,47 +896,69 @@
                         <select id="rp-rate">${RATES.map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r}×</option>`).join('')}</select>
                     </label>
                     ${M.scroll ? `<label class="rp-ctl rp-scroll" title="${L('捲動速度（Ctrl + ＋／－）')}"><span class="rp-ctl-name">${L('捲動')}</span><span class="rp-scroll-wrap"><output id="rp-scroll-val">${Number(prefs.scroll).toFixed(1)}</output><input type="range" id="rp-speed" min="1" max="40" step="0.1" value="${prefs.scroll}" aria-label="${L('捲動速度')}"></span></label>` : ''}
-                    <label class="rp-ctl" title="${L('背景暗度')}"><span class="rp-ctl-name">${L('背景')}</span><input type="range" id="rp-dim" min="0" max="1" step="0.01" value="${prefs.dim}" aria-label="${L('背景暗度')}"></label>
-                    <label class="rp-ctl" title="${L('背景模糊')}"><span class="rp-ctl-name">${L('模糊')}</span><input type="range" id="rp-blur" min="0" max="1" step="0.05" value="${Number(prefs.bgBlur) || 0}" aria-label="${L('背景模糊')}"></label>
                     <button type="button" class="rp-icon" id="rp-fs" aria-label="${L('全螢幕')}" title="${L('全螢幕')}">⛶</button>
                     <span class="rp-seg rp-viewpick rp-viewbar" id="rp-viewbar" role="radiogroup" aria-label="${L('畫面')}">${[['game', L('遊戲')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
                     <span class="rp-spacer"></span>
                     <details class="rp-menu">
                         <summary class="rp-btn" title="${L('皮膚・設定')}">⚙<span class="rp-btn-text"> ${L('皮膚・設定')}</span></summary>
                         <div class="rp-menu-panel">
-                            <button type="button" class="rp-menu-close" aria-label="${L('關閉')}" onclick="this.closest('details').open = false">✕</button>
-                            <div class="rp-opt rp-opt-hud">${L('畫面')}
-                                <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
-                                <small class="rp-opt-hint">${L('遊戲畫面和遊戲裡看重播一樣；自訂顯示歌曲、玩家、判定數和 PP，版面可以自己排')}</small></div>
-                            <div class="rp-opt">${L('皮膚')} <span class="rp-skin-name" id="rp-skin-name">${esc(savedSkins[replay.mode] ? savedSkins[replay.mode].name : L('預設'))}</span>
-                                <span class="rp-skin-btns">
-                                    <label class="rp-btn">${L('上傳皮膚（.osk / .zip）')}<input type="file" accept=".osk,.zip" hidden id="rp-skin-file"></label>
-                                    <button type="button" class="rp-btn" id="rp-skin-reset">${L('恢復預設')}</button>
-                                </span>
-                                <select class="rp-skin-pick" id="rp-skin-pick" aria-label="${L('從「我的皮膚」選')}" hidden><option value="">${L('從「我的皮膚」選')}</option></select>
-                                <select class="rp-skin-pick" id="rp-skin-osu" aria-label="${L('從 osu! 的 Skins 資料夾選')}" hidden><option value="">${L('從 osu! 的 Skins 資料夾選')}</option></select>
-                                <small class="rp-skin-note">${L('上傳的皮膚也會收進「我的皮膚」')}</small></div>
-                            <div class="rp-opt rp-opt-sync" id="rp-render-sync"></div>
-                            <label class="rp-opt">${L('音樂音量')} <output id="rp-music-val">${Math.round(prefs.music * 100)}%</output><input type="range" id="rp-music" min="0" max="1" step="0.01" value="${prefs.music}"></label>
-                            <label class="rp-opt">${L('音效音量')} <output id="rp-fx-val">${Math.round(prefs.fx * 100)}%</output><input type="range" id="rp-fx" min="0" max="1" step="0.01" value="${prefs.fx}"></label>
-                            <div class="rp-opt rp-opt-offset"><div class="rp-offset-head"><label for="rp-offset">${L('音樂偏移（offset）')}</label><output id="rp-offset-val"></output><button type="button" class="rp-offset-reset" id="rp-offset-reset">${L('歸零')}</button></div>
-                                <input type="range" id="rp-offset" min="-300" max="300" step="1" value="${Number(prefs.audioOffset) || 0}">
-                                <small class="rp-opt-hint">${L('音樂比畫面早就往右拉，比畫面晚就往左拉；方向鍵一次 1 ms')}</small></div>
-                            <div class="rp-opt rp-opt-cmp">${L('比較時的打擊音效')}
-                                <span class="rp-seg" id="rp-cmp-sound" role="radiogroup">${[['a', L('左邊玩家')], ['b', L('右邊玩家')], ['both', L('兩邊')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(prefs.cmpSound || 'a') === v}">${lab}</button>`).join('')}</span>
-                                <small class="rp-opt-hint">${L('兩邊：左耳是左邊玩家，右耳是右邊玩家')}</small></div>
-                            ${replay.mode === 0 ? `<label class="rp-opt">${L('游標大小')} <output id="rp-cursor-val">${Math.round(prefs.cursorScale * 100)}%</output><input type="range" id="rp-cursor" min="0.5" max="2" step="0.05" value="${prefs.cursorScale}"></label>` : ''}
-                            ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.meterScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.meterScale}"></label>` : ''}
-                            ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
-                            ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('背景跟著游標（catch 是接水果的人）微微移動')}"><input type="checkbox" id="rp-parallax"${prefs.parallax ? ' checked' : ''}> ${L('背景視差')}</label>` : ''}
-                            ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
-                            <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
-                            ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('音符用皮膚的顏色，不用譜面自己的（osu! 的「忽略所有譜面皮膚」）')}"><input type="checkbox" id="rp-ignoremap"${prefs.ignoreMapSkin ? ' checked' : ''}> ${L('忽略譜面皮膚')}</label>` : ''}
-                            ${replay.mode !== 1 ? `<label class="rp-opt rp-opt-check" title="${L('連擊到 30、60、100… 時從旁邊跳出皮膚的圖（osu! 預設關閉）')}"><input type="checkbox" id="rp-burst"${prefs.comboBurst ? ' checked' : ''}> ${L('連擊爆發圖')}</label>` : ''}
-                            <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
-                                <tbody>${JUDGES.map((j) => `<tr><th style="color:${R.JUDGE_COLOR[j]}">${jl(j)}</th><td>${prep.counts[j]}</td><td>${record[j]}</td></tr>`).join('')}</tbody>
-                                <tfoot><tr><th>${L('準確率')}</th><td>${(accOf({ ...prep.counts, v2: record.v2 }) * 100).toFixed(2)}%</td><td>${(accOf(record) * 100).toFixed(2)}%</td></tr></tfoot></table>
-                            <p class="rp-note">${L('「本站判定」是播放器依按鍵時間自己算的，和遊戲可能有些微差距；畫面上的即時數字也是用它算的。')}</p>
+                            <div class="rp-menu-head"><b>${L('皮膚・設定')}</b><button type="button" class="rp-menu-ibtn" id="rp-help-btn" title="${L('操作說明')}" aria-label="${L('操作說明')}">?</button><button type="button" class="rp-menu-ibtn" aria-label="${L('關閉')}" onclick="this.closest('details').open = false">✕</button></div>
+                            <div class="rp-tabs" role="tablist">${[['view', L('畫面')], ['skin', L('皮膚')], ['sound', L('聲音')], ['discord', 'Discord'], ['check', L('成績核對')]].map(([k, lab]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="false">${lab}</button>`).join('')}</div>
+                            <div class="rp-tabpages">
+                            <div class="rp-tabpage" data-tab="view" role="tabpanel">
+                                <div class="rp-opt rp-opt-hud">
+                                    <span class="rp-seg" id="rp-hud-mode" role="radiogroup">${[['game', L('遊戲畫面')], ['custom', L('自訂')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${prefs.hud === v}">${lab}</button>`).join('')}</span>
+                                    <small class="rp-opt-hint">${L('遊戲畫面和遊戲裡看重播一樣；自訂顯示歌曲、玩家、判定數和 PP，版面可以自己排')}</small></div>
+                                <label class="rp-opt">${L('背景暗度')} <output id="rp-dim-val"></output><input type="range" id="rp-dim" min="0" max="1" step="0.01" value="${prefs.dim}" aria-label="${L('背景暗度')}"></label>
+                                <label class="rp-opt">${L('背景模糊')} <output id="rp-blur-val"></output><input type="range" id="rp-blur" min="0" max="1" step="0.05" value="${Number(prefs.bgBlur) || 0}" aria-label="${L('背景模糊')}"></label>
+                                <div class="rp-checks">
+                                ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-border"${prefs.border !== false ? ' checked' : ''}> ${L('遊戲區邊框')}</label>` : ''}
+                                ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('背景跟著游標（catch 是接水果的人）微微移動')}"><input type="checkbox" id="rp-parallax"${prefs.parallax ? ' checked' : ''}> ${L('背景視差')}</label>` : ''}
+                                ${video ? `<label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-bgvideo"${prefs.bgVideo !== false ? ' checked' : ''}> ${L('背景影片')}</label>` : ''}
+                                <label class="rp-opt rp-opt-check"><input type="checkbox" id="rp-board"${prefs.board !== false ? ' checked' : ''}> ${L('左側排行榜')}</label>
+                                ${replay.mode !== 1 ? `<label class="rp-opt rp-opt-check" title="${L('連擊到 30、60、100… 時從旁邊跳出皮膚的圖（osu! 預設關閉）')}"><input type="checkbox" id="rp-burst"${prefs.comboBurst ? ' checked' : ''}> ${L('連擊爆發圖')}</label>` : ''}
+                                </div>
+                                ${replay.mode === 0 ? `<label class="rp-opt">${L('游標大小')} <output id="rp-cursor-val">${Math.round(prefs.cursorScale * 100)}%</output><input type="range" id="rp-cursor" min="0.5" max="2" step="0.05" value="${prefs.cursorScale}"></label>` : ''}
+                                ${M.ur ? `<label class="rp-opt">${L('誤差條大小')} <output id="rp-error-val">${Math.round(prefs.meterScale * 100)}%</output><input type="range" id="rp-error" min="0.5" max="2.5" step="0.05" value="${prefs.meterScale}"></label>` : ''}
+                            </div>
+                            <div class="rp-tabpage" data-tab="skin" role="tabpanel">
+                                <div class="rp-opt"><span class="rp-skin-name" id="rp-skin-name">${esc(savedSkins[replay.mode] ? savedSkins[replay.mode].name : L('預設'))}</span>
+                                    <span class="rp-skin-btns">
+                                        <label class="rp-btn">${L('上傳皮膚（.osk / .zip）')}<input type="file" accept=".osk,.zip" hidden id="rp-skin-file"></label>
+                                        <button type="button" class="rp-btn" id="rp-skin-reset">${L('恢復預設')}</button>
+                                    </span>
+                                    <select class="rp-skin-pick" id="rp-skin-pick" aria-label="${L('從「我的皮膚」選')}" hidden><option value="">${L('從「我的皮膚」選')}</option></select>
+                                    <select class="rp-skin-pick" id="rp-skin-osu" aria-label="${L('從 osu! 的 Skins 資料夾選')}" hidden><option value="">${L('從 osu! 的 Skins 資料夾選')}</option></select>
+                                    <small class="rp-skin-note">${L('上傳的皮膚也會收進「我的皮膚」')}</small></div>
+                                ${replay.mode === 0 || replay.mode === 2 ? `<label class="rp-opt rp-opt-check" title="${L('音符用皮膚的顏色，不用譜面自己的（osu! 的「忽略所有譜面皮膚」）')}"><input type="checkbox" id="rp-ignoremap"${prefs.ignoreMapSkin ? ' checked' : ''}> ${L('忽略譜面皮膚')}</label>` : ''}
+                            </div>
+                            <div class="rp-tabpage" data-tab="sound" role="tabpanel">
+                                <label class="rp-opt">${L('音樂音量')} <output id="rp-music-val">${Math.round(prefs.music * 100)}%</output><input type="range" id="rp-music" min="0" max="1" step="0.01" value="${prefs.music}"></label>
+                                <label class="rp-opt">${L('音效音量')} <output id="rp-fx-val">${Math.round(prefs.fx * 100)}%</output><input type="range" id="rp-fx" min="0" max="1" step="0.01" value="${prefs.fx}"></label>
+                                <div class="rp-opt rp-opt-offset"><div class="rp-offset-head"><label for="rp-offset">${L('音樂偏移（offset）')}</label><output id="rp-offset-val"></output><button type="button" class="rp-offset-reset" id="rp-offset-reset">${L('歸零')}</button></div>
+                                    <input type="range" id="rp-offset" min="-300" max="300" step="1" value="${Number(prefs.audioOffset) || 0}">
+                                    <small class="rp-opt-hint">${L('音樂比畫面早就往右拉，比畫面晚就往左拉；方向鍵一次 1 ms')}</small></div>
+                                <div class="rp-opt rp-opt-cmp">${L('比較時的打擊音效')}
+                                    <span class="rp-seg" id="rp-cmp-sound" role="radiogroup">${[['a', L('左邊玩家')], ['b', L('右邊玩家')], ['both', L('兩邊')]].map(([v, lab]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${(prefs.cmpSound || 'a') === v}">${lab}</button>`).join('')}</span>
+                                    <small class="rp-opt-hint">${L('兩邊：左耳是左邊玩家，右耳是右邊玩家')}</small></div>
+                            </div>
+                            <div class="rp-tabpage" data-tab="discord" role="tabpanel">
+                                <div class="rp-opt rp-opt-sync" id="rp-render-sync"></div>
+                            </div>
+                            <div class="rp-tabpage" data-tab="check" role="tabpanel">
+                                <table class="rp-counts"><thead><tr><th></th><th>${L('本站判定')}</th><th>${L('重播紀錄')}</th></tr></thead>
+                                    <tbody>${JUDGES.map((j) => `<tr><th style="color:${R.JUDGE_COLOR[j]}">${jl(j)}</th><td>${prep.counts[j]}</td><td>${record[j]}</td></tr>`).join('')}</tbody>
+                                    <tfoot><tr><th>${L('準確率')}</th><td>${(accOf({ ...prep.counts, v2: record.v2 }) * 100).toFixed(2)}%</td><td>${(accOf(record) * 100).toFixed(2)}%</td></tr></tfoot></table>
+                                <p class="rp-note">${L('「本站判定」是播放器依按鍵時間自己算的，和遊戲可能有些微差距；畫面上的即時數字也是用它算的。')}</p>
+                            </div>
+                            </div>
+                            <div class="rp-help" id="rp-help" hidden><b>${L('操作說明')}</b><dl>
+                                <dt><kbd>Space</kbd></dt><dd>${L('播放／暫停')}</dd>
+                                <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>${L('倒退／快轉 5 秒')}</dd>
+                                ${replay.mode === 3 ? `<dt><kbd>Ctrl</kbd> <kbd>+</kbd> <kbd>−</kbd></dt><dd>${L('調整下落速度')}</dd>` : ''}
+                                <dt><kbd>Esc</kbd></dt><dd>${L('關閉重播')}</dd>
+                                <dt><kbd>⟷</kbd></dt><dd>${L('拖曳下方時間軸可以跳到任何地方；滑鼠不動時控制列會自動藏起來')}</dd></dl>
+                                <button type="button" class="rp-btn" id="rp-help-back">${L('返回設定')}</button></div>
                         </div>
                     </details>
                     <button type="button" class="rp-btn" id="rp-share-btn" title="${L('分享連結')}">🔗<span class="rp-btn-text"> ${L('分享')}</span></button>
@@ -1058,6 +1080,17 @@
             for (const x of $('rp-cmp-sound').children) x.setAttribute('aria-checked', String(x === b));
         });
         volSlider('rp-cursor', 'cursorScale', 'rp-cursor-val');
+        { // the settings panel's tabs (owner picked layout A, 2026-12-20); the last tab is remembered
+            const tabs = [...document.querySelectorAll('.rp-tabs [data-tab]')], pages = [...document.querySelectorAll('.rp-tabpage')];
+            const show = (k) => { if (!tabs.some((b) => b.dataset.tab === k)) k = 'view'; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === k))); pages.forEach((pg) => { pg.hidden = pg.dataset.tab !== k; }); };
+            tabs.forEach((b) => b.addEventListener('click', () => { show(b.dataset.tab); prefs.setTab = b.dataset.tab; savePrefs(); }));
+            show(prefs.setTab || 'view');
+            const help = $('rp-help');
+            $('rp-help-btn').addEventListener('click', () => { help.hidden = !help.hidden; });
+            $('rp-help-back').addEventListener('click', () => { help.hidden = true; });
+            const pct = (id) => { const el = $(id), o = $(`${id}-val`); if (!el || !o) return; const up = () => { o.textContent = `${Math.round(Number(el.value) * 100)}%`; }; up(); el.addEventListener('input', up); };
+            pct('rp-dim'); pct('rp-blur');
+        }
         {
             const off = $('rp-offset'), out = $('rp-offset-val');
             const show = () => { const v = Number(prefs.audioOffset) || 0; out.textContent = `${v > 0 ? '+' : ''}${v} ms`; off.value = v; };
