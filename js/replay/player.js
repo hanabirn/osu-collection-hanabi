@@ -3061,7 +3061,7 @@
         };
         // the pp as the replay goes: worked out on the server in one pass
         let lastPp = null;
-        const ppAt = ppLookup(replay, prep, bm.beatmap_id, (v) => { if ($('rp-start-pp')) $('rp-start-pp').textContent = Math.round(v).toLocaleString(); });
+        const ppAt = ppLookup(replay, prep, bm.beatmap_id, (v) => { if ($('rp-start-pp')) $('rp-start-pp').textContent = v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
         hudA.pp = ppAt; // the game view's pp under the accuracy
         let lastShown = '';
         session.cmp = null;

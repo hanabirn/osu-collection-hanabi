@@ -172,7 +172,7 @@
             ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 8;
             ctx.fillStyle = '#ffd166';
             ctx.font = '800 54px system-ui, sans-serif';
-            const num = Math.round(data.pp).toLocaleString();
+            const num = data.pp.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const nw = ctx.measureText(num).width;
             ctx.font = '700 26px system-ui, sans-serif';
             const uw = ctx.measureText(' pp').width;

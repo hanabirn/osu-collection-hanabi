@@ -713,10 +713,11 @@ function detailedScoreEmbed(score, user, apiMode, ex, { tries, heading, rankedDa
 
     const p1 = (v) => Number(v).toFixed(1);
     let ppPart;
-    if (!passed) ppPart = ppFc != null ? `FC ${p1(ppFc)}pp` : t('not_passed');
+    const p2 = (v) => Number(v).toFixed(2); // a score's pp to 2 decimals, like osu! / Bathbot (owner 2026-12-20)
+    if (!passed) ppPart = ppFc != null ? `FC ${p2(ppFc)}pp` : t('not_passed');
     else if (pp == null) ppPart = '—';
-    else if (ppFc != null && ppFc > pp && p1(ppFc) !== p1(pp)) ppPart = `**${p1(pp)}** / FC ${p1(ppFc)}pp`;
-    else ppPart = `**${p1(pp)}pp**`;
+    else if (ppFc != null && ppFc > pp && p2(ppFc) !== p2(pp)) ppPart = `**${p2(pp)}** / FC ${p2(ppFc)}pp`;
+    else ppPart = `**${p2(pp)}pp**`;
 
     // each judgement as its coloured badge with the count beside it (misses too)
     const hits = (() => {
