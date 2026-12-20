@@ -907,6 +907,10 @@
     .tkb .lab { width: 2.2cqw; height: 2.2cqw; display: grid; place-items: center; border-radius: .3cqw; font-size: 1.1cqw; font-weight: 800; background: rgba(255,255,255,.85); color: #14101c; transition: background .06s; } .tkb .lab.down { background: var(--kc); }
     .tkb .bp { min-width: 6.4cqw; font-size: 1.6cqw; font-weight: 600; color: var(--kc); } .tkb .bp small { font-size: 1cqw; }
     .tkc .row3 { display: flex; align-items: center; gap: .6cqw; height: 2.2cqw; font-size: 1.1cqw; } .tkc .sqs { display: flex; gap: .35cqw; } .tkc .sqs i { width: 1.6cqw; height: 1.6cqw; border-radius: .25cqw; background: rgba(255,255,255,.08); }
+    .aslots { display: grid; gap: .35cqw; min-width: 13cqw; } .aslots > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2cqw; }
+    .aslots b { font-weight: 700; font-size: 1.15cqw; } .aslots .as-now b { font-size: 1.7cqw; } .aslots .as-max b { color: #86efac; } .aslots .as-min b { color: #fca5a5; }
+    .klane { display: flex; gap: .4cqw; } .klane .kl { min-width: 2.6cqw; padding: .45cqw .5cqw; border-radius: .35cqw; background: rgba(0,0,0,.45); border: .12cqw solid rgba(255,255,255,.18); display: grid; justify-items: center; gap: .1cqw; transition: background .06s; }
+    .klane .kl b { font-size: 1.05cqw; font-weight: 700; } .klane .kl small { font-size: .7cqw; opacity: .7; } .klane .kl.down { background: var(--kc); color: #111; border-color: var(--kc); }
     .tkc .sqs i.on { background: rgba(255,255,255,.35); } .tkc .n3 { min-width: 1.6cqw; text-align: right; font-weight: 700; } .tkc .bar3 { width: .25cqw; height: 1.7cqw; background: rgba(255,255,255,.7); border-radius: .1cqw; }
     .tracc { width: 19cqw; padding: .7cqw 1cqw .6cqw; } .tracc .rk2 { text-align: center; font-size: 2.2cqw; font-weight: 600; line-height: 1.2; }
     .tracc .bar4 { position: relative; display: flex; height: .45cqw; margin-top: .4cqw; } .tracc .bar4 span { height: 100%; transition: flex-grow .3s; } .tracc .dl { position: absolute; top: .45cqw; height: .7cqw; transition: left .2s, width .2s; }
@@ -1086,6 +1090,21 @@
                 w2.getAnimations().forEach((a) => a.cancel()); w2.animate([{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: .35 }], { duration: 900, fill: 'forwards' }); };
         },
     };
+    /* Ez2Lazer-like accuracy slots (owner 2026-12-20): now, the most still possible (every object left at its best)
+       and the least (every object left missed), from the counted judgements so far */
+    const accN = Math.max(1, counted.length);
+    TB.acc.slots = (el) => {
+        el.classList.add('card'); el.style.cssText += ';padding:.5cqw .9cqw';
+        el.innerHTML = `<div class="aslots">${[['now', L('目前')], ['max', L('最高可能')], ['min', L('最低可能')]].map(([k, l]) => `<div class="as-${k}"><span class="lbl">${l}</span><b class="tn"></b></div>`).join('')}</div>`;
+        const now = el.querySelector('.as-now b'), mx = el.querySelector('.as-max b'), mn = el.querySelector('.as-min b');
+        let shown = [100, 100, 0];
+        return (S) => {
+            const k = bsearch(counted, S.t, 'jt'); const a = S.acc / 100;
+            const want = [S.acc, ((a * k + (accN - k)) / accN) * 100, ((a * k) / accN) * 100];
+            shown = shown.map((v, i) => ease(v, want[i], S.dt, 110, S.jumped));
+            now.textContent = `${shown[0].toFixed(2)}%`; mx.textContent = `${shown[1].toFixed(2)}%`; mn.textContent = `${shown[2].toFixed(2)}%`;
+        };
+    };
     TB.keys = {
         bpm: (el) => {
             el.innerHTML = `<div class="tkb">${keyNames.map((k, i) => `<div class="row3" style="--kc:${keyCol[i]}"><div class="trail2" data-k="${k}"></div><div class="n2 tn">0</div><div class="lab">${k.replace(/^K/, '').replace(/^M/, 'M')}</div><div class="bp tn"><span>0</span><small>bpm</small></div></div>`).join('')}</div>`;
@@ -1093,6 +1112,11 @@
             const WIN = 1400;
             return (S) => { for (const r of rows) { r.n.textContent = S.keyCount[r.k]; r.lab.classList.toggle('down', !!S.down[r.k]); r.bp.textContent = keyBpm(r.k, S.t);
                 r.trail.innerHTML = held[r.k].filter((h) => h.e > S.t - WIN && h.s <= S.t).map((h) => { const a = ((S.t - Math.min(h.e, S.t)) / WIN) * 100, b = ((S.t - h.s) / WIN) * 100; return `<i style="right:${a}%;width:${Math.max(4, b - a)}%"></i>`; }).join(''); } };
+        },
+        lane: (el) => {
+            el.innerHTML = `<div class="klane">${keyNames.map((k, i) => `<div class="kl" style="--kc:${keyCol[i]}"><b class="tn">0</b><small>${k.replace(/^K/, '')}</small></div>`).join('')}</div>`;
+            const boxes = keyNames.map((k, i) => { const d = el.querySelectorAll('.kl')[i]; return { k, d, n: d.querySelector('b') }; });
+            return (S) => { for (const b of boxes) { b.n.textContent = S.keyCount[b.k]; b.d.classList.toggle('down', !!S.down[b.k]); } };
         },
         count: (el) => {
             el.innerHTML = `<div class="tkc">${keyNames.map((k) => `<div class="row3"><div class="sqs">${'<i></i>'.repeat(4)}</div><span class="n3 tn">0</span><i class="bar3"></i><span>${k}</span></div>`).join('')}</div>`;
@@ -1409,6 +1433,26 @@
             ln.textContent = lnAll ? `${((lnOk / lnAll) * 100).toFixed(1)}%` : '—'; };
     };
 
+    /* mania: each column's hits as thin lines at their timing (Ez2Lazer's hit timing columns, owner 2026-12-20): early
+       above the middle line, late below, coloured by judgement, fading over 3 s */
+    const mHitsCol = MODE === 3 ? (prep.events || prep.notes).filter((e) => e.judge && e.judge !== 'MISS' && e.hitAt != null)
+        .map((e) => ({ t: e.judgedAt ?? e.hitAt, col: e.col, off: e.hitAt - e.time, j: e.judge })).sort((a, b) => a.t - b.t) : [];
+    B.mtime = (el) => {
+        const C = MODE === 3 ? (prep.keys || prep.cols.length) : 4;
+        el.classList.add('card'); el.style.cssText += ';padding:.45cqw .6cqw';
+        el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:1cqw"><span class="lbl">${L('每軌判定時間線')}</span><span class="lbl">${L('上早 · 下晚')}</span></div><canvas style="width:100%;min-width:${Math.max(10, C * 2.2)}cqw;height:7cqw;display:block;margin-top:.3cqw"></canvas>`;
+        const cv = el.querySelector('canvas'); const span = w[50] || 120; const FADE = 3000;
+        return (S) => { const [x, W, H] = fitCanvas(cv);
+            const cw = W / C;
+            for (let c = 0; c < C; c++) { x.fillStyle = c % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)'; x.fillRect(c * cw + 1, 0, cw - 2, H); }
+            x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, H / 2 - .5, W, 1);
+            const hi = bsearch(mHitsCol, S.t, 't');
+            for (let k = hi - 1; k >= 0; k--) { const h = mHitsCol[k]; const age = S.t - h.t; if (age > FADE) break; if (h.col == null || h.col >= C) continue;
+                const y = H / 2 + Math.max(-1, Math.min(1, h.off / span)) * (H / 2 - 1);
+                x.globalAlpha = Math.max(0, 1 - age / FADE); x.fillStyle = JCOL(h.j) || '#fff'; x.fillRect(h.col * cw + cw * .12, y - 1, cw * .76, 2); }
+            x.globalAlpha = 1; };
+    };
+
     // taiko: don (red) and kat (blue) accuracy, and drumroll / swell hits
     const tHits = MODE === 1 ? (prep.hits || prep.events).filter((e) => e.result).map((e) => ({ t: e.jt ?? e.time, kat: !!e.kat, r: e.result })).sort((a, b) => a.t - b.t) : [];
     const rollHits = MODE === 1 ? [...(prep.rolls || []), ...(prep.swells || [])].flatMap((r) => r.hits || []).sort((a, b) => a - b) : [];
@@ -1478,6 +1522,7 @@
         { id: 'cursor', name: L('游標速度與距離'), cat: 'stats', modes: [0, 2], styles: [['chart', L('數字＋折線')], ['num', L('只有數字')]] },
         { id: 'info', name: L('日期、Mod、倍率'), cat: 'player', styles: [['card', L('卡片')], ['line', L('一行文字')]] },
         { id: 'mcols', name: L('每軌判定與 LN'), cat: 'stats', modes: [3], styles: [['bars', L('每軌色條')]] },
+        { id: 'mtime', name: L('每軌判定時間線'), cat: 'stats', modes: [3], styles: [['lines', L('細線')]] },
         { id: 'tkat', name: L('咚/咔準確率與連打'), cat: 'stats', modes: [1], styles: [['card', L('卡片')]] },
         { id: 'cfruit', name: L('水果接取率'), cat: 'stats', modes: [2], styles: [['bars', L('長條')], ['rings', L('圓圈')]] },
     ];
@@ -1489,7 +1534,7 @@
     PARTS.find((p) => p.id === 'text').styles = [['card', L('卡片')], ['plain', L('純文字')], ['outline', L('描邊字')], ['neon', L('霓虹燈')], ['banner', L('橫幅')]];
     delete PRESETS['直播風'].on.mile; PRESETS['比賽風'].on.fc = 'tag';
     Object.assign(POS, { spec: { cx: 50, b: 6 }, vinyl: { l: 1.2, b: 14 }, brk: { cx: 50, t: 40 }, prog: { cx: 50, b: .6 }, cgraph: { r: 1.2, t: 60 }, scatter: { r: 1.2, t: 50 }, minifield: { r: 1.2, b: 14 },
-        sect: { r: 1.2, t: 40 }, next: { r: 1.2, t: 28 }, slider: { l: 1.2, t: 60 }, cursor: { l: 1.2, t: 70 }, info: { l: 1.2, t: 12 }, mcols: { r: 1.2, t: 48 }, tkat: { r: 1.2, t: 48 }, cfruit: { r: 1.2, t: 48 } });
+        sect: { r: 1.2, t: 40 }, next: { r: 1.2, t: 28 }, slider: { l: 1.2, t: 60 }, cursor: { l: 1.2, t: 70 }, info: { l: 1.2, t: 12 }, mcols: { r: 1.2, t: 48 }, mtime: { r: 1.2, t: 30 }, tkat: { r: 1.2, t: 48 }, cfruit: { r: 1.2, t: 48 } });
     // every tosu-like style goes through the part's own builder name
     for (const id of Object.keys(TB)) { const own = B[id]; B[id] = (el, st, it) => (TB[id][st] ? TB[id][st](el, st, it) : own(el, st, it)); }
     // the moments that are usually empty get a still picture in the editor's thumbnails
@@ -1503,11 +1548,11 @@
         fx(); return () => {};
     }; }
     PARTS.find((p) => p.id === 'player').styles.push(['banner', L('背景橫幅卡')], ['stats', L('彩色數據卡')]);
-    PARTS.find((p) => p.id === 'acc').styles.push(['bar', L('評級＋判定比例條')], ['mono', L('等寬大字＋pp')]);
+    PARTS.find((p) => p.id === 'acc').styles.push(['bar', L('評級＋判定比例條')], ['mono', L('等寬大字＋pp')], ['slots', L('目前／最高可能／最低可能')]);
     PARTS.find((p) => p.id === 'combo').styles.push(['mono', L('等寬「現在/最大」')]);
     PARTS.find((p) => p.id === 'judg').styles.push(['underline', L('大數字＋色線')], ['xunit', L('數字＋x100 單位')], ['mono', L('等寬彩色＋sb')], ['list', L('數據清單')]);
     PARTS.find((p) => p.id === 'he').styles.push(['hist', L('UR 分布圖')], ['visual', L('彩虹區間＋次數')], ['stack', L('粗彩條＋三角')], ['glow', L('發光條＋UR')]);
-    PARTS.find((p) => p.id === 'keys').styles.push(['bpm', L('軌跡＋每鍵 BPM')], ['count', L('極簡計數')]);
+    PARTS.find((p) => p.id === 'keys').styles.push(['bpm', L('軌跡＋每鍵 BPM')], ['count', L('極簡計數')], ['lane', L('橫排每鍵次數')]);
     PARTS.find((p) => p.id === 'map').styles.push(['banner', L('背景橫幅＋彩色方塊')], ['labels', L('背景＋彩色底線')], ['pill', L('白色膠囊')], ['overlay', L('大背景卡')], ['strain', L('背景＋難度曲線')], ['mini', L('時間圈＋標題')]);
     PARTS.find((p) => p.id === 'pp').styles.push(['strip', L('長條＋評級＋判定')], ['box', L('白框＋長色線')], ['pill', L('主題色膠囊＋方塊')], ['bgpill', L('背景膠囊')], ['graph', L('pp 折線圖')]);
     PARTS.find((p) => p.id === 'el').styles.push(['ms', L('字＋毫秒')]);
@@ -2335,7 +2380,7 @@
     // parts sorted into groups, so a growing list stays easy to read
     const CATS = [['score', L('分數與評級')], ['judge', L('判定與誤差')], ['map', L('譜面與進度')], ['play', L('按鍵與操作')], ['stats', L('統計圖表')], ['player', L('玩家與資訊')], ['deco', L('裝飾與文字')]];
     const CAT_OF = { score: 'score', acc: 'score', combo: 'score', pp: 'score', diff: 'score', fc: 'score', mile: 'score', next: 'score', judg: 'judge', he: 'judge', pop: 'judge', el: 'judge', acccurve: 'judge',
-        map: 'map', time: 'map', hp: 'map', prog: 'map', brk: 'map', sect: 'map', keys: 'play', tbpm: 'play', cursor: 'play', cgraph: 'stats', scatter: 'stats', minifield: 'stats', slider: 'stats', mcols: 'stats', tkat: 'stats', cfruit: 'stats',
+        map: 'map', time: 'map', hp: 'map', prog: 'map', brk: 'map', sect: 'map', keys: 'play', tbpm: 'play', cursor: 'play', cgraph: 'stats', scatter: 'stats', minifield: 'stats', slider: 'stats', mcols: 'stats', mtime: 'stats', tkat: 'stats', cfruit: 'stats',
         player: 'player', lb: 'player', info: 'player', mods: 'player', text: 'deco', spec: 'deco', vinyl: 'deco' };
     const catOf = (p) => CAT_OF[p.id] || 'deco';
     const MODE_NAME = ['std', 'taiko', 'catch', 'mania'][MODE] || 'std';
@@ -2461,7 +2506,7 @@
         diff: L('和前一名 / 第一名的分數差。'), fc: L('目前還是不是 Full Combo。'), mile: L('每 100 combo 在畫面中央出現的大數字。'), mods: L('這次用的 Mod。圖示用訪客皮膚的 selection-mod 圖（皮膚沒有就用 stable 預設圖）。這頁示範用 HD HR DT FL。'), time: L('歌曲剩下的時間。「時間＋曲線＋休息」把剩餘時間、難度曲線和休息倒數合在一起。'), text: L('訪客自己輸入的文字。可以調大小、顏色、字型、粗體 / 斜體和動態效果（下面示範各種效果）。'),
         spec: L('跟著音樂動的頻譜。'), vinyl: L('旋轉的唱片（中間是譜面封面）。'), brk: L('休息時間（break）出現的倒數。卡片樣式附整首歌的難度曲線（顏色可選）。'), prog: L('歌曲進度，並標出 miss 和 100 發生的位置。有難度曲線的樣式，曲線顏色可選。'), cgraph: L('整首歌的 combo 變化圖。'),
         scatter: L('每一下點擊時游標離圓心多遠、偏哪邊。'), minifield: L('縮小版的遊戲畫面。'), sect: L('目前這一段有多難（每秒物件數，對比整首最難的地方）。'), next: L('要升到下一個評級還需要幾個最高判定，或已經不可能。'),
-        slider: L('滑條頭、滑條點、滑條尾各自的成功率。'), cursor: L('游標（catch 是接盤）的移動速度和移動總距離。'), info: L('遊玩日期、Mod 和分數倍率。'), mcols: L('每一軌的判定比例與準確率，加上長條（LN）成功率。'),
+        slider: L('滑條頭、滑條點、滑條尾各自的成功率。'), cursor: L('游標（catch 是接盤）的移動速度和移動總距離。'), info: L('遊玩日期、Mod 和分數倍率。'), mcols: L('每一軌的判定比例與準確率，加上長條（LN）成功率。'), mtime: L('每一軌的打擊時間：中線以上是太早、以下是太晚，顏色是判定。'),
         tkat: L('咚（紅）、咔（藍）各自的準確率，以及連打和氣球打了幾下。'), cfruit: L('水果、水滴、小水滴各自接到的比例。'),
     };
     if (MODE === 2) PDESC.he = L('每接到一個就亮一格：水果藍色、水滴綠色、小水滴橘色，沒接到是紅色（跟 stable 一樣）。');
@@ -2507,7 +2552,7 @@
         'sect|gauge': L('指針平滑轉動；文字依難度變色（輕鬆 / 普通 / 密集 / 困難 / 爆發）。'), 'sect|bar': L('長條平滑伸縮並變色。'),
         'next|card': L('判定一變就更新；已經不可能時文字變紅並說原因。'), 'slider|bars': L('三條長條即時更新；99% 以上綠、95% 以上黃、更低紅。'),
         'cursor|chart': L('速度數字平滑變化；折線是最近 5 秒的速度；總距離一直增加。'), 'cursor|num': L('同上，沒有折線。'), 'info|card': L('不會動。'), 'info|line': L('不會動。'),
-        'mcols|bars': L('每一軌的色條比例即時更新；準確率依高低變色。'), 'tkat|card': L('數字即時更新。'), 'cfruit|bars': L('長條即時更新。'), 'cfruit|rings': L('圓圈即時填滿。'),
+        'mcols|bars': L('每一軌的色條比例即時更新；準確率依高低變色。'), 'mtime|lines': L('每打一下，那一軌出現一條細線，3 秒內淡掉。'), 'acc|slots': L('目前的準確率，和剩下全部打最好／全部 miss 時最後會是多少。'), 'keys|lane': L('每一鍵一格排成一排，按下時變亮、次數增加（mania 可以放在軌道下面）。'), 'tkat|card': L('數字即時更新。'), 'cfruit|bars': L('長條即時更新。'), 'cfruit|rings': L('圓圈即時填滿。'),
     };
     const MODE_TAG = { 0: 'std', 1: 'taiko', 2: 'catch', 3: 'mania' };
     // extra cards in the catalogue that show a part's settings
