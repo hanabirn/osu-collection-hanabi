@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-20',
+        items: [
+            {
+                zh: "🏆 活動計分：Mania 改用 osu!lazer 的 mania 算法（準確率 85%＋combo 15%），主要看準確率和 MAX 的比例，不再讓 combo 長但準確率低的那次勝出。已經交的 Mania 重播全部用新公式重算，每張圖自動改取你新的最高分，不用重交",
+                'zh-Hans': "🏆 活动计分：Mania 改用 osu!lazer 的 mania 算法（准确率 85%＋combo 15%），主要看准确率和 MAX 的比例，不再让 combo 长但准确率低的那次胜出。已经交的 Mania 回放全部用新公式重算，每张图自动改取你新的最高分，不用重交",
+                en: "🏆 Event scoring: Mania now uses osu!lazer’s mania scoring (85% accuracy + 15% combo), so accuracy and your share of MAX are what count, and a play with a longer combo but lower accuracy no longer wins. Every Mania replay already handed in is scored again with it, and each map takes your new best by itself; nothing to hand in again",
+                ja: "🏆 イベントの採点：Mania を osu!lazer の mania 計算式（精度 85%＋コンボ 15%）に変更。精度と MAX の割合で決まり、コンボが長くても精度の低いプレイが勝つことはなくなります。提出済みの Mania リプレイはすべて新しい式で再計算され、各譜面は新しいベストが自動で使われます。再提出は不要です",
+                ko: "🏆 이벤트 채점: Mania가 osu!lazer의 mania 계산식(정확도 85% + 콤보 15%)을 써요. 정확도와 MAX 비율로 결정되고, 콤보는 길지만 정확도가 낮은 플레이가 이기는 일은 없어요. 이미 낸 Mania 리플레이는 모두 새 식으로 다시 계산되고, 맵마다 새 최고 점수가 자동으로 쓰여요. 다시 낼 필요 없어요",
+                de: "🏆 Event-Wertung: Mania nutzt jetzt die Mania-Wertung von osu!lazer (85 % Genauigkeit + 15 % Combo), es zählen also Genauigkeit und dein Anteil an MAX, und ein Play mit längerer Combo, aber schlechterer Genauigkeit gewinnt nicht mehr. Alle eingereichten Mania-Replays werden neu gewertet, pro Map zählt automatisch dein neues Bestes; nichts neu einreichen",
+                es: "🏆 Puntuación del evento: Mania usa ahora el cálculo de mania de osu!lazer (85 % precisión + 15 % combo), así que cuentan la precisión y tu proporción de MAX, y una jugada con más combo pero menos precisión ya no gana. Todas las repeticiones de Mania ya entregadas se puntúan de nuevo y cada mapa toma tu nueva mejor por sí solo; no hace falta volver a entregar",
+                fr: "🏆 Score de l’événement : Mania utilise maintenant le calcul mania d’osu!lazer (85 % précision + 15 % combo) ; ce sont la précision et ta part de MAX qui comptent, et un play au combo plus long mais moins précis ne gagne plus. Tous les replays Mania déjà rendus sont recalculés et chaque map prend ton nouveau meilleur toute seule ; rien à rendre à nouveau",
+                ru: "🏆 Подсчёт ивента: Mania теперь считается по формуле osu!lazer (85 % точность + 15 % комбо), решают точность и доля MAX, и игра с более длинным комбо, но худшей точностью больше не побеждает. Все уже сданные реплеи Mania пересчитаны, на каждой карте автоматически берётся ваш новый лучший результат; сдавать заново не нужно",
+                pl: "🏆 Punktacja wydarzenia: Mania liczy się teraz wzorem mania z osu!lazer (85% celność + 15% combo), więc liczą się celność i twój udział MAX, a gra z dłuższym combo, ale gorszą celnością, już nie wygrywa. Wszystkie oddane powtórki Mania są przeliczane, a na każdej mapie automatycznie liczy się twój nowy najlepszy wynik; nie trzeba oddawać ponownie",
+            },
+        ],
+    },
+    {
+        date: '2026-12-20',
         kind: 'bot',
         items: [
             {

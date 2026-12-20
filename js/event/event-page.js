@@ -982,7 +982,7 @@
     }
 
     /* Worked examples: the owner's own test-round plays (stable, ScoreV2 + NF; owner asked 2026-12-11), one per
-       mode. Parts: combo part (out of 700,000), accuracy part (out of 300,000), times the mod multiplier. */
+       mode. Parts: combo part (out of 700,000; mania 150,000), accuracy part (out of 300,000; mania 850,000), times the mod multiplier. */
     function examplesBlock() {
         const X = [
             ['osu!', 'NM', 'Kakushigoto [Insane]', '', 88.21, 221826, 85604, '1.00', 307430, 294163,
@@ -991,16 +991,16 @@
                 ['遊戲的 Taiko 分數很看重 combo；活動的 combo 算得比較寬鬆，準確率用 5 次方', 'The game&#39;s taiko score leans hard on combo; the event counts combo more gently, accuracy to the 5th power']],
             ['Catch', 'DT', 'Million of Bravery [Platter]', '', 99.33, 574059, 297989, '1.20', 1046457, 929446,
                 ['DT ×1.20，所以超過 100 萬', 'DT ×1.20, so it goes past a million']],
-            ['Mania', 'LN', 'FREE [[4K] Euphoric [edit]]', '', 99.35, 635407, 298035, '1.00', 933442, 974404,
-                ['遊戲的 Mania 分數幾乎只看準確率；活動是 combo 70%＋準確率 30%', 'The game&#39;s mania score is almost all accuracy; the event is 70% combo + 30% accuracy']],
+            ['Mania', 'LN', 'FREE [[4K] Euphoric [edit]]', '', 99.35, 146316, 828024, '1.00', 974339, 974404,
+                ['Mania 照 osu!lazer 的算法（準確率 85%＋combo 15%），所以跟遊戲幾乎一樣', 'Mania follows osu!lazer&#39;s scoring (85% accuracy + 15% combo), so it is almost the same as the game']],
         ];
         const rows = X.map(([mode, slot, map, , acc, cp, ap, mult, ev, game, why]) => `<tr><td><b>${mode}</b> <span class="ev-slot ${slot}">${slot}</span> ${esc(map)}</td>
             <td class="num">${acc.toFixed(2)}%</td><td class="num">${fmt(cp)}</td><td class="num">${fmt(ap)}</td><td class="num">×${mult}</td>
             <td class="num"><b>${fmt(ev)}</b></td><td class="num dim">${fmt(game)}</td><td class="dim">${L(why[0], why[1])}</td></tr>`).join('');
         return `<div class="ev-panel ev-ex"><div class="ev-ptitle">🧮 ${L('實際例子：站長在測試回合打的成績', 'Real examples: the owner&#39;s own test-round plays')}<span>${L('osu!stable，ScoreV2 + NF', 'osu!stable, ScoreV2 + NF')}</span></div>
           <div class="ev-small" style="padding:0 14px 6px">${L('活動分數 =（combo 分 + 準確率分）× mod 倍率。網站重新判定出來的 300／100／miss 數跟遊戲<b>完全一樣</b>，只是換成分數的公式不同，所以兩個數字不一樣是正常的。', 'Event score = (combo part + accuracy part) × mod multiplier. The site&#39;s 300 / 100 / miss counts are <b>the same</b> as the game&#39;s; only the formula that turns them into a score differs, so the two numbers differ, and that&#39;s expected.')}</div>
-          <div style="overflow-x:auto;padding:0 6px 8px"><table class="ev-extable"><tr><th>${L('模式・格・圖', 'Mode · slot · map')}</th><th>${L('準確率', 'Accuracy')}</th><th>${L('combo 分（最多 70 萬）', 'Combo part (max 700,000)')}</th><th>${L('準確率分（最多 30 萬）', 'Accuracy part (max 300,000)')}</th><th>${L('mod 倍率', 'Mods')}</th><th>${L('活動分數', 'Event score')}</th><th>${L('遊戲裡的分數', 'In-game score')}</th><th>${L('為什麼不一樣', 'Why they differ')}</th></tr>${rows}</table></div>
-          <div class="ev-small" style="padding:0 14px 10px">${L('combo 分看你一路連了多長：越早斷、斷越多次，掉得越多（osu! 照 ScoreV2，所以掉得比較兇）。準確率分：osu! 是準確率的 10 次方，Taiko 5 次方，Catch 和 Mania 直接用準確率。', 'The combo part rewards long combos: the earlier and more often you break, the more you lose (osu! follows ScoreV2, so it drops faster). Accuracy part: osu! uses accuracy to the 10th power, taiko to the 5th, catch and mania as it is.')}</div></div>`;
+          <div style="overflow-x:auto;padding:0 6px 8px"><table class="ev-extable"><tr><th>${L('模式・格・圖', 'Mode · slot · map')}</th><th>${L('準確率', 'Accuracy')}</th><th>${L('combo 分', 'Combo part')}</th><th>${L('準確率分', 'Accuracy part')}</th><th>${L('mod 倍率', 'Mods')}</th><th>${L('活動分數', 'Event score')}</th><th>${L('遊戲裡的分數', 'In-game score')}</th><th>${L('為什麼不一樣', 'Why they differ')}</th></tr>${rows}</table></div>
+          <div class="ev-small" style="padding:0 14px 10px">${L('osu!、Taiko、Catch：70 萬 combo＋30 萬準確率。combo 分看你一路連了多長，越早斷、斷越多次掉得越多（osu! 照 ScoreV2，掉得比較兇）；準確率分 osu! 用 10 次方，Taiko 5 次方，Catch 直接用。Mania 照 osu!lazer：15 萬 combo＋85 萬 × 準確率的（2＋2×準確率）次方，主要看準確率。', 'osu!, Taiko, Catch: 700,000 for combo + 300,000 for accuracy. The combo part rewards long combos: the earlier and more often you break, the more you lose (osu! follows ScoreV2, so it drops faster); the accuracy part is accuracy to the 10th power in osu!, the 5th in taiko, as it is in catch. Mania follows osu!lazer: 150,000 for combo + 850,000 × accuracy to the power (2 + 2 × accuracy), so accuracy is what counts.')}</div></div>`;
     }
 
     const info = () => (zh() ? INFO_ZH : (dict() && dict().info) || INFO_EN);
@@ -1030,7 +1030,7 @@
           <div class="ev-col"><h3>🧮 計分</h3>
             <div><b>活動分數</b>是網站讀你的重播檔、用活動統一的公式重新算出來的分數，<b>不是你遊戲裡（本機）的分數</b>。排名、獎品都只看活動分數。</div>
             <ul style="margin-top:8px">
-              <li><b>每張圖</b>：滿分 100 萬 = 70 萬 combo + 30 萬準確率，再乘 mod 倍率。osu! 照 ScoreV2（準確率¹⁰）；Taiko、Catch、Mania 的 combo 算得比較寬鬆，miss 一兩顆不會掉太多。</li>
+              <li><b>每張圖</b>：滿分 100 萬，再乘 mod 倍率。osu!、Taiko、Catch 是 70 萬 combo + 30 萬準確率：osu! 照 ScoreV2（準確率¹⁰），Taiko 和 Catch 的 combo 算得比較寬鬆，miss 一兩顆不會掉太多。<b>Mania</b> 照 osu!lazer 的算法：15 萬 combo + 85 萬準確率，主要看準確率（MAX 的比例）。</li>
               <li><b>不算分的部分</b>：osu! 的 spinner 跟一般物件一樣算一次判定（照轉的圈數），但多轉的加分不算；Taiko 的連打（黃條）和轉鼓、Catch 的香蕉都完全不算分，也不影響準確率和 combo。stable、lazer、私服都一樣。（stable 開 ScoreV2 時，遊戲會把每個連打和轉鼓多算成一個 300／100／miss，所以結算畫面的準確率會跟活動差一點點；lazer 和沒開 V2 的 stable 本來就不算。活動統一只算音符，三種玩家同一個標準。）</li>
               <li><b>每一輪</b> = 5 張圖的活動分數加起來；<b>總分</b> = 7 輪 35 張全部加起來。沒交的圖是 0 分。</li>
               <li>總分一樣時加打一張 TB。</li></ul>
@@ -1045,10 +1045,10 @@
             <div class="ev-small">站長也有報名，但只是用來測試圖池：排行榜上看得到站長的成績，不過不算名次，也不參加冠軍獎和抽獎。</div></div>`,
         why: `<h3>活動分數怎麼算？<br>為什麼跟遊戲裡不一樣？</h3>
           <p><b>只要打得一樣，分數就一樣。</b>同一張圖、同樣的 300／100／50／miss、同樣的 combo，不管你用 osu!stable 還是 osu!lazer、有沒有開 NF，活動分數都會一模一樣。</p>
-          <p><b>怎麼做到的：</b>重播檔（.osr）記錄了你每一下按鍵和游標的位置。網站照這些重新判定每一顆，再用活動的公式算分：70 萬 × combo ＋ 30 萬 × 準確率，最後乘上 mod 倍率。交成績後兩個分數都看得到；差太多的話站長會人工看重播確認。</p>
+          <p><b>怎麼做到的：</b>重播檔（.osr）記錄了你每一下按鍵和游標的位置。網站照這些重新判定每一顆，再用活動的公式算分：70 萬 × combo ＋ 30 萬 × 準確率（Mania 是 15 萬 × combo ＋ 85 萬 × 準確率），最後乘上 mod 倍率。交成績後兩個分數都看得到；差太多的話站長會人工看重播確認。</p>
           <div><b>為什麼跟遊戲畫面不同：</b>stable 和 lazer 各有自己的算分方式（lazer 開 NF 還會直接砍半），同一局在兩邊會顯示不同的分數。活動不用遊戲顯示的分數，所以跟你在遊戲裡看到的會差一些，這是正常的。
             <table><tr><td>例：lazer 同一局（同一個重播檔）</td><td>遊戲畫面</td><td>活動分數</td></tr><tr><td>開 NF</td><td>393,590</td><td><b>667,165</b></td></tr><tr><td>如果沒開 NF</td><td>約 787,000</td><td><b>667,165</b></td></tr><tr><td>如果在 stable 開 V2+NF 打出一樣的結果</td><td>約 650,000–690,000</td><td><b>667,165</b></td></tr></table>
-            <span style="color:var(--text-faint);font-size:12px">lazer 的 NF 會砍半，stable 開 V2 的 NF 不會，所以遊戲畫面可以差到一倍；活動分數三種都一樣。（「約」是換算的：lazer 不開 NF ×2；stable 是活動分數上下約 3%，是我們實測 osu! 模式的差距。Taiko、Catch、Mania 跟 stable 大約差 10%。）</span></div>`,
+            <span style="color:var(--text-faint);font-size:12px">lazer 的 NF 會砍半，stable 開 V2 的 NF 不會，所以遊戲畫面可以差到一倍；活動分數三種都一樣。（「約」是換算的：lazer 不開 NF ×2；stable 是活動分數上下約 3%，是我們實測 osu! 模式的差距。Taiko、Catch 跟 stable 大約差 10%，Mania 幾乎一樣。）</span></div>`,
         poolsrc: `<div><h4>🎲 圖池怎麼來的</h4>全部是<b>過去真實比賽用過的圖</b>：osu! wiki 上有寫參賽排名範圍的比賽、社群整理的比賽圖池、主辦方公開的圖池表（世界賽太難，只在圖不夠時當備用）。只用跟你這一組排名範圍相同的比賽。</div>
           <div><h4>每一輪怎麼抽</h4>比賽的階段對到同名的一輪（Qualifiers、RO64、RO128 都算熱身輪）。每個分類從好幾場比賽同一階段、同一分類的圖裡抽 1 張（例如 8 強的 HD，就是從各比賽 8 強圖池的 HD 圖裡抽），星數在這一輪的中心星數 ±0.5★ 內；這個階段的圖不夠時，只從更早的階段補，不會拿更後面階段的圖。中心星數一輪比一輪高，圖也來自越後面的階段，所以一輪比一輪難；但單張圖的星數不一定比上一輪高：同一分類的圖考的技巧不一樣，有的星數低一點卻更難。整場不會重複。圖池在活動開始前就抽好固定了，每一輪開放時才公開。（12/19 依玩家回饋調整：第 2～7 輪照這個規則重抽，Mania 5–7 位數組加入 5 位數以上的比賽，熱身輪 Mania 5–7 位數組的 SV 換了一張。）</div>
           <div><h4>分類是什麼</h4><span class="ev-slot NM">NM</span> 不開 mod　<span class="ev-slot HD">HD</span> <span class="ev-slot HR">HR</span> <span class="ev-slot DT">DT</span> 開那個 mod　<span class="ev-slot FM">FM</span> 自選 mod（熱身輪早期圖池很少有 FM，改成 2 張 NM）<br>Mania 4K：<span class="ev-slot RC">RC</span> 單點為主（Rice）　<span class="ev-slot LN">LN</span> 長條為主（Long Note）　<span class="ev-slot HB">HB</span> 混合（Hybrid）　<span class="ev-slot SV">SV</span> 譜面速度會變（Slider Velocity）；RC 在比賽圖池裡最多，所以每輪抽 2 張。</div>`,
@@ -1078,7 +1078,7 @@
           <div class="ev-col"><h3>🧮 Scoring</h3>
             <div>The <b>event score</b> is worked out by the site from your replay with the event\u0027s own formula. <b>It is not your in-game score.</b> Rankings and prizes use the event score only.</div>
             <ul style="margin-top:8px">
-              <li><b>Per map</b>: at most 1,000,000 = 700,000 for combo + 300,000 for accuracy, times the mod multiplier. osu! follows ScoreV2 (accuracy¹⁰); in Taiko, Catch and Mania combo counts more gently, so one or two misses don\u0027t cost too much.</li>
+              <li><b>Per map</b>: at most 1,000,000, times the mod multiplier. osu!, Taiko and Catch: 700,000 for combo + 300,000 for accuracy; osu! follows ScoreV2 (accuracy¹⁰), in Taiko and Catch combo counts more gently, so one or two misses don\u0027t cost too much. <b>Mania</b> follows osu!lazer\u0027s scoring: 150,000 for combo + 850,000 for accuracy, so accuracy (your share of MAX) is what counts.</li>
               <li><b>What doesn't count</b>: an osu! spinner is judged once like any other object (by how many turns you made), but extra-spin bonus is not counted; Taiko drumrolls (yellow bars) and swells, and Catch bananas, add nothing at all, to the score, accuracy or combo. The same on stable, lazer and private servers. (With ScoreV2 on stable, the game also counts each drumroll and swell as one 300 / 100 / miss, so its results screen may show a slightly different accuracy; lazer and stable without V2 don\u0027t. The event counts notes only, one rule for everyone.)</li>
               <li><b>A round</b> = the event scores of its 5 maps added up; <b>the total</b> = all 35 maps of the 7 rounds. A map you didn\u0027t hand in scores 0.</li>
               <li>Equal totals play a tiebreaker map.</li></ul>
@@ -1093,10 +1093,10 @@
             <div class="ev-small">The owner also signed up, only to test the pools: the owner's scores show on the leaderboard, but take no place and win no prizes (no champion prize, in neither draw).</div></div>`,
         why: `<h3>How is the event score worked out? Why isn\u0027t it my game\u0027s score?</h3>
           <p><b>Play the same, score the same.</b> Same map, same 300 / 100 / 50 / misses, same combo: the event score is identical on osu!stable or osu!lazer, with NF or without.</p>
-          <p><b>How:</b> your replay (.osr) records every key press and where your cursor was. The site judges every object again from it, then scores with the event formula: 700,000 × combo + 300,000 × accuracy, times the mod multiplier. After you hand in you see both scores; if they differ a lot, the owner watches the replay.</p>
+          <p><b>How:</b> your replay (.osr) records every key press and where your cursor was. The site judges every object again from it, then scores with the event formula: 700,000 × combo + 300,000 × accuracy (mania: 150,000 × combo + 850,000 × accuracy), times the mod multiplier. After you hand in you see both scores; if they differ a lot, the owner watches the replay.</p>
           <div><b>Why it differs from the game:</b> stable and lazer each score their own way (lazer\u0027s NF even halves the score), so the same play shows different numbers in each. The event doesn\u0027t use the game\u0027s number, so yours will differ a little. That\u0027s expected.
             <table><tr><td>Example: one lazer play (one replay)</td><td>Game</td><td>Event</td></tr><tr><td>With NF</td><td>393,590</td><td><b>667,165</b></td></tr><tr><td>Had it been without NF</td><td>~787,000</td><td><b>667,165</b></td></tr><tr><td>The same play on stable, V2 + NF</td><td>~650,000–690,000</td><td><b>667,165</b></td></tr></table>
-            <span style="color:var(--text-faint);font-size:12px">lazer\u0027s NF halves the score, stable\u0027s with V2 doesn\u0027t, so the game\u0027s number can differ twofold; the event score is the same all three times. (“~” is worked out: lazer without NF ×2; for stable, about ±3%, what we measured in osu! mode. Taiko, Catch and Mania are about 10% off stable.)</span></div>`,
+            <span style="color:var(--text-faint);font-size:12px">lazer\u0027s NF halves the score, stable\u0027s with V2 doesn\u0027t, so the game\u0027s number can differ twofold; the event score is the same all three times. (“~” is worked out: lazer without NF ×2; for stable, about ±3%, what we measured in osu! mode. Taiko and Catch are about 10% off stable; Mania is almost the same.)</span></div>`,
         poolsrc: `<div><h4>🎲 Where the maps come from</h4>All of them were <b>played in real past tournaments</b>: tournaments on the osu! wiki that list a rank range, community-collected tournament pools and the organisers' own pool sheets (World Cups only when maps run short: they are very hard). Only tournaments for your group\u0027s rank range are used.</div>
           <div><h4>How a round is drawn</h4>Each tournament stage goes to the round of the same name (Qualifiers, RO64 and RO128 count as Warmup). Each category draws 1 map from that category at the same stage of several tournaments (Quarterfinals HD comes from the HD maps of their Quarterfinals pools), within ±0.5★ of the round\u0027s centre; when a stage is short of maps, only earlier stages fill in, never later ones. The centre goes up every round and the maps come from later stages, so each round is harder than the last; but one map\u0027s stars aren\u0027t always higher than the round before: maps in a category test different skills, and a lower-star map can be the harder one. No map comes twice. The whole pool was drawn and fixed before the start; each round is revealed when it opens. (Changed on 12/19 after player feedback: rounds 2–7 were drawn again by this rule, Mania 5–7 digit got tournaments for 5-digit players and above, and its Warmup SV map was replaced.)</div>
           <div><h4>The categories</h4><span class="ev-slot NM">NM</span> no mod　<span class="ev-slot HD">HD</span> <span class="ev-slot HR">HR</span> <span class="ev-slot DT">DT</span> that mod　<span class="ev-slot FM">FM</span> free mod (early pools rarely have FM, so Warmup has 2 NM instead)<br>Mania 4K: <span class="ev-slot RC">RC</span> mostly single notes (rice)　<span class="ev-slot LN">LN</span> mostly long notes　<span class="ev-slot HB">HB</span> hybrid　<span class="ev-slot SV">SV</span> changing scroll speed; RC is the biggest category in tournament pools, so each round has 2.</div>`,
@@ -1359,14 +1359,16 @@
             `(${c.FRUIT} + ${c.DROP} + ${c.TINY}) ÷ (${c.FRUIT} + ${c.DROP} + ${c.TINY} + ${c.TINYMISS} + ${c.MISS})`,
             `(${r.maxValue || 305}×${c.MAX} + 300×${c[300]} + 200×${c[200]} + 100×${c[100]} + 50×${c[50]}) ÷ (${r.maxValue || 305}×${r.objects})`,
         ][mode];
-        const cp = 700000 * r.comboPart, ap = 300000 * r.accuracy ** r.accPow;
-        const pow = r.accPow === 1 ? '' : `<sup>${r.accPow}</sup>`;
+        // mania is osu!lazer's own scoring (owner 2026-12-20): 150,000 combo + 850,000 × accuracy^(2 + 2·accuracy)
+        const CM = r.comboMax || 700000, AM = r.accMax || 300000;
+        const cp = CM * r.comboPart, ap = AM * r.accuracy ** r.accPow;
+        const pow = r.accPow === 1 ? '' : r.accMax ? `<sup>${n6(r.accPow)}</sup>` : `<sup>${r.accPow}</sup>`;
         const mm = r.multMods.length ? `${r.multMods.map((k) => `${k} ${window.eventScore.multOf(k, replay.mode).toFixed(2)}`).join(' × ')} = ` : `${L('沒有加分的 mod', 'no scoring mods')} = `;
         return `<details class="ev-formula" open><summary>🧮 ${L('怎麼算出來的（可以自己核對）', 'How it was worked out (check it yourself)')}</summary>
           <div class="ev-fx-j">${L('判定（和遊戲一樣）', 'Judgements (same as the game)')}: ${judged}</div>
           <div class="ev-fx"><i>${L('準確率', 'Accuracy')}</i><span>${acc} = <b>${n6(r.accuracy)}</b> (${(r.accuracy * 100).toFixed(2)}%)</span></div>
-          <div class="ev-fx"><i>${L('combo 分', 'Combo part')}</i><span>700,000 × ${n6(r.comboPart)} = <b>${n(cp)}</b> <small>${L('（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo', '(combo share: 1 is a full combo, lower the earlier and more often you break; max combo')} ${r.maxCombo}）</small></span></div>
-          <div class="ev-fx"><i>${L('準確率分', 'Accuracy part')}</i><span>300,000 × ${n6(r.accuracy)}${pow} = <b>${n(ap)}</b></span></div>
+          <div class="ev-fx"><i>${L('combo 分', 'Combo part')}</i><span>${fmt(CM)} × ${n6(r.comboPart)} = <b>${n(cp)}</b> <small>${L('（combo 比例：全連是 1，越早斷、斷越多次越低；最大 combo', '(combo share: 1 is a full combo, lower the earlier and more often you break; max combo')} ${r.maxCombo}）</small></span></div>
+          <div class="ev-fx"><i>${L('準確率分', 'Accuracy part')}</i><span>${fmt(AM)} × ${n6(r.accuracy)}${pow} = <b>${n(ap)}</b>${r.accMax ? ` <small>${L('（次方 = 2 + 2 × 準確率，跟 osu!lazer 一樣）', '(power = 2 + 2 × accuracy, as in osu!lazer)')}</small>` : ''}</span></div>
           <div class="ev-fx"><i>${L('mod 倍率', 'Mods')}</i><span>${mm}<b>×${mfmt(r.multiplier)}</b></span></div>
           <div class="ev-fx ev-fx-sum"><i>${L('活動分數', 'Event score')}</i><span>(${n(cp)} + ${n(ap)}) × ${mfmt(r.multiplier)} = <b>${n(r.score)}</b></span></div>
           <div class="ev-fx-note">${L('數字只顯示到小數 6 位，自己算最後可能差 1 分。判定數跟遊戲不一樣的話，站長會看重播確認。', 'Numbers are shown to 6 decimals, so your own sum may be off by 1. If the judgement counts differ from the game, the owner checks the replay.')}</div>

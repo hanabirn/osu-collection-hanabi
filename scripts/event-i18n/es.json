@@ -48,8 +48,8 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "6e797aea2c",
-  "why": "a3acd48d25",
+  "cols": "5a2f406893",
+  "why": "959439fa41",
   "poolsrc": "d1dd51b592"
  },
  "info": {
@@ -78,7 +78,7 @@
    "          <div class=\"ev-col\"><h3>🧮 Puntuación</h3>",
    "            <div>La <b>puntuación del evento</b> la recalcula la web a partir de tu repetición con la fórmula del evento. <b>No es tu puntuación del juego.</b> La clasificación y los premios usan solo la puntuación del evento.</div>",
    "            <ul style=\"margin-top:8px\">",
-   "              <li><b>Por mapa</b>: como máximo 1 000 000 = 700 000 por combo + 300 000 por precisión, por el multiplicador de mods. osu! sigue ScoreV2 (precisión¹⁰); en Taiko, Catch y Mania el combo cuenta con más suavidad, así que uno o dos miss no cuestan mucho.</li>",
+   "              <li><b>Por mapa</b>: como máximo 1 000 000, por el multiplicador de mods. osu!, Taiko y Catch: 700 000 por combo + 300 000 por precisión; osu! sigue ScoreV2 (precisión¹⁰), en Taiko y Catch el combo cuenta con más suavidad, así que uno o dos miss no cuestan mucho. <b>Mania</b> sigue el cálculo de osu!lazer: 150 000 por combo + 850 000 por precisión, así que cuenta la precisión (tu proporción de MAX).</li>",
    "              <li><b>Lo que no cuenta</b>: un spinner de osu! se juzga una vez como cualquier otro objeto (según las vueltas que des), pero la bonificación por girar de más no cuenta; los redobles (barras amarillas) y los swells de Taiko, y los plátanos de Catch, no suman nada: ni puntuación, ni precisión, ni combo. Igual en stable, lazer y servidores privados. (Con ScoreV2 en stable, el juego cuenta además cada redoble y swell como un 300 / 100 / miss, así que la precisión de la pantalla de resultados puede variar un poco; lazer y stable sin V2 no lo hacen. El evento cuenta solo las notas: una regla para todos.)</li>",
    "              <li><b>Una ronda</b> = la suma de las puntuaciones del evento de sus 5 mapas; <b>el total</b> = los 35 mapas de las 7 rondas. Un mapa sin enviar vale 0.</li>",
    "              <li>Si hay empate en el total, se juega un mapa de desempate.</li></ul>",
@@ -95,10 +95,10 @@
   "why": [
    "<h3>¿Cómo se calcula la puntuación del evento? ¿Por qué no es la de mi juego?</h3>",
    "          <p><b>Misma partida, misma puntuación.</b> Mismo mapa, mismos 300 / 100 / 50 / miss, mismo combo: la puntuación del evento es idéntica en osu!stable u osu!lazer, con NF o sin él.</p>",
-   "          <p><b>Cómo:</b> tu repetición (.osr) guarda cada pulsación y dónde estaba tu cursor. La web vuelve a juzgar cada objeto a partir de ella y luego puntúa con la fórmula del evento: 700 000 × combo + 300 000 × precisión, por el multiplicador de mods. Tras enviar ves las dos puntuaciones; si son muy distintas, el organizador mira la repetición.</p>",
+   "          <p><b>Cómo:</b> tu repetición (.osr) guarda cada pulsación y dónde estaba tu cursor. La web vuelve a juzgar cada objeto a partir de ella y luego puntúa con la fórmula del evento: 700 000 × combo + 300 000 × precisión (Mania: 150 000 × combo + 850 000 × precisión), por el multiplicador de mods. Tras enviar ves las dos puntuaciones; si son muy distintas, el organizador mira la repetición.</p>",
    "          <div><b>Por qué es distinta a la del juego:</b> stable y lazer puntúan cada uno a su manera (el NF de lazer incluso divide la puntuación a la mitad), así que la misma partida muestra números distintos en cada uno. El evento no usa el número del juego, así que el tuyo será algo distinto. Es normal.",
    "            <table><tr><td>Ejemplo: una partida de lazer (una repetición)</td><td>Juego</td><td>Evento</td></tr><tr><td>Con NF</td><td>393 590</td><td><b>667 165</b></td></tr><tr><td>Si hubiera sido sin NF</td><td>~787 000</td><td><b>667 165</b></td></tr><tr><td>La misma partida en stable, V2 + NF</td><td>~650 000–690 000</td><td><b>667 165</b></td></tr></table>",
-   "            <span style=\"color:var(--text-faint);font-size:12px\">El NF de lazer divide la puntuación a la mitad, el de stable con V2 no, así que el número del juego puede variar al doble; la puntuación del evento es la misma las tres veces. («~» es calculado: lazer sin NF ×2; para stable, cerca de ±3 %, lo que medimos en el modo osu!. Taiko, Catch y Mania se alejan de stable cerca de un 10 %.)</span></div>"
+   "            <span style=\"color:var(--text-faint);font-size:12px\">El NF de lazer divide la puntuación a la mitad, el de stable con V2 no, así que el número del juego puede variar al doble; la puntuación del evento es la misma las tres veces. («~» es calculado: lazer sin NF ×2; para stable, cerca de ±3 %, lo que medimos en el modo osu!. Taiko y Catch se alejan de stable cerca de un 10 %; Mania es casi igual.)</span></div>"
   ],
   "poolsrc": [
    "<div><h4>🎲 De dónde salen los mapas</h4>Todos se <b>jugaron en torneos reales pasados</b>: torneos de la wiki de osu! que indican un rango de jugadores pools de torneos reunidos por la comunidad y las hojas de pools de los propios organizadores (los Mundiales solo si faltan mapas: son muy difíciles). Solo se usan torneos del rango de tu grupo.</div>",
@@ -292,17 +292,13 @@
   "活動照 ScoreV2 算，跟遊戲很接近": "El evento sigue ScoreV2, así que se acerca al juego",
   "遊戲的 Taiko 分數很看重 combo；活動的 combo 算得比較寬鬆，準確率用 5 次方": "La puntuación de taiko del juego depende mucho del combo; el evento cuenta el combo con más suavidad, precisión a la 5.ª potencia",
   "DT ×1.20，所以超過 100 萬": "DT ×1,20, así que supera el millón",
-  "遊戲的 Mania 分數幾乎只看準確率；活動是 combo 70%＋準確率 30%": "La puntuación de mania del juego es casi solo precisión; el evento es 70 % combo + 30 % precisión",
   "實際例子：站長在測試回合打的成績": "Ejemplos reales: partidas del organizador en la ronda de prueba",
   "osu!stable，ScoreV2 + NF": "osu!stable, ScoreV2 + NF",
   "活動分數 =（combo 分 + 準確率分）× mod 倍率。網站重新判定出來的 300／100／miss 數跟遊戲<b>完全一樣</b>，只是換成分數的公式不同，所以兩個數字不一樣是正常的。": "Puntuación del evento = (parte de combo + parte de precisión) × multiplicador de mods. Los 300 / 100 / miss que cuenta la web son <b>los mismos</b> que los del juego; solo cambia la fórmula que los convierte en puntuación, así que los dos números son distintos, y es normal.",
   "模式・格・圖": "Modo · casilla · mapa",
-  "combo 分（最多 70 萬）": "Parte de combo (máx. 700 000)",
-  "準確率分（最多 30 萬）": "Parte de precisión (máx. 300 000)",
   "mod 倍率": "Mods",
   "遊戲裡的分數": "Puntuación en el juego",
   "為什麼不一樣": "Por qué son distintas",
-  "combo 分看你一路連了多長：越早斷、斷越多次，掉得越多（osu! 照 ScoreV2，所以掉得比較兇）。準確率分：osu! 是準確率的 10 次方，Taiko 5 次方，Catch 和 Mania 直接用準確率。": "La parte de combo premia los combos largos: cuanto antes y más veces lo rompes, más pierdes (osu! sigue ScoreV2, así que baja más rápido). Parte de precisión: osu! usa la precisión a la 10.ª potencia, taiko a la 5.ª, catch y mania tal cual.",
   "已複製": "Copiado",
   "請至少勾一個模式": "Marca al menos un modo",
   "報名中…": "Inscribiendo…",
@@ -414,6 +410,9 @@
   "站長只是測試圖池，不算名次、不參加抽獎": "La administración solo prueba los mappools: sin puesto ni premios",
   "站長・測試": "admin · prueba",
   "連線中斷了，重新上傳中…": "Se cortó la conexión; subiendo de nuevo…",
-  "連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。": "Se cortó la conexión y la repetición no llegó al sitio (la repetición está bien). Vuelve a enviarla; si sigue fallando, envía el archivo de la repetición en Discord con /submit."
+  "連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。": "Se cortó la conexión y la repetición no llegó al sitio (la repetición está bien). Vuelve a enviarla; si sigue fallando, envía el archivo de la repetición en Discord con /submit.",
+  "Mania 照 osu!lazer 的算法（準確率 85%＋combo 15%），所以跟遊戲幾乎一樣": "Mania sigue el cálculo de osu!lazer (85 % precisión + 15 % combo), así que es casi igual que el juego",
+  "osu!、Taiko、Catch：70 萬 combo＋30 萬準確率。combo 分看你一路連了多長，越早斷、斷越多次掉得越多（osu! 照 ScoreV2，掉得比較兇）；準確率分 osu! 用 10 次方，Taiko 5 次方，Catch 直接用。Mania 照 osu!lazer：15 萬 combo＋85 萬 × 準確率的（2＋2×準確率）次方，主要看準確率。": "osu!, Taiko, Catch: 700 000 por combo + 300 000 por precisión. El combo premia las rachas largas: cuanto antes y más veces lo rompes, más pierdes (osu! sigue ScoreV2, así que baja más); la precisión va a la 10.ª potencia en osu!, a la 5.ª en taiko y tal cual en catch. Mania sigue osu!lazer: 150 000 por combo + 850 000 × la precisión elevada a (2 + 2 × precisión), así que cuenta sobre todo la precisión.",
+  "（次方 = 2 + 2 × 準確率，跟 osu!lazer 一樣）": "(potencia = 2 + 2 × precisión, como en osu!lazer)"
  }
 }

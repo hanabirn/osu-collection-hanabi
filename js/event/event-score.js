@@ -122,11 +122,14 @@
        from the owner's test replays 2026-12-10; to be tuned before the event):
          taiko  weight c^0.4,      accuracy^5
          catch  weight ln(1 + c),  accuracy^1
-         mania  weight ln(1 + c),  accuracy^1 */
+       Mania is osu!lazer's own mania scoring instead (owner 2026-12-20: in mania accuracy is what matters, the
+       70 / 30 split let a play with a longer combo but lower accuracy win): see eventScoreMania. */
     const MODE_FORMULA = {
         taiko: { weight: (c) => c ** 0.4, accPow: 5 },
         catch: { weight: (c) => Math.log(1 + c), accPow: 1 },
-        mania: { weight: (c) => Math.log(1 + c), accPow: 1 },
+        // mania: osu!lazer ManiaScoreProcessor: 150,000 × combo progress + 850,000 × accuracy^(2 + 2·accuracy);
+        // each judgement adds its base (300 for MAX and 300, 200, 100, 50) × clamp(log4(combo after it), 0.5, log4(400))
+        mania: { comboMax: 150000, accMax: 850000, weight: (c) => Math.min(Math.max(0.5, Math.log(c) / Math.log(4)), Math.log(400) / Math.log(4)) },
     };
     function comboPartOf(list, weight) {
         let combo = 0, got = 0, max = 0, best = 0;
@@ -222,8 +225,20 @@
         const n = g.items.length;
         const mods = modList(replay.mods).filter((k) => !['HD', 'FL', 'FI', 'MR'].includes(k));
         const f = MODE_FORMULA.mania;
-        const res = finish(n ? got / (top * n) : 1, comboPartOf(g.items.map((j) => j.r !== 'MISS'), f.weight), replay, mods, counts,
-            gameCounts, st.off, n, f.accPow, { settled: st.settled, rules: g.rules, maxValue: top });
+        // combo progress as osu!lazer: judgements in order, each its base value (MAX counts 300) × the weight of the combo after it
+        const BASE = { MAX: 300, 300: 300, 200: 200, 100: 100, 50: 50, MISS: 0 };
+        let combo = 0, best = 0, cGot = 0, cMax = 0;
+        [...g.items].sort((a, b) => a.t - b.t).forEach((it, i) => {
+            if (it.r === 'MISS') combo = 0; else combo++;
+            best = Math.max(best, combo);
+            if (it.r !== 'MISS') cGot += BASE[it.r] * f.weight(combo);
+            cMax += 300 * f.weight(i + 1);
+        });
+        const acc = n ? got / (top * n) : 1;
+        const accPow = 2 + 2 * acc;
+        const res = finish(acc, { part: cMax ? cGot / cMax : 1, best }, replay, mods, counts,
+            gameCounts, st.off, n, accPow, { settled: st.settled, rules: g.rules, maxValue: top, comboMax: f.comboMax, accMax: f.accMax });
+        res.score = Math.round((f.comboMax * res.comboPart + f.accMax * acc ** accPow) * res.multiplier);
         res.mods = modList(replay.mods);
         return res;
     }
