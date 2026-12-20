@@ -3515,7 +3515,7 @@
                     hv = window.replayHud.video({ prep, map, session, bm, audioUrl, w: W, h: H, live: (t) => liveScore(t), board: () => board, pp: (t) => ppAt(t) });
                 } catch (err) { console.warn('replay hud video', err); hv = null; }
             }
-            const vview = { ...view, hud: hv ? 'custom' : wantHud === 'custom' ? 'game' : wantHud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Math.max(0.85, Number(view.bgDim) || 0) };
+            const vview = { ...view, hud: hv ? 'custom' : wantHud === 'custom' ? 'game' : wantHud, bg, w: W, h: H, dpr: 1, hudInset: 0, bgDim: Number.isFinite(Number(view.bgDim)) ? Number(view.bgDim) : 0.75 }; // the visitor's own dim (it was held at 85% or more)
             // the map's background video (when it has one a browser plays, and it is on in ⚙). An H.264 mp4 is
             // decoded frame after frame (js/replay/mp4-frames.js) onto a canvas; anything else: one picture per
             // 1/30 s of song by seeking a copy of it (about four times slower); else the still
@@ -3622,7 +3622,7 @@
                         hudClock = () => sec * 1000;
                         vview.deferMeter = true;
                         st = M.draw(c2, vview, prep, t);
-                        drawFieldBorder(c2, vview);
+                        if (prefs.border !== false) drawFieldBorder(c2, vview);
                         if (vview.hud === 'game') drawGameHud(c2, vview, t, st);
                         else if (vview.hud === 'custom') drawPlayEvents(c2, vview, t, st);
                         if (hv && warm) {
@@ -3634,7 +3634,7 @@
                             const pic = hudNow || lastHudPic; // a missing one: the one before
                             if (pic) { lastHudPic = pic; c2.drawImage(pic, 0, 0, W, H); }
                         } else {
-                            drawBoard(c2, vview, t, st);
+                            if (prefs.board !== false) drawBoard(c2, vview, t, st);
                             if (vview.hud !== 'game' || replay.mode === 0) drawCombo(st, H, 'video');
                             if (window.replayHitMeter) window.replayHitMeter.flush(c2, vview);
                         }
