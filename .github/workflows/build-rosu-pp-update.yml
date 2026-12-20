@@ -11,6 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-files
       - name: Get rosu-pp-js
         run: git clone --depth 1 https://github.com/MaxOhn/rosu-pp-js src
       - name: Point it at rosu-pp pp-update
@@ -19,6 +22,7 @@ jobs:
           sed -i 's|^rosu-pp = { version = "4.0.1" }|# rosu-pp = { version = "4.0.1" }|' Cargo.toml
           sed -i 's|^# rosu-pp = { git = "https://github.com/MaxOhn/rosu-pp", branch = "pp-update" }|rosu-pp = { git = "https://github.com/MaxOhn/rosu-pp", branch = "pp-update" }|' Cargo.toml
           grep -n '^rosu-pp' Cargo.toml
+          python3 ../ci-files/ci/patch_reading.py
       - name: Tools
         run: |
           rustup target add wasm32-unknown-unknown
