@@ -1,0 +1,39 @@
+# Builds rosu-pp-js (Node target) against rosu-pp's unreleased `pp-update` branch (osu!'s 2026 pp changes),
+# so the site can compare it with official pp before adopting it. Only runs on this branch; deploys nothing.
+name: build rosu-pp-js (pp-update)
+on:
+  push:
+    branches: [ci/rosu-pp-update]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get rosu-pp-js
+        run: git clone --depth 1 https://github.com/MaxOhn/rosu-pp-js src
+      - name: Point it at rosu-pp pp-update
+        working-directory: src
+        run: |
+          sed -i 's|^rosu-pp = { version = "4.0.1" }|# rosu-pp = { version = "4.0.1" }|' Cargo.toml
+          sed -i 's|^# rosu-pp = { git = "https://github.com/MaxOhn/rosu-pp", branch = "pp-update" }|rosu-pp = { git = "https://github.com/MaxOhn/rosu-pp", branch = "pp-update" }|' Cargo.toml
+          grep -n '^rosu-pp' Cargo.toml
+      - name: Tools
+        run: |
+          rustup target add wasm32-unknown-unknown
+          curl -sSfL https://github.com/rustwasm/wasm-pack/releases/download/v0.15.2/wasm-pack-v0.15.2-x86_64-unknown-linux-musl.tar.gz | tar xz
+          sudo cp wasm-pack-v0.15.2-x86_64-unknown-linux-musl/wasm-pack /usr/local/bin/
+          wasm-pack --version
+      - name: Build
+        working-directory: src
+        run: |
+          wasm-pack build --target nodejs --release --out-dir pkg
+          grep -A2 'name = "rosu-pp"' Cargo.lock | tee pkg/ROSU_PP_SOURCE.txt
+          git rev-parse HEAD >> pkg/ROSU_PP_SOURCE.txt
+          ls -la pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rosu-pp-js-pp-update
+          path: src/pkg
+          retention-days: 30
