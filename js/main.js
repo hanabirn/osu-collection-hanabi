@@ -585,7 +585,7 @@ function refreshDynamicContent() {
     if (typeof renderBmPatterns === 'function') renderBmPatterns();
     if (typeof renderSyncStatus === 'function') renderSyncStatus();
     // the 'new version' card's lines and link, if it's up
-    if (typeof fillSiteUpdateCard === 'function' && document.getElementById('site-update-btn')?.style.display !== 'none') fillSiteUpdateCard();
+    if (typeof fillSiteUpdateCard === 'function' && !document.getElementById('site-update-bar')?.hidden) fillSiteUpdateCard();
     if (typeof renderMpMatch === 'function' && document.querySelector('#mp-result .mp-head')) renderMpMatch();
     // 影片教學: titles and steps in the new language
     if (typeof renderHowtoVideo === 'function' && document.getElementById('hv-video')) renderHowtoVideo();

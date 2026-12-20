@@ -29,8 +29,6 @@ async function onWaitingWorker(reg, justInstalled) {
     if (id && id === PAGE_BUILD_ID) {
         swQuietSwitch = true;
         showSiteUpdateCard(false);
-        const btn = document.getElementById('site-update-btn');
-        if (btn) btn.style.display = 'none';
         worker.postMessage({ type: 'SKIP_WAITING' });
         return;
     }
@@ -41,7 +39,7 @@ async function onWaitingWorker(reg, justInstalled) {
         if (reg.installing) return;
         if (reg.waiting && reg.waiting !== worker) return onWaitingWorker(reg, true);
     }
-    notifySiteUpdateAvailable(reg);
+    notifySiteUpdateAvailable();
 }
 
 if ('serviceWorker' in navigator) {
@@ -85,36 +83,25 @@ if ('serviceWorker' in navigator) {
             if (reloadedForUpdate) return;
             if (swUpdateAsked) { reloadedForUpdate = true; window.location.reload(); return; }
             if (swQuietSwitch) { swQuietSwitch = false; return; }
-            if (swRegistration) notifySiteUpdateAvailable(swRegistration);
+            if (swRegistration) notifySiteUpdateAvailable();
         });
     });
 }
 
-function notifySiteUpdateAvailable(registration) {
-    const btn = document.getElementById('site-update-btn');
-    if (btn) btn.style.display = '';
-    // #site-update-toast (index.html) is its own element, deliberately not
-    // routed through showShareToast()/#share-toast: that one is shared by
-    // every "已加入最愛"-style fire-and-forget confirmation across the
-    // site and always carries its own auto-hide timer, so reusing it here
-    // would let an unrelated toast clobber the update notice, or have it
-    // vanish on a timer before the visitor even notices it. This one only
-    // goes away when applySiteUpdate() actually runs (see its onclick in
-    // index.html) — the visitor decides when, not a timeout.
-    // the card: shown once per visit; "later" leaves only the header's ↻
+/* A page that was open through a deploy: the bar at the top (owner 2026-12-20, was a corner card with
+   "later" and the header's ↻, which visitors missed or closed and then weren't sure whether the site had
+   changed). It has no close button and stays, also while scrolling, until 立即更新 reloads into the new
+   version. #site-update-bar is its own element, not #share-toast (that one hides itself on a timer). */
+function notifySiteUpdateAvailable() {
     fillSiteUpdateCard();
-    let dismissed = false;
-    try { dismissed = sessionStorage.getItem('site_update_later') === '1'; } catch {}
-    if (!dismissed) showSiteUpdateCard(true);
+    showSiteUpdateCard(true);
 }
 
-/* What changed: the newest site entry of the new version's update notes
-   (Discord-bot-only entries don't change the site, so they're skipped), up
-   to three of its items as one line each — the part before the first
-   "：" / ":" / "；", which is how the notes are written — and a link to them all. */
+/* What changed: the newest site entry of the update notes (Discord-bot-only entries don't change the site),
+   its first two items, each the part before the first "：" / ":" / "；" (how the notes are written), and a
+   link to them all. */
 function fillSiteUpdateCard() {
-    const card = document.getElementById('site-update-toast');
-    if (!card || typeof t !== 'function') return;
+    if (!document.getElementById('site-update-bar') || typeof t !== 'function') return;
     fetch('/changelog.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((list) => {
         const e = (list || []).find((x) => x.kind !== 'bot');
         if (!e || !e.items) return;
@@ -122,43 +109,30 @@ function fillSiteUpdateCard() {
         const short = (txt) => {
             const head = txt.split(/[：:；;]/)[0].trim();
             const s = head.length >= 4 ? head : txt;
-            return s.length > 70 ? `${s.slice(0, 68)}…` : s;
+            return s.length > 48 ? `${s.slice(0, 46)}…` : s;
         };
-        document.getElementById('suc-what').innerHTML = texts.slice(0, 3).map((x) => `<li>${escHtml(short(x))}</li>`).join('');
-        const more = document.getElementById('suc-more');
-        if (more) { more.textContent = t('site_update_more', { n: texts.length }); more.hidden = texts.length <= 1; }
+        document.getElementById('sub-what').textContent = texts.slice(0, 2).map(short).join('・');
+        const more = document.getElementById('sub-more');
+        if (more) { more.textContent = t('site_update_more', { n: texts.length }); more.hidden = texts.length <= 2; }
         // "2026-12-02" as that day wherever the visitor is (not UTC midnight)
         const ymd = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.date || '');
         const d = ymd && new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
-        if (d && !isNaN(d)) document.getElementById('suc-date').textContent = d.toLocaleDateString(siteLang === 'en' ? 'en-GB' : siteLang, { month: 'numeric', day: 'numeric' });
-        const btn = document.getElementById('site-update-btn');
-        if (btn) btn.title = [t('site_update_btn_title'), ...texts.slice(0, 3).map(short)].join('\n');
+        if (d && !isNaN(d)) document.getElementById('sub-date').textContent = d.toLocaleDateString(siteLang === 'en' ? 'en-GB' : siteLang, { month: 'numeric', day: 'numeric' });
     }).catch(() => {});
 }
 function showSiteUpdateCard(on) {
-    const card = document.getElementById('site-update-toast');
-    if (!card) return;
-    card.hidden = !on;
-    card.classList.toggle('show', on);
-}
-function dismissSiteUpdate() {
-    try { sessionStorage.setItem('site_update_later', '1'); } catch {}
-    showSiteUpdateCard(false);
-}
-// the header's ↻: opens the card again (or closes it)
-function toggleSiteUpdateCard() {
-    const card = document.getElementById('site-update-toast');
-    if (card) showSiteUpdateCard(card.hidden);
+    const bar = document.getElementById('site-update-bar');
+    if (!bar) return;
+    bar.hidden = !on;
+    document.documentElement.classList.toggle('has-update-bar', on);
 }
 
 function applySiteUpdate() {
     // the new worker may already be running (another tab switched it on): then a reload is all it takes
     if (!swRegistration || !swRegistration.waiting) { window.location.reload(); return; }
     swUpdateAsked = true;
-    const btn = document.getElementById('site-update-btn');
-    if (btn) btn.disabled = true;
-    const toast = document.getElementById('site-update-toast');
-    if (toast) showSiteUpdateCard(false);
+    const go = document.getElementById('sub-go');
+    if (go) go.disabled = true; // the bar stays until the page reloads into the new version
     swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
     // The switch waits for the old worker's unfinished requests; if it hasn't come in a few seconds, reload anyway:
     // the site's files are fetched network-first, so the reload brings the new code all the same.
