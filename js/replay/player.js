@@ -1979,7 +1979,8 @@
             const fi = find(kt.times) - 1;
             const st = fi >= 0 ? kt.states[fi] : 0;
             const g = h / 768, size = 46 * g, x0 = w - 24 * g;
-            const ys = [350, 398, 446, 492];
+            // taiko: under the lane (at stable's place, 350.., the top key covered the lane's right end; the owner 2026-12-20)
+            const ys = replay.mode === 1 ? [452, 500, 548, 596] : [350, 398, 446, 492];
             c.save();
             kt.keys.forEach((k, i) => {
                 const on = !!(st & (1 << i));
