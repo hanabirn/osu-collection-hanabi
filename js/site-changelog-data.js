@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-20',
         items: [
             {
+                zh: "📚 收藏：最愛、全部歌曲和分類的「篩選」可以挑模式（osu! / Taiko / Catch / Mania）；語言篩選和卡片上的語言改成國旗圖片（Windows 之前只顯示 JP 這類字母）；已下載／未下載加上打勾和下載圖示；工具裡跟「統計」重複的分布圖表按鈕拿掉了。",
+                'zh-Hans': "📚 收藏：收藏夹、全部歌曲和分类的「筛选」可以挑模式（osu! / Taiko / Catch / Mania）；语言筛选和卡片上的语言改成国旗图片（Windows 之前只显示 JP 这类字母）；已下载／未下载加上打勾和下载图标；工具里跟「统计」重复的分布图表按钮拿掉了。",
+                en: "📚 Collection: Filters on Favourites, All songs and your categories can now pick a mode (osu! / Taiko / Catch / Mania); the language filter and the language on each card show flag images (Windows only showed letters like JP); Downloaded / Not downloaded get a check and a download icon; the chart button in Tools, the same as Stats, is gone.",
+                ja: "📚 コレクション：お気に入り・全曲・カテゴリの「絞り込み」でモード（osu! / Taiko / Catch / Mania）を選べるように。言語の絞り込みとカードの言語は国旗の画像に（Windows では JP などの文字だけでした）。ダウンロード済み／未ダウンロードにチェックとダウンロードのアイコン。ツールの分布グラフのボタンは「統計」と同じなので削除しました。",
+                ko: "📚 컬렉션: 즐겨찾기, 전체 곡, 카테고리의 '필터'에서 모드(osu! / Taiko / Catch / Mania)를 고를 수 있어요. 언어 필터와 카드의 언어가 국기 이미지로 나와요(Windows에서는 JP 같은 글자만 보였어요). 다운로드함/안 함에 체크와 다운로드 아이콘이 붙어요. 도구의 분포 차트 버튼은 '통계'와 같아서 뺐어요.",
+                de: "📚 Sammlung: Die Filter bei Favoriten, Alle Songs und deinen Kategorien können jetzt einen Modus wählen (osu! / Taiko / Catch / Mania); Sprachfilter und Sprache auf jeder Karte zeigen Flaggen als Bild (Windows zeigte nur Buchstaben wie JP); Heruntergeladen / Nicht heruntergeladen haben ein Häkchen bzw. Download-Symbol; der Diagramm-Knopf unter Werkzeuge, gleich wie Statistik, ist weg.",
+                es: "📚 Colección: los filtros de Favoritos, Todas las canciones y tus categorías ya permiten elegir modo (osu! / Taiko / Catch / Mania); el filtro de idioma y el idioma de cada tarjeta muestran banderas como imagen (Windows solo mostraba letras como JP); Descargado / No descargado llevan un check y un icono de descarga; el botón de gráficos de Herramientas, igual que Estadísticas, se ha quitado.",
+                fr: "📚 Collection : les filtres des Favoris, de Toutes les musiques et de vos catégories peuvent maintenant choisir un mode (osu! / Taiko / Catch / Mania) ; le filtre de langue et la langue sur chaque carte affichent des drapeaux en image (Windows n’affichait que des lettres comme JP) ; Téléchargé / Non téléchargé ont une coche et une icône de téléchargement ; le bouton de graphiques des Outils, identique à Statistiques, a été retiré.",
+                ru: "📚 Коллекция: в фильтрах Избранного, Всех песен и ваших категорий теперь можно выбрать режим (osu! / Taiko / Catch / Mania); фильтр языка и язык на карточках показывают флаги картинками (Windows показывал только буквы вроде JP); у «Скачано» / «Не скачано» появились галочка и значок загрузки; кнопка графиков в Инструментах, та же, что Статистика, убрана.",
+                pl: "📚 Kolekcja: filtry w Ulubionych, Wszystkich utworach i twoich kategoriach pozwalają teraz wybrać tryb (osu! / Taiko / Catch / Mania); filtr języka i język na kartach pokazują flagi jako obrazki (Windows pokazywał tylko litery typu JP); Pobrane / Niepobrane mają ptaszek i ikonę pobierania; przycisk wykresów w Narzędziach, taki sam jak Statystyki, został usunięty.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-20',
+        items: [
+            {
                 zh: "🏆 活動計分：Mania 改用 osu!lazer 的 mania 算法（準確率 85%＋combo 15%），主要看準確率和 MAX 的比例，不再讓 combo 長但準確率低的那次勝出。已經交的 Mania 重播全部用新公式重算，每張圖自動改取你新的最高分，不用重交",
                 'zh-Hans': "🏆 活动计分：Mania 改用 osu!lazer 的 mania 算法（准确率 85%＋combo 15%），主要看准确率和 MAX 的比例，不再让 combo 长但准确率低的那次胜出。已经交的 Mania 回放全部用新公式重算，每张图自动改取你新的最高分，不用重交",
                 en: "🏆 Event scoring: Mania now uses osu!lazer’s mania scoring (85% accuracy + 15% combo), so accuracy and your share of MAX are what count, and a play with a longer combo but lower accuracy no longer wins. Every Mania replay already handed in is scored again with it, and each map takes your new best by itself; nothing to hand in again",
