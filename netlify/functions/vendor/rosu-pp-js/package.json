@@ -1,0 +1,29 @@
+{
+  "name": "rosu-pp-js",
+  "collaborators": [
+    "MaxOhn <ohn.m@hotmail.de>"
+  ],
+  "description": "Difficulty and performance calculation for osu!",
+  "version": "4.0.1-pp-update",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MaxOhn/rosu-pp-js"
+  },
+  "files": [
+    "rosu_pp_js_bg.wasm",
+    "rosu_pp_js.js",
+    "rosu_pp_js.d.ts",
+    "ROSU_PP_SOURCE.txt",
+    "LICENSE"
+  ],
+  "main": "rosu_pp_js.js",
+  "types": "rosu_pp_js.d.ts",
+  "keywords": [
+    "osu",
+    "pp",
+    "stars",
+    "performance",
+    "difficulty"
+  ]
+}
