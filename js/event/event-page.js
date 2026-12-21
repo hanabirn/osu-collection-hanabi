@@ -615,7 +615,7 @@
     /* ---------- owner review (站長檢查), owner only: netlify/functions/event-review.js ---------- */
     const OWNER_ID = '26696007'; // same account as CHAT_OWNER_OSU_ID; the server checks it again
     const isOwner = () => { const u = authed(); return !!(u && String(u.id) === OWNER_ID); };
-    const RV = { data: null, loading: false, filter: 'todo', mode: 'all', q: '', armed: null, msg: '' };
+    const RV = { data: null, loading: false, filter: 'todo', mode: 'all', round: null, q: '', armed: null, msg: '' }; // round: null = the open one at first
     const rvDecision = (x) => RV.data && RV.data.review.replays[x.replayMd5] && RV.data.review.replays[x.replayMd5].decision;
     const rvDq = (id) => RV.data && RV.data.review.players[id] && RV.data.review.players[id].dq;
     const rvPending = () => (RV.data ? RV.data.subs.filter((x) => x.flagged && !rvDecision(x) && !rvDq(x.id)).length : 0);
@@ -653,11 +653,22 @@
         if (!RV.data) { loadReview(); return `<div class="ev-empty">${RV.msg ? esc(RV.msg) : L('載入中…', 'Loading…')}</div>`; }
         const all = RV.data.subs;
         const MODE_LABEL = { standard: 'osu!', taiko: 'Taiko', catch: 'Catch', mania: 'Mania' };
-        const count = { todo: rvPending(), flagged: all.filter((x) => x.flagged).length, ok: 0, reject: 0, all: all.length };
-        for (const x of all) { const dcs = rvDecision(x); if (dcs) count[dcs]++; }
         const dqs = Object.entries(RV.data.review.players).filter(([, v]) => v.dq).map(([id]) => ({ id, name: (all.find((x) => x.id === id) || {}).username || id }));
         const q = RV.q.trim().toLowerCase();
-        const rows = all.filter((x) => (RV.filter === 'todo' ? x.flagged && !rvDecision(x) && !rvDq(x.id)
+        // one round at a time (owner 2026-12-21: 400+ replays at once was too much); starts on the open round
+        if (RV.round == null) RV.round = (S.data && !S.data.test && S.data.now) || 'all';
+        const inRound = (x) => RV.round === 'all' || x.round === RV.round;
+        const perRound = {}, todoRound = {};
+        for (const x of all) {
+            perRound[x.round] = (perRound[x.round] || 0) + 1;
+            if (x.flagged && !rvDecision(x) && !rvDq(x.id)) { todoRound[x.round] = (todoRound[x.round] || 0) + 1; todoRound.all = (todoRound.all || 0) + 1; }
+        }
+        // a round with replays still to check says so, so none is missed while another round is shown
+        const R = (r, label) => `<button data-rvr="${r}" class="${RV.round === r ? 'on' : ''}" ${todoRound[r] ? `title="${L(`${todoRound[r]} 份待處理`, `${todoRound[r]} to check`)}"` : ''}>${label} <b>${r === 'all' ? all.length : perRound[r] || 0}</b>${todoRound[r] ? `<i class="ev-rvtodo">⚠${todoRound[r]}</i>` : ''}</button>`;
+        const scope = all.filter(inRound);
+        const count = { todo: scope.filter((x) => x.flagged && !rvDecision(x) && !rvDq(x.id)).length, flagged: scope.filter((x) => x.flagged).length, ok: 0, reject: 0, all: scope.length };
+        for (const x of scope) { const dcs = rvDecision(x); if (dcs) count[dcs]++; }
+        const rows = all.filter((x) => inRound(x) && (RV.filter === 'todo' ? x.flagged && !rvDecision(x) && !rvDq(x.id)
             : RV.filter === 'flagged' ? x.flagged : RV.filter === 'ok' || RV.filter === 'reject' ? rvDecision(x) === RV.filter : true)
             && (RV.mode === 'all' || x.mode === RV.mode) && (!q || String(x.username).toLowerCase().includes(q)))
             .sort((a, b) => (b.flagged - a.flagged) || (b.submittedAt - a.submittedAt));
@@ -691,6 +702,7 @@
           <div class="ev-ptitle">🛡 ${L('站長檢查', 'Owner review')}<span>${L('只有你看得到 · 最後算分', 'only you see this · last scored')} ${when(RV.data.scoredAt)} (UTC) · ${L('通過／作廢／取消資格會在下一次算分（每小時）後反映到排行榜', 'decisions reach the leaderboard at the next scoring run (hourly)')}</span></div>
           <div class="ev-rvbar">
             <div class="ev-seg">${F('todo', L('待處理', 'To check'))}${F('flagged', L('被標記', 'Flagged'))}${F('ok', L('通過', 'OK'))}${F('reject', L('作廢', 'Rejected'))}${F('all', L('全部成績', 'All'))}</div>
+            <div class="ev-seg ev-rvrounds">${R('all', L('全部輪次', 'All rounds'))}${ROUND_CODE.map((c, i) => R(i + 1, localRound(i) || c)).join('')}</div>
             <div class="ev-seg">${['all', 'standard', 'taiko', 'catch', 'mania'].map((m) => `<button data-rvm="${m}" class="${RV.mode === m ? 'on' : ''}">${m === 'all' ? L('全部模式', 'All modes') : MODE_LABEL[m]}</button>`).join('')}</div>
             <input class="ev-rvq" placeholder="${L('找玩家', 'Find a player')}" value="${esc(RV.q)}">
             <button class="ev-btn" data-rvreload>↻ ${L('重新整理', 'Reload')}</button>
@@ -1154,6 +1166,7 @@
             (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); });
         }));
         el.querySelectorAll('[data-rvm]').forEach((b) => b.addEventListener('click', () => { RV.mode = b.dataset.rvm; render(); }));
+        el.querySelectorAll('[data-rvr]').forEach((b) => b.addEventListener('click', () => { RV.round = b.dataset.rvr === 'all' ? 'all' : Number(b.dataset.rvr); render(); }));
         el.querySelectorAll('[data-rvreload]').forEach((b) => b.addEventListener('click', () => { RV.data = null; render(); }));
         el.querySelectorAll('[data-rvset]').forEach((b) => b.addEventListener('click', () => { const [md5, d] = b.dataset.rvset.split('|'); rvPost({ replayMd5: md5, decision: d || null }); }));
         el.querySelectorAll('[data-rvwatch]').forEach((b) => b.addEventListener('click', () => { const [id, md5] = b.dataset.rvwatch.split('|'); rvWatch(id, md5, b); }));

@@ -418,6 +418,8 @@
   "這一輪已經結束，只能看圖池和你的成績，不能再交。": "Cette manche est terminée : vous pouvez voir son pool et vos scores, mais plus rien envoyer.",
   "回到這一輪": "Retour à la manche en cours",
   "站長預覽：這一輪還沒開始，只有你看得到": "Aperçu organisateur : cette manche n’a pas commencé ; vous seul la voyez",
-  "站長預覽：這一輪還沒開始，只有你看得到。玩家要等這一輪開始才會看到這些圖。": "Aperçu organisateur : cette manche n’a pas commencé, et vous seul la voyez. Les joueurs verront ces maps à l’ouverture de la manche."
+  "站長預覽：這一輪還沒開始，只有你看得到。玩家要等這一輪開始才會看到這些圖。": "Aperçu organisateur : cette manche n’a pas commencé, et vous seul la voyez. Les joueurs verront ces maps à l’ouverture de la manche.",
+  "全部輪次": "Toutes les manches",
+  "{0} 份待處理": "{0} à vérifier"
  }
 }

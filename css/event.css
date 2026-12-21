@@ -279,6 +279,8 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .ev-rvbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0 14px 10px; }
 .ev-rvbar .ev-seg b { margin-left: 3px; font-weight: 700; opacity: .75; }
+.ev-rvtodo { margin-left: 5px; font-style: normal; font-size: 11px; font-weight: 700; color: #f5b041; }
+.ev-seg .on .ev-rvtodo { color: #fff; }
 .ev-rvq { height: 32px; min-width: 150px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 13px; }
 .ev-rvdq { margin: 0 14px 10px; padding: 8px 12px; border-radius: 9px; background: rgba(255, 80, 80, .08); border: 1px solid rgba(255, 80, 80, .3); font-size: 13px; }
 .ev-rvscroll { max-height: calc(100vh - 360px); min-height: 240px; overflow: auto; margin: 0 6px 8px; }
