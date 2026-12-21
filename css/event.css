@@ -39,6 +39,11 @@ button.ev-tl:hover { border-color: rgba(var(--pink-rgb), .6); }
 .ev-tl.sel { outline: 2px solid var(--pink); outline-offset: 1px; }
 .ev-past { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; margin: 8px 0; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--border); font-size: 13px; line-height: 1.6; }
 .ev-past .ev-btn { margin-left: auto; }
+/* the owner's preview of a round not open yet: dashed, an eye in the corner */
+.ev-tl.peek { position: relative; border-style: dashed; opacity: .85; }
+.ev-tl.peek.sel, .ev-tl.peek:hover { opacity: 1; }
+.ev-peek { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 11px; }
+.ev-peeknote { border-style: dashed; border-color: rgba(var(--pink-rgb), .5); }
 .ev-rc { font-style: normal; font-weight: 600; font-size: .78em; opacity: .7; letter-spacing: .02em; }
 
 .ev-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }

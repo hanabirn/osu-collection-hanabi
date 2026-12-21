@@ -43,7 +43,12 @@ exports.handler = async (event) => {
         const mergedInto = { A: playGroup(mode, 'A', roster, now, SEASON), B: playGroup(mode, 'B', roster, now, SEASON) };
         const picks = (pool && pool.rounds[mode] && pool.rounds[mode][group]) || [];
         // md5 too: the desktop app matches the replays osu! saves (they name the map only by md5) to hand them in itself
-        const shown = picks.slice(0, opened);
+        /* ?preview with the owner's token (owner 2026-12-21: to check the later pools for removed audio, maps that are
+           too hard…): every round's maps. Only the owner's own request; the Worker never caches a request that carries
+           Authorization, and the reply says no-store. */
+        const viewer = qs.preview !== undefined && !SEASON.test ? verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null) : null;
+        const preview = !!(viewer && String(viewer.id) === require('./_event-core').OWNER_OSU_ID());
+        const shown = preview ? picks : picks.slice(0, opened);
 
         let closed = 0;
         for (let r = 1; r <= SEASON.rounds; r++) if (res && res.at > roundWindow(r, SEASON).to) closed = r;
@@ -54,10 +59,12 @@ exports.handler = async (event) => {
             return { id: row.id, username: row.username, cc: row.cc, rank: row.rank, rounds, total: rounds.reduce((a, r) => a + r.sum, 0), ...(row.tester ? { tester: true } : {}) };
         }).sort((a, b) => b.total - a.total);
 
-        return reply(200, {
+        const out = reply(200, {
             season: SEASON.id, test: !!SEASON.test, practice: require('./_event-core').practiceOpen(), practiceEnds: SEASON.test && require('./_event-core').practiceOpen() ? require('./_event-core').SEASON.start : null, practiceTbd: SEASON.test && !require('./_event-core').startDecided(), start: SEASON.start, startVote: !SEASON.test && !require('./_event-core').startDecided() ? { endsAt: require('./_event-core').START_VOTE.endsAt, days: require('./_event-core').START_VOTE.days } : null, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
-            now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings,
+            now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings, ...(preview ? { preview: true } : {}),
         });
+        if (preview) out.headers = { ...HEADERS, 'Cache-Control': 'no-store, private' };
+        return out;
     } catch (err) {
         console.error('[event-results]', err);
         return reply(500, { error: 'server error' });

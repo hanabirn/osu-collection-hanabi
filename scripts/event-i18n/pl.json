@@ -416,6 +416,8 @@
   "（次方 = 2 + 2 × 準確率，跟 osu!lazer 一樣）": "(potęga = 2 + 2 × celność, jak w osu!lazer)",
   "看這一輪的圖池和成績": "Zobacz pulę i wyniki tej rundy",
   "這一輪已經結束，只能看圖池和你的成績，不能再交。": "Ta runda się skończyła: możesz obejrzeć pulę i swoje wyniki, ale nie możesz już oddawać.",
-  "回到這一輪": "Wróć do bieżącej rundy"
+  "回到這一輪": "Wróć do bieżącej rundy",
+  "站長預覽：這一輪還沒開始，只有你看得到": "Podgląd organizatora: ta runda jeszcze się nie zaczęła, widzisz ją tylko ty",
+  "站長預覽：這一輪還沒開始，只有你看得到。玩家要等這一輪開始才會看到這些圖。": "Podgląd organizatora: ta runda jeszcze się nie zaczęła i widzisz ją tylko ty. Gracze zobaczą te mapy, gdy runda się otworzy."
  }
 }

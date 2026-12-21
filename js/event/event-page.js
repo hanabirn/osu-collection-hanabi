@@ -134,7 +134,10 @@
     async function getJSON(path, opts = {}) {
         if (S.sim && window.eventSim) return window.eventSim.answer(path, opts, S.sim.t, zh());
         const u = authed();
-        if (S.test && u) opts = { ...opts, headers: { Authorization: `Bearer ${u.token}`, ...(opts.headers || {}) } };
+        // the owner sees every round's pool ahead (owner 2026-12-21); the server checks the token again
+        const peek = !S.test && u && path.startsWith('event-results?') && isOwner();
+        if (peek) path += '&preview';
+        if ((S.test || peek) && u) opts = { ...opts, headers: { Authorization: `Bearer ${u.token}`, ...(opts.headers || {}) } };
         const res = await fetch(API + withTest(path), opts);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw Object.assign(new Error(errText(data, res.status)), { status: res.status });
@@ -305,7 +308,8 @@
         const before = nowT() < d.start;
         // a round picked on the timeline (owner 2026-12-21: 熱身輪 could not be looked at after it closed); any opened round
         const opened = before ? 0 : now || d.rounds;
-        const shownRound = S.pick && S.pick <= opened && !d.test ? S.pick : now || (before ? 1 : d.rounds);
+        const peekTo = d.preview ? d.rounds : opened; // the owner's preview: the later rounds open too, for the owner only
+        const shownRound = S.pick && S.pick <= peekTo && !d.test ? S.pick : now || (before ? 1 : d.rounds);
         const cdText = before && tbd() ? `<small>${L(`開始日期投票中 · ${START_TBD.ends} UTC 公布 · 同票選比較晚的那天`, `Start day vote · result ${START_TBD.ends} UTC · a tie goes to the later day`)}</small><b class="ev-tbd">${START_TBD.days} ${L('選一天', '(one of these)')}</b>`
             : before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
             : now && d.test && d.practiceEnds ? `<small>${TN()} · ${L('正式活動開始時結束', 'ends when the real event starts')} ${day(d.practiceEnds)} 00:00 (UTC)${d.practiceTbd ? ` · ${L('日期暫定', 'date not final')}` : ''}</small><b>${L('還剩', '')} <span data-left="${d.practiceEnds}">${left(d.practiceEnds)}</span>${L('', ' left')}</b>`
@@ -326,6 +330,7 @@
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
               const inner = `<b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}`;
               // an opened round is a button: its pool, my scores in it (handing in only in the open one)
+              if (r > opened && r <= peekTo) return `<button type="button" class="ev-tl peek${S.view === 'pool' && r === shownRound ? ' sel' : ''}" data-round="${r}" title="${L('站長預覽：這一輪還沒開始，只有你看得到', 'Owner preview: this round has not started; only you can see it')}">${inner}<i class="ev-peek">👁</i></button>`;
               return r <= opened ? `<button type="button" class="ev-tl ${cls}${S.view === 'pool' && r === shownRound ? ' sel' : ''}" data-round="${r}" title="${L('看這一輪的圖池和成績', 'See this round\u0027s pool and scores')}">${inner}</button>` : `<div class="ev-tl ${cls}">${inner}</div>`;
           }).join('')}</div>`}
           <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="prize" class="${S.view === 'prize' ? 'on' : ''}">🎁 ${L('抽獎名單', 'Prizes')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() && !S.sim ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
@@ -340,7 +345,9 @@
     function poolView(round, before) {
         const d = S.data;
         const picks = d.pool[round - 1];
-        const past = !d.test && !before && (d.now ? round < d.now : true); // a closed round: looked at, not handed in
+        const future = !!d.preview && !d.test && (before || (d.now ? round > d.now : false)); // the owner's preview of a round not open yet
+        const past = !future && !d.test && !before && (d.now ? round < d.now : true); // a closed round: looked at, not handed in
+        const shut = past || future;
         const rn = S.data.test ? `🧪 ${TN()}` : roundName(round - 1);
         const maps = !picks ? `<div class="ev-empty">${before ? L(`圖池在第一輪開始時（${day(d.start)} 00:00 UTC）公開。先報名吧！`, `The pool is revealed when round 1 opens (${day(d.start)} 00:00 UTC). Sign up meanwhile!`) : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
@@ -361,9 +368,10 @@
             <div class="ev-ptitle"><div>${rn} ${L('圖池', 'pool')} · ${groupName(S.mode, S.group)}</div><span>${L('每張算最好的一次 · 紅色／藍色是開 mod 後的數值', 'Your best play on each map counts · red / blue: values with the mod')}</span></div>
             <div class="ev-note">ⓘ ${L('這裡的分數都是<b>活動分數</b>：網站讀你的重播檔，用活動統一的公式重新算出來的，<b>不是你遊戲裡（本機）顯示的分數</b>，兩個會不一樣。', 'Every score here is an <b>event score</b>: worked out from your replay with the event\u0027s own formula, <b>not the score your game showed</b>. The two differ.')} <button class="ev-link" data-goto="why">${L('為什麼？', 'Why?')}</button></div>
             ${past ? `<div class="ev-past">🔒 ${L('這一輪已經結束，只能看圖池和你的成績，不能再交。', 'This round is over: you can look at its pool and your scores, but not hand in.')}${d.now ? ` <button type="button" class="ev-btn pink" data-round="${d.now}">${L('回到這一輪', 'Back to the current round')} →</button>` : ''}</div>` : ''}
-            ${picks && !past ? dropZone() : ''}
-            ${picks && !past && !window.osuDesktop ? haveNote() : ''}
-            ${picks && !past ? autoSwitch() : ''}
+            ${future ? `<div class="ev-past ev-peeknote">👁 ${L('站長預覽：這一輪還沒開始，只有你看得到。玩家要等這一輪開始才會看到這些圖。', 'Owner preview: this round has not started, and only you can see it. Players see these maps when the round opens.')}${d.now ? ` <button type="button" class="ev-btn pink" data-round="${d.now}">${L('回到這一輪', 'Back to the current round')} →</button>` : ''}</div>` : ''}
+            ${picks && !shut ? dropZone() : ''}
+            ${picks && !shut && !window.osuDesktop ? haveNote() : ''}
+            ${picks && !shut ? autoSwitch() : ''}
             <div class="ev-maplist">${maps}</div>
           </div>
           <div class="ev-side">${leaderboard()}${myPanel(round, picks)}</div>
