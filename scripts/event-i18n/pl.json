@@ -48,8 +48,8 @@
  ],
  "infoFrom": {
   "sub": "e4e0528efb",
-  "cols": "5a2f406893",
-  "why": "959439fa41",
+  "cols": "1e3891b461",
+  "why": "34c0ce5fea",
   "poolsrc": "d1dd51b592"
  },
  "info": {
@@ -78,7 +78,7 @@
    "          <div class=\"ev-col\"><h3>🧮 Liczenie wyników</h3>",
    "            <div><b>Wynik wydarzenia</b> liczy strona z twojej powtórki według własnego wzoru wydarzenia. <b>To nie jest wynik z gry.</b> Rankingi i nagrody opierają się tylko na wyniku wydarzenia.</div>",
    "            <ul style=\"margin-top:8px\">",
-   "              <li><b>Na mapę</b>: maksymalnie 1 000 000, razy mnożnik modów. osu!, Taiko i Catch: 700 000 za combo + 300 000 za celność; osu! liczy według ScoreV2 (celność¹⁰), w Taiko i Catch combo liczy się łagodniej, więc jeden czy dwa missy nie kosztują za dużo. <b>Mania</b> liczy się wzorem osu!lazer: 150 000 za combo + 850 000 za celność, więc liczy się celność (twój udział MAX).</li>",
+   "              <li><b>Na mapę</b>: maksymalnie 1 000 000, razy mnożnik modów. osu!: 700 000 za combo + 300 000 za celność, jak ScoreV2 (celność¹⁰). <b>Taiko, Catch i Mania</b> liczą się wzorem osu!lazer (prawie tak samo jak stable ze ScoreV2): Taiko 250 000 za combo + 750 000 za celność; Catch głównie combo, małe kropelki liczone osobno; Mania 150 000 za combo + 850 000 za celność, więc liczy się celność (twój udział MAX).</li>",
    "              <li><b>Co się nie liczy</b>: spinner w osu! jest oceniany raz, jak każdy inny obiekt (po liczbie obrotów), ale bonus za dodatkowe obroty się nie liczy; werble (żółte paski) i swelle w Taiko oraz banany w Catch nie dają nic — ani punktów, ani celności, ani combo. Tak samo na stable, lazer i serwerach prywatnych. (Z ScoreV2 na stable gra liczy też każdy werbel i swell jako jedno 300 / 100 / miss, więc celność na ekranie wyników może się nieco różnić; lazer i stable bez V2 tego nie robią. Event liczy tylko nuty – jedna zasada dla wszystkich.)</li>",
    "              <li><b>Runda</b> = suma wyników wydarzenia z jej 5 map; <b>suma końcowa</b> = wszystkie 35 map z 7 rund. Mapa, której nie oddałeś, daje 0.</li>",
    "              <li>Przy równych sumach rozgrywana jest mapa dogrywki.</li></ul>",
@@ -95,10 +95,10 @@
   "why": [
    "<h3>Jak liczony jest wynik wydarzenia? Dlaczego to nie wynik z mojej gry?</h3>",
    "          <p><b>Ta sama gra, ten sam wynik.</b> Ta sama mapa, te same 300 / 100 / 50 / missy, to samo combo: wynik wydarzenia jest identyczny w osu!stable i osu!lazer, z NF lub bez.</p>",
-   "          <p><b>Jak:</b> twoja powtórka (.osr) zapisuje każde naciśnięcie klawisza i położenie kursora. Strona ocenia z niej każdy obiekt od nowa, a potem liczy wynik wzorem wydarzenia: 700 000 × combo + 300 000 × celność (Mania: 150 000 × combo + 850 000 × celność), razy mnożnik modów. Po oddaniu widzisz oba wyniki; jeśli bardzo się różnią, właściciel ogląda powtórkę.</p>",
+   "          <p><b>Jak:</b> twoja powtórka (.osr) zapisuje każde naciśnięcie klawisza i położenie kursora. Strona ocenia z niej każdy obiekt od nowa, a potem liczy wynik wzorem wydarzenia: (osu!: 700 000 × combo + 300 000 × celność; Taiko, Catch i Mania jak w osu!lazer), razy mnożnik modów. Po oddaniu widzisz oba wyniki; jeśli bardzo się różnią, właściciel ogląda powtórkę.</p>",
    "          <div><b>Dlaczego różni się od gry:</b> stable i lazer liczą wyniki każdy po swojemu (NF w lazerze nawet obcina wynik o połowę), więc ta sama gra pokazuje w każdym inne liczby. Wydarzenie nie korzysta z liczby z gry, więc twoja będzie się trochę różnić. To normalne.",
    "            <table><tr><td>Przykład: jedna gra w lazerze (jedna powtórka)</td><td>Gra</td><td>Wydarzenie</td></tr><tr><td>Z NF</td><td>393 590</td><td><b>667 165</b></td></tr><tr><td>Gdyby była bez NF</td><td>~787 000</td><td><b>667 165</b></td></tr><tr><td>Ta sama gra w stable, V2 + NF</td><td>~650 000–690 000</td><td><b>667 165</b></td></tr></table>",
-   "            <span style=\"color:var(--text-faint);font-size:12px\">NF w lazerze obcina wynik o połowę, a w stable z V2 nie, więc liczba z gry może różnić się dwukrotnie; wynik wydarzenia za każdym razem jest ten sam. („~” to wyliczenie: lazer bez NF ×2; dla stable ok. ±3%, tyle zmierzyliśmy w trybie osu!. Taiko i Catch różnią się od stable o ok. 10%, Mania prawie wcale.)</span></div>"
+   "            <span style=\"color:var(--text-faint);font-size:12px\">NF w lazerze obcina wynik o połowę, a w stable z V2 nie, więc liczba z gry może różnić się dwukrotnie; wynik wydarzenia za każdym razem jest ten sam. („~” to wyliczenie: lazer bez NF ×2; dla stable ok. ±3%, tyle zmierzyliśmy w trybie osu!. Taiko, Catch i Mania są prawie takie same jak stable z V2, poza mnożnikami modów i bonusem za werble i banany.)</span></div>"
   ],
   "poolsrc": [
    "<div><h4>🎲 Skąd są mapy</h4>Wszystkie były <b>grane w prawdziwych dawnych turniejach</b>: turnieje z osu! wiki z podanym zakresem rang pule turniejowe zebrane przez społeczność i arkusze pooli samych organizatorów (World Cupy tylko wtedy, gdy brakuje map: są bardzo trudne). Używane są tylko turnieje dla zakresu rang twojej grupy.</div>",
@@ -317,8 +317,6 @@
   "（即將推出）": " (wkrótce)",
   "排名和獎品只看活動分數，不是遊戲裡的分數": "Rankingi i nagrody opierają się na wyniku wydarzenia, nie na wyniku z gry",
   "活動照 ScoreV2 算，跟遊戲很接近": "Wydarzenie liczy według ScoreV2, więc jest blisko gry",
-  "遊戲的 Taiko 分數很看重 combo；活動的 combo 算得比較寬鬆，準確率用 5 次方": "Wynik taiko w grze mocno opiera się na combo; wydarzenie liczy combo łagodniej, a celność do 5. potęgi",
-  "DT ×1.20，所以超過 100 萬": "DT ×1,20, więc przekracza milion",
   "實際例子：站長在測試回合打的成績": "Prawdziwe przykłady: gry właściciela w rundzie testowej",
   "osu!stable，ScoreV2 + NF": "osu!stable, ScoreV2 + NF",
   "活動分數 =（combo 分 + 準確率分）× mod 倍率。網站重新判定出來的 300／100／miss 數跟遊戲<b>完全一樣</b>，只是換成分數的公式不同，所以兩個數字不一樣是正常的。": "Wynik wydarzenia = (część za combo + część za celność) × mnożnik modów. Liczby 300 / 100 / miss policzone przez stronę są <b>takie same</b> jak w grze; inny jest tylko wzór, który zamienia je w wynik, więc te dwie liczby się różnią i to normalne.",
@@ -412,7 +410,6 @@
   "連線中斷了，重新上傳中…": "Połączenie zostało przerwane; wysyłam ponownie…",
   "連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。": "Połączenie zostało przerwane i powtórka nie dotarła na stronę (z samą powtórką wszystko w porządku). Wyślij ją jeszcze raz; jeśli dalej się nie udaje, wyślij plik powtórki na Discordzie komendą /submit.",
   "Mania 照 osu!lazer 的算法（準確率 85%＋combo 15%），所以跟遊戲幾乎一樣": "Mania liczy się wzorem osu!lazer (85% celność + 15% combo), więc wychodzi prawie tak samo jak w grze",
-  "osu!、Taiko、Catch：70 萬 combo＋30 萬準確率。combo 分看你一路連了多長，越早斷、斷越多次掉得越多（osu! 照 ScoreV2，掉得比較兇）；準確率分 osu! 用 10 次方，Taiko 5 次方，Catch 直接用。Mania 照 osu!lazer：15 萬 combo＋85 萬 × 準確率的（2＋2×準確率）次方，主要看準確率。": "osu!, Taiko, Catch: 700 000 za combo + 300 000 za celność. Część za combo nagradza długie serie: im wcześniej i częściej przerwiesz, tym więcej tracisz (osu! liczy według ScoreV2, więc spada mocniej); celność w osu! do 10. potęgi, w taiko do 5., w catch wprost. Mania liczy się według osu!lazer: 150 000 za combo + 850 000 × celność do potęgi (2 + 2 × celność), więc liczy się głównie celność.",
   "（次方 = 2 + 2 × 準確率，跟 osu!lazer 一樣）": "(potęga = 2 + 2 × celność, jak w osu!lazer)",
   "看這一輪的圖池和成績": "Zobacz pulę i wyniki tej rundy",
   "這一輪已經結束，只能看圖池和你的成績，不能再交。": "Ta runda się skończyła: możesz obejrzeć pulę i swoje wyniki, ale nie możesz już oddawać.",
@@ -420,6 +417,13 @@
   "站長預覽：這一輪還沒開始，只有你看得到": "Podgląd organizatora: ta runda jeszcze się nie zaczęła, widzisz ją tylko ty",
   "站長預覽：這一輪還沒開始，只有你看得到。玩家要等這一輪開始才會看到這些圖。": "Podgląd organizatora: ta runda jeszcze się nie zaczęła i widzisz ją tylko ty. Gracze zobaczą te mapy, gdy runda się otworzy.",
   "全部輪次": "Wszystkie rundy",
-  "{0} 份待處理": "{0} do sprawdzenia"
+  "{0} 份待處理": "{0} do sprawdzenia",
+  "Taiko 照 osu!lazer 的算法（準確率 75%＋combo 25%），跟遊戲很接近": "Taiko liczy się wzorem osu!lazer (75% celność + 25% combo), więc wychodzi blisko gry",
+  "Catch 照 osu!lazer 的算法（這裡的準確率分是小水滴分）；活動的 DT 是 ×1.20，遊戲沒有加成，所以超過 100 萬": "Catch liczy się wzorem osu!lazer (część za celność to tu część za małe kropelki); wydarzenie daje DT ×1,20, a gra nic, więc wychodzi ponad milion",
+  "osu!：70 萬 combo＋30 萬準確率，照 ScoreV2（準確率用 10 次方；越早斷、斷越多次，combo 分掉得越多）。Taiko、Catch、Mania 照 osu!lazer 的算法，跟 stable 開 ScoreV2 幾乎一樣：Taiko 是 25 萬 combo＋75 萬 × 準確率的 3.6 次方；Catch 主要看 combo，另一部分看小水滴接到幾成（上表 Catch 的「準確率分」就是這部分）；Mania 是 15 萬 combo＋85 萬 × 準確率的（2＋2×準確率）次方。": "osu!: 700 000 za combo + 300 000 za celność, jak ScoreV2 (celność do 10. potęgi; im wcześniej i częściej przerwiesz, tym mniejsza część za combo). Taiko, Catch i Mania liczą się według osu!lazer, prawie tak samo jak stable ze ScoreV2: Taiko 250 000 za combo + 750 000 × celność do potęgi 3,6; Catch głównie combo, plus część za odsetek złapanych małych kropelek („część za celność” w wierszu Catch powyżej); Mania 150 000 za combo + 850 000 × celność do potęgi (2 + 2 × celność).",
+  "（滿分 = 1,000,000 − 400,000 × 小水滴比例 {0}；小水滴比例 = 小水滴 ÷（小水滴＋水果），跟 osu!lazer 一樣）": "(maksymalnie 1 000 000 − 400 000 × udział małych kropelek {0}; udział małych kropelek = małe kropelki ÷ (małe kropelki + owoce), jak w osu!lazer)",
+  "小水滴分": "Część za małe kropelki",
+  "（400,000 × 小水滴比例，乘上接到的小水滴 ÷ 全部小水滴）": "(400 000 × udział małych kropelek, razy złapane małe kropelki ÷ wszystkie małe kropelki)",
+  "（跟 osu!lazer 一樣）": "(jak w osu!lazer)"
  }
 }

@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-21',
         items: [
             {
+                zh: "🏆 活動：Taiko 和 Catch 的活動分數改照 osu!lazer 的算法，跟 stable 開 ScoreV2 的分數幾乎一樣（之前 Taiko 大約少算 20～30%）。Taiko 是 25 萬 combo＋75 萬準確率；Catch 主要看 combo，小水滴另外算。已經交的成績全部用新算法重算，排名也跟著更新。",
+                'zh-Hans': "🏆 活动：Taiko 和 Catch 的活动分数改照 osu!lazer 的算法，跟 stable 开 ScoreV2 的分数几乎一样（之前 Taiko 大约少算 20～30%）。Taiko 是 25 万 combo＋75 万准确率；Catch 主要看 combo，小水滴另外算。已经交的成绩全部用新算法重算，排名也跟着更新。",
+                en: "🏆 Event: Taiko and Catch event scores now follow osu!lazer's scoring, almost the same as stable with ScoreV2 (Taiko used to come out about 20–30% low). Taiko is 250,000 for combo + 750,000 for accuracy; Catch is mostly combo, with droplets counted on their own. Every score already handed in was worked out again, and the rankings with it.",
+                ja: "🏆 イベント：Taiko と Catch のイベントスコアを osu!lazer の計算式に変更し、stable の ScoreV2 とほぼ同じになりました（これまで Taiko は 20〜30% ほど低く出ていました）。Taiko はコンボ 25 万＋精度 75 万、Catch はほぼコンボで、小さい水滴は別に計算します。提出済みの成績はすべて新しい式で計算し直し、順位も更新されます。",
+                ko: "🏆 이벤트: Taiko와 Catch의 이벤트 점수가 osu!lazer 계산식을 따르게 되어, stable ScoreV2 점수와 거의 같아졌어요(전에는 Taiko가 20~30%쯤 낮게 나왔어요). Taiko는 콤보 25만 + 정확도 75만, Catch는 대부분 콤보이고 작은 물방울은 따로 계산해요. 이미 낸 기록은 모두 새 계산식으로 다시 계산되고 순위도 함께 바뀌어요.",
+                de: "🏆 Event: Taiko- und Catch-Eventpunkte folgen jetzt der Berechnung von osu!lazer, fast gleich wie stable mit ScoreV2 (Taiko kam bisher etwa 20–30 % zu niedrig heraus). Taiko: 250.000 für die Combo + 750.000 für die Genauigkeit; Catch vor allem die Combo, Tröpfchen zählen extra. Alle schon eingereichten Ergebnisse wurden neu berechnet, die Ranglisten mit ihnen.",
+                es: "🏆 Evento: las puntuaciones de Taiko y Catch siguen ahora el cálculo de osu!lazer, casi igual que stable con ScoreV2 (antes Taiko salía un 20–30 % más bajo). Taiko: 250 000 por combo + 750 000 por precisión; Catch, sobre todo combo, con las gotitas aparte. Todas las puntuaciones ya entregadas se han vuelto a calcular, y las clasificaciones con ellas.",
+                fr: "🏆 Événement : les scores Taiko et Catch suivent maintenant le calcul d’osu!lazer, presque comme stable avec ScoreV2 (Taiko sortait jusqu’ici environ 20–30 % trop bas). Taiko : 250 000 pour le combo + 750 000 pour la précision ; Catch : surtout le combo, les gouttelettes comptées à part. Tous les scores déjà envoyés ont été recalculés, et les classements avec.",
+                ru: "🏆 Ивент: очки Taiko и Catch теперь считаются по формуле osu!lazer — почти как в stable со ScoreV2 (раньше Taiko выходил примерно на 20–30% ниже). Taiko: 250 000 за комбо + 750 000 за точность; Catch — в основном комбо, мелкие капли считаются отдельно. Все уже сданные результаты пересчитаны, таблицы тоже.",
+                pl: "🏆 Wydarzenie: wyniki Taiko i Catch liczą się teraz wzorem osu!lazer, prawie tak samo jak stable ze ScoreV2 (Taiko wychodziło dotąd ok. 20–30% za nisko). Taiko: 250 000 za combo + 750 000 za celność; Catch głównie combo, małe kropelki liczone osobno. Wszystkie oddane wyniki przeliczono od nowa, a z nimi rankingi.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-21',
+        items: [
+            {
                 zh: "📚 收藏：每個難度都會顯示你的成績了。卡片上每個難度圓點旁邊會標等級，滑鼠移上去看準確率和 FC／combo，查過但沒打過的難度會變暗；點開圖譜後，每個難度按鈕也會附上等級和準確率。登入後畫面上的卡片會自動去查。「通關進度」改成每個難度分開算。",
                 'zh-Hans': "📚 收藏：每个难度都会显示你的成绩了。卡片上每个难度圆点旁边会标等级，鼠标移上去看准确率和 FC／combo，查过但没打过的难度会变暗；点开谱面后，每个难度按钮也会附上等级和准确率。登录后画面上的卡片会自动去查。「通关进度」改成每个难度分开算。",
                 en: "📚 Collection: your score now shows for every difficulty. Each difficulty dot on a card gets your grade (hover for accuracy and FC / combo; a difficulty you never passed is dimmed), and each difficulty button in the beatmap window shows grade and accuracy. Signed in, the cards on screen are looked up by themselves. Clear progress now counts each difficulty on its own.",

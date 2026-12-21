@@ -4,7 +4,8 @@
    site's own replay engine (js/replay/std.js), so the client's own score and
    its mod multipliers (lazer's NF ×0.5) are never used.
 
-   Per map:  (700,000 × combo part + 300,000 × accuracy¹⁰) × mod multiplier
+   Per map (osu!; taiko, catch and mania are scored as osu!lazer, see MODE_FORMULA):
+             (700,000 × combo part + 300,000 × accuracy¹⁰) × mod multiplier
    - accuracy: (300·n300 + 100·n100 + 50·n50) / (300·objects), judged the
      ScoreV2 way: a circle by its timing; a slider by the worse of its head's
      timing and how many of its parts were hit; a slider whose head was
@@ -115,27 +116,30 @@
         };
     }
 
-    /* combo part from judgements in the order they happened: each hit is worth
-       weight(combo after it), over the same sum for a full combo. A gentler weight
-       than osu!'s own (the combo itself) keeps one miss from costing too much in
-       modes with many objects; picked to land near stable ScoreV2 (about ±10%,
-       from the owner's test replays 2026-12-10; to be tuned before the event):
-         taiko  weight c^0.4,      accuracy^5
-         catch  weight ln(1 + c),  accuracy^1
-       Mania is osu!lazer's own mania scoring instead (owner 2026-12-20: in mania accuracy is what matters, the
-       70 / 30 split let a play with a longer combo but lower accuracy win): see eventScoreMania. */
+    /* Taiko, Catch and Mania are scored as osu!lazer scores them (its Taiko/Catch/ManiaScoreProcessor), which is
+       also what stable gives with ScoreV2: checked on the owner's stable V2 replays, mods taken out, the median
+       gap is 1.2% in taiko and 0.7% in catch (owner 2026-12-21: the old 70 / 30 split put taiko ~25% under the
+       game). Combo progress: each hit adds its base value × clamp(log4(combo after it), 0.5, log4(cap)), over the
+       same sum for a full combo.
+         taiko  250,000 × combo progress (GREAT 300, OK 150; cap 400) + 750,000 × accuracy^3.6
+         catch  (600,000 + 400,000 × (1 − s)) × combo progress (fruit 300, drop 100; cap 200)
+                + 400,000 × s × droplets caught / droplets, s = droplets / (droplets + fruits) (no accuracy power)
+         mania  150,000 × combo progress + 850,000 × accuracy^(2 + 2·accuracy) (owner 2026-12-20, eventScoreMania) */
+    const L4 = Math.log(4);
+    const lazerWeight = (cap) => (c) => Math.min(Math.max(0.5, Math.log(c) / L4), Math.log(cap) / L4);
     const MODE_FORMULA = {
-        taiko: { weight: (c) => c ** 0.4, accPow: 5 },
-        catch: { weight: (c) => Math.log(1 + c), accPow: 1 },
+        taiko: { comboMax: 250000, accMax: 750000, accPow: 3.6, weight: lazerWeight(400) },
+        catch: { weight: lazerWeight(200), tinyMax: 400000 },
         // mania: osu!lazer ManiaScoreProcessor: 150,000 × combo progress + 850,000 × accuracy^(2 + 2·accuracy);
         // each judgement adds its base (300 for MAX and 300, 200, 100, 50) × clamp(log4(combo after it), 0.5, log4(400))
         mania: { comboMax: 150000, accMax: 850000, weight: (c) => Math.min(Math.max(0.5, Math.log(c) / Math.log(4)), Math.log(400) / Math.log(4)) },
     };
+    // list: { got (base value earned, 0 = a miss), max (base value of the best result) } in judgement order
     function comboPartOf(list, weight) {
         let combo = 0, got = 0, max = 0, best = 0;
-        list.forEach((hit, i) => {
-            if (hit) { combo++; got += weight(combo); } else combo = 0;
-            max += weight(i + 1);
+        list.forEach((it, i) => {
+            if (it.got) { combo++; got += it.got * weight(combo); } else combo = 0;
+            max += it.max * weight(i + 1);
             best = Math.max(best, combo);
         });
         return { part: max ? got / max : 1, best };
@@ -164,12 +168,15 @@
         // notes only count (event rules): a ScoreV2 replay's drum roll and swell judgements are shown, not scored
         const notes = g.items.filter((it) => !it.x);
         const nc = { 300: 0, 100: 0, MISS: 0, ...tally(notes) };
-        const seq = notes.map((it) => it.r !== 'MISS');
+        // osu!lazer: a GREAT is worth 300, an OK 150
+        const seq = notes.map((it) => ({ got: it.r === '300' ? 300 : it.r === '100' ? 150 : 0, max: 300 }));
         const n = seq.length;
         const acc = n ? (nc[300] + 0.5 * nc[100]) / n : 1;
         const f = MODE_FORMULA.taiko;
-        return finish(acc, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts, gameCounts, st.off, n, f.accPow,
-            { settled: st.settled, rules: g.rules, noteCounts: nc, unscored: g.items.length - n });
+        const res = finish(acc, comboPartOf(seq, f.weight), replay, modList(replay.mods), counts, gameCounts, st.off, n, f.accPow,
+            { settled: st.settled, rules: g.rules, noteCounts: nc, unscored: g.items.length - n, comboMax: f.comboMax, accMax: f.accMax });
+        res.score = Math.round((f.comboMax * res.comboPart + f.accMax * acc ** f.accPow) * res.multiplier);
+        return res;
     }
 
     /* osu!catch: fruits and droplets make the combo; tiny droplets only count
@@ -187,13 +194,14 @@
             if (o.kind === 'tiny') items.push({ r: o.caught ? 'TINY' : 'TINYMISS', can: ['TINY', 'TINYMISS'], tiny: true });
             // a caught fruit and a caught droplet score the same here; stable builds a few slider parts as the other
             // kind (its own float maths), so those two labels may be swapped to match the game
-            else if (o.kind === 'fruit') items.push({ r: o.caught ? 'FRUIT' : 'MISS', can: ['FRUIT', 'DROP', 'MISS'] });
-            else items.push({ r: o.caught ? 'DROP' : 'MISS', can: ['DROP', 'FRUIT', 'MISS'] });
+            else if (o.kind === 'fruit') items.push({ r: o.caught ? 'FRUIT' : 'MISS', can: ['FRUIT', 'DROP', 'MISS'], base: 300 });
+            else items.push({ r: o.caught ? 'DROP' : 'MISS', can: ['DROP', 'FRUIT', 'MISS'], base: 100 });
         }
         const gameCounts = { FRUIT: replay.n300, DROP: replay.n100, TINY: replay.n50, TINYMISS: replay.nKatu, MISS: replay.nMiss };
         const st = settleTo(items, gameCounts, { G: replay.maxCombo, weight: (it) => (it.tiny ? 0 : 1) });
         const counts = { FRUIT: 0, DROP: 0, TINY: 0, TINYMISS: 0, MISS: 0, ...st.counts };
-        const seq = items.filter((it) => !it.tiny).map((it) => it.r !== 'MISS');
+        // osu!lazer: a fruit adds 300 to the combo score, a drop 100 (by what the object is)
+        const seq = items.filter((it) => !it.tiny).map((it) => ({ got: it.r !== 'MISS' ? it.base : 0, max: it.base }));
         let total = items.length, hit = items.filter((it) => it.r !== 'MISS' && it.r !== 'TINYMISS').length;
         // stable can make a few more or fewer tiny droplets than this conversion: then accuracy is the game's own
         const gTotal = Object.values(gameCounts).reduce((a, v) => a + (v || 0), 0);
@@ -201,7 +209,16 @@
         const f = MODE_FORMULA.catch;
         const all = modList(replay.mods);
         const mods = all.filter((k) => !(k === 'HD' && (all.includes('HR') || all.includes('DT') || all.includes('NC'))));
-        return finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, mods, counts, gameCounts, st.off, seq.length, f.accPow, { settled: st.settled });
+        // droplets' share s = droplets / (droplets + fruits) (osu!lazer leaves drops out of it, as stable does)
+        const fruits = items.filter((it) => it.base === 300).length;
+        const tinyAll = counts.TINY + counts.TINYMISS;
+        const s = tinyAll + fruits ? tinyAll / (tinyAll + fruits) : 0;
+        const tinyShare = tinyAll ? counts.TINY / tinyAll : 0;
+        const comboMax = 1000000 - f.tinyMax * s, tinyMax = f.tinyMax * s;
+        const res = finish(total ? hit / total : 1, comboPartOf(seq, f.weight), replay, mods, counts, gameCounts, st.off, seq.length, 1,
+            { settled: st.settled, comboMax, accMax: tinyMax, tinyPart: tinyShare, fruits });
+        res.score = Math.round((comboMax * res.comboPart + tinyMax * tinyShare) * res.multiplier);
+        return res;
     }
 
     /* osu!mania (ScoreV2 style): a long note is judged twice, at its head and at
