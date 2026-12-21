@@ -413,6 +413,9 @@
   "連線中斷了，重播沒有送到網站（不是重播檔的問題）。請再交一次；一直失敗的話，可以在 Discord 用 /submit 交這個重播檔。": "La connexion a été coupée et le replay n’est pas arrivé sur le site (le replay n’a aucun problème). Renvoie-le ; si ça échoue encore, envoie le fichier du replay sur Discord avec /submit.",
   "Mania 照 osu!lazer 的算法（準確率 85%＋combo 15%），所以跟遊戲幾乎一樣": "Mania suit le calcul d’osu!lazer (85 % précision + 15 % combo), donc c’est presque le même que le jeu",
   "osu!、Taiko、Catch：70 萬 combo＋30 萬準確率。combo 分看你一路連了多長，越早斷、斷越多次掉得越多（osu! 照 ScoreV2，掉得比較兇）；準確率分 osu! 用 10 次方，Taiko 5 次方，Catch 直接用。Mania 照 osu!lazer：15 萬 combo＋85 萬 × 準確率的（2＋2×準確率）次方，主要看準確率。": "osu!, Taiko, Catch : 700 000 pour le combo + 300 000 pour la précision. Le combo récompense les longues séries : plus tu casses tôt et souvent, plus tu perds (osu! suit ScoreV2, donc ça chute plus vite) ; la précision est à la puissance 10 en osu!, 5 en taiko, telle quelle en catch. Mania suit osu!lazer : 150 000 pour le combo + 850 000 × la précision à la puissance (2 + 2 × précision), c’est donc surtout la précision qui compte.",
-  "（次方 = 2 + 2 × 準確率，跟 osu!lazer 一樣）": "(puissance = 2 + 2 × précision, comme dans osu!lazer)"
+  "（次方 = 2 + 2 × 準確率，跟 osu!lazer 一樣）": "(puissance = 2 + 2 × précision, comme dans osu!lazer)",
+  "看這一輪的圖池和成績": "Voir le pool et les scores de cette manche",
+  "這一輪已經結束，只能看圖池和你的成績，不能再交。": "Cette manche est terminée : vous pouvez voir son pool et vos scores, mais plus rien envoyer.",
+  "回到這一輪": "Retour à la manche en cours"
  }
 }

@@ -8,6 +8,23 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-21',
+        items: [
+            {
+                zh: "🏆 活動：上面的輪次（熱身輪、32 強…）可以點了，點已經開始或結束的輪次就能回去看那一輪的圖池和自己的成績；結束的輪次只能看，不能再交。",
+                'zh-Hans': "🏆 活动：上面的轮次（热身轮、32 强…）可以点了，点已经开始或结束的轮次就能回去看那一轮的图池和自己的成绩；结束的轮次只能看，不能再交。",
+                en: "🏆 Event: the rounds along the top (Warmup, RO32…) can be clicked now: pick one that has opened to see its pool and your scores in it; a closed round can be looked at but not handed in.",
+                ja: "🏆 イベント：上のラウンド（ウォームアップ、ベスト32…）をクリックできるようになりました。始まった・終わったラウンドを選ぶと、その譜面と自分の成績が見られます。終わったラウンドは見るだけで、提出はできません。",
+                ko: "🏆 이벤트: 위쪽 라운드(워밍업, 32강…)를 클릭할 수 있어요. 시작했거나 끝난 라운드를 고르면 그 라운드의 맵 풀과 내 기록을 볼 수 있어요. 끝난 라운드는 보기만 되고 제출은 안 돼요.",
+                de: "🏆 Event: Die Runden oben (Warmup, RO32 …) lassen sich jetzt anklicken: Wähle eine begonnene Runde, um ihren Pool und deine Ergebnisse darin zu sehen; eine beendete Runde kann man ansehen, aber nichts mehr einreichen.",
+                es: "🏆 Evento: ya se puede hacer clic en las rondas de arriba (Warmup, RO32…): elige una que ya haya empezado para ver su pool y tus puntuaciones; una ronda cerrada se puede ver pero ya no entregar.",
+                fr: "🏆 Événement : les manches en haut (Warmup, RO32…) sont maintenant cliquables : choisissez une manche commencée pour voir son pool et vos scores ; une manche terminée se consulte mais on ne peut plus rien y envoyer.",
+                ru: "🏆 Ивент: раунды вверху (Warmup, RO32…) теперь можно нажимать: выберите начавшийся раунд, чтобы увидеть его пул и свои результаты; закончившийся раунд можно посмотреть, но сдавать в него нельзя.",
+                pl: "🏆 Wydarzenie: rundy u góry (Warmup, RO32…) można teraz kliknąć: wybierz rozpoczętą rundę, by zobaczyć jej pulę i swoje wyniki; zakończoną rundę można obejrzeć, ale nie można już oddawać.",
+            },
+        ],
+    },
+    {
         date: '2026-12-20',
         items: [
             {

@@ -303,7 +303,9 @@
         const d = S.data;
         const now = d.now; // open round or null
         const before = nowT() < d.start;
-        const shownRound = now || (before ? 1 : d.rounds);
+        // a round picked on the timeline (owner 2026-12-21: 熱身輪 could not be looked at after it closed); any opened round
+        const opened = before ? 0 : now || d.rounds;
+        const shownRound = S.pick && S.pick <= opened && !d.test ? S.pick : now || (before ? 1 : d.rounds);
         const cdText = before && tbd() ? `<small>${L(`開始日期投票中 · ${START_TBD.ends} UTC 公布 · 同票選比較晚的那天`, `Start day vote · result ${START_TBD.ends} UTC · a tie goes to the later day`)}</small><b class="ev-tbd">${START_TBD.days} ${L('選一天', '(one of these)')}</b>`
             : before ? `<small>${L('第一期開始', 'Season 1 starts')} · ${day(d.start)} 00:00 (UTC)</small><b>${L('還有', 'in')} <span data-left="${d.start}">${left(d.start)}</span></b>`
             : now && d.test && d.practiceEnds ? `<small>${TN()} · ${L('正式活動開始時結束', 'ends when the real event starts')} ${day(d.practiceEnds)} 00:00 (UTC)${d.practiceTbd ? ` · ${L('日期暫定', 'date not final')}` : ''}</small><b>${L('還剩', '')} <span data-left="${d.practiceEnds}">${left(d.practiceEnds)}</span>${L('', ' left')}</b>`
@@ -322,7 +324,9 @@
           ${(isOwner() || S.practice) && !S.sim ? `<div class="ev-testbar ${S.test ? 'on' : ''}"><button data-test>${S.test ? L('← 回到正式活動', '← Back to the real event') : S.practice ? L('🧪 練習回合：先試交成績（不算分）', '🧪 Practice round: try handing in (doesn&#39;t count)') : L('🧪 測試回合（只有站長看得到）', '🧪 Test round (owner only)')}</button>${S.test && S.practice ? `<span>${L('<b>練習回合</b>：規則和正式活動一樣，圖池是另外抽的，成績<b>不會</b>算進正式活動。在這裡報名、打圖、交重播，就會看到遊戲裡的成績怎麼換算成活動分數，每一步都有數字可以核對。開放到正式活動開始為止。', '<b>Practice round</b>: the real rules on a pool of its own, and nothing here counts for the real event. Sign up, play, and hand in a replay to see how your in-game result becomes an event score, with every step in numbers to check. Open until the real event starts.')}</span>` : S.test ? `<span>${L('<b>測試回合</b>：規則和正式活動一樣，圖池是另外抽的（已排除正式圖池的所有圖），成績存在另一個地方，不會算進第一期。開放到', '<b>Test round</b>: the real rules on a pool of its own (no map of the real pool), kept apart from season 1. Open until')} ${day(roundEnd(1))} 23:59 (UTC)</span>` : ''}</div>` : ''}
           ${d.test ? '' : `<div class="ev-timeline">${ROUND_ZH.map((_, i) => {
               const r = i + 1, cls = now ? (r < now ? 'done' : r === now ? 'now' : '') : before ? '' : 'done';
-              return `<div class="ev-tl ${cls}"><b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}</div>`;
+              const inner = `<b>${roundName(i)}</b>${day(roundStart(r))} – ${day(roundEnd(r))}`;
+              // an opened round is a button: its pool, my scores in it (handing in only in the open one)
+              return r <= opened ? `<button type="button" class="ev-tl ${cls}${S.view === 'pool' && r === shownRound ? ' sel' : ''}" data-round="${r}" title="${L('看這一輪的圖池和成績', 'See this round\u0027s pool and scores')}">${inner}</button>` : `<div class="ev-tl ${cls}">${inner}</div>`;
           }).join('')}</div>`}
           <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="prize" class="${S.view === 'prize' ? 'on' : ''}">🎁 ${L('抽獎名單', 'Prizes')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() && !S.sim ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
           ${S.view === 'info' ? infoView() : S.view === 'score' ? scoreView() : S.view === 'who' ? whoView() : S.view === 'prize' ? prizeView() : S.view === 'review' && isOwner() && !S.sim ? reviewView() : poolView(shownRound, before)}
@@ -336,6 +340,7 @@
     function poolView(round, before) {
         const d = S.data;
         const picks = d.pool[round - 1];
+        const past = !d.test && !before && (d.now ? round < d.now : true); // a closed round: looked at, not handed in
         const rn = S.data.test ? `🧪 ${TN()}` : roundName(round - 1);
         const maps = !picks ? `<div class="ev-empty">${before ? L(`圖池在第一輪開始時（${day(d.start)} 00:00 UTC）公開。先報名吧！`, `The pool is revealed when round 1 opens (${day(d.start)} 00:00 UTC). Sign up meanwhile!`) : L('這一輪的圖池還沒準備好', 'This round\u0027s pool is not ready yet')}</div>`
             : picks.map((p) => {
@@ -355,9 +360,10 @@
           <div class="ev-panel">
             <div class="ev-ptitle"><div>${rn} ${L('圖池', 'pool')} · ${groupName(S.mode, S.group)}</div><span>${L('每張算最好的一次 · 紅色／藍色是開 mod 後的數值', 'Your best play on each map counts · red / blue: values with the mod')}</span></div>
             <div class="ev-note">ⓘ ${L('這裡的分數都是<b>活動分數</b>：網站讀你的重播檔，用活動統一的公式重新算出來的，<b>不是你遊戲裡（本機）顯示的分數</b>，兩個會不一樣。', 'Every score here is an <b>event score</b>: worked out from your replay with the event\u0027s own formula, <b>not the score your game showed</b>. The two differ.')} <button class="ev-link" data-goto="why">${L('為什麼？', 'Why?')}</button></div>
-            ${picks ? dropZone() : ''}
-            ${picks && !window.osuDesktop ? haveNote() : ''}
-            ${picks ? autoSwitch() : ''}
+            ${past ? `<div class="ev-past">🔒 ${L('這一輪已經結束，只能看圖池和你的成績，不能再交。', 'This round is over: you can look at its pool and your scores, but not hand in.')}${d.now ? ` <button type="button" class="ev-btn pink" data-round="${d.now}">${L('回到這一輪', 'Back to the current round')} →</button>` : ''}</div>` : ''}
+            ${picks && !past ? dropZone() : ''}
+            ${picks && !past && !window.osuDesktop ? haveNote() : ''}
+            ${picks && !past ? autoSwitch() : ''}
             <div class="ev-maplist">${maps}</div>
           </div>
           <div class="ev-side">${leaderboard()}${myPanel(round, picks)}</div>
@@ -1115,6 +1121,7 @@
         el.querySelectorAll('[data-joinsrv]').forEach((b) => b.addEventListener('click', (e) => { if (typeof openServerJoin === 'function') openServerJoin(e, 'event'); else window.open('https://discord.gg/vVuGsm5YZF', '_blank', 'noopener'); }));
         el.querySelectorAll('[data-infosub]').forEach((b) => b.addEventListener('click', () => { S.infoSub = b.dataset.infosub; render(); }));
         el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const from = !b.closest('.ev-tabs'); S.view = b.dataset.view; render(); if (from) root().scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
+        el.querySelectorAll('[data-round]').forEach((b) => b.addEventListener('click', () => { const r = Number(b.dataset.round); S.pick = S.data && r === S.data.now ? null : r; S.view = 'pool'; render(); }));
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'score'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
         el.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', () => {
             S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';

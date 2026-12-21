@@ -33,6 +33,12 @@ html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-disp
 .ev-tl.done b::after { content: " ✓"; color: var(--good); }
 .ev-tl.now { border-color: var(--pink); background: rgba(var(--pink-rgb), .12); }
 .ev-tl.now b { color: var(--pink); }
+/* an opened round is a button (owner 2026-12-21): its pool and my scores */
+button.ev-tl { font: inherit; font-size: 12px; text-align: left; cursor: pointer; color: var(--text-dim); }
+button.ev-tl:hover { border-color: rgba(var(--pink-rgb), .6); }
+.ev-tl.sel { outline: 2px solid var(--pink); outline-offset: 1px; }
+.ev-past { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; margin: 8px 0; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--border); font-size: 13px; line-height: 1.6; }
+.ev-past .ev-btn { margin-left: auto; }
 .ev-rc { font-style: normal; font-weight: 600; font-size: .78em; opacity: .7; letter-spacing: .02em; }
 
 .ev-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
