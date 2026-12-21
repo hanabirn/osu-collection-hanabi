@@ -11,6 +11,18 @@ const SITE_CHANGELOG = [
         date: '2026-12-21',
         items: [
             {
+                zh: "📚 收藏：每個難度都會顯示你的成績了。卡片上每個難度圓點旁邊會標等級，滑鼠移上去看準確率和 FC／combo，查過但沒打過的難度會變暗；點開圖譜後，每個難度按鈕也會附上等級和準確率。登入後畫面上的卡片會自動去查。「通關進度」改成每個難度分開算。",
+                'zh-Hans': "📚 收藏：每个难度都会显示你的成绩了。卡片上每个难度圆点旁边会标等级，鼠标移上去看准确率和 FC／combo，查过但没打过的难度会变暗；点开谱面后，每个难度按钮也会附上等级和准确率。登录后画面上的卡片会自动去查。「通关进度」改成每个难度分开算。",
+                en: "📚 Collection: your score now shows for every difficulty. Each difficulty dot on a card gets your grade (hover for accuracy and FC / combo; a difficulty you never passed is dimmed), and each difficulty button in the beatmap window shows grade and accuracy. Signed in, the cards on screen are looked up by themselves. Clear progress now counts each difficulty on its own.",
+                ja: "📚 コレクション：すべての難易度に自分の成績が表示されるように。カードの各難易度の丸の横にランクが付き（マウスを乗せると精度と FC／コンボ、未クリアの難易度は暗く表示）、譜面を開くと各難易度ボタンにもランクと精度が出ます。ログイン中は画面上のカードを自動で調べます。「クリア進捗」は難易度ごとに数えるように。",
+                ko: "📚 컬렉션: 모든 난이도에 내 기록이 보여요. 카드의 난이도 점마다 등급이 붙고(마우스를 올리면 정확도와 FC/콤보, 클리어 못 한 난이도는 어둡게), 비트맵 창의 난이도 버튼에도 등급과 정확도가 나와요. 로그인하면 화면의 카드를 알아서 조회해요. '클리어 진행도'는 난이도마다 따로 세요.",
+                de: "📚 Sammlung: Dein Ergebnis steht jetzt bei jeder Schwierigkeit. Jeder Schwierigkeitspunkt auf einer Karte zeigt deinen Rang (beim Darüberfahren Genauigkeit und FC / Combo; nie geschaffte Schwierigkeiten sind abgedunkelt), und jede Schwierigkeit im Beatmap-Fenster zeigt Rang und Genauigkeit. Angemeldet werden die Karten auf dem Bildschirm von selbst abgefragt. Der Clear-Fortschritt zählt jede Schwierigkeit einzeln.",
+                es: "📚 Colección: tu puntuación aparece ahora en cada dificultad. Cada punto de dificultad de una tarjeta muestra tu rango (al pasar el ratón, precisión y FC / combo; una dificultad nunca superada sale atenuada), y cada botón de dificultad en la ventana del mapa muestra rango y precisión. Con sesión iniciada, las tarjetas en pantalla se consultan solas. El progreso de clears cuenta cada dificultad por separado.",
+                fr: "📚 Collection : votre score s’affiche maintenant pour chaque difficulté. Chaque point de difficulté d’une carte porte votre rang (au survol : précision et FC / combo ; une difficulté jamais passée est atténuée), et chaque bouton de difficulté dans la fenêtre de la beatmap montre rang et précision. Connecté, les cartes à l’écran sont vérifiées toutes seules. La progression des clears compte chaque difficulté à part.",
+                ru: "📚 Коллекция: теперь ваш результат виден для каждой сложности. У каждой точки сложности на карточке — ваш ранг (при наведении — точность и FC / комбо; непройденная сложность затемнена), а кнопки сложностей в окне карты показывают ранг и точность. Если вы вошли, карточки на экране проверяются сами. Прогресс прохождения считает каждую сложность отдельно.",
+                pl: "📚 Kolekcja: twój wynik widać teraz przy każdej trudności. Każda kropka trudności na karcie ma twoją rangę (po najechaniu: celność i FC / combo; nigdy niezaliczona trudność jest przyciemniona), a każdy przycisk trudności w oknie mapy pokazuje rangę i celność. Po zalogowaniu karty na ekranie sprawdzają się same. Postęp zaliczeń liczy każdą trudność osobno.",
+            },
+            {
                 zh: "🏆 活動：上面的輪次（熱身輪、32 強…）可以點了，點已經開始或結束的輪次就能回去看那一輪的圖池和自己的成績；結束的輪次只能看，不能再交。",
                 'zh-Hans': "🏆 活动：上面的轮次（热身轮、32 强…）可以点了，点已经开始或结束的轮次就能回去看那一轮的图池和自己的成绩；结束的轮次只能看，不能再交。",
                 en: "🏆 Event: the rounds along the top (Warmup, RO32…) can be clicked now: pick one that has opened to see its pool and your scores in it; a closed round can be looked at but not handed in.",
