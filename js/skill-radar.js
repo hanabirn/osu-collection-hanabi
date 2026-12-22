@@ -885,3 +885,65 @@ function refreshSkillRadarLocalized() {
     if (m && m.style.display !== 'none') openSkillRadarDetail();
     renderCompareRadarBox();
 }
+
+/* ?radarcard=<osu! name or id>&m=<0-3>[&lang=xx][&bare]: the skill radar as one 1200x675 card, the shape of a
+   Discord embed image. With &bare the page shows only the card: what the Discord bot's /radar screenshots
+   (worker/radar-card-png.js), once #sr-card is marked data-ready. */
+async function openRadarCardFromUrl() {
+    const q = new URLSearchParams(location.search);
+    const who = (q.get('radarcard') || '').trim();
+    if (!who || who.length > 32) return;
+    const mode = Math.min(3, Math.max(0, parseInt(q.get('m'), 10) || 0));
+    const lang = q.get('lang');
+    if (lang && typeof SUPPORTED_LANGS !== 'undefined' && SUPPORTED_LANGS.includes(lang) && lang !== siteLang) applyLang(lang);
+    if (q.has('bare')) document.documentElement.classList.add('radar-only');
+    const card = document.createElement('div');
+    card.id = 'sr-card';
+    card.className = 'sr-card';
+    card.innerHTML = `<p class="sr-card-wait">${escHtml(t('sr_title'))}…</p>`;
+    document.body.appendChild(card);
+    try {
+        const u = (await osuFetch(`u=${encodeURIComponent(who)}&type=${/^\d+$/.test(who) ? 'id' : 'string'}&m=${mode}`))[0];
+        if (!u) throw new Error('no such player');
+        const p = await computeSkillProfile(u.user_id, mode);
+        if (!p) throw new Error('no top plays');
+        card.innerHTML = srCardHtml(p, u);
+        await Promise.race([Promise.all([...card.querySelectorAll('img')].map((img) => (img.complete ? 0 : new Promise((r) => { img.onload = r; img.onerror = r; })))), new Promise((r) => setTimeout(r, 5000))]);
+        card.dataset.ready = '1';
+    } catch (e) {
+        console.error('Radar card from URL failed:', e);
+        card.innerHTML = `<p class="sr-card-wait">${escHtml(t('updates_load_fail'))}</p>`;
+        card.dataset.ready = 'error';
+    }
+}
+function srCardHtml(p, u) {
+    const { strong, weak } = srStrengths(p);
+    const names = (ks) => ks.map((k) => escHtml(t(`sr_${k}`))).join(' · ');
+    const rows = p.axes.map(([k, v, text, , d]) => `<li>
+        <span class="sr-card-name">${escHtml(t(`sr_${k}`))}</span>
+        <span class="sr-card-bar"><em style="width:${(v * 100).toFixed(1)}%"></em>${d ? `<u style="left:${(d.ceil * 100).toFixed(1)}%"></u>` : ''}</span>
+        <b>${Math.round(v * 100)}</b>
+        <small>${d ? `${escHtml(t('sr_ceil'))} ${Math.round(d.ceil * 100)}` : ''}</small>
+        <span class="sr-card-raw">${escHtml(srText(text))}${d && d.n < SR_FEW ? ` · ${escHtml(t('sr_few'))}` : ''}</span>
+    </li>`).join('');
+    const mods = Object.entries(p.modShare || {}).sort((a, b) => b[1] - a[1]).slice(0, 5)
+        .map(([k, v]) => `<span><b>${escHtml(k === 'NM' ? t('sr_nm') : k)}</b> ${Math.round(v * 100)}%</span>`).join('');
+    const rank = Number(u.pp_rank) ? `#${Number(u.pp_rank).toLocaleString('en-US')}` : '';
+    return `<header class="sr-card-head">
+            <img src="https://a.ppy.sh/${Number(u.user_id)}" alt="" width="64" height="64">
+            <div><h1>${escHtml(u.username)}</h1><p>${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''} · ${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}pp ${rank ? `· ${rank}` : ''}${u.country ? ` · ${escHtml(u.country)}` : ''}</p></div>
+            <span class="sr-card-title">${escHtml(t('sr_title'))}</span>
+        </header>
+        <div class="sr-card-body">
+            <div class="sr-card-left">${skillRadarSvg([p])}
+                <p class="sr-card-sum">${strong.length ? `<span class="is-strong">${escHtml(t('sr_strong'))} <b>${names(strong)}</b></span>` : ''}${weak.length ? `<span class="is-weak">${escHtml(t('sr_weak'))} <b>${names(weak)}</b></span>` : ''}</p>
+            </div>
+            <div class="sr-card-right">
+                ${p.mina ? `<p class="sr-card-mina">${escHtml(t('sr_overall'))} <b>${p.mina.overall.toFixed(2)}</b></p>` : ''}
+                <ol class="sr-card-rows">${rows}</ol>
+                <p class="sr-card-mods"><span>${escHtml(t('sr_mods'))}</span>${mods}</p>
+            </div>
+        </div>
+        <footer class="sr-card-foot">${escHtml(p.mina ? t('sr_mina_note', { k: p.mina.keys, n: p.mina.plays }) : t('sr_card_foot', { n: p.plays }))}<span>Hanabi · osu.hanabirn.xyz</span></footer>`;
+}
+window.addEventListener('load', () => setTimeout(openRadarCardFromUrl, 0));

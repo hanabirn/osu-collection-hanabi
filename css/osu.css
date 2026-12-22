@@ -9388,3 +9388,38 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .rp-share-link input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.35); color: #fff; font: inherit; }
 .rp-share-msg { min-height: 1.2em; color: #f9a8d4; }
 @media (max-width: 700px) { .rp-share-grid { grid-template-columns: 1fr; } }
+
+/* 技能雷達 card for the Discord bot (?radarcard=…&bare): 1200x675, drawn once and screenshotted. */
+.sr-card { display: none; }
+:root.radar-only, :root.radar-only body { background: #0d0b0f; overflow: hidden; margin: 0; }
+:root.radar-only body > *:not(#sr-card) { display: none !important; }
+:root.radar-only .sr-card { display: flex; flex-direction: column; width: 1200px; height: 675px; box-sizing: border-box; padding: 26px 34px 18px;
+    background: radial-gradient(120% 90% at 0% 0%, rgba(255, 102, 170, 0.16), transparent 55%), linear-gradient(160deg, #1b1620, #121015); color: var(--text); font-family: var(--font, inherit); }
+.sr-card-wait { margin: auto; font-size: 22px; color: var(--text-dim); }
+.sr-card-head { display: flex; align-items: center; gap: 16px; }
+.sr-card-head img { width: 64px; height: 64px; border-radius: 14px; }
+.sr-card-head h1 { margin: 0; font-size: 30px; line-height: 1.1; }
+.sr-card-head p { margin: 4px 0 0; color: var(--text-dim); font-size: 16px; }
+.sr-card-title { margin-left: auto; font-size: 18px; font-weight: 800; color: var(--pink-text, var(--pink)); }
+.sr-card-body { flex: 1; display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 30px; align-items: center; min-height: 0; }
+.sr-card-left { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sr-card-left .sr-svg { width: 410px; max-width: none; }
+.sr-card-sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; font-size: 17px; color: var(--text-dim); }
+.sr-card-sum .is-strong b { color: var(--pink-text, var(--pink)); }
+.sr-card-sum .is-weak b { color: #7cc0ff; }
+.sr-card-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sr-card-mina { margin: 0; font-size: 18px; color: var(--text-dim); }
+.sr-card-mina b { font-size: 26px; color: var(--text); margin: 0 4px; }
+.sr-card-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.sr-card-rows li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 42px 74px; grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+.sr-card-name { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-card-bar { position: relative; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); }
+.sr-card-bar em { display: block; height: 100%; border-radius: 6px; background: var(--pink); }
+.sr-card-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff; }
+.sr-card-rows b { font-size: 22px; text-align: right; font-variant-numeric: tabular-nums; color: var(--pink-text, var(--pink)); }
+.sr-card-rows small { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+.sr-card-raw { grid-column: 2 / -1; font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-card-mods { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 2px 0 0; font-size: 14px; color: var(--text-dim); }
+.sr-card-mods > span:first-child { font-weight: 700; }
+.sr-card-mods b { color: var(--text); }
+.sr-card-foot { display: flex; justify-content: space-between; gap: 20px; font-size: 13px; color: var(--text-dim); }
