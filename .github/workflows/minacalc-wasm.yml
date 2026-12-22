@@ -1,0 +1,41 @@
+# MinaCalc (Etterna's difficulty calculator, MIT licence) compiled to WebAssembly for the skill radar's
+# osu!mania skillsets (owner 2026-12-22). Runs only on the build/minacalc-wasm branch; the output is
+# uploaded as an artifact and copied into js/vendor/minacalc/ by hand. Etterna is pinned to one commit.
+name: MinaCalc to WebAssembly
+on:
+  push:
+    branches: [build/minacalc-wasm]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ETTERNA_SHA: cba44efd2af89c0d44396fee0799be2d57f11091
+    steps:
+      - uses: actions/checkout@v5
+      - name: Etterna's MinaCalc source
+        run: |
+          git init -q etterna && cd etterna
+          git remote add origin https://github.com/etternagame/etterna.git
+          git sparse-checkout set src/Etterna/MinaCalc src/Etterna/Models/NoteData
+          git fetch -q --depth 1 origin "$ETTERNA_SHA"
+          git checkout -q FETCH_HEAD
+          cp LICENSE ../LICENSE.etterna 2>/dev/null || curl -sL "https://raw.githubusercontent.com/etternagame/etterna/$ETTERNA_SHA/LICENSE" -o ../LICENSE.etterna
+      - name: Compile with Emscripten
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/src" -w /src emscripten/emsdk:3.1.74 emcc -O3 -std=c++17 -DSTANDALONE_CALC -fexceptions \
+            -I etterna/src tools/minacalc/wrapper.cpp etterna/src/Etterna/MinaCalc/MinaCalc.cpp \
+            -s MODULARIZE=1 -s EXPORT_NAME=createMinaCalc -s ALLOW_MEMORY_GROWTH=1 -s ENVIRONMENT=web,node \
+            -s EXPORTED_FUNCTIONS=_mina_calc,_mina_version,_malloc,_free -s EXPORTED_RUNTIME_METHODS=HEAPU32,HEAPF32 \
+            -o out/minacalc.js
+          cp LICENSE.etterna out/LICENSE
+          echo "Etterna $ETTERNA_SHA (src/Etterna/MinaCalc), emscripten 3.1.74" > out/SOURCE.txt
+          ls -la out
+      - name: Smoke test
+        run: node tools/minacalc/smoke.cjs "$PWD/out/minacalc.js"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minacalc-wasm
+          path: out/
