@@ -9468,3 +9468,13 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .sr-card-raw { grid-column: auto; text-align: right; }
 .sr-card.is-b .sr-card-rows { gap: 12px; }
 .sr-card-mode svg { width: 46px; height: 46px; }
+
+/* 技能雷達 LN row opened: the kinds of LN map */
+.sr-lnk { padding: 4px 10px 6px; }
+.sr-lnk ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sr-lnk li { display: grid; grid-template-columns: minmax(0, 1.2fr) 170px minmax(0, 250px); gap: 12px; align-items: center; }
+.sr-lnk-name { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.sr-lnk-name b { font-size: var(--fs-13); }
+.sr-lnk-name small { font-size: 11.5px; color: var(--text-dim); }
+.sr-lnk .sr-note { margin: 6px 0 0; }
+@media (max-width: 900px) { .sr-lnk li { grid-template-columns: minmax(0, 1fr) 110px; } .sr-lnk li > .sr-row-rep, .sr-lnk li > span:last-child:empty { grid-column: 1 / -1; } }

@@ -225,6 +225,17 @@ const srManiaKey = (p) => {
     const mods = decodeOsuMods(p.enabled_mods);
     return `${p.beatmap_id}:${srRate(mods)}:${((p._acc != null ? p._acc : parseFloat(calcOsuAccuracy(p, 3))) / 100).toFixed(4)}`;
 };
+/* Sunny's star rating with long notes (js/mania-sunny.js), once per map and rate. */
+const skillSunnyCache = new Map();
+function srSunny(id, rate, map) {
+    const key = `${id}:${rate}`;
+    if (!skillSunnyCache.has(key)) {
+        let r = null;
+        try { r = map ? sunnyCalc(map, Number(rate)) : null; } catch (e) { console.warn('Sunny SR:', e); }
+        skillSunnyCache.set(key, r ? { sr: r.sr, release: r.release, kinds: sunnyLnKinds(r.ln), share: r.ln.share } : null);
+    }
+    return skillSunnyCache.get(key);
+}
 const srFetchMania = (plays, stale) => srFetchManiaKeys(plays.map(srManiaKey), stale);
 async function srFetchManiaKeys(allKeys, stale) {
     const keys = [...new Set(allKeys)].filter((k) => !skillManiaCache.has(k));
@@ -241,11 +252,12 @@ async function srFetchManiaKeys(allKeys, stale) {
                     const r = await fetch(`/.netlify/functions/osu-file?b=${id}`);
                     if (r.status === 404) { skillManiaCache.set(k, null); continue; }
                     if (!r.ok) { failed++; continue; }
-                    texts.set(id, srManiaRows((await r.json()).text));
+                    const text = (await r.json()).text;
+                    texts.set(id, { rows: srManiaRows(text), sunny: typeof sunnyParse === 'function' ? sunnyParse(text) : null });
                 }
-                const rows = texts.get(id);
+                const { rows, sunny } = texts.get(id);
                 const ssr = rows ? srMinaRun(M, rows, Number(rate), Number(goal)) : null;
-                skillManiaCache.set(k, ssr ? { keys: rows.keys, ssr, ln: rows.ln } : null);
+                skillManiaCache.set(k, ssr ? { keys: rows.keys, ssr, ln: rows.ln, sunny: srSunny(id, rate, sunny) } : null);
             } catch {
                 skillManiaCache.set(k, null);
             }
@@ -344,7 +356,8 @@ const srWeighted = (val) => (sub) => {
    hist — the skill as the top plays stood at 12 dates from the oldest of them to now (agg over the
    plays set by then), so a rise shows which play lifted it. */
 const SR_FEW = 10;
-const SR_LN_FULL = 9.5; // LN axis: 100 at this many stars of long-note play
+const SR_LN_FULL = 9.5; // LN axis: 100 at this many Sunny stars of long-note play
+const SR_LN_KINDS = ['hybrid', 'jack', 'inverse', 'speed'];
 function srAxisDetail(rows, val, agg, norm) {
     const have = rows.filter((r) => Number.isFinite(val(r)));
     const avg = have.length ? agg(have) : NaN;
@@ -449,14 +462,27 @@ async function computeSkillProfile(userId, mode, stale) {
                 axes.push([srMinaName(k, keys), clamp01(d.avg / 35), d.avg.toFixed(2), d.top[0] || null, d]);
             });
             const overall = axes.reduce((t, ax) => t + Number(ax[2]), 0) / axes.length;
-            // MinaCalc reads long notes as taps (Etterna has no LN rating): LN is its own axis, from rosu-pp's
-            // star rating of the play (with its mods) times how much of the map is long notes (none up to 20%, full from 60%),
-            // the strongest plays counting most (0.9^i over the top 15)
-            const lnVal = (r) => (r.mina && r.mina.keys === keys && r.f.stars > 0 ? r.f.stars * clamp01(((r.mina.ln || 0) - 0.2) / 0.4) : NaN);
+            // MinaCalc reads long notes as taps (Etterna has no LN rating): LN is its own axis, from Sunny's star
+            // rating (js/mania-sunny.js, which reads LN bodies and releases) of the play at its rate, times how much
+            // of the map is long notes (none up to 20%, full from 60%), the strongest plays counting most (0.9^i
+            // over the top 15). Its row opens to the four kinds of LN map and releases, the same way.
+            const sun = (r) => (r.mina && r.mina.keys === keys && r.mina.sunny ? r.mina.sunny : null);
+            const lnVal = (r) => { const z = sun(r); return z ? z.sr * clamp01((z.share - 0.2) / 0.4) : NaN; };
             const lnAgg = (sub) => { const v = sub.map(lnVal).filter(Number.isFinite).sort((a, b) => b - a).slice(0, 15); let s = 0, w = 0; v.forEach((x, i) => { s += x * 0.9 ** i; w += 0.9 ** i; }); return w ? s / w : NaN; };
             const dl = srAxisDetail(used, lnVal, lnAgg, (v) => v / SR_LN_FULL);
             if (Number.isFinite(dl.avg)) {
                 const lnShare = used.reduce((t, r) => t + (r.mina.ln || 0), 0) / used.length;
+                dl.kinds = SR_LN_KINDS.map((kind) => {
+                    const v = (r) => { const z = sun(r); return z ? z.sr * z.kinds[kind] : NaN; };
+                    const vals = used.map(v).filter(Number.isFinite).sort((a, b) => b - a).slice(0, 15);
+                    let s2 = 0, w2 = 0; vals.forEach((x, i) => { s2 += x * 0.9 ** i; w2 += 0.9 ** i; });
+                    const best = used.filter((r) => Number.isFinite(v(r))).sort((a, b) => v(b) - v(a))[0];
+                    return { k: kind, v: w2 ? clamp01(s2 / w2 / SR_LN_FULL) : 0, rep: best && v(best) > 0 ? { ...best.map, mods: best.mods, pp: best.pp } : null };
+                });
+                // releases: Sunny's release part (35/(C+8)·R, its density-weighted mean) of the play, × its stars / 6
+                const rels = used.map((r) => { const z = sun(r); return z ? (z.sr * z.release / 6) * clamp01((z.share - 0.2) / 0.4) : NaN; }).filter(Number.isFinite).sort((a, b) => b - a).slice(0, 15);
+                let s3 = 0, w3 = 0; rels.forEach((x, i) => { s3 += x * 0.9 ** i; w3 += 0.9 ** i; });
+                dl.release = w3 ? { v: clamp01(s3 / w3 / SR_LN_FULL), raw: s3 / w3 } : null;
                 axes.splice(Math.min(axes.length, 4), 0, ['ln', clamp01(dl.avg / SR_LN_FULL), `${dl.avg.toFixed(2)}★ · LN ${Math.round(lnShare * 100)}%`, dl.top[0] || null, dl]);
             }
             mina = { keys, plays: used.length, overall };
@@ -682,6 +708,16 @@ async function srLoadHistory(p) {
     st.busy = false;
     redraw();
 }
+/* The LN row opened: the four kinds of LN map and releases, each a bar with the play that shows it most. */
+function srLnKindsHtml(d) {
+    const bar = (name, help, v, extra, rep) => `<li><span class="sr-lnk-name"><b>${escHtml(name)}</b><small>${escHtml(help)}</small></span>
+        <span class="sr-row-score"><b>${Math.round(v * 100)}</b><i><em style="width:${(v * 100).toFixed(1)}%"></em></i>${extra ? `<small>${escHtml(extra)}</small>` : ''}</span>
+        ${rep ? srMapCard(rep, escHtml(t('sr_rep'))) : '<span></span>'}</li>`;
+    return `<div class="sr-lnk"><span class="sr-sub-h">${escHtml(t('sr_ln_kinds'))}</span><ol>
+        ${d.kinds.map((x) => bar(t(`sr_ln_${x.k}`), t(`sr_h_ln_${x.k}`), x.v, '', x.rep)).join('')}
+        ${d.release ? bar(t('sr_ln_release'), t('sr_h_ln_release'), d.release.v, d.release.raw.toFixed(2), null) : ''}
+    </ol><p class="sr-note">${escHtml(t('sr_ln_note'))}</p></div>`;
+}
 function srHistBlock(p, i, d) {
     const st = p.histState;
     if (p.histFull && p.histFull[i] && p.histFull[i].length) return srHistSvg(p.histFull[i], `${t('sr_hist_track')} · ${t('sr_hist_exact', { n: st.exact, t: st.total })}`);
@@ -728,6 +764,7 @@ function openSkillRadarDetail() {
                 </button>
                 ${rep ? srMapCard(rep, escHtml(t('sr_rep'))) : '<span></span>'}
             </div>
+            ${open && d && d.kinds ? srLnKindsHtml(d) : ''}
             ${open && d ? `<div class="sr-row-more">
                 <div class="sr-top3"><span class="sr-sub-h">${escHtml(t('sr_top3'))}</span>${d.top.map((x, j) => srMapCard(x, `#${j + 1} · ${Math.round(x.s * 100)}${x.t ? ` · ${escHtml(srDate(x.t))}` : ''}`)).join('')}</div>
                 ${srHistBlock(p, i, d)}
