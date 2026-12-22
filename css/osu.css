@@ -9423,3 +9423,12 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .sr-card-mods > span:first-child { font-weight: 700; }
 .sr-card-mods b { color: var(--text); }
 .sr-card-foot { display: flex; justify-content: space-between; gap: 20px; font-size: 13px; color: var(--text-dim); }
+
+/* style b: a title, the tier's colour on the card */
+:root.radar-only .sr-card.is-b { background: radial-gradient(110% 90% at 0% 0%, color-mix(in srgb, var(--tier) 24%, transparent), transparent 58%), radial-gradient(70% 70% at 100% 100%, color-mix(in srgb, var(--tier) 10%, transparent), transparent 60%), linear-gradient(160deg, #1b1620, #121015); border-top: 5px solid var(--tier); }
+.sr-card-honor { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; font-size: 24px; font-weight: 800; letter-spacing: 0.01em; }
+.sr-card-tier { padding: 3px 12px; border-radius: 999px; font-size: 15px; background: var(--tier); color: #15121a; }
+.sr-card.is-b .sr-card-head img { box-shadow: 0 0 0 3px var(--tier); }
+.sr-card.is-b .sr-card-title { color: var(--tier); }
+.sr-card.is-b .sr-card-rows { gap: 6px; }
+.sr-card.is-b .sr-card-right { gap: 8px; }

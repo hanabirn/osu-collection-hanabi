@@ -907,7 +907,8 @@ async function openRadarCardFromUrl() {
         if (!u) throw new Error('no such player');
         const p = await computeSkillProfile(u.user_id, mode);
         if (!p) throw new Error('no top plays');
-        card.innerHTML = srCardHtml(p, u);
+        card.innerHTML = srCardHtml(p, u, q.get('style'));
+        if (q.get('style') === 'b') { card.classList.add('is-b'); card.style.setProperty('--tier', srTitle(p).color); }
         await Promise.race([Promise.all([...card.querySelectorAll('img')].map((img) => (img.complete ? 0 : new Promise((r) => { img.onload = r; img.onerror = r; })))), new Promise((r) => setTimeout(r, 5000))]);
         card.dataset.ready = '1';
     } catch (e) {
@@ -916,7 +917,21 @@ async function openRadarCardFromUrl() {
         card.dataset.ready = 'error';
     }
 }
-function srCardHtml(p, u) {
+/* The card's title (style b, after Bathbot's /card, written anew): a tier from the mean of the skills
+   (mania: MinaCalc overall / 35), how the player uses mods, and their strongest skills. */
+const SR_TIERS = [[0.2, 1], [0.35, 2], [0.5, 3], [0.6, 4], [0.7, 5], [0.8, 6], [0.9, 7], [9, 8]];
+const SR_TIER_COLORS = ['', '#8fa3b8', '#6cc6a0', '#5fb3ff', '#9a7dff', '#ff7ac0', '#ff9a5c', '#ffcf4d', '#ff5c7a'];
+const srCap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+function srTitle(p) {
+    const lvl = p.mina ? p.mina.overall / 35 : p.axes.reduce((t, a) => t + a[1], 0) / p.axes.length;
+    const tier = SR_TIERS.find(([x]) => lvl < x)[1];
+    const ms = p.modShare || {};
+    const style = (ms.NM || 0) >= 0.7 ? 'nm' : (ms.DT || 0) >= 0.5 ? 'dt' : (ms.HR || 0) >= 0.5 ? 'hr' : (ms.HD || 0) >= 0.5 ? 'hd' : (ms.NM || 0) < 0.1 ? 'mods' : 'mix';
+    const top = [...p.axes].sort((a, b) => b[1] - a[1]);
+    const skills = top[1] && top[0][1] - top[1][1] < 0.06 ? [top[0][0], top[1][0]] : [top[0][0]];
+    return { tier, color: SR_TIER_COLORS[tier], text: srCap(t('sr_title_fmt', { style: t(`sr_style_${style}`), skill: skills.map((k) => t(`sr_${k}`)).join('・') })) };
+}
+function srCardHtml(p, u, style) {
     const { strong, weak } = srStrengths(p);
     const names = (ks) => ks.map((k) => escHtml(t(`sr_${k}`))).join(' · ');
     const rows = p.axes.map(([k, v, text, , d]) => `<li>
@@ -933,7 +948,7 @@ function srCardHtml(p, u) {
             <img src="https://a.ppy.sh/${Number(u.user_id)}" alt="" width="64" height="64">
             <div><h1>${escHtml(u.username)}</h1><p>${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''} · ${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}pp ${rank ? `· ${rank}` : ''}${u.country ? ` · ${escHtml(u.country)}` : ''}</p></div>
             <span class="sr-card-title">${escHtml(t('sr_title'))}</span>
-        </header>
+        </header>${style === 'b' ? (() => { const ti = srTitle(p); return `<p class="sr-card-honor"><span class="sr-card-tier">${escHtml(t(`sr_tier_${ti.tier}`))}</span>${escHtml(ti.text)}</p>`; })() : ''}
         <div class="sr-card-body">
             <div class="sr-card-left">${skillRadarSvg([p])}
                 <p class="sr-card-sum">${strong.length ? `<span class="is-strong">${escHtml(t('sr_strong'))} <b>${names(strong)}</b></span>` : ''}${weak.length ? `<span class="is-weak">${escHtml(t('sr_weak'))} <b>${names(weak)}</b></span>` : ''}</p>
