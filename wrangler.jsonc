@@ -51,6 +51,10 @@
         "crons": ["*/5 * * * *", "0 */6 * * *", "0 6 * * 1"],
     },
 
+    // the Worker itself, for the Discord /skill card: drawn in a request of its own that keeps going
+    // (and caches the card) after the bot's ~30 s are up, so "Try again" finds it (worker/skill-card-png.js)
+    "services": [{ "binding": "SELF", "service": "osu-collection-hanabi" }],
+
     "alias": {
         // rosu-pp-js 原版在模組載入時就 fs.readFileSync 它的 WASM，Workers 會直接
         // 炸 ReferenceError: __dirname is not defined。指向建置期產生的修補版，

@@ -25,7 +25,7 @@ function skillCardParams(q) {
 }
 
 /* → { png: ArrayBuffer, maps: [{ id, setId }] } or { error: 'not_configured' | 'timeout' | 'failed' | text } */
-async function renderSkillCard(env, origin, p) {
+async function renderSkillCard(env, origin, p, waitMs = 23000) {
     if (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN) return { error: 'not_configured' };
     const page = `${origin}/?radarcard=${encodeURIComponent(p.u)}&m=${p.m}${p.vs ? `&vs=${encodeURIComponent(p.vs)}` : ''}`
         + `${p.practice !== null ? `&practice=${encodeURIComponent(p.practice)}` : ''}&bare&lang=${encodeURIComponent(p.lang)}`;
@@ -33,8 +33,7 @@ async function renderSkillCard(env, origin, p) {
         url: page,
         viewport: { width: 1200, height: 675, deviceScaleFactor: 1 },
         gotoOptions: { waitUntil: 'domcontentloaded', timeout: 12000 },
-        // the work after answering Discord has about 30 s
-        waitForSelector: { selector: '#sr-card[data-ready]', timeout: 23000 },
+        waitForSelector: { selector: '#sr-card[data-ready]', timeout: waitMs },
         screenshotOptions: { type: 'png', clip: { x: 0, y: 0, width: 1200, height: 675 } },
     });
     const shoot = (product) => fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/${product}/snapshot`, {
@@ -65,19 +64,32 @@ async function renderSkillCard(env, origin, p) {
     return { png: png.buffer, maps };
 }
 
-async function serveSkillCardPng(request, env, url) {
+/* GET /skill-card.png: from the edge cache, else drawn (the browser may wait up to 50 s here). The drawing
+   runs under waitUntil so it finishes and is cached even when the caller gives up first: the bot asks
+   through env.SELF, stops waiting after ~25 s and offers "Try again", which then finds the card here.
+   練弱項 picks maps at random, so its card is kept only 10 minutes (long enough for that retry). The
+   maps of a 練弱項 card come in the X-Skill-Maps header (id:set,…). */
+async function serveSkillCardPng(request, env, url, ctx) {
     const p = skillCardParams(Object.fromEntries(url.searchParams));
     const json = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (!p) return json(400, 'bad player name');
-    const cacheable = p.practice === null; // 練弱項 picks at random
     const cache = caches.default;
-    const key = new Request(`${url.origin}/skill-card.png?u=${encodeURIComponent(p.u.toLowerCase())}&m=${p.m}&vs=${encodeURIComponent(p.vs.toLowerCase())}&lang=${p.lang}`);
-    if (cacheable) { try { const hit = await cache.match(key); if (hit) return hit; } catch { /* only a speed-up */ } }
-    const r = await renderSkillCard(env, url.origin, p);
-    if (r.error) return json(r.error === 'not_configured' ? 503 : 502, r.error);
-    const out = new Response(r.png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
-    if (cacheable) { try { await cache.put(key, out.clone()); } catch { /* only a speed-up */ } }
-    return out;
+    const key = new Request(`${url.origin}/skill-card.png?u=${encodeURIComponent(p.u.toLowerCase())}&m=${p.m}&vs=${encodeURIComponent(p.vs.toLowerCase())}&practice=${p.practice === null ? '-' : encodeURIComponent(p.practice)}&lang=${p.lang}`);
+    try { const hit = await cache.match(key); if (hit) return hit; } catch { /* only a speed-up */ }
+    const work = (async () => {
+        const r = await renderSkillCard(env, url.origin, p, 50000);
+        if (r.error) return json(r.error === 'not_configured' ? 503 : r.error === 'timeout' || r.error === 'failed' ? 502 : 422, r.error);
+        const out = new Response(r.png, { headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control': `public, max-age=${p.practice === null ? 3600 : 600}`,
+            'Access-Control-Allow-Origin': '*',
+            'X-Skill-Maps': r.maps.map((x) => `${x.id}:${x.setId}`).join(','),
+        } });
+        try { await cache.put(key, out.clone()); } catch { /* only a speed-up */ }
+        return out;
+    })();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work.catch(() => null));
+    return work;
 }
 
 module.exports = { matchSkillCardPng, serveSkillCardPng, renderSkillCard, skillCardParams };

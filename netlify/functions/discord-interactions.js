@@ -590,14 +590,40 @@ function startSkillCard(interaction, origin, p, replace) {
     return L.json({ type: L.R.DEFERRED_MESSAGE });
 }
 
+// the card from GET /skill-card.png through the Worker itself (env.SELF), which keeps drawing and caches
+// the card after we stop waiting at 25 s: a "Try again" then finds it at once. Without the binding
+// (local runs), drawn here with the browser's shorter wait.
+async function fetchSkillCard(env, origin, p) {
+    if (!env.SELF) {
+        const { renderSkillCard } = require('../../worker/skill-card-png');
+        return renderSkillCard(env, origin, p);
+    }
+    const q = new URLSearchParams({ u: p.u, m: String(p.m), lang: p.lang });
+    if (p.vs) q.set('vs', p.vs);
+    if (p.practice !== null) q.set('practice', p.practice);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+        const res = await env.SELF.fetch(new Request(`${origin}/skill-card.png?${q}`), { signal: ctl.signal });
+        if (res.ok) {
+            const maps = String(res.headers.get('X-Skill-Maps') || '').split(',').filter(Boolean).map((x) => { const [id, setId] = x.split(':'); return { id, setId }; });
+            return { png: await res.arrayBuffer(), maps };
+        }
+        const body = await res.json().catch(() => ({}));
+        return { error: body.error || 'failed' };
+    } catch (err) {
+        if (ctl.signal.aborted) return { error: 'timeout' };
+        throw err;
+    } finally { clearTimeout(timer); }
+}
+
 async function renderSkillCardInto(interaction, origin, p, locale, replace) {
     const hook = `https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
     const say = (content) => fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => null);
     try {
         const env = getEnv();
         if (!env) return say(t('skill_unavailable'));
-        const { renderSkillCard } = require('../../worker/skill-card-png');
-        const r = await renderSkillCard(env, origin, { ...p, lang: SITE_LANG[locale] || 'en' });
+        const r = await fetchSkillCard(env, origin, { ...p, lang: SITE_LANG[locale] || 'en' });
         if (r.error === 'not_configured') return say(t('skill_unavailable'));
         if (r.error === 'timeout') {
             // the maps it read are cached now: a second try is quick
