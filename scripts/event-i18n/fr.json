@@ -546,7 +546,13 @@
   "不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class=\"fb-req\">*</b> 的是必填的。": "Désolé de te prendre un instant : dis-nous ce qui était bien, ce qui était fun ou ce qu’il faut changer. Nous ajusterons la saison 2 selon vos avis. <b class=\"fb-req\">*</b> = obligatoire.",
   "一輪都沒打": "Aucun",
   "等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名活動的玩家能送出。": "À ouvrir une fois la Grande Finale notée, le classement et les gagnants fixés. L’onglet 📝 apparaît alors pour tous ; seuls les inscrits peuvent envoyer.",
-  "從站長的 osu! 帳號傳給每位可以填的玩家（有報名活動的）。一行一則訊息，每行不要超過約 150 個中文字。": "Depuis le compte osu! du propriétaire, à chaque joueur pouvant répondre (tous les inscrits). Un message par ligne, chacune sous ~150 caractères chinois.",
-  "回饋表單只給有報名活動的玩家填。謝謝你來看！": "Le formulaire est réservé aux joueurs inscrits à l’événement. Merci de ta visite !"
+  "回饋表單只給有報名活動的玩家填。謝謝你來看！": "Le formulaire est réservé aux joueurs inscrits à l’événement. Merci de ta visite !",
+  "表單開放滿一週後，從站長的 osu! 帳號提醒還沒填的報名玩家（已經填的人不會收到）。一行一則訊息，每行不要超過約 150 個中文字。": "Une semaine après l’ouverture, un rappel depuis le compte osu! du propriétaire aux inscrits qui n’ont pas encore répondu (ceux qui ont répondu ne reçoivent rien). Un message par ligne, chacune sous ~150 caractères chinois.",
+  "上次寄出：{0}，{1} 人": "Dernier envoi : {0}, à {1}",
+  "測試回合：隨時可以寄。": "Tour de test : envoi possible à tout moment.",
+  "表單開放後才會開始算一週。": "La semaine commence à l’ouverture du formulaire.",
+  "{0} 之後可以寄（還有 {1}）": "Envoi possible après le {0} (encore {1})",
+  "已經滿一週，可以寄了。": "Une semaine est passée : envoi possible.",
+  "大家都填了，沒有要寄的人。": "Tout le monde a répondu : personne à relancer."
  }
 }

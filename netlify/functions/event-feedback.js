@@ -13,7 +13,9 @@
    owner only:
    GET  ?all             { open, answers: [...], eligible: n }   every answer (anonymous ones without a name)
    POST { open: bool }   open or close the form
-   POST { pm: { text: [lines], dry } }   an osu! message from the owner's account to every eligible player
+   POST { pm: { text: [lines], dry } }   a reminder (owner 2026-12-22): one week after the form first opened, an osu!
+                         message from the owner's account to every signed-up player who has NOT answered yet
+                         (the test round: any time); dry: only the names and when it may be sent.
                          (dry: only the names); each line under ~150 characters (IRC's 512 bytes).
 
    Kept in the event store: <season>/feedback/open.json, <season>/feedback/answers/<osu id>.json. */
@@ -60,6 +62,7 @@ async function dmOwner(text) {
 }
 
 // players who may answer: signed up (a mode now or left after the start, or a hand-in)
+const WEEK = 7 * 24 * 3600 * 1000;
 const signedUp = (me) => !!(me && ((me.modes && Object.keys(me.modes).length) || (me.gone && Object.keys(me.gone).length) || (me.subs || []).length));
 async function eligibleList(store, SEASON) {
     const roster = (await store.get(`${SEASON.id}/roster.json`, { type: 'json' }).catch(() => null)) || {};
@@ -93,7 +96,8 @@ exports.handler = async (event) => {
                     .map((x) => (x.anon ? { anon: true, at: x.at, updated: x.updated, answers: x.answers } : x))
                     .sort((a, b) => (b.updated || b.at) - (a.updated || a.at));
                 const eligible = await eligibleList(store, SEASON);
-                return reply(200, { open: !!openState.open, openedAt: openState.at || null, answers: all, eligible: eligible.length });
+                const pm = await store.get(`${SEASON.id}/feedback/pm.json`, { type: 'json' }).catch(() => null);
+                return reply(200, { open: !!openState.open, openedAt: openState.at || null, answers: all, eligible: eligible.length, pm: pm ? { at: pm.at, n: (pm.to || []).length } : null });
             }
             const [me, mine] = await Promise.all([
                 store.get(`${SEASON.id}/players/${user.id}.json`, { type: 'json' }).catch(() => null),
@@ -120,8 +124,14 @@ exports.handler = async (event) => {
             if (!owner) return reply(403, { error: '只有站長可以傳訊息', error_en: 'Owner only' });
             const lines = [].concat(body.pm.text || []).map((x) => String(x).trim()).filter(Boolean);
             if (lines.some((x) => new TextEncoder().encode(x).length > 440)) return reply(400, { error: '有一行太長了', error_en: 'A line is too long' });
-            const to = (await eligibleList(store, SEASON)).map((p) => p.username).filter((n) => String(n).toLowerCase() !== 'hanabi_rn');
-            if (body.pm.dry) return reply(200, { to });
+            // only those who have not answered (anonymous answers are filed by id too)
+            const { blobs } = await store.list({ prefix: `${SEASON.id}/feedback/answers/` });
+            const answered = new Set(blobs.map((b) => b.key.split('/').pop().replace(/\.json$/, '')));
+            const to = (await eligibleList(store, SEASON)).filter((p) => !answered.has(String(p.id))).map((p) => p.username).filter((n) => String(n).toLowerCase() !== 'hanabi_rn');
+            const sendAfter = openState.at ? openState.at + WEEK : null;
+            if (body.pm.dry) return reply(200, { to, answered: answered.size, sendAfter: SEASON.test ? null : sendAfter });
+            if (!SEASON.test && (!sendAfter || Date.now() < sendAfter)) return reply(400, { error: '表單開放滿一週後才能寄提醒', error_en: 'The reminder can be sent one week after the form opened' });
+            if (!to.length) return reply(400, { error: '大家都填了，沒有要寄的人', error_en: 'Everyone has answered' });
             if (!lines.length) return reply(400, { error: '訊息是空的', error_en: 'The message is empty' });
             const { sendOsuMessages } = require('./_osu-irc');
             const r = await sendOsuMessages(to.map((name) => ({ to: name, text: lines })));

@@ -1134,8 +1134,8 @@
        added up, and the switch and osu! message. */
     const FB = { status: null, me: null, all: null, sub: 'form', msg: '', busy: false, armed: false, pmTo: null, pmText: null };
     // a draft only: the owner approves the exact words before anything is sent (one osu! message a line)
-    const FB_PM = () => `嗨！我是 Hanabi，謝謝你參加 HAVE FUN !! osu! 活動第一期 🎆 想請你花 2 分鐘填回饋表單，第二期會照大家的意見調整：https://osu.hanabirn.xyz/?evtab=feedback#event
-Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback form (sign in with osu!, can be anonymous): https://osu.hanabirn.xyz/?evtab=feedback#event`;
+    const FB_PM = () => `嗨！我是 Hanabi，謝謝你報名 HAVE FUN !! osu! 活動第一期 🎆 回饋表單還開著，如果還沒填的話，不好意思占用你一點時間，告訴我們第二期要怎麼調整：https://osu.hanabirn.xyz/?evtab=feedback#event
+Hi! Thanks for signing up for HAVE FUN !! osu! season 1. The feedback form is still open; if you haven't answered yet, tell us what to change for season 2 (sign in with osu!, can be anonymous): https://osu.hanabirn.xyz/?evtab=feedback#event`;
     if (/[?&]evtab=feedback\b/.test(location.search)) S.view = 'feedback';
     async function fbApi(path, body) {
         const u = authed();
@@ -1271,13 +1271,23 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
             <p class="ev-small">${L('等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名活動的玩家能送出。', 'Open it once the Grand Finals are scored and the standings and winners are settled. Then the 📝 tab shows for everyone; only players who signed up can send.')}</p>
             <button class="ev-btn ${open ? '' : 'pink'}" data-fbopen="${open ? '0' : '1'}"${FB.busy ? ' disabled' : ''}>${open ? L('關閉表單', 'Close the form') : L('開放填寫', 'Open the form')}</button></div>
           <div class="fb-card" style="--c:#4ea3ff"><h3><i>📨</i>${L('用 osu! 私訊通知玩家', 'Tell the players by osu! message')}</h3>
-            <p class="ev-small">${L('從站長的 osu! 帳號傳給每位可以填的玩家（有報名活動的）。一行一則訊息，每行不要超過約 150 個中文字。', 'From the owner’s osu! account to every player who may answer (everyone who signed up). One message a line, each under about 150 Chinese characters.')}</p>
+            <p class="ev-small">${L('表單開放滿一週後，從站長的 osu! 帳號提醒還沒填的報名玩家（已經填的人不會收到）。一行一則訊息，每行不要超過約 150 個中文字。', 'One week after the form opens, a reminder from the owner’s osu! account to the signed-up players who haven’t answered (those who have get nothing). One message a line, each under about 150 Chinese characters.')}</p>
+            ${fbWhen()}
             <textarea class="fb-pm" data-fbpm rows="4">${esc(text)}</textarea>
             <div class="fb-pm-row"><button class="ev-mini" data-fbdry>${L('先看收件名單', 'See who gets it')}</button>
-              ${FB.pmTo ? `<button class="ev-btn ${FB.armed ? 'pink' : ''}" data-fbpmsend${FB.busy ? ' disabled' : ''}>${FB.armed ? L(`再按一次，傳給 ${FB.pmTo.length} 人`, `Click again to send to ${FB.pmTo.length}`) : L(`傳給這 ${FB.pmTo.length} 人`, `Send to these ${FB.pmTo.length}`)}</button>` : ''}</div>
+              ${FB.pmTo && FB.pmTo.length ? `<button class="ev-btn ${FB.armed ? 'pink' : ''}" data-fbpmsend${FB.busy || (FB.sendAfter && nowT() < FB.sendAfter) ? ' disabled' : ''}>${FB.armed ? L(`再按一次，傳給 ${FB.pmTo.length} 人`, `Click again to send to ${FB.pmTo.length}`) : L(`傳給這 ${FB.pmTo.length} 人`, `Send to these ${FB.pmTo.length}`)}</button>` : ''}</div>
             ${FB.pmTo ? `<div class="fb-pm-to">${FB.pmTo.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
             ${FB.pmMsg ? `<p class="ev-small"><b>${FB.pmMsg}</b></p>` : ''}</div>
         </div>`;
+    }
+    // when the reminder may go out: one week after the form first opened (the test round: any time)
+    function fbWhen() {
+        const D = FB.all || {};
+        const after = D.openedAt ? D.openedAt + 7 * 864e5 : null;
+        const sent = D.pm ? `<br>📨 ${L(`上次寄出：${day(D.pm.at)}，${D.pm.n} 人`, `Last sent ${day(D.pm.at)} to ${D.pm.n}`)}` : '';
+        if (S.test) return `<p class="ev-small fb-when">🧪 ${L('測試回合：隨時可以寄。', 'Test round: can be sent any time.')}${sent}</p>`;
+        if (!after) return `<p class="ev-small fb-when">⏳ ${L('表單開放後才會開始算一週。', 'The week starts when the form opens.')}${sent}</p>`;
+        return `<p class="ev-small fb-when">${nowT() < after ? `⏳ ${L(`${day(after)} 之後可以寄（還有 ${left(after)}）`, `Can be sent after ${day(after)} (${left(after)} to go)`)}` : `✅ ${L('已經滿一週，可以寄了。', 'A week has passed: it can be sent.')}`}${sent}</p>`;
     }
     function feedbackView() {
         const u = authed();
@@ -1310,7 +1320,11 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
         const pm = el.querySelector('[data-fbpm]');
         if (pm) pm.addEventListener('input', () => { FB.pmText = pm.value; FB.armed = false; });
         el.querySelectorAll('[data-fbdry]').forEach((b) => b.addEventListener('click', async () => {
-            try { FB.pmTo = (await fbApi('', { pm: { dry: true } })).to; FB.armed = false; FB.pmMsg = ''; } catch (err) { FB.pmMsg = '⚠️ ' + esc(err.message); }
+            try {
+                const r = await fbApi('', { pm: { dry: true } });
+                FB.pmTo = r.to; FB.sendAfter = r.sendAfter; FB.armed = false;
+                FB.pmMsg = r.to.length ? '' : `🎉 ${L('大家都填了，沒有要寄的人。', 'Everyone has answered: nobody to remind.')}`;
+            } catch (err) { FB.pmMsg = '⚠️ ' + esc(err.message); }
             render();
         }));
         el.querySelectorAll('[data-fbpmsend]').forEach((b) => b.addEventListener('click', async () => {
@@ -1318,6 +1332,7 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
             FB.busy = true; FB.armed = false; FB.pmMsg = L('傳送中…', 'Sending…'); render();
             try {
                 const r = await fbApi('', { pm: { text: (FB.pmText ?? FB_PM()).split('\n') } });
+                FB.all = await fbApi('?all').catch(() => FB.all);
                 FB.pmMsg = `✅ ${L('已送出', 'Sent')}: ${(r.sent || []).length}${(r.offline || []).length ? ` · ${L('離線（osu! 會在上線時給他們）', 'offline (osu! delivers when they come on)')}: ${r.offline.length}` : ''}`;
             } catch (err) { FB.pmMsg = '⚠️ ' + esc(err.message); }
             FB.busy = false; render();
