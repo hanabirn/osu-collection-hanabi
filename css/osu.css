@@ -9445,7 +9445,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .sr-card-flag { height: 22px; width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); }
 .sr-card-head p { display: flex; align-items: baseline; gap: 14px; }
 .sr-card-pp { font-size: 20px; font-weight: 800; color: #ffd166; font-variant-numeric: tabular-nums; }
-.sr-card-pp small { font-size: 13px; margin-left: 2px; color: rgba(255, 255, 255, 0.75); }
+.sr-card-pp small { font-size: inherit; margin-left: 3px; color: inherit; }
 .sr-card-rank { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--rt); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; }
 .sr-card-crank { font-size: 15px; color: var(--text-dim); }
 .rt-iron { --rt: linear-gradient(90deg, #bab3ab, #bab3ab); }
