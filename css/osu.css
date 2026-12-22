@@ -9397,7 +9397,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
     background: radial-gradient(120% 90% at 0% 0%, rgba(255, 102, 170, 0.16), transparent 55%), linear-gradient(160deg, #1b1620, #121015); color: var(--text); font-family: var(--font, inherit); }
 .sr-card-wait { margin: auto; font-size: 22px; color: var(--text-dim); }
 .sr-card-head { display: flex; align-items: center; gap: 16px; }
-.sr-card-head img { width: 64px; height: 64px; border-radius: 14px; }
+.sr-card-head > img { border-radius: 14px; }
 .sr-card-head h1 { margin: 0; font-size: 30px; line-height: 1.1; }
 .sr-card-head p { margin: 4px 0 0; color: var(--text-dim); font-size: 16px; }
 .sr-card-title { margin-left: auto; font-size: 18px; font-weight: 800; color: var(--pink-text, var(--pink)); }
@@ -9428,7 +9428,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 :root.radar-only .sr-card.is-b { background: radial-gradient(110% 90% at 0% 0%, color-mix(in srgb, var(--tier) 24%, transparent), transparent 58%), radial-gradient(70% 70% at 100% 100%, color-mix(in srgb, var(--tier) 10%, transparent), transparent 60%), linear-gradient(160deg, #1b1620, #121015); border-top: 5px solid var(--tier); }
 .sr-card-honor { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; font-size: 24px; font-weight: 800; letter-spacing: 0.01em; }
 .sr-card-tier { padding: 3px 12px; border-radius: 999px; font-size: 15px; background: var(--tier); color: #15121a; }
-.sr-card.is-b .sr-card-head img { box-shadow: 0 0 0 3px var(--tier); }
+.sr-card.is-b .sr-card-head > img { box-shadow: 0 0 0 3px var(--tier); }
 .sr-card.is-b .sr-card-title { color: var(--tier); }
 .sr-card.is-b .sr-card-rows { gap: 6px; }
 .sr-card.is-b .sr-card-right { gap: 8px; }
@@ -9439,3 +9439,32 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .sr-card.is-b .sr-card-honor { font-size: 28px; margin-top: 14px; }
 .sr-card.is-b .sr-card-tier { font-size: 17px; padding: 4px 14px; }
 .sr-card.is-b .sr-val { fill: var(--tier) !important; }
+
+/* radar card head: flag, pp in the replay's gold, the global rank in its tier's colours, the mode */
+.sr-card-head h1 { display: flex; align-items: center; gap: 10px; }
+.sr-card-flag { height: 22px; width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.sr-card-head p { display: flex; align-items: baseline; gap: 14px; }
+.sr-card-pp { font-size: 20px; font-weight: 800; color: #ffd166; font-variant-numeric: tabular-nums; }
+.sr-card-pp small { font-size: 13px; margin-left: 2px; color: rgba(255, 255, 255, 0.75); }
+.sr-card-rank { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--rt); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; }
+.sr-card-crank { font-size: 15px; color: var(--text-dim); }
+.rt-iron { --rt: linear-gradient(90deg, #bab3ab, #bab3ab); }
+.rt-bronze { --rt: linear-gradient(90deg, #b88f7a, #855c47); }
+.rt-silver { --rt: linear-gradient(90deg, #e0e0eb, #a3a3c2); }
+.rt-gold { --rt: linear-gradient(90deg, #f0e4a8, #e0c952); }
+.rt-platinum { --rt: linear-gradient(90deg, #a8f0ef, #52e0df); }
+.rt-rhodium { --rt: linear-gradient(90deg, #d9f8d3, #a0cf96); }
+.rt-radiant { --rt: linear-gradient(90deg, #97dcff, #ed82ff, #97dcff); }
+.rt-lustrous { --rt: linear-gradient(90deg, #ffe600, #ed82ff, #97dcff, #ffe600); }
+.rt-radiant, .rt-lustrous { animation: sr-rank-flow 4s linear infinite; }
+@keyframes sr-rank-flow { to { background-position: -200% 0; } }
+.sr-card-mode { margin-left: auto; display: grid; grid-template-columns: auto; justify-items: end; gap: 2px; }
+.sr-card-mode svg { width: 38px; height: 38px; color: var(--tier, var(--pink)); }
+.sr-card-mode span { font-size: 16px; font-weight: 800; }
+.sr-card-mode small { font-size: 13px; color: var(--text-dim); }
+.sr-card-head > img { width: 64px; height: 64px; }
+.sr-card-head h1 img.sr-card-flag { width: auto; height: 22px; border-radius: 3px; }
+.sr-card-rows li { grid-template-columns: 140px minmax(0, 1fr) 40px 70px 170px; grid-template-rows: auto; }
+.sr-card-raw { grid-column: auto; text-align: right; }
+.sr-card.is-b .sr-card-rows { gap: 12px; }
+.sr-card-mode svg { width: 46px; height: 46px; }

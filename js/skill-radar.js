@@ -150,7 +150,7 @@ async function srFetchCatchMoves(plays, stale) {
    other modes. Long notes count at their head, as Etterna counts taps. */
 function srManiaRows(text) {
     const lines = String(text).split(/\r?\n/);
-    let sec = '', mode = 0, keys = 0;
+    let sec = '', mode = 0, keys = 0, nObj = 0, nLn = 0;
     const byTime = new Map();
     for (const raw of lines) {
         const line = raw.trim();
@@ -165,11 +165,13 @@ function srManiaRows(text) {
             if (!Number.isFinite(x) || !Number.isFinite(t) || !keys) continue;
             const col = Math.min(keys - 1, Math.max(0, Math.floor((x * keys) / 512)));
             byTime.set(t, (byTime.get(t) || 0) | (1 << col));
+            nObj++;
+            if (Number(p[3]) & 128) nLn++;
         }
     }
     if (mode !== 3 || !keys || byTime.size < 2) return null;
     const times = [...byTime.keys()].sort((a, b) => a - b);
-    return { keys, notes: times.map((t) => byTime.get(t) >>> 0), times: times.map((t) => t / 1000) };
+    return { keys, ln: nObj ? nLn / nObj : 0, notes: times.map((t) => byTime.get(t) >>> 0), times: times.map((t) => t / 1000) };
 }
 /* Etterna's player rating from a list of scores' values (MinaCalcHelpers.h aggregate_skill, MIT):
    the rating where 2^(r/10) first stays above Σ max(0, 2/erfc(0.1(v − r)) − 2), times 1.05. */
@@ -243,7 +245,7 @@ async function srFetchManiaKeys(allKeys, stale) {
                 }
                 const rows = texts.get(id);
                 const ssr = rows ? srMinaRun(M, rows, Number(rate), Number(goal)) : null;
-                skillManiaCache.set(k, ssr ? { keys: rows.keys, ssr } : null);
+                skillManiaCache.set(k, ssr ? { keys: rows.keys, ssr, ln: rows.ln } : null);
             } catch {
                 skillManiaCache.set(k, null);
             }
@@ -342,6 +344,7 @@ const srWeighted = (val) => (sub) => {
    hist — the skill as the top plays stood at 12 dates from the oldest of them to now (agg over the
    plays set by then), so a rise shows which play lifted it. */
 const SR_FEW = 10;
+const SR_LN_FULL = 9.5; // LN axis: 100 at this many stars of long-note play
 function srAxisDetail(rows, val, agg, norm) {
     const have = rows.filter((r) => Number.isFinite(val(r)));
     const avg = have.length ? agg(have) : NaN;
@@ -446,6 +449,16 @@ async function computeSkillProfile(userId, mode, stale) {
                 axes.push([srMinaName(k, keys), clamp01(d.avg / 35), d.avg.toFixed(2), d.top[0] || null, d]);
             });
             const overall = axes.reduce((t, ax) => t + Number(ax[2]), 0) / axes.length;
+            // MinaCalc reads long notes as taps (Etterna has no LN rating): LN is its own axis, from rosu-pp's
+            // star rating of the play (with its mods) times how much of the map is long notes (none up to 20%, full from 60%),
+            // the strongest plays counting most (0.9^i over the top 15)
+            const lnVal = (r) => (r.mina && r.mina.keys === keys && r.f.stars > 0 ? r.f.stars * clamp01(((r.mina.ln || 0) - 0.2) / 0.4) : NaN);
+            const lnAgg = (sub) => { const v = sub.map(lnVal).filter(Number.isFinite).sort((a, b) => b - a).slice(0, 15); let s = 0, w = 0; v.forEach((x, i) => { s += x * 0.9 ** i; w += 0.9 ** i; }); return w ? s / w : NaN; };
+            const dl = srAxisDetail(used, lnVal, lnAgg, (v) => v / SR_LN_FULL);
+            if (Number.isFinite(dl.avg)) {
+                const lnShare = used.reduce((t, r) => t + (r.mina.ln || 0), 0) / used.length;
+                axes.splice(Math.min(axes.length, 4), 0, ['ln', clamp01(dl.avg / SR_LN_FULL), `${dl.avg.toFixed(2)}★ · LN ${Math.round(lnShare * 100)}%`, dl.top[0] || null, dl]);
+            }
             mina = { keys, plays: used.length, overall };
             const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), userId, raw: plays };
             if (keep) skillRadarCache.set(key, profile);
@@ -809,9 +822,13 @@ async function srFindPractice(p, axis) {
     let score;
     if (p.mina) {
         const j = SR_MINA_SETS.findIndex((k) => srMinaName(k, p.mina.keys) === axis);
-        if (j < 0) return [];
+        if (j < 0 && axis !== 'ln') return [];
         await srFetchManiaKeys(fake.map((x) => `${x.beatmap_id}:1:0.9300`));
-        score = (x) => { const r = skillManiaCache.get(`${x.beatmap_id}:1:0.9300`); return r && r.ssr[0] > 0 ? r.ssr[j + 1] / r.ssr[0] : NaN; };
+        score = (x) => {
+            const r = skillManiaCache.get(`${x.beatmap_id}:1:0.9300`);
+            if (axis === 'ln') return r ? r.ln || 0 : NaN;
+            return r && r.ssr[0] > 0 ? r.ssr[j + 1] / r.ssr[0] : NaN;
+        };
     } else {
         const ax = SR_AXES[mode].find((a) => a.k === axis);
         if (!ax) return [];
@@ -931,6 +948,8 @@ function srTitle(p) {
     const skills = top[1] && top[0][1] - top[1][1] < 0.06 ? [top[0][0], top[1][0]] : [top[0][0]];
     return { tier, color: SR_TIER_COLORS[tier], text: srCap(t('sr_title_fmt', { style: t(`sr_style_${style}`), skill: skills.map((k) => t(`sr_${k}`)).join('・') })) };
 }
+/* Global rank tiers, coloured like osu!'s own tier badges (our own gradients): top 100 lustrous ... iron. */
+const SR_RANK_TIERS = [[100, 'lustrous'], [1000, 'radiant'], [5000, 'rhodium'], [20000, 'platinum'], [50000, 'gold'], [150000, 'silver'], [500000, 'bronze'], [Infinity, 'iron']];
 function srCardHtml(p, u, style) {
     const { strong, weak } = srStrengths(p);
     const names = (ks) => ks.map((k) => escHtml(t(`sr_${k}`))).join(' · ');
@@ -943,11 +962,14 @@ function srCardHtml(p, u, style) {
     </li>`).join('');
     const mods = Object.entries(p.modShare || {}).sort((a, b) => b[1] - a[1]).slice(0, 5)
         .map(([k, v]) => `<span><b>${escHtml(k === 'NM' ? t('sr_nm') : k)}</b> ${Math.round(v * 100)}%</span>`).join('');
-    const rank = Number(u.pp_rank) ? `#${Number(u.pp_rank).toLocaleString('en-US')}` : '';
+    const rn = Number(u.pp_rank) || 0;
+    const tier = rn ? SR_RANK_TIERS.find(([max]) => rn <= max)[1] : '';
+    const cc = /^[A-Z]{2}$/.test(u.country || '') ? u.country : '';
     return `<header class="sr-card-head">
             <img src="https://a.ppy.sh/${Number(u.user_id)}" alt="" width="64" height="64">
-            <div><h1>${escHtml(u.username)}</h1><p>${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''} · ${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}pp ${rank ? `· ${rank}` : ''}${u.country ? ` · ${escHtml(u.country)}` : ''}</p></div>
-            <span class="sr-card-title">${escHtml(t('sr_title'))}</span>
+            <div><h1>${cc ? `<img class="sr-card-flag" src="https://flagcdn.com/h40/${cc.toLowerCase()}.png" alt="${cc}" height="22">` : ''}${escHtml(u.username)}</h1>
+                <p><b class="sr-card-pp">${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}<small>pp</small></b>${rn ? `<b class="sr-card-rank rt-${tier}">#${rn.toLocaleString('en-US')}</b>` : ''}${Number(u.pp_country_rank) ? `<span class="sr-card-crank">${escHtml(cc)} #${Number(u.pp_country_rank).toLocaleString('en-US')}</span>` : ''}</p></div>
+            <div class="sr-card-mode">${typeof modeIconSvg === 'function' ? modeIconSvg(OSU_MODE_NAMES[p.mode]) : ''}<span>${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''}</span><small>${escHtml(t('sr_title'))}</small></div>
         </header>${style === 'b' ? (() => { const ti = srTitle(p); return `<p class="sr-card-honor"><span class="sr-card-tier">${escHtml(t(`sr_tier_${ti.tier}`))}</span>${escHtml(ti.text)}</p>`; })() : ''}
         <div class="sr-card-body">
             <div class="sr-card-left">${skillRadarSvg([p])}
