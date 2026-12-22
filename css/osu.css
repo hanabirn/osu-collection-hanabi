@@ -7331,6 +7331,8 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .sr-sub-h { font-size: var(--fs-12); font-weight: 700; color: var(--text-dim); }
 .sr-hist { margin: 0; }
 .sr-hist figcaption { font-size: var(--fs-12); font-weight: 700; color: var(--text-dim); margin-bottom: 2px; }
+.sr-hist figcaption small { display: block; font-weight: 400; font-size: 11px; }
+.sr-hist-wait { align-self: center; }
 .sr-hist svg { width: 100%; height: auto; overflow: visible; }
 .sr-hist-line { fill: none; stroke: var(--pink); stroke-width: 2; stroke-linejoin: round; }
 .sr-hist circle { fill: var(--pink); }

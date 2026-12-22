@@ -221,7 +221,7 @@ function srMinaRun(M, r, rate, goal) {
 const skillManiaCache = new Map(); // `${beatmapId}:${rate}:${accuracy}` -> { keys, ssr: [8] } | null
 const srManiaKey = (p) => {
     const mods = decodeOsuMods(p.enabled_mods);
-    return `${p.beatmap_id}:${srRate(mods)}:${(parseFloat(calcOsuAccuracy(p, 3)) / 100).toFixed(4)}`;
+    return `${p.beatmap_id}:${srRate(mods)}:${((p._acc != null ? p._acc : parseFloat(calcOsuAccuracy(p, 3))) / 100).toFixed(4)}`;
 };
 const srFetchMania = (plays, stale) => srFetchManiaKeys(plays.map(srManiaKey), stale);
 async function srFetchManiaKeys(allKeys, stale) {
@@ -313,11 +313,11 @@ function srFeatures(p, m, a, mv, mode) {
     const num = (x, fb = 0) => (Number.isFinite(Number(x)) && x !== null && x !== undefined ? Number(x) : fb);
     const f = {
         stars: num(a && a.stars, parseFloat(m.difficultyrating) || 0),
-        acc: parseFloat(calcOsuAccuracy(p, mode)),
+        acc: p._acc != null ? p._acc : parseFloat(calcOsuAccuracy(p, mode)),
         od: num(a && a.od, srEffOd(parseFloat(m.diff_overall) || 0, mods, rate)),
         ar: num(a && a.ar, srEffAr(parseFloat(m.diff_approach) || 0, mods, rate)),
         cs: num(a && a.cs, parseFloat(m.diff_size) || 0),
-        len: hit, combo: Number(p.maxcombo) || 0, bpm: (parseFloat(m.bpm) || 0) * rate, density: objects / Math.max(1, hit),
+        len: hit, combo: Number(p.maxcombo) || (p._acc != null ? Number(m.max_combo) || 0 : 0), bpm: (parseFloat(m.bpm) || 0) * rate, density: objects / Math.max(1, hit),
         hd: mods.includes('HD') ? 1 : 0, fl: mods.includes('FL') ? 1 : 0,
         aim: num(a && a.aim), speed: num(a && a.speed), reading: num(a && a.reading), atw: num(a && a.aimTopWeightedSliderFactor),
         sdc: num(a && a.speedDifficultStrainCount), stamina: num(a && a.stamina), color: num(a && a.color), rhythm: num(a && a.rhythm),
@@ -336,7 +336,8 @@ const srWeighted = (val) => (sub) => {
 };
 /* One axis in depth (the 詳細分析 rows), after skillset!analyzer's ideas (owner 2026-12-22):
    avg — the skill from every play that has it (agg); n — how many plays that is (few: 暫定);
-   ceil — the single play that shows it most, on the same 0-1 scale (上限);
+   ceil — the mean of the three plays that show it most, on the same 0-1 scale (上限: shown more than once,
+   so one freak play does not make it 100);
    top — the three plays (different maps) that show it most;
    hist — the skill as the top plays stood at 12 dates from the oldest of them to now (agg over the
    plays set by then), so a rise shows which play lifted it. */
@@ -352,7 +353,7 @@ function srAxisDetail(rows, val, agg, norm) {
         top.push({ ...r.map, mods: r.mods, pp: r.pp, v: val(r), s: clamp01(norm(val(r))), t: r.t });
         if (top.length === 3) break;
     }
-    const ceil = sorted.length ? clamp01(norm(val(sorted[0]))) : 0;
+    const ceil = top.length ? Math.max(top.reduce((t, x) => t + x.s, 0) / top.length, Number.isFinite(avg) ? clamp01(norm(avg)) : 0) : 0;
     let hist = [];
     const dated = have.filter((r) => r.t > 0);
     if (dated.length >= 3) {
@@ -363,7 +364,7 @@ function srAxisDetail(rows, val, agg, norm) {
             return { t, v: sub.length ? clamp01(norm(agg(sub))) : 0, n: sub.length };
         });
     }
-    return { avg, n: have.length, ceil, top, hist };
+    return { avg, n: have.length, ceil, top, hist, val, agg, norm };
 }
 /* The star range most top plays sit in (25th-75th percentile, ±0.2), for 練弱項's candidate maps. */
 function srStarBand(rows) {
@@ -381,6 +382,24 @@ function srModShare(rows) {
         for (const x of ms.length ? ms : ['NM']) share[x] = (share[x] || 0) + 1 / rows.length;
     }
     return share;
+}
+
+/* Plays (in pp order) → rows: each play's features from what was fetched (srFetchMaps / Attrs / CatchMoves /
+   Mania); a play whose map could not be read is left out. */
+function srRows(plays, mode) {
+    const rows = [];
+    plays.forEach((p, idx) => {
+        const m = skillMapCache.get(String(p.beatmap_id));
+        if (!m) return;
+        const mods = decodeOsuMods(p.enabled_mods);
+        const a = skillAttrCache.get(`${p.beatmap_id}:${srModKey(mods)}:${mode}`) || null;
+        const mv = mode === 2 ? skillMoveCache.get(`${p.beatmap_id}:${Number(p.enabled_mods) & SR_CATCH_BITS}`) || null : null;
+        const mina = mode === 3 ? skillManiaCache.get(srManiaKey(p)) || null : null;
+        const t = Date.parse(/T/.test(String(p.date || '')) ? p.date : `${String(p.date || '').replace(' ', 'T')}Z`);
+        rows.push({ play: p, w: Math.pow(0.95, idx), f: srFeatures(p, m, a, mv, mode), mods, pp: Number(p.pp) || 0, mina, t: Number.isFinite(t) ? t : 0,
+            map: { id: String(p.beatmap_id), setId: String(m.beatmapset_id || ''), title: m.title || '', version: m.version || '', stars: Number(m.difficultyrating) || 0 } });
+    });
+    return rows;
 }
 
 /* Throws when osu! can't be reached (nothing is remembered, so trying again
@@ -402,18 +421,7 @@ async function computeSkillProfile(userId, mode, stale) {
     // drawn from fewer maps than it should be: shown, but not kept, so the next look completes it
     const keep = !mapsFailed && !attrsFailed && !movesFailed && !minaFailed;
 
-    const rows = [];
-    plays.forEach((p, idx) => {
-        const m = skillMapCache.get(String(p.beatmap_id));
-        if (!m) return;
-        const mods = decodeOsuMods(p.enabled_mods);
-        const a = skillAttrCache.get(`${p.beatmap_id}:${srModKey(mods)}:${mode}`) || null;
-        const mv = mode === 2 ? skillMoveCache.get(`${p.beatmap_id}:${Number(p.enabled_mods) & SR_CATCH_BITS}`) || null : null;
-        const mina = mode === 3 ? skillManiaCache.get(srManiaKey(p)) || null : null;
-        const t = Date.parse(`${String(p.date || '').replace(' ', 'T')}Z`);
-        rows.push({ w: Math.pow(0.95, idx), f: srFeatures(p, m, a, mv, mode), mods, pp: Number(p.pp) || 0, mina, t: Number.isFinite(t) ? t : 0,
-            map: { id: String(p.beatmap_id), setId: String(m.beatmapset_id || ''), title: m.title || '', version: m.version || '', stars: Number(m.difficultyrating) || 0 } });
-    });
+    const rows = srRows(plays, mode);
     if (!rows.length) { if (keep) skillRadarCache.set(key, null); return null; }
     // every feature's weighted average, over the plays that have it
     const V = {};
@@ -432,14 +440,14 @@ async function computeSkillProfile(userId, mode, stale) {
         if (used.length) {
             const axes = [];
             SR_MINA_SETS.forEach((k, j) => {
-                const val = (r) => r.mina.ssr[j + 1];
+                const val = (r) => (r.mina && r.mina.keys === keys ? r.mina.ssr[j + 1] : NaN);
                 const d = srAxisDetail(used, val, (sub) => srAggregate(sub.map(val)), (v) => v / 35);
                 if (!(d.avg > 0.5)) return; // 7K has no Technical
                 axes.push([srMinaName(k, keys), clamp01(d.avg / 35), d.avg.toFixed(2), d.top[0] || null, d]);
             });
             const overall = axes.reduce((t, ax) => t + Number(ax[2]), 0) / axes.length;
             mina = { keys, plays: used.length, overall };
-            const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), userId };
+            const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), userId, raw: plays };
             if (keep) skillRadarCache.set(key, profile);
             return profile;
         }
@@ -449,7 +457,7 @@ async function computeSkillProfile(userId, mode, stale) {
         const d = srAxisDetail(rows, val, srWeighted(val), ax.norm);
         return [ax.k, d.n ? clamp01(ax.norm(d.avg)) : 0, () => ax.text(V), d.top[0] || null, d];
     });
-    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), band: srStarBand(rows), userId };
+    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), band: srStarBand(rows), userId, raw: plays };
     if (keep) skillRadarCache.set(key, profile);
     return profile;
 }
@@ -565,11 +573,11 @@ function srMapCard(m, extra) {
     const mods = (m.mods || []).filter((x) => x !== 'NF');
     return `<button type="button" class="sr-row-rep" style="--cover:url('https://assets.ppy.sh/beatmaps/${escHtml(m.setId)}/covers/card@2x.jpg')" onclick="closeSkillRadarDetail(); openBeatmapDrawer(${Number(m.setId) || 0})" title="${escHtml(`${m.title} [${m.version}]`)}">${extra ? `<small>${extra}</small>` : ''}<b>${escHtml(m.title)}</b><span>[${escHtml(m.version)}]${mods.length ? ` +${escHtml(mods.join(''))}` : ''}${m.pp ? ` · ${Math.round(m.pp)}pp` : m.stars ? ` · ${Number(m.stars).toFixed(2)}★` : ''}</span></button>`;
 }
-function srHistSvg(hist) {
+function srHistSvg(hist, note) {
     if (!hist || hist.length < 2) return `<p class="sr-note">${escHtml(t('sr_hist_none'))}</p>`;
     const W = 300, H = 74, x = (i) => 6 + (i * (W - 12)) / (hist.length - 1), y = (v) => H - 8 - v * (H - 20);
     const pts = hist.map((h, i) => `${x(i).toFixed(1)},${y(h.v).toFixed(1)}`).join(' ');
-    return `<figure class="sr-hist"><figcaption>${escHtml(t('sr_hist'))}</figcaption>
+    return `<figure class="sr-hist"><figcaption>${escHtml(t('sr_hist'))}${note ? `<small>${escHtml(note)}</small>` : ''}</figcaption>
         <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(t('sr_hist'))}">
             <polyline class="sr-hist-line" points="${pts}"/>
             ${hist.map((h, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(h.v).toFixed(1)}" r="2.6"><title>${escHtml(`${srDate(h.t)}: ${Math.round(h.v * 100)} (${t('sr_plays_n', { n: h.n })})`)}</title></circle>`).join('')}
@@ -579,7 +587,75 @@ function srHistSvg(hist) {
             <text x="6" y="${(y(hist[0].v) - 6).toFixed(1)}" class="sr-hist-val">${Math.round(hist[0].v * 100)}</text>
         </svg></figure>`;
 }
-function srToggleAxis(i) { srOpenAxis = srOpenAxis === i ? -1 : i; openSkillRadarDetail(); }
+/* 成長曲線 from osu!track (owner 2026-12-22: the top 50 of today hide what was pushed out). osu!track keeps every
+   score it saw in a player's best scores (netlify/functions/osu-score-history.js: map, mods, pp, grade, date; no
+   accuracy or combo). At 12 dates from the oldest score to now, the top 50 as they stood then (each map's best
+   pp by that date, today's top plays with their full numbers), read like today's: accuracy guessed from the grade
+   (SR_EST_ACC), combo as the map's full combo. Loaded once per profile, when a row is first opened. */
+const SR_EST_ACC = { X: [100, 100, 100, 100], S: [98.5, 98.5, 99.2, 97.5], A: [94.5, 95, 97.5, 94], B: [89, 90, 96, 88], C: [83, 85, 94, 80], D: [75, 75, 85, 70] };
+const srEstAcc = (rank, mode) => (SR_EST_ACC[String(rank || 'D').replace('H', '')] || SR_EST_ACC.D)[mode];
+async function srLoadHistory(p) {
+    if (p.histState) return;
+    const st = p.histState = { busy: true, done: 0, total: 0, error: false };
+    const redraw = () => { const m = document.getElementById('sr-modal'); if (skillRadarLast === p && m && m.style.display !== 'none') openSkillRadarDetail(); };
+    redraw();
+    try {
+        const r = await fetch(`/.netlify/functions/osu-score-history?user=${encodeURIComponent(p.userId)}&mode=${p.mode}`);
+        const hs = r.ok ? await r.json() : [];
+        const cur = p.raw || [];
+        const curKey = new Set(cur.map((x) => `${x.beatmap_id}:${Number(x.enabled_mods)}`));
+        const old = (Array.isArray(hs) ? hs : [])
+            .filter((h) => h && h.beatmap_id && h.score_time && !curKey.has(`${h.beatmap_id}:${Number(h.mods) || 0}`))
+            .map((h) => ({ beatmap_id: String(h.beatmap_id), enabled_mods: Number(h.mods) || 0, pp: Number(h.pp) || 0, date: h.score_time, _acc: srEstAcc(h.rank, p.mode) }));
+        const time = (x) => { const t = Date.parse(/T/.test(String(x.date)) ? x.date : `${String(x.date || '').replace(' ', 'T')}Z`); return Number.isFinite(t) ? t : 0; };
+        const all = [...cur, ...old].filter((x) => time(x) > 0);
+        if (!old.length || all.length < 3) { st.none = true; throw new Error('no history'); }
+        const t0 = Math.min(...all.map(time)), t1 = Math.max(Date.now(), t0 + 1);
+        const dates = Array.from({ length: 12 }, (_, i) => t0 + ((t1 - t0) * i) / 11);
+        const tops = dates.map((t) => {
+            const best = new Map();
+            for (const x of all) if (time(x) <= t) { const b = best.get(String(x.beatmap_id)); if (!b || x.pp > b.pp) best.set(String(x.beatmap_id), x); }
+            return [...best.values()].sort((a, b) => b.pp - a.pp).slice(0, 50);
+        });
+        const need = [...new Set(tops.flat())];
+        st.total = need.length;
+        for (let i = 0; i < need.length; i += 24) {
+            const part = need.slice(i, i + 24);
+            await Promise.all([
+                srFetchMaps([...new Set(part.map((x) => String(x.beatmap_id)))]),
+                srFetchAttrs(part, p.mode),
+                p.mode === 2 ? srFetchCatchMoves(part) : 0,
+                p.mode === 3 ? srFetchMania(part).catch(() => 1) : 0,
+            ]);
+            st.done = Math.min(need.length, i + 24);
+            redraw();
+        }
+        const rowOf = new Map(srRows(need, p.mode).map((r) => [r.play, r]));
+        p.histFull = p.axes.map((ax) => {
+            const d = ax[4];
+            if (!d) return [];
+            return dates.map((t, i) => {
+                const rows = tops[i].map((x) => rowOf.get(x)).filter((r) => r && Number.isFinite(d.val(r)));
+                return { t, v: rows.length ? clamp01(d.norm(d.agg(rows))) : 0, n: rows.length };
+            });
+        });
+    } catch (e) {
+        if (!st.none) { console.warn('skill history:', e); st.error = true; }
+    }
+    st.busy = false;
+    redraw();
+}
+function srHistBlock(p, i, d) {
+    const st = p.histState;
+    if (p.histFull && p.histFull[i] && p.histFull[i].length) return srHistSvg(p.histFull[i], t('sr_hist_track'));
+    if (st && st.busy) return `<p class="sr-note sr-hist-wait">${escHtml(t('sr_hist_loading', { n: st.done, t: st.total || '…' }))}</p>`;
+    return srHistSvg(d.hist, t('sr_hist_top'));
+}
+function srToggleAxis(i) {
+    srOpenAxis = srOpenAxis === i ? -1 : i;
+    openSkillRadarDetail();
+    if (srOpenAxis >= 0 && skillRadarLast && !skillRadarLast.histState) srLoadHistory(skillRadarLast);
+}
 function openSkillRadarDetail() {
     const p = skillRadarLast;
     if (!p) return;
@@ -618,7 +694,7 @@ function openSkillRadarDetail() {
             </div>
             ${open && d ? `<div class="sr-row-more">
                 <div class="sr-top3"><span class="sr-sub-h">${escHtml(t('sr_top3'))}</span>${d.top.map((x, j) => srMapCard(x, `#${j + 1} · ${Math.round(x.s * 100)}${x.t ? ` · ${escHtml(srDate(x.t))}` : ''}`)).join('')}</div>
-                ${srHistSvg(d.hist)}
+                ${srHistBlock(p, i, d)}
             </div>` : ''}
         </li>`;
     }).join('');
