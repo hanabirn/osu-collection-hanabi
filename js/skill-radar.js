@@ -1,18 +1,20 @@
 /* ===== 技能雷達 (skill radar) =====
-   After osu!Skills: what a player is good at, read from their 50 best
-   scores in one mode, weighted like pp (0.95^i, so the top plays count
-   most), with mods applied (DT/HT change BPM, length, AR and OD; HR/EZ
-   change AR and OD; HD/FL add to reading).
+   What a player is good at, read from their 50 best scores in one mode, weighted like pp (0.95^i, so
+   the top plays count most). Each play's map is broken into skills with the play's own mods by rosu-pp
+   (netlify/functions/skill-attrs.js); catch movement comes from the replay player's conversion.
 
-   osu!:   Aim, Speed (the map's own aim/speed stars), Accuracy (acc and
-           OD), Reading (effective AR, HD/FL), Stamina (drain length and
-           combo), BPM.
-   others: Stars, Density (objects per second), Accuracy, OD, Stamina, BPM.
+   osu!:   Jump (aim without the slider part), Slider (aim's slider part), Burst (speed), Stamina
+           (speed held over many hard sections), Reading (rosu-pp's reading skill), Precision (CS),
+           Accuracy (acc and OD).
+   taiko:  Stamina, Colour, Rhythm, Reading (rosu-pp's own skills; HD/FL add), Accuracy, Length.
+   catch:  Movement (stars), Hyperdash, Dash, Pace (moves a second), Precision (CS), Reading (AR,
+           HD/FL), Accuracy, Length.
+   mania:  Stars, Density, Accuracy, OD, Length, BPM (MinaCalc's skillsets to come).
 
-   Each axis is scaled 0-100 against fixed ranges, so two players compare
-   directly (PP 查詢's 雙人對比 draws both). An estimate, not osu!'s own
-   skill model; the raw values are listed under the chart. Data: get_user_best
-   (50) and get_beatmaps per map (both through the existing v1 proxy). */
+   Each axis is scaled 0-100 against fixed ranges (SR_AXES), so two players compare directly (PP 查詢's
+   雙人對比 draws both). An estimate, not osu!'s own skill model; the raw values are listed beside the
+   chart, with the play that shows each skill most (代表圖). Data: get_user_best (50) and get_beatmaps
+   per map (both through the existing v1 proxy), skill-attrs per play, osu-file for catch. */
 
 const skillRadarCache = new Map(); // `${userId}:${mode}:${lang}` -> profile | null
 const skillMapCache = new Map();   // beatmap id -> get_beatmaps row
@@ -64,12 +66,13 @@ async function srFetchMaps(ids, stale) {
     return failed;
 }
 
-/* Official difficulty attributes for each play's map with its own mods
-   (netlify/functions/osu-attrs.js -> osu! API v2), 8 at a time. */
+/* Each top play's map broken into skills with the play's own mods (netlify/functions/skill-attrs.js,
+   rosu-pp), 4 at a time. */
 const skillAttrCache = new Map(); // `${beatmapId}:${mods}:${mode}` -> attributes | null
-const SR_RULESET = ['osu', 'taiko', 'fruits', 'mania'];
+const SR_DIFF_MODS = new Set(['EZ', 'HR', 'DT', 'NC', 'HT', 'FL', 'HD']);
+const srModKey = (mods) => mods.filter((m) => SR_DIFF_MODS.has(m)).join('');
 async function srFetchAttrs(plays, mode, stale) {
-    const keys = [...new Set(plays.map((p) => `${p.beatmap_id}:${decodeOsuMods(p.enabled_mods).join('')}:${mode}`))]
+    const keys = [...new Set(plays.map((p) => `${p.beatmap_id}:${srModKey(decodeOsuMods(p.enabled_mods))}:${mode}`))]
         .filter((k) => !skillAttrCache.has(k));
     let i = 0, failed = 0;
     const worker = async () => {
@@ -77,7 +80,7 @@ async function srFetchAttrs(plays, mode, stale) {
             const k = keys[i++];
             const [id, mods] = k.split(':');
             try {
-                const r = await fetch(`/.netlify/functions/osu-attrs?id=${id}&mods=${mods}&m=${SR_RULESET[mode]}`);
+                const r = await fetch(`/.netlify/functions/skill-attrs?id=${id}&mods=${mods}&m=${mode}`);
                 if (r.ok) skillAttrCache.set(k, await r.json());
                 else if (r.status === 404) skillAttrCache.set(k, null);
                 else failed++;
@@ -90,80 +93,180 @@ async function srFetchAttrs(plays, mode, stale) {
     return failed;
 }
 
+/* osu!catch: how a map makes the catcher move, from the replay player's own conversion (js/replay/catch.js:
+   fruit positions, HR offsets, hyperdashes as osu! marks them). hyper / dash: the share of moves that need a
+   hyperdash / a dash (faster than walking, past half the plate); movesPerSec: moves past half the plate a
+   second (with DT / HT). */
+const skillMoveCache = new Map(); // `${beatmapId}:${mod bits}` -> moves | null
+const SR_CATCH_BITS = 2 | 16 | 64 | 256 | 512; // EZ HR DT HT NC
+function srCatchMoves(map, bits) {
+    const prep = window.replayCatch.prepareCatch(map, { mods: bits, frames: [] });
+    const pal = prep.flat.filter((o) => o.kind === 'fruit' || o.kind === 'droplet');
+    if (pal.length < 10) return null;
+    const half = prep.catchWidth / 2;
+    let hyper = 0, dash = 0, moves = 0;
+    for (let i = 0; i < pal.length - 1; i++) {
+        const a = pal[i], b = pal[i + 1];
+        const dt = Math.max(1, b.time - a.time), dx = Math.abs(b.ex - a.ex);
+        if (a.hyper) hyper++;
+        else if ((dx - half) / dt > 0.5) dash++;
+        if (dx > half) moves++;
+    }
+    const n = pal.length - 1, span = (pal[pal.length - 1].time - pal[0].time) / prep.rate / 1000;
+    return { hyper: hyper / n, dash: dash / n, movesPerSec: moves / Math.max(1, span) };
+}
+async function srFetchCatchMoves(plays, stale) {
+    if (!window.replayCatch || !window.replayFormats) return 0;
+    const keys = [...new Set(plays.map((p) => `${p.beatmap_id}:${Number(p.enabled_mods) & SR_CATCH_BITS}`))].filter((k) => !skillMoveCache.has(k));
+    const texts = new Map();
+    let i = 0, failed = 0;
+    const worker = async () => {
+        while (i < keys.length && !(stale && stale())) {
+            const k = keys[i++];
+            const [id, bits] = k.split(':');
+            try {
+                if (!texts.has(id)) {
+                    const r = await fetch(`/.netlify/functions/osu-file?b=${id}`);
+                    if (r.status === 404) { skillMoveCache.set(k, null); continue; }
+                    if (!r.ok) { failed++; continue; }
+                    texts.set(id, (await r.json()).text);
+                }
+                skillMoveCache.set(k, srCatchMoves(window.replayFormats.parseOsuFile(texts.get(id)), Number(bits)));
+            } catch {
+                skillMoveCache.set(k, null); // a map the engine can't read: drawn without it
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: SR_WORKERS }, worker));
+    return failed;
+}
+
+/* The axes of each mode. val(f): one play's number for the axis (f: its features, below), also used
+   to pick the play that shows the skill most (代表圖); norm(v): 0-1 on the radar, from the weighted
+   average; text(V): the raw numbers beside it (V: every feature's weighted average). The ranges come from
+   the best plays of players from rank ~60 to ~800,000 (2026-12-22), so a top player sits near the edge. */
+const srN = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '—');
+const srAccOd = (accLo, accSpan, odLo, odSpan) => (f) => 0.7 * clamp01((f.acc - accLo) / accSpan) + 0.3 * clamp01((f.od - odLo) / odSpan);
+const srLength = (f) => 0.5 * clamp01((f.len - 60) / 240) + 0.5 * clamp01((f.combo - 300) / 2200);
+const srLengthText = (V) => `${fmtMapLength(V.len)} · ${Math.round(V.combo).toLocaleString()}x`;
+const srHdFl = (V) => `${V.hd > 0.05 ? ` · HD ${Math.round(V.hd * 100)}%` : ''}${V.fl > 0.05 ? ` · FL ${Math.round(V.fl * 100)}%` : ''}`;
+const SR_AXES = {
+    0: [
+        { k: 'jump', val: (f) => f.aim * (1 - f.atw), norm: (v) => v / 5, text: (V) => srN(V.aim * (1 - V.atw)) },
+        { k: 'slider', val: (f) => f.aim * f.atw, norm: (v) => v / 2.5, text: (V) => srN(V.aim * V.atw) },
+        { k: 'burst', val: (f) => f.speed, norm: (v) => v / 4.2, text: (V) => `${srN(V.speed)} · ${Math.round(V.bpm)} BPM` },
+        { k: 'stamina', val: (f) => (f.speed * f.sdc) / (f.sdc + 250), norm: (v) => v / 2.4, text: (V) => `${srN((V.speed * V.sdc) / (V.sdc + 250))} · ${srLengthText(V)}` },
+        { k: 'read', val: (f) => f.reading, norm: (v) => v / 4.5, text: (V) => `${srN(V.reading)} · AR ${srN(V.ar, 1)}${srHdFl(V)}` },
+        { k: 'precision', val: (f) => f.cs, norm: (v) => (v - 3.5) / 2.5, text: (V) => `CS ${srN(V.cs, 1)}` },
+        { k: 'acc', val: srAccOd(88, 12, 7, 4), norm: (v) => v, text: (V) => `${srN(V.acc)}% · OD ${srN(V.od, 1)}` },
+    ],
+    1: [
+        { k: 'stamina', val: (f) => f.stamina, norm: (v) => v / 5, text: (V) => srN(V.stamina) },
+        { k: 'colour', val: (f) => f.color, norm: (v) => v / 2.6, text: (V) => srN(V.color) },
+        { k: 'rhythm', val: (f) => f.rhythm, norm: (v) => v / 1.6, text: (V) => srN(V.rhythm) },
+        { k: 'read', val: (f) => f.reading + 0.4 * f.hd + 0.6 * f.fl, norm: (v) => v / 1.4, text: (V) => `${srN(V.reading)}${srHdFl(V)}` },
+        { k: 'acc', val: srAccOd(90, 10, 5, 5), norm: (v) => v, text: (V) => `${srN(V.acc)}% · OD ${srN(V.od, 1)}` },
+        { k: 'length', val: srLength, norm: (v) => v, text: srLengthText },
+    ],
+    2: [
+        { k: 'move', val: (f) => f.stars, norm: (v) => v / 8.5, text: (V) => `${srN(V.stars)}★` },
+        { k: 'hyper', val: (f) => f.hyper, norm: (v) => v / 0.4, text: (V) => `${Math.round(V.hyper * 100)}%` },
+        { k: 'dash', val: (f) => f.dash, norm: (v) => v / 0.2, text: (V) => `${Math.round(V.dash * 100)}%` },
+        { k: 'pace', val: (f) => f.mps, norm: (v) => v / 8, text: (V) => `${srN(V.mps, 1)}/s` },
+        { k: 'precision', val: (f) => f.cs, norm: (v) => (v - 2.5) / 3, text: (V) => `CS ${srN(V.cs, 1)}` },
+        { k: 'read', val: (f) => clamp01((f.ar - 7) / 3.5) + 0.15 * f.hd + 0.25 * f.fl, norm: (v) => v, text: (V) => `AR ${srN(V.ar, 1)}${srHdFl(V)}` },
+        { k: 'acc', val: (f) => clamp01((f.acc - 94) / 6), norm: (v) => v, text: (V) => `${srN(V.acc)}%` },
+        { k: 'length', val: srLength, norm: (v) => v, text: srLengthText },
+    ],
+    3: [
+        { k: 'stars', val: (f) => f.stars, norm: (v) => v / 8, text: (V) => `${srN(V.stars)}★` },
+        { k: 'density', val: (f) => f.density, norm: (v) => (v - 5) / 20, text: (V) => `${srN(V.density, 1)}/s` },
+        { k: 'acc', val: (f) => f.acc, norm: (v) => (v - 90) / 10, text: (V) => `${srN(V.acc)}%` },
+        { k: 'od', val: (f) => f.od, norm: (v) => (v - 5) / 6, text: (V) => `OD ${srN(V.od, 1)}` },
+        { k: 'length', val: srLength, norm: (v) => v, text: srLengthText },
+        { k: 'bpm', val: (f) => f.bpm, norm: (v) => (v - 120) / 180, text: (V) => `${Math.round(V.bpm)} BPM` },
+    ],
+};
+
+/* One play's features: the map's skill numbers with the play's mods (a: skill-attrs; mv: catch moves),
+   the v1 map row (m) for length, BPM and objects, and the play itself. */
+function srFeatures(p, m, a, mv, mode) {
+    const mods = decodeOsuMods(p.enabled_mods);
+    const rate = srRate(mods);
+    const hit = (Number(m.hit_length) || Number(m.total_length) || 1) / rate;
+    const objects = (Number(m.count_normal) || 0) + (Number(m.count_slider) || 0) + (Number(m.count_spinner) || 0);
+    const num = (x, fb = 0) => (Number.isFinite(Number(x)) && x !== null && x !== undefined ? Number(x) : fb);
+    const f = {
+        stars: num(a && a.stars, parseFloat(m.difficultyrating) || 0),
+        acc: parseFloat(calcOsuAccuracy(p, mode)),
+        od: num(a && a.od, srEffOd(parseFloat(m.diff_overall) || 0, mods, rate)),
+        ar: num(a && a.ar, srEffAr(parseFloat(m.diff_approach) || 0, mods, rate)),
+        cs: num(a && a.cs, parseFloat(m.diff_size) || 0),
+        len: hit, combo: Number(p.maxcombo) || 0, bpm: (parseFloat(m.bpm) || 0) * rate, density: objects / Math.max(1, hit),
+        hd: mods.includes('HD') ? 1 : 0, fl: mods.includes('FL') ? 1 : 0,
+        aim: num(a && a.aim), speed: num(a && a.speed), reading: num(a && a.reading), atw: num(a && a.aimTopWeightedSliderFactor),
+        sdc: num(a && a.speedDifficultStrainCount), stamina: num(a && a.stamina), color: num(a && a.color), rhythm: num(a && a.rhythm),
+        hyper: mv ? mv.hyper : NaN, dash: mv ? mv.dash : NaN, mps: mv ? mv.movesPerSec : NaN,
+    };
+    // modes whose own numbers this play lacks (no skill-attrs answer) keep NaN, so it is left out of those axes
+    if (!a && mode !== 3) for (const k of ['aim', 'speed', 'reading', 'atw', 'sdc', 'stamina', 'color', 'rhythm']) f[k] = NaN;
+    return f;
+}
+
 /* Throws when osu! can't be reached (nothing is remembered, so trying again
    works); null only when the player really has no plays in this mode.
    stale(): nobody wants this any more, stop asking osu! (returns undefined). */
 async function computeSkillProfile(userId, mode, stale) {
-    // the detail line with words in it (平均 12.07★) is a function, formatted when
-    // drawn (srText), so one profile serves every language
     const key = `${userId}:${mode}`;
     if (skillRadarCache.has(key)) return skillRadarCache.get(key);
     const plays = await osuFetch(`best=${encodeURIComponent(userId)}&limit=50&m=${mode}`);
     if (!Array.isArray(plays) || !plays.length) { skillRadarCache.set(key, null); return null; }
     if (stale && stale()) return undefined;
-    const [mapsFailed, attrsFailed] = await Promise.all([srFetchMaps([...new Set(plays.map((p) => String(p.beatmap_id)))], stale), srFetchAttrs(plays, mode, stale)]);
+    const [mapsFailed, attrsFailed, movesFailed] = await Promise.all([
+        srFetchMaps([...new Set(plays.map((p) => String(p.beatmap_id)))], stale),
+        srFetchAttrs(plays, mode, stale),
+        mode === 2 ? srFetchCatchMoves(plays, stale) : 0,
+    ]);
     if (stale && stale()) return undefined;
     // drawn from fewer maps than it should be: shown, but not kept, so the next look completes it
-    const keep = !mapsFailed && !attrsFailed;
+    const keep = !mapsFailed && !attrsFailed && !movesFailed;
 
-    let wSum = 0;
-    let official = 0;
-    const acc = { aim: 0, speed: 0, stars: 0, acc: 0, od: 0, ar: 0, len: 0, combo: 0, bpm: 0, density: 0, hd: 0, fl: 0, fld: 0 };
+    const rows = [];
     plays.forEach((p, idx) => {
         const m = skillMapCache.get(String(p.beatmap_id));
         if (!m) return;
-        const w = Math.pow(0.95, idx);
         const mods = decodeOsuMods(p.enabled_mods);
-        const rate = srRate(mods);
-        const hit = (Number(m.hit_length) || Number(m.total_length) || 1) / rate;
-        const objects = (Number(m.count_normal) || 0) + (Number(m.count_slider) || 0) + (Number(m.count_spinner) || 0);
-        // osu!'s own numbers for this map with these mods; the old estimate
-        // (nomod v1 values scaled by the clock rate) only if they're missing.
-        const a = skillAttrCache.get(`${p.beatmap_id}:${mods.join('')}:${mode}`);
-        if (a) official++;
-        const rateStar = Math.pow(rate, 0.9);
-        const hrBoost = mods.includes('HR') ? 1.06 : 1;
-        const num = (x, fallback) => (Number.isFinite(Number(x)) && x !== null ? Number(x) : fallback);
-        acc.aim += w * num(a && a.aim_difficulty, (parseFloat(m.diff_aim) || 0) * rateStar * hrBoost);
-        acc.speed += w * num(a && a.speed_difficulty, (parseFloat(m.diff_speed) || 0) * rateStar);
-        acc.stars += w * num(a && a.star_rating, (parseFloat(m.difficultyrating) || 0) * rateStar * hrBoost);
-        acc.fld += w * num(a && a.flashlight_difficulty, 0);
-        acc.acc += w * parseFloat(calcOsuAccuracy(p, mode));
-        acc.od += w * num(a && a.overall_difficulty, srEffOd(parseFloat(m.diff_overall) || 0, mods, rate));
-        acc.ar += w * num(a && a.approach_rate, srEffAr(parseFloat(m.diff_approach) || 0, mods, rate));
-        acc.len += w * hit;
-        acc.combo += w * (Number(p.maxcombo) || 0);
-        acc.bpm += w * (parseFloat(m.bpm) || 0) * rate;
-        acc.density += w * (objects / Math.max(1, hit));
-        acc.hd += w * (mods.includes('HD') ? 1 : 0);
-        acc.fl += w * (mods.includes('FL') ? 1 : 0);
-        wSum += w;
+        const a = skillAttrCache.get(`${p.beatmap_id}:${srModKey(mods)}:${mode}`) || null;
+        const mv = mode === 2 ? skillMoveCache.get(`${p.beatmap_id}:${Number(p.enabled_mods) & SR_CATCH_BITS}`) || null : null;
+        rows.push({ w: Math.pow(0.95, idx), f: srFeatures(p, m, a, mv, mode), mods, pp: Number(p.pp) || 0,
+            map: { id: String(p.beatmap_id), setId: String(m.beatmapset_id || ''), title: m.title || '', version: m.version || '' } });
     });
-    if (!wSum) { if (keep) skillRadarCache.set(key, null); return null; }
-    const v = Object.fromEntries(Object.entries(acc).map(([k, x]) => [k, x / wSum]));
-
-    const stamina = 0.5 * clamp01((v.len - 60) / 240) + 0.5 * clamp01((v.combo - 300) / 2200);
-    const accScore = 0.7 * clamp01((v.acc - 88) / 12) + 0.3 * clamp01((v.od - 7) / 4);
-    const axes = mode === 0
-        ? [
-            // aim / speed difficulty are parts of the star rating, always well
-            // below it, so they get no ★; the average stars sit beside them.
-            ['aim', clamp01(v.aim / 5.5), () => `${v.aim.toFixed(2)} · ${t('sr_avg_stars', { n: v.stars.toFixed(2) })}`],
-            ['speed', clamp01(v.speed / 4.5), v.speed.toFixed(2)],
-            ['acc', accScore, `${v.acc.toFixed(2)}% · OD ${v.od.toFixed(1)}`],
-            ['read', clamp01((v.ar - 8) / 3 + 0.15 * v.hd + 0.25 * v.fl), `AR ${v.ar.toFixed(1)}${v.hd > 0.05 ? ` · HD ${Math.round(v.hd * 100)}%` : ''}${v.fl > 0.05 ? ` · FL ${Math.round(v.fl * 100)}%` : ''}`],
-            ['stamina', stamina, `${fmtMapLength(v.len)} · ${Math.round(v.combo).toLocaleString()}x`],
-            ['bpm', clamp01((v.bpm - 140) / 160), `${Math.round(v.bpm)} BPM`],
-        ]
-        : [
-            ['stars', clamp01(v.stars / 8), `${v.stars.toFixed(2)}★`],
-            ['density', mode === 3 ? clamp01((v.density - 5) / 20) : clamp01((v.density - 2) / 10), `${v.density.toFixed(1)}/s`],
-            ['acc', clamp01((v.acc - 90) / 10), `${v.acc.toFixed(2)}%`],
-            ['od', clamp01((v.od - 5) / 6), `OD ${v.od.toFixed(1)}`],
-            ['stamina', stamina, `${fmtMapLength(v.len)} · ${Math.round(v.combo).toLocaleString()}x`],
-            ['bpm', clamp01((v.bpm - 120) / 180), `${Math.round(v.bpm)} BPM`],
-        ];
-    const profile = { mode, plays: plays.length, axes, official };
+    if (!rows.length) { if (keep) skillRadarCache.set(key, null); return null; }
+    // every feature's weighted average, over the plays that have it
+    const V = {};
+    for (const k of Object.keys(rows[0].f)) {
+        let s = 0, w = 0;
+        for (const r of rows) if (Number.isFinite(r.f[k])) { s += r.w * r.f[k]; w += r.w; }
+        V[k] = w ? s / w : NaN;
+    }
+    const axes = SR_AXES[mode].map((ax) => {
+        let s = 0, w = 0, best = null;
+        for (const r of rows) {
+            const v = ax.val(r.f);
+            if (!Number.isFinite(v)) continue;
+            s += r.w * v; w += r.w;
+            if (!best || v > best.v) best = { v, r };
+        }
+        const score = w ? clamp01(ax.norm(s / w)) : 0;
+        return [ax.k, score, () => ax.text(V), best ? { ...best.r.map, mods: best.r.mods, pp: best.r.pp } : null];
+    });
+    // what the top plays are set with: the share of plays with each mod (NC counts as DT), and without any
+    const modShare = {};
+    for (const r of rows) {
+        const ms = r.mods.map((x) => (x === 'NC' ? 'DT' : x)).filter((x) => ['HD', 'HR', 'DT', 'HT', 'EZ', 'FL'].includes(x));
+        for (const x of ms.length ? ms : ['NM']) modShare[x] = (modShare[x] || 0) + 1 / rows.length;
+    }
+    const profile = { mode, plays: plays.length, axes, modShare };
     if (keep) skillRadarCache.set(key, profile);
     return profile;
 }
@@ -244,13 +347,71 @@ async function loadSkillRadar(userId, mode) {
 
 // drawn from the computed profile, so a language switch can redraw it as is
 let skillRadarLast;
+/* The two strongest axes and the weakest one (only when it is clearly below the strongest). */
+function srStrengths(p) {
+    const order = p.axes.map((ax, i) => [i, ax[1]]).sort((x, y) => y[1] - x[1]);
+    const strong = order.slice(0, 2).filter(([, v]) => v >= 0.12).map(([i]) => p.axes[i][0]);
+    const last = order[order.length - 1];
+    const weak = order.length > 2 && order[0][1] - last[1] >= 0.15 ? [p.axes[last[0]][0]] : [];
+    return { strong, weak };
+}
+function srStrengthsHtml(p) {
+    const { strong, weak } = srStrengths(p);
+    const names = (ks) => ks.map((k) => `<b>${escHtml(t(`sr_${k}`))}</b>`).join(' · ');
+    return `<p class="sr-sum">${strong.length ? `<span class="is-strong">${escHtml(t('sr_strong'))} ${names(strong)}</span>` : ''}${weak.length ? `<span class="is-weak">${escHtml(t('sr_weak'))} ${names(weak)}</span>` : ''}</p>`;
+}
 function renderSkillRadarBox(p) {
     const box = document.getElementById('lookup-radar');
     if (!box) return;
     box.innerHTML = p
-        ? `<h3 class="home-h" title="${escHtml(t('sr_sub', { n: p.plays }))}">${escHtml(t('sr_title'))} <span class="sr-info" aria-hidden="true">ⓘ</span></h3><p class="home-sub">${escHtml(t('sr_sub', { n: p.plays }))}</p>
-           <div class="sr-wrap">${skillRadarSvg([p])}${skillRadarDetails([p])}</div>`
+        ? `<h3 class="home-h" title="${escHtml(t('sr_sub', { n: p.plays }))}">${escHtml(t('sr_title'))} <span class="sr-info" aria-hidden="true">ⓘ</span></h3>
+           <div class="sr-wrap">${skillRadarSvg([p])}${srStrengthsHtml(p)}</div>
+           <button type="button" class="btn btn-ghost sr-more" onclick="openSkillRadarDetail()">${escHtml(t('sr_more'))}</button>`
         : `<h3 class="home-h">${escHtml(t('sr_title'))}</h3><p class="home-sub">${escHtml(t('recs_none_plays'))}</p>`;
+}
+
+/* 詳細分析: the radar large, and per skill its score, the raw numbers, what it measures and the top
+   play that shows it most (opens the beatmap); the mods the top plays are set with under it. */
+function openSkillRadarDetail() {
+    const p = skillRadarLast;
+    if (!p) return;
+    let m = document.getElementById('sr-modal');
+    if (!m) {
+        m = document.createElement('div');
+        m.id = 'sr-modal';
+        m.className = 'pp-calc-modal-overlay';
+        m.onclick = (e) => { if (e.target === m) closeSkillRadarDetail(); };
+        document.body.appendChild(m);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.style.display !== 'none') closeSkillRadarDetail(); });
+    }
+    const name = typeof visitorLookupUsername === 'string' ? visitorLookupUsername : '';
+    const rows = p.axes.map(([k, v, text, rep]) => `
+        <li class="sr-row">
+            <span class="sr-row-name"><b>${escHtml(t(`sr_${k}`))}</b><small>${escHtml(t(`sr_h_${k}`))}</small></span>
+            <span class="sr-row-score"><b>${Math.round(v * 100)}</b><i><em style="width:${(v * 100).toFixed(1)}%"></em></i></span>
+            <span class="sr-row-raw">${escHtml(srText(text))}</span>
+            ${rep ? `<button type="button" class="sr-row-rep" style="--cover:url('https://assets.ppy.sh/beatmaps/${escHtml(rep.setId)}/covers/card@2x.jpg')" onclick="closeSkillRadarDetail(); openBeatmapDrawer(${Number(rep.setId) || 0})" title="${escHtml(`${rep.title} [${rep.version}]`)}"><small>${escHtml(t('sr_rep'))}</small><b>${escHtml(rep.title)}</b><span>[${escHtml(rep.version)}]${rep.mods.filter((x) => x !== 'NF').length ? ` +${escHtml(rep.mods.filter((x) => x !== 'NF').join(''))}` : ''} · ${Math.round(rep.pp)}pp</span></button>` : '<span></span>'}
+        </li>`).join('');
+    const mods = Object.entries(p.modShare || {}).sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `<span class="sr-mod"><b>${escHtml(k === 'NM' ? t('sr_nm') : k)}</b>${Math.round(v * 100)}%</span>`).join('');
+    m.innerHTML = `<div class="pp-calc-modal sr-modal" role="dialog" aria-modal="true" aria-labelledby="sr-modal-title">
+        <button class="pp-calc-close" aria-label="${escHtml(t('close_label'))}" onclick="closeSkillRadarDetail()">${icon('x')}</button>
+        <h3 class="pp-calc-title" id="sr-modal-title">${escHtml(t('sr_title'))}${name.trim() ? ` · ${escHtml(name.trim())}` : ''} · ${escHtml(OSU_MODE_LABELS[p.mode] || '')}</h3>
+        <div class="sr-modal-body">
+            <div class="sr-modal-left">${skillRadarSvg([p])}${srStrengthsHtml(p)}
+                <div class="sr-mods"><span class="sr-mods-h">${escHtml(t('sr_mods'))}</span>${mods}</div>
+                <p class="sr-note">${escHtml(t('sr_sub', { n: p.plays }))}</p>
+            </div>
+            <ol class="sr-rows">${rows}</ol>
+        </div>
+    </div>`;
+    m.style.display = 'flex';
+    const c = m.querySelector('.pp-calc-close');
+    if (c) c.focus();
+}
+function closeSkillRadarDetail() {
+    const m = document.getElementById('sr-modal');
+    if (m) m.style.display = 'none';
 }
 
 /* PP 查詢, 雙人對比: both players on one radar, with its own mode tabs. */
@@ -295,5 +456,7 @@ function renderCompareRadarBox() {
 function refreshSkillRadarLocalized() {
     const box = document.getElementById('lookup-radar');
     if (box && !box.hidden && skillRadarLast !== undefined) renderSkillRadarBox(skillRadarLast);
+    const m = document.getElementById('sr-modal');
+    if (m && m.style.display !== 'none') openSkillRadarDetail();
     renderCompareRadarBox();
 }
