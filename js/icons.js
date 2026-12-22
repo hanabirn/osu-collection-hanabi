@@ -17,6 +17,8 @@ const ICON_PATHS = {
     /* osu!'s ranked status mark — the stacked double chevron. Lucide's
        chevrons-up, which is the same shape the game uses. */
     chevronsUp: '<path d="m17 11-5-5-5 5" /><path d="m17 18-5-5-5 5" />',
+    chevronDown: '<path d="m6 9 6 6 6-6" />',
+    chevronUp: '<path d="m18 15-6-6-6 6" />',
     cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />',
     cloudUpload: '<path d="M12 13v8" /><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="m8 17 4-4 4 4" />',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',

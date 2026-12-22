@@ -7302,25 +7302,57 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .sr-note { margin: 0; font-size: var(--fs-12); color: var(--text-dim); line-height: 1.5; }
 .sr-mina { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; font-size: var(--fs-13); color: var(--text-dim); }
 .sr-mina b { font-size: var(--fs-20, 20px); color: var(--text); font-variant-numeric: tabular-nums; }
-.sr-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.sr-row { display: grid; grid-template-columns: minmax(0, 1.25fr) 150px minmax(0, 0.9fr) minmax(0, 1.3fr); align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--bg-input); }
+.sr-modal-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sr-rows { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 6px; max-height: calc(100dvh - 290px); overflow-y: auto; }
+.sr-row { border-radius: var(--r-ctl); background: var(--bg-input); }
+.sr-row.is-open { outline: 1px solid var(--border-strong); }
+.sr-row-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 250px); align-items: center; gap: 10px; padding: 6px 8px 6px 0; }
+.sr-row-main { display: grid; grid-template-columns: minmax(0, 1.2fr) 170px minmax(0, 0.9fr) 18px; align-items: center; gap: 12px; padding: 2px 0 2px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sr-row-main:hover .sr-row-name b { color: var(--pink-text, var(--pink)); }
+.sr-row-chev { color: var(--text-dim); display: inline-flex; }
 .sr-row-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .sr-row-name small { font-size: var(--fs-12); color: var(--text-dim); }
-.sr-row-score { display: flex; align-items: center; gap: 8px; }
-.sr-row-score b { width: 2.2em; text-align: right; font-size: var(--fs-16); font-variant-numeric: tabular-nums; color: var(--pink-text, var(--pink)); }
-.sr-row-score i { flex: 1; height: 8px; border-radius: 4px; background: var(--bg-stat); overflow: hidden; }
+.sr-row-score { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); align-items: center; column-gap: 8px; }
+.sr-row-score b { text-align: right; font-size: var(--fs-16); font-variant-numeric: tabular-nums; color: var(--pink-text, var(--pink)); }
+.sr-row-score i { position: relative; height: 8px; border-radius: 4px; background: var(--bg-stat); }
 .sr-row-score em { display: block; height: 100%; border-radius: 4px; background: var(--pink); }
-.sr-row-raw { font-size: var(--fs-13); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sr-row-score u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
+.sr-row-score small { grid-column: 2; font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sr-row-raw { display: flex; flex-direction: column; font-size: var(--fs-13); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sr-row-raw small { font-size: 11px; font-weight: 400; color: var(--text-dim); }
+.sr-row-raw small.is-few { color: #ffb86b; }
 .sr-row-rep { display: flex; flex-direction: column; min-width: 0; padding: 5px 10px; border: 0; border-radius: 8px; text-align: left; color: #fff; cursor: pointer; line-height: 1.25;
     background: linear-gradient(90deg, rgba(10, 8, 12, 0.92), rgba(10, 8, 12, 0.6)), var(--cover, none) center / cover, var(--bg-stat); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .sr-row-rep:hover { outline: 2px solid var(--pink); }
-.sr-row-rep small { font-size: 10.5px; color: rgba(255, 255, 255, 0.7); }
+.sr-row-rep small { font-size: 10.5px; color: rgba(255, 255, 255, 0.75); }
 .sr-row-rep b, .sr-row-rep span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-12); }
+.sr-row-more { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 4px 10px 10px; }
+.sr-top3 { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sr-sub-h { font-size: var(--fs-12); font-weight: 700; color: var(--text-dim); }
+.sr-hist { margin: 0; }
+.sr-hist figcaption { font-size: var(--fs-12); font-weight: 700; color: var(--text-dim); margin-bottom: 2px; }
+.sr-hist svg { width: 100%; height: auto; overflow: visible; }
+.sr-hist-line { fill: none; stroke: var(--pink); stroke-width: 2; stroke-linejoin: round; }
+.sr-hist circle { fill: var(--pink); }
+.sr-hist-lab { font-size: 10px; fill: var(--text-dim); }
+.sr-hist-val { font-size: 11px; font-weight: 800; fill: var(--text); }
+.sr-practice { padding: 10px 12px; border-radius: var(--r-ctl); background: var(--bg-input); display: flex; flex-direction: column; gap: 8px; }
+.sr-practice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sr-practice-head .sr-sub-h { margin-right: 4px; }
+.sr-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-12); cursor: pointer; }
+.sr-chip.on { border-color: var(--pink); color: var(--text); background: color-mix(in srgb, var(--pink) 18%, transparent); }
+.sr-practice-go { margin-left: auto; }
+.sr-practice-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 900px) {
     .sr-modal-body { grid-template-columns: minmax(0, 1fr); }
-    .sr-row { grid-template-columns: minmax(0, 1fr) 120px; }
-    .sr-row-raw, .sr-row-rep { grid-column: 1 / -1; }
+    .sr-rows { max-height: none; overflow: visible; }
+    .sr-row-line { grid-template-columns: minmax(0, 1fr); padding: 6px; }
+    .sr-row-main { grid-template-columns: minmax(0, 1fr) 110px 18px; padding-left: 4px; }
+    .sr-row-raw { grid-column: 1 / -1; grid-row: 2; }
+    .sr-row-more { grid-template-columns: minmax(0, 1fr); }
+    .sr-practice-list { grid-template-columns: minmax(0, 1fr); }
 }
+
 
 /* ===== PP 查詢 as a dashboard =====
    Search and tracked players in one row on top; the banner's four mode
