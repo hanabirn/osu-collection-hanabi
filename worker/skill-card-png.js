@@ -31,7 +31,7 @@ async function renderSkillCard(env, origin, p, waitMs = 23000) {
         + `${p.practice !== null ? `&practice=${encodeURIComponent(p.practice)}` : ''}&bare&lang=${encodeURIComponent(p.lang)}`;
     const body = JSON.stringify({
         url: page,
-        viewport: { width: 1200, height: 675, deviceScaleFactor: 1 },
+        viewport: { width: 1200, height: 675, deviceScaleFactor: 2 }, // 2400×1350: sharp when Discord scales it down (owner 2026-12-22: it was blurry)
         gotoOptions: { waitUntil: 'domcontentloaded', timeout: 12000 },
         waitForSelector: { selector: '#sr-card[data-ready]', timeout: waitMs },
         screenshotOptions: { type: 'png', clip: { x: 0, y: 0, width: 1200, height: 675 } },
@@ -74,7 +74,7 @@ async function serveSkillCardPng(request, env, url, ctx) {
     const json = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (!p) return json(400, 'bad player name');
     const cache = caches.default;
-    const key = new Request(`${url.origin}/skill-card.png?u=${encodeURIComponent(p.u.toLowerCase())}&m=${p.m}&vs=${encodeURIComponent(p.vs.toLowerCase())}&practice=${p.practice === null ? '-' : encodeURIComponent(p.practice)}&lang=${p.lang}`);
+    const key = new Request(`${url.origin}/skill-card.png?v=2&u=${encodeURIComponent(p.u.toLowerCase())}&m=${p.m}&vs=${encodeURIComponent(p.vs.toLowerCase())}&practice=${p.practice === null ? '-' : encodeURIComponent(p.practice)}&lang=${p.lang}`);
     try { const hit = await cache.match(key); if (hit) return hit; } catch { /* only a speed-up */ }
     const work = (async () => {
         const r = await renderSkillCard(env, url.origin, p, 50000);

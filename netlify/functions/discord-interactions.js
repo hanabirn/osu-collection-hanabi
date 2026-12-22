@@ -644,7 +644,8 @@ async function renderSkillCardInto(interaction, origin, p, locale, replace) {
         const form = new FormData();
         form.append('payload_json', JSON.stringify({
             content: '',
-            embeds: [{ color: PINK, image: { url: 'attachment://skill.png' }, footer: L.siteFooter() }],
+            // the picture as a plain attachment, not inside an embed: Discord shows it larger (an embed's image was small and blurry)
+            embeds: [],
             attachments: [{ id: 0, filename: 'skill.png' }],
             components: rows,
             allowed_mentions: { parse: [] },
