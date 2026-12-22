@@ -529,11 +529,9 @@
   "還沒有。": "Pas encore.",
   "回饋表單開放中": "Formulaire ouvert",
   "回饋表單還沒開放": "Formulaire fermé",
-  "等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名並交過成績的玩家能送出。": "À ouvrir une fois la Grande Finale notée, le classement et les gagnants fixés. L’onglet 📝 apparaît alors pour tous ; seuls les inscrits ayant rendu un score peuvent envoyer.",
   "關閉表單": "Fermer le formulaire",
   "開放填寫": "Ouvrir le formulaire",
   "用 osu! 私訊通知玩家": "Prévenir par message osu!",
-  "從站長的 osu! 帳號傳給每位可以填的玩家（有報名、交過成績）。一行一則訊息，每行不要超過約 150 個中文字。": "Depuis le compte osu! du propriétaire, à chaque joueur pouvant répondre (inscrit, score rendu). Un message par ligne, chacune sous ~150 caractères chinois.",
   "先看收件名單": "Voir les destinataires",
   "再按一次，傳給 {0} 人": "Clique encore pour envoyer à {0}",
   "傳給這 {0} 人": "Envoyer à ces {0}",
@@ -542,10 +540,13 @@
   "開放與私訊": "Ouvrir · message",
   "回饋表單還沒開放。": "Le formulaire d’avis n’est pas encore ouvert.",
   "用 osu! 登入後就能填回饋表單（右上角的「登入」）。": "Connecte-toi avec osu! (en haut à droite) pour répondre.",
-  "回饋表單只給有報名、而且至少交過一次成績的玩家填。謝謝你來看！": "Le formulaire est réservé aux inscrits ayant rendu au moins un score. Merci de ta visite !",
   "已送出": "Envoyé",
   "離線（osu! 會在上線時給他們）": "hors ligne (osu! livrera à leur connexion)",
   "選出來的圖好不好玩": "Les maps choisies étaient-elles fun ?",
-  "不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class=\"fb-req\">*</b> 的是必填的。": "Désolé de te prendre un instant : dis-nous ce qui était bien, ce qui était fun ou ce qu’il faut changer. Nous ajusterons la saison 2 selon vos avis. <b class=\"fb-req\">*</b> = obligatoire."
+  "不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class=\"fb-req\">*</b> 的是必填的。": "Désolé de te prendre un instant : dis-nous ce qui était bien, ce qui était fun ou ce qu’il faut changer. Nous ajusterons la saison 2 selon vos avis. <b class=\"fb-req\">*</b> = obligatoire.",
+  "一輪都沒打": "Aucun",
+  "等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名活動的玩家能送出。": "À ouvrir une fois la Grande Finale notée, le classement et les gagnants fixés. L’onglet 📝 apparaît alors pour tous ; seuls les inscrits peuvent envoyer.",
+  "從站長的 osu! 帳號傳給每位可以填的玩家（有報名活動的）。一行一則訊息，每行不要超過約 150 個中文字。": "Depuis le compte osu! du propriétaire, à chaque joueur pouvant répondre (tous les inscrits). Un message par ligne, chacune sous ~150 caractères chinois.",
+  "回饋表單只給有報名活動的玩家填。謝謝你來看！": "Le formulaire est réservé aux joueurs inscrits à l’événement. Merci de ta visite !"
  }
 }

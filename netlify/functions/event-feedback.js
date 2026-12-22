@@ -1,6 +1,7 @@
 /* Server event (伺服器活動): the players' feedback form after a season (owner 2026-12-22).
 
-   Who: a player who signed up and handed in at least one replay (their own player file has a sub).
+   Who: a player who signed up (owner 2026-12-22: also those who never handed in a score). Their player file
+   holds a mode, or a mode they left after the start (gone), or a hand-in.
    When: the owner opens it (POST { open: true }) once the Grand Finals are scored and the winners are
    settled; it can't be opened before results/prizes.json says the season is over (the test round may).
    Answers can be changed until the owner closes the form.
@@ -27,7 +28,7 @@ const OWNER_OSU_ID = process.env.CHAT_OWNER_OSU_ID || '26696007';
 const SITE = 'https://osu.hanabirn.xyz';
 
 // the form's questions: what each answer may be (the page has the words)
-const ONE = { rounds: ['1-2', '3-4', '5-6', '7'], how: ['discord', 'site', 'friend', 'osupm', 'other'], via: ['site', 'bot', 'app', 'mixed'], len: ['short', 'ok', 'long'], hidden: ['like', 'same', 'live'], next: ['yes', 'maybe', 'no'] };
+const ONE = { rounds: ['0', '1-2', '3-4', '5-6', '7'], how: ['discord', 'site', 'friend', 'osupm', 'other'], via: ['site', 'bot', 'app', 'mixed'], len: ['short', 'ok', 'long'], hidden: ['like', 'same', 'live'], next: ['yes', 'maybe', 'no'] };
 const MANY = { modes: ['standard', 'taiko', 'catch', 'mania'], why: ['time', 'forgot', 'hard', 'easy', 'maps', 'submit', 'behind', 'other'], want: ['7k', 'more', 'fewer', 'maps', 'team', '1v1', 'theme', 'prizes', 'other'] };
 const RATE = ['fun', 'diff', 'maps', 'submit', 'formula', 'groups', 'page'];
 const TEXT = { whyOther: 120, howOther: 120, wantOther: 120, fav: 200, bugs: 1500, words: 1500 };
@@ -58,13 +59,14 @@ async function dmOwner(text) {
     } catch (err) { console.error('[event-feedback] DM', err); }
 }
 
-// players who may answer: signed up and handed in at least one replay
+// players who may answer: signed up (a mode now or left after the start, or a hand-in)
+const signedUp = (me) => !!(me && ((me.modes && Object.keys(me.modes).length) || (me.gone && Object.keys(me.gone).length) || (me.subs || []).length));
 async function eligibleList(store, SEASON) {
     const roster = (await store.get(`${SEASON.id}/roster.json`, { type: 'json' }).catch(() => null)) || {};
     const ids = Object.keys(roster);
     const files = await Promise.all(ids.map((id) => store.get(`${SEASON.id}/players/${id}.json`, { type: 'json' }).catch(() => null)));
     return ids.map((id, i) => ({ id, username: (files[i] && files[i].username) || roster[id].username, subs: ((files[i] && files[i].subs) || []).length }))
-        .filter((p) => p.subs > 0 && p.username);
+        .filter((p, i) => signedUp(files[i]) && p.username);
 }
 
 exports.handler = async (event) => {
@@ -97,7 +99,7 @@ exports.handler = async (event) => {
                 store.get(`${SEASON.id}/players/${user.id}.json`, { type: 'json' }).catch(() => null),
                 store.get(ansKey(user.id), { type: 'json' }).catch(() => null),
             ]);
-            return reply(200, { open: !!openState.open, eligible: !!(me && (me.subs || []).length), mine: mine ? { answers: mine.answers, anon: !!mine.anon, updated: mine.updated || mine.at } : null, owner });
+            return reply(200, { open: !!openState.open, eligible: signedUp(me), mine: mine ? { answers: mine.answers, anon: !!mine.anon, updated: mine.updated || mine.at } : null, owner });
         }
         if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
         if (!user) return reply(401, { error: '請先用 osu! 登入', error_en: 'Sign in with osu! first' });
@@ -130,7 +132,7 @@ exports.handler = async (event) => {
         // a player's answers
         if (!openState.open) return reply(400, { error: '回饋表單現在沒有開放', error_en: 'The feedback form is not open' });
         const me = await store.get(`${SEASON.id}/players/${user.id}.json`, { type: 'json' }).catch(() => null);
-        if (!me || !(me.subs || []).length) return reply(403, { error: '只有報名並交過成績的玩家可以填', error_en: 'Only players who signed up and handed in a score can answer' });
+        if (!signedUp(me)) return reply(403, { error: '只有報名活動的玩家可以填', error_en: 'Only players who signed up can answer' });
         const c = clean(body.answers);
         if (!c) return reply(400, { error: 'Bad request' });
         if (c.missing.length) return reply(400, { error: '還有必填的題目沒填', error_en: 'Some required questions are not answered', missing: c.missing });

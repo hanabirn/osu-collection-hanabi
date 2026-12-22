@@ -529,11 +529,9 @@
   "還沒有。": "Jeszcze brak.",
   "回饋表單開放中": "Formularz otwarty",
   "回饋表單還沒開放": "Formularz zamknięty",
-  "等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名並交過成績的玩家能送出。": "Otwórz, gdy Wielki Finał jest policzony, a ranking i zwycięzcy ustaleni. Wtedy każdy zobaczy kartę 📝; wysłać mogą tylko zapisani, którzy oddali wynik.",
   "關閉表單": "Zamknij formularz",
   "開放填寫": "Otwórz formularz",
   "用 osu! 私訊通知玩家": "Powiadom wiadomością w osu!",
-  "從站長的 osu! 帳號傳給每位可以填的玩家（有報名、交過成績）。一行一則訊息，每行不要超過約 150 個中文字。": "Z konta osu! właściciela do każdego uprawnionego (zapisany, oddał wynik). Jedna linia to jedna wiadomość, każda do ok. 150 chińskich znaków.",
   "先看收件名單": "Zobacz odbiorców",
   "再按一次，傳給 {0} 人": "Kliknij ponownie, by wysłać do {0}",
   "傳給這 {0} 人": "Wyślij do tych {0}",
@@ -542,10 +540,13 @@
   "開放與私訊": "Otwórz · wiadomość",
   "回饋表單還沒開放。": "Formularz opinii nie jest jeszcze otwarty.",
   "用 osu! 登入後就能填回饋表單（右上角的「登入」）。": "Zaloguj się przez osu! (w prawym górnym rogu), by odpowiedzieć.",
-  "回饋表單只給有報名、而且至少交過一次成績的玩家填。謝謝你來看！": "Formularz jest dla zapisanych, którzy oddali co najmniej jeden wynik. Dzięki za wizytę!",
   "已送出": "Wysłano",
   "離線（osu! 會在上線時給他們）": "offline (osu! dostarczy po zalogowaniu)",
   "選出來的圖好不好玩": "Czy wybrane mapy były fajne?",
-  "不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class=\"fb-req\">*</b> 的是必填的。": "Przepraszamy, że zajmiemy Ci chwilę: powiedz, co wyszło dobrze, co było fajne, a co trzeba zmienić. Sezon 2 dopasujemy do Waszych opinii. <b class=\"fb-req\">*</b> = wymagane."
+  "不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class=\"fb-req\">*</b> 的是必填的。": "Przepraszamy, że zajmiemy Ci chwilę: powiedz, co wyszło dobrze, co było fajne, a co trzeba zmienić. Sezon 2 dopasujemy do Waszych opinii. <b class=\"fb-req\">*</b> = wymagane.",
+  "一輪都沒打": "Żadnej",
+  "等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名活動的玩家能送出。": "Otwórz, gdy Wielki Finał jest policzony, a ranking i zwycięzcy ustaleni. Wtedy każdy zobaczy kartę 📝; wysłać mogą tylko zapisani.",
+  "從站長的 osu! 帳號傳給每位可以填的玩家（有報名活動的）。一行一則訊息，每行不要超過約 150 個中文字。": "Z konta osu! właściciela do każdego uprawnionego (wszyscy zapisani). Jedna linia to jedna wiadomość, każda do ok. 150 chińskich znaków.",
+  "回饋表單只給有報名活動的玩家填。謝謝你來看！": "Formularz jest dla graczy zapisanych na wydarzenie. Dzięki za wizytę!"
  }
 }

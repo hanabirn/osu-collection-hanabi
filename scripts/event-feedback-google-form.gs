@@ -22,7 +22,7 @@ function makeFeedbackForm() {
 
   form.addPageBreakItem().setTitle('1. 你的參加情況');
   many('參加了哪些模式', ['osu!', 'Taiko', 'Catch', 'Mania 4K'], false, true);
-  one('大約打了幾輪', ['1～2 輪', '3～4 輪', '5～6 輪', '7 輪全部'], false, true);
+  one('大約打了幾輪', ['一輪都沒打', '1～2 輪', '3～4 輪', '5～6 輪', '7 輪全部'], false, true);
   many('沒有每輪都打的原因', ['沒時間', '忘記了', '圖太難', '圖太簡單', '不喜歡那輪的圖', '交成績太麻煩', '覺得追不上了'], true, false);
   one('怎麼知道這個活動的', ['Discord 公告', '網站', '朋友', 'osu! 私訊'], true, false);
   one('大多用什麼交成績', ['網站上傳重播', 'Discord /submit', '桌面 App', '都有'], false, false);

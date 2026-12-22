@@ -1161,7 +1161,7 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
     const FB_HOW = () => [['discord', L('Discord 公告', 'Discord announcement')], ['site', L('網站', 'The website')], ['friend', L('朋友', 'A friend')], ['osupm', L('osu! 私訊', 'osu! message')], ['other', L('其他', 'Other')]];
     const FB_VIA = () => [['site', L('網站上傳重播', 'Upload on the site')], ['bot', 'Discord /submit'], ['app', L('桌面 App', 'Desktop app')], ['mixed', L('都有', 'A mix')]];
     const FB_WANT = () => [['7k', '🎹 Mania 7K'], ['more', '➕ ' + L('更多輪', 'More rounds')], ['fewer', '➖ ' + L('更少輪', 'Fewer rounds')], ['maps', '🗺 ' + L('每輪更多圖', 'More maps a round')], ['team', '👥 ' + L('雙人／隊伍賽', 'Duo / team play')], ['1v1', '⚔️ ' + L('直接 1v1 對戰', 'Head-to-head 1v1')], ['theme', '🎨 ' + L('主題圖池', 'Themed pools')], ['prizes', '🎁 ' + L('不同的獎品', 'Different prizes')], ['other', '✏️ ' + L('其他', 'Other')]];
-    const FB_ROUNDS = () => [['1-2', L('1～2 輪', '1–2 rounds')], ['3-4', L('3～4 輪', '3–4 rounds')], ['5-6', L('5～6 輪', '5–6 rounds')], ['7', '🏅 ' + L('7 輪全部', 'All 7')]];
+    const FB_ROUNDS = () => [['0', L('一輪都沒打', 'None')], ['1-2', L('1～2 輪', '1–2 rounds')], ['3-4', L('3～4 輪', '3–4 rounds')], ['5-6', L('5～6 輪', '5–6 rounds')], ['7', '🏅 ' + L('7 輪全部', 'All 7')]];
     const FB_LEN = () => [['short', L('太短', 'Too short')], ['ok', L('剛好', 'Just right')], ['long', L('太長', 'Too long')]];
     const FB_HIDDEN = () => [['like', L('喜歡', 'Like it')], ['same', L('沒差', 'Don’t mind')], ['live', L('想即時看', 'Want them live')]];
     const FB_NEXT = () => [['yes', '🙌 ' + L('一定會', 'Definitely')], ['maybe', '🤔 ' + L('看時間', 'If I have time')], ['no', '🙅 ' + L('不會', 'No')]];
@@ -1268,10 +1268,10 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
         const text = FB.pmText ?? FB_PM();
         return `<div class="fb-admin">
           <div class="fb-card" style="--c:${open ? '#2f9e5b' : '#888'}"><h3><i>${open ? '🟢' : '⚪'}</i>${open ? L('回饋表單開放中', 'The form is open') : L('回饋表單還沒開放', 'The form is closed')}</h3>
-            <p class="ev-small">${L('等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名並交過成績的玩家能送出。', 'Open it once the Grand Finals are scored and the standings and winners are settled. Then the 📝 tab shows for everyone; only players who signed up and handed in a score can send.')}</p>
+            <p class="ev-small">${L('等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名活動的玩家能送出。', 'Open it once the Grand Finals are scored and the standings and winners are settled. Then the 📝 tab shows for everyone; only players who signed up can send.')}</p>
             <button class="ev-btn ${open ? '' : 'pink'}" data-fbopen="${open ? '0' : '1'}"${FB.busy ? ' disabled' : ''}>${open ? L('關閉表單', 'Close the form') : L('開放填寫', 'Open the form')}</button></div>
           <div class="fb-card" style="--c:#4ea3ff"><h3><i>📨</i>${L('用 osu! 私訊通知玩家', 'Tell the players by osu! message')}</h3>
-            <p class="ev-small">${L('從站長的 osu! 帳號傳給每位可以填的玩家（有報名、交過成績）。一行一則訊息，每行不要超過約 150 個中文字。', 'From the owner’s osu! account to every player who may answer (signed up, handed in a score). One message a line, each under about 150 Chinese characters.')}</p>
+            <p class="ev-small">${L('從站長的 osu! 帳號傳給每位可以填的玩家（有報名活動的）。一行一則訊息，每行不要超過約 150 個中文字。', 'From the owner’s osu! account to every player who may answer (everyone who signed up). One message a line, each under about 150 Chinese characters.')}</p>
             <textarea class="fb-pm" data-fbpm rows="4">${esc(text)}</textarea>
             <div class="fb-pm-row"><button class="ev-mini" data-fbdry>${L('先看收件名單', 'See who gets it')}</button>
               ${FB.pmTo ? `<button class="ev-btn ${FB.armed ? 'pink' : ''}" data-fbpmsend${FB.busy ? ' disabled' : ''}>${FB.armed ? L(`再按一次，傳給 ${FB.pmTo.length} 人`, `Click again to send to ${FB.pmTo.length}`) : L(`傳給這 ${FB.pmTo.length} 人`, `Send to these ${FB.pmTo.length}`)}</button>` : ''}</div>
@@ -1287,7 +1287,7 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
             body = `<div class="ev-subtabs fb-subtabs">${tabs.map(([k, t]) => `<button class="${FB.sub === k ? 'on' : ''}" data-fbsub="${k}">${t}</button>`).join('')}</div>${FB.sub === 'res' ? fbResults() : FB.sub === 'admin' ? fbAdmin() : fbForm()}`;
         } else if (!FB.status || !FB.status.open) body = `<p class="fb-empty">${L('回饋表單還沒開放。', 'The feedback form isn’t open.')}</p>`;
         else if (!u) body = `<p class="fb-empty">📝 ${L('用 osu! 登入後就能填回饋表單（右上角的「登入」）。', 'Sign in with osu! (top right) to answer the feedback form.')}</p>`;
-        else if (!FB.me || !FB.me.eligible) body = `<p class="fb-empty">${L('回饋表單只給有報名、而且至少交過一次成績的玩家填。謝謝你來看！', 'The feedback form is for players who signed up and handed in at least one score. Thanks for looking!')}</p>`;
+        else if (!FB.me || !FB.me.eligible) body = `<p class="fb-empty">${L('回饋表單只給有報名活動的玩家填。謝謝你來看！', 'The feedback form is for players who signed up for the event. Thanks for looking!')}</p>`;
         else body = fbForm();
         return `<div class="ev-panel">${body}</div>`;
     }
