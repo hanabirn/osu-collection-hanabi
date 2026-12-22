@@ -7300,6 +7300,8 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .sr-mods-h { width: 100%; font-size: var(--fs-12); font-weight: 700; color: var(--text-dim); }
 .sr-mod { display: inline-flex; gap: 6px; padding: 3px 9px; border-radius: 999px; background: var(--bg-input); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
 .sr-note { margin: 0; font-size: var(--fs-12); color: var(--text-dim); line-height: 1.5; }
+.sr-mina { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; font-size: var(--fs-13); color: var(--text-dim); }
+.sr-mina b { font-size: var(--fs-20, 20px); color: var(--text); font-variant-numeric: tabular-nums; }
 .sr-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .sr-row { display: grid; grid-template-columns: minmax(0, 1.25fr) 150px minmax(0, 0.9fr) minmax(0, 1.3fr); align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--bg-input); }
 .sr-row-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }

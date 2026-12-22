@@ -9,7 +9,9 @@
    taiko:  Stamina, Colour, Rhythm, Reading (rosu-pp's own skills; HD/FL add), Accuracy, Length.
    catch:  Movement (stars), Hyperdash, Dash, Pace (moves a second), Precision (CS), Reading (AR,
            HD/FL), Accuracy, Length.
-   mania:  Stars, Density, Accuracy, OD, Length, BPM (MinaCalc's skillsets to come).
+   mania:  Etterna's MinaCalc skillsets (Stream, Jumpstream, Handstream, Stamina, JackSpeed, Chordjack,
+           Technical; 6K/7K: Chordstream, Bracketing), for the key count most top plays use; the old
+           Stars / Density / Accuracy / OD / Length / BPM only when no top play is a native mania map.
 
    Each axis is scaled 0-100 against fixed ranges (SR_AXES), so two players compare directly (PP 查詢's
    雙人對比 draws both). An estimate, not osu!'s own skill model; the raw values are listed beside the
@@ -141,6 +143,118 @@ async function srFetchCatchMoves(plays, stale) {
     return failed;
 }
 
+/* osu!mania: Etterna's MinaCalc (assets/minacalc/, MIT), the same calculator mania-tracker.com uses.
+   Each top play's score-specific rating (SSR) per skillset at the play's rate and accuracy; a player's
+   skillset is Etterna's aggregate of those (srAggregate). Only native mania maps (converts are left out). */
+/* osu!mania for MinaCalc: a native mania .osu → rows (column bits, seconds) and the key count; null for
+   other modes. Long notes count at their head, as Etterna counts taps. */
+function srManiaRows(text) {
+    const lines = String(text).split(/\r?\n/);
+    let sec = '', mode = 0, keys = 0;
+    const byTime = new Map();
+    for (const raw of lines) {
+        const line = raw.trim();
+        if (!line || line.startsWith('//')) continue;
+        const h = /^\[(\w+)\]$/.exec(line);
+        if (h) { sec = h[1]; continue; }
+        if (sec === 'General' && /^Mode\s*:/.test(line)) mode = Number(line.split(':')[1]);
+        else if (sec === 'Difficulty' && /^CircleSize\s*:/.test(line)) keys = Math.round(Number(line.split(':')[1]));
+        else if (sec === 'HitObjects') {
+            const p = line.split(',');
+            const x = Number(p[0]), t = Number(p[2]);
+            if (!Number.isFinite(x) || !Number.isFinite(t) || !keys) continue;
+            const col = Math.min(keys - 1, Math.max(0, Math.floor((x * keys) / 512)));
+            byTime.set(t, (byTime.get(t) || 0) | (1 << col));
+        }
+    }
+    if (mode !== 3 || !keys || byTime.size < 2) return null;
+    const times = [...byTime.keys()].sort((a, b) => a - b);
+    return { keys, notes: times.map((t) => byTime.get(t) >>> 0), times: times.map((t) => t / 1000) };
+}
+/* Etterna's player rating from a list of scores' values (MinaCalcHelpers.h aggregate_skill, MIT):
+   the rating where 2^(r/10) first stays above Σ max(0, 2/erfc(0.1(v − r)) − 2), times 1.05. */
+function srErfc(x) { // Numerical Recipes erfc, |error| < 1.2e-7
+    const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+}
+function srAggregate(values) {
+    let rating = 0, res = 10.24;
+    for (let i = 0; i < 11; i++) {
+        let sum;
+        do {
+            rating += res;
+            sum = 0;
+            for (const v of values) sum += Math.max(0, 2 / srErfc(0.1 * (v - rating)) - 2);
+        } while (Math.pow(2, rating * 0.1) < sum);
+        rating -= res;
+        res /= 2;
+    }
+    return (rating + res * 2) * 1.05;
+}
+
+const SR_MINA_DIR = 'assets/minacalc/';
+let srMinaPromise = null;
+function srMinaCalc() {
+    if (!srMinaPromise) {
+        srMinaPromise = new Promise((ok, no) => {
+            if (window.createMinaCalc) { ok(); return; }
+            const el = document.createElement('script');
+            el.src = `${SR_MINA_DIR}minacalc.js`;
+            el.onload = () => ok();
+            el.onerror = () => no(new Error('minacalc did not load'));
+            document.head.appendChild(el);
+        }).then(() => window.createMinaCalc({ locateFile: (f) => SR_MINA_DIR + f }))
+            .catch((e) => { srMinaPromise = null; throw e; });
+    }
+    return srMinaPromise;
+}
+function srMinaRun(M, r, rate, goal) {
+    const n = r.notes.length, pn = M._malloc(n * 4), pt = M._malloc(n * 4), po = M._malloc(32);
+    try {
+        M.HEAPU32.set(r.notes, pn >> 2);
+        M.HEAPF32.set(r.times, pt >> 2);
+        if (M._mina_calc(pn, pt, n, rate, goal, r.keys, po) < 8) return null;
+        return Array.from(M.HEAPF32.subarray(po >> 2, (po >> 2) + 8));
+    } finally { M._free(pn); M._free(pt); M._free(po); }
+}
+const skillManiaCache = new Map(); // `${beatmapId}:${rate}:${accuracy}` -> { keys, ssr: [8] } | null
+const srManiaKey = (p) => {
+    const mods = decodeOsuMods(p.enabled_mods);
+    return `${p.beatmap_id}:${srRate(mods)}:${(parseFloat(calcOsuAccuracy(p, 3)) / 100).toFixed(4)}`;
+};
+async function srFetchMania(plays, stale) {
+    const keys = [...new Set(plays.map(srManiaKey))].filter((k) => !skillManiaCache.has(k));
+    if (!keys.length) return 0;
+    const M = await srMinaCalc();
+    const texts = new Map();
+    let i = 0, failed = 0;
+    const worker = async () => {
+        while (i < keys.length && !(stale && stale())) {
+            const k = keys[i++];
+            const [id, rate, goal] = k.split(':');
+            try {
+                if (!texts.has(id)) {
+                    const r = await fetch(`/.netlify/functions/osu-file?b=${id}`);
+                    if (r.status === 404) { skillManiaCache.set(k, null); continue; }
+                    if (!r.ok) { failed++; continue; }
+                    texts.set(id, srManiaRows((await r.json()).text));
+                }
+                const rows = texts.get(id);
+                const ssr = rows ? srMinaRun(M, rows, Number(rate), Number(goal)) : null;
+                skillManiaCache.set(k, ssr ? { keys: rows.keys, ssr } : null);
+            } catch {
+                skillManiaCache.set(k, null);
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: SR_WORKERS }, worker));
+    return failed;
+}
+// MinaCalc's skillsets after Overall, in its order; 6K / 7K call two of them by other names (as Etterna)
+const SR_MINA_SETS = ['stream', 'jumpstream', 'handstream', 'stamina', 'jackspeed', 'chordjack', 'technical'];
+const srMinaName = (k, keys) => (keys === 4 ? k : { jumpstream: 'chordstream', handstream: 'bracketing' }[k] || k);
+
 /* The axes of each mode. val(f): one play's number for the axis (f: its features, below), also used
    to pick the play that shows the skill most (代表圖); norm(v): 0-1 on the radar, from the weighted
    average; text(V): the raw numbers beside it (V: every feature's weighted average). The ranges come from
@@ -213,6 +327,16 @@ function srFeatures(p, m, a, mv, mode) {
     return f;
 }
 
+/* What the top plays are set with: the share of plays with each mod (NC counts as DT), and without any. */
+function srModShare(rows) {
+    const share = {};
+    for (const r of rows) {
+        const ms = r.mods.map((x) => (x === 'NC' ? 'DT' : x)).filter((x) => ['HD', 'HR', 'DT', 'HT', 'EZ', 'FL'].includes(x));
+        for (const x of ms.length ? ms : ['NM']) share[x] = (share[x] || 0) + 1 / rows.length;
+    }
+    return share;
+}
+
 /* Throws when osu! can't be reached (nothing is remembered, so trying again
    works); null only when the player really has no plays in this mode.
    stale(): nobody wants this any more, stop asking osu! (returns undefined). */
@@ -222,14 +346,15 @@ async function computeSkillProfile(userId, mode, stale) {
     const plays = await osuFetch(`best=${encodeURIComponent(userId)}&limit=50&m=${mode}`);
     if (!Array.isArray(plays) || !plays.length) { skillRadarCache.set(key, null); return null; }
     if (stale && stale()) return undefined;
-    const [mapsFailed, attrsFailed, movesFailed] = await Promise.all([
+    const [mapsFailed, attrsFailed, movesFailed, minaFailed] = await Promise.all([
         srFetchMaps([...new Set(plays.map((p) => String(p.beatmap_id)))], stale),
         srFetchAttrs(plays, mode, stale),
         mode === 2 ? srFetchCatchMoves(plays, stale) : 0,
+        mode === 3 ? srFetchMania(plays, stale).catch((e) => { console.warn('MinaCalc:', e); return 1; }) : 0,
     ]);
     if (stale && stale()) return undefined;
     // drawn from fewer maps than it should be: shown, but not kept, so the next look completes it
-    const keep = !mapsFailed && !attrsFailed && !movesFailed;
+    const keep = !mapsFailed && !attrsFailed && !movesFailed && !minaFailed;
 
     const rows = [];
     plays.forEach((p, idx) => {
@@ -238,7 +363,8 @@ async function computeSkillProfile(userId, mode, stale) {
         const mods = decodeOsuMods(p.enabled_mods);
         const a = skillAttrCache.get(`${p.beatmap_id}:${srModKey(mods)}:${mode}`) || null;
         const mv = mode === 2 ? skillMoveCache.get(`${p.beatmap_id}:${Number(p.enabled_mods) & SR_CATCH_BITS}`) || null : null;
-        rows.push({ w: Math.pow(0.95, idx), f: srFeatures(p, m, a, mv, mode), mods, pp: Number(p.pp) || 0,
+        const mina = mode === 3 ? skillManiaCache.get(srManiaKey(p)) || null : null;
+        rows.push({ w: Math.pow(0.95, idx), f: srFeatures(p, m, a, mv, mode), mods, pp: Number(p.pp) || 0, mina,
             map: { id: String(p.beatmap_id), setId: String(m.beatmapset_id || ''), title: m.title || '', version: m.version || '' } });
     });
     if (!rows.length) { if (keep) skillRadarCache.set(key, null); return null; }
@@ -248,6 +374,30 @@ async function computeSkillProfile(userId, mode, stale) {
         let s = 0, w = 0;
         for (const r of rows) if (Number.isFinite(r.f[k])) { s += r.w * r.f[k]; w += r.w; }
         V[k] = w ? s / w : NaN;
+    }
+    // mania with MinaCalc: the key count most top plays use, each skillset Etterna's aggregate of those plays
+    let mina = null;
+    if (mode === 3) {
+        const count = {};
+        for (const r of rows) if (r.mina) count[r.mina.keys] = (count[r.mina.keys] || 0) + 1;
+        const keys = Number(Object.entries(count).sort((x, y) => y[1] - x[1])[0]?.[0]) || 0;
+        const used = rows.filter((r) => r.mina && r.mina.keys === keys);
+        if (used.length) {
+            const axes = [];
+            SR_MINA_SETS.forEach((k, j) => {
+                const vals = used.map((r) => r.mina.ssr[j + 1]);
+                const rating = srAggregate(vals);
+                if (!(rating > 0.5)) return; // 7K has no Technical
+                const best = used.reduce((b, r) => (r.mina.ssr[j + 1] > b.mina.ssr[j + 1] ? r : b));
+                axes.push([srMinaName(k, keys), clamp01(rating / 35), rating.toFixed(2), { ...best.map, mods: best.mods, pp: best.pp }]);
+            });
+            const overall = axes.reduce((t, ax) => t + Number(ax[2]), 0) / axes.length;
+            mina = { keys, plays: used.length, overall };
+            const modShare = srModShare(rows);
+            const profile = { mode, plays: plays.length, axes, modShare, mina };
+            if (keep) skillRadarCache.set(key, profile);
+            return profile;
+        }
     }
     const axes = SR_AXES[mode].map((ax) => {
         let s = 0, w = 0, best = null;
@@ -260,13 +410,7 @@ async function computeSkillProfile(userId, mode, stale) {
         const score = w ? clamp01(ax.norm(s / w)) : 0;
         return [ax.k, score, () => ax.text(V), best ? { ...best.r.map, mods: best.r.mods, pp: best.r.pp } : null];
     });
-    // what the top plays are set with: the share of plays with each mod (NC counts as DT), and without any
-    const modShare = {};
-    for (const r of rows) {
-        const ms = r.mods.map((x) => (x === 'NC' ? 'DT' : x)).filter((x) => ['HD', 'HR', 'DT', 'HT', 'EZ', 'FL'].includes(x));
-        for (const x of ms.length ? ms : ['NM']) modShare[x] = (modShare[x] || 0) + 1 / rows.length;
-    }
-    const profile = { mode, plays: plays.length, axes, modShare };
+    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows) };
     if (keep) skillRadarCache.set(key, profile);
     return profile;
 }
@@ -396,11 +540,12 @@ function openSkillRadarDetail() {
         .map(([k, v]) => `<span class="sr-mod"><b>${escHtml(k === 'NM' ? t('sr_nm') : k)}</b>${Math.round(v * 100)}%</span>`).join('');
     m.innerHTML = `<div class="pp-calc-modal sr-modal" role="dialog" aria-modal="true" aria-labelledby="sr-modal-title">
         <button class="pp-calc-close" aria-label="${escHtml(t('close_label'))}" onclick="closeSkillRadarDetail()">${icon('x')}</button>
-        <h3 class="pp-calc-title" id="sr-modal-title">${escHtml(t('sr_title'))}${name.trim() ? ` · ${escHtml(name.trim())}` : ''} · ${escHtml(OSU_MODE_LABELS[p.mode] || '')}</h3>
+        <h3 class="pp-calc-title" id="sr-modal-title">${escHtml(t('sr_title'))}${name.trim() ? ` · ${escHtml(name.trim())}` : ''} · ${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''}</h3>
         <div class="sr-modal-body">
             <div class="sr-modal-left">${skillRadarSvg([p])}${srStrengthsHtml(p)}
                 <div class="sr-mods"><span class="sr-mods-h">${escHtml(t('sr_mods'))}</span>${mods}</div>
-                <p class="sr-note">${escHtml(t('sr_sub', { n: p.plays }))}</p>
+                ${p.mina ? `<p class="sr-mina"><span>${escHtml(t('sr_overall'))}</span><b>${p.mina.overall.toFixed(2)}</b></p>` : ''}
+                <p class="sr-note">${escHtml(t('sr_sub', { n: p.plays }))}${p.mina ? ` ${escHtml(t('sr_mina_note', { k: p.mina.keys, n: p.mina.plays }))}` : ''}</p>
             </div>
             <ol class="sr-rows">${rows}</ol>
         </div>
@@ -442,12 +587,15 @@ function renderCompareRadarBox() {
     if (!box || !skillRadarCompare || !('pa' in skillRadarCompare)) return;
     const { a, b, mode, pa, pb } = skillRadarCompare;
     const tabs = OSU_MODE_LABELS.map((label, i) => `<button type="button" class="osu-mode-tab${i === mode ? ' active' : ''}" onclick="loadCompareRadar(skillRadarCompare.a, skillRadarCompare.b, ${i})">${escHtml(label)}</button>`).join('');
-    const both = [pa, pb].filter(Boolean);
+    // mania: two players can rate different key counts (4K's skillsets vs 7K's): B follows A's axes
+    const pbA = pa && pb && pb.axes.map((ax) => ax[0]).join() !== pa.axes.map((ax) => ax[0]).join()
+        ? { ...pb, axes: pa.axes.map((ax) => pb.axes.find((x) => x[0] === ax[0]) || [ax[0], 0, '—', null]) } : pb;
+    const both = [pa, pbA].filter(Boolean);
     const names = [pa && a.username, pb && b.username].filter(Boolean);
     box.innerHTML = `<h4 class="pp-compare-topplays-title">${escHtml(t('sr_title'))}</h4><div class="osu-mode-tabs">${tabs}</div>`
         + (both.length
             ? `<p class="sr-legend">${pa ? `<span class="is-a">${escHtml(a.username)}</span>` : ''}${pb ? `<span class="is-b">${escHtml(b.username)}</span>` : ''}</p>
-               <div class="sr-wrap">${skillRadarSvg(both)}${pa && pb ? skillRadarHeadToHead(pa, pb, a.username, b.username) : skillRadarDetails(both, names)}</div>`
+               <div class="sr-wrap">${skillRadarSvg(both)}${pa && pb ? skillRadarHeadToHead(pa, pbA, a.username, b.username) : skillRadarDetails(both, names)}</div>`
             : `<p class="home-sub">${escHtml(t('recs_none_plays'))}</p>`);
 }
 

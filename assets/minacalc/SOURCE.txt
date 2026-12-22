@@ -1,0 +1,1 @@
+Etterna cba44efd2af89c0d44396fee0799be2d57f11091 (src/Etterna/MinaCalc), emscripten 3.1.74
