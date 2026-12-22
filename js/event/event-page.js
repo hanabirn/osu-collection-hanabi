@@ -1166,7 +1166,7 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
     const FB_HIDDEN = () => [['like', L('喜歡', 'Like it')], ['same', L('沒差', 'Don’t mind')], ['live', L('想即時看', 'Want them live')]];
     const FB_NEXT = () => [['yes', '🙌 ' + L('一定會', 'Definitely')], ['maybe', '🤔 ' + L('看時間', 'If I have time')], ['no', '🙅 ' + L('不會', 'No')]];
     const FB_FACES = () => [['😫', L('很差', 'Bad')], ['😕', L('不太好', 'Meh')], ['😐', L('普通', 'OK')], ['🙂', L('不錯', 'Good')], ['🤩', L('超棒', 'Great')]];
-    const FB_RATES = () => [['maps', L('選圖好不好玩', 'Were the maps fun')], ['submit', L('交成績方不方便', 'Was handing in easy')], ['formula', L('活動分數的算法看得懂嗎', 'Was the event score clear')], ['groups', L('分組公平嗎', 'Were the groups fair')], ['page', L('活動頁面好不好用', 'Was the event page easy to use')]];
+    const FB_RATES = () => [['maps', L('選出來的圖好不好玩', 'Were the chosen maps fun')], ['submit', L('交成績方不方便', 'Was handing in easy')], ['formula', L('活動分數的算法看得懂嗎', 'Was the event score clear')], ['groups', L('分組公平嗎', 'Were the groups fair')], ['page', L('活動頁面好不好用', 'Was the event page easy to use')]];
 
     function fbForm() {
         // what was picked but not sent yet (a failed send redraws the page) wins over what was sent
@@ -1186,7 +1186,7 @@ Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback f
         const saved = FB.me && FB.me.mine;
         return `<form class="fb" data-fbform>
           <header class="fb-hero"><div><h2>${L('謝謝你參加', 'Thanks for playing in')} <em>HAVE FUN !! Season 1</em></h2>
-            <p>${L('花 2 分鐘告訴我們哪裡好玩、哪裡要改，第二期會照大家的意見調整。標 <b class="fb-req">*</b> 的必填。', 'Two minutes to tell us what was fun and what to change: season 2 follows what you say. <b class="fb-req">*</b> is required.')}</p>
+            <p>${L('不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class="fb-req">*</b> 的是必填的。', 'Sorry to take a moment of your time: tell us what went well, what was fun, or what should change. We’ll adjust season 2 based on what everyone says. <b class="fb-req">*</b> is required.')}</p>
             <div class="fb-who">${u ? `<img src="https://a.ppy.sh/${esc(u.id)}" alt=""><span>${L(`以 <b>${esc(u.username)}</b> 的身分填寫`, `Answering as <b>${esc(u.username)}</b>`)}</span>` : ''}<label class="fb-anon"><input type="checkbox" name="anon"${(FB.draft ? FB.draft.anon : saved && saved.anon) ? ' checked' : ''}><span>🕶 ${L('匿名送出', 'Send anonymously')}</span></label></div></div>
             <div class="fb-stat"><div><b>${rounds}</b><small>${L('你打的輪數', 'rounds played')}</small></div><div><b>${maps}</b><small>${L('交的圖', 'maps handed in')}</small></div>${row >= 0 ? `<div><b>#${row + 1}</b><small>${MODES.find((m) => m.key === S.mode).label} ${groupName(S.mode, S.group)}</small></div>` : ''}</div></header>
           <div class="fb-cols">

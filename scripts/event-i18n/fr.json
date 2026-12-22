@@ -466,7 +466,6 @@
   "普通": "Correct",
   "不錯": "Bien",
   "超棒": "Génial",
-  "選圖好不好玩": "Les maps étaient-elles fun ?",
   "交成績方不方便": "Rendre les scores, facile ?",
   "活動分數的算法看得懂嗎": "Le calcul du score était-il clair ?",
   "分組公平嗎": "Les groupes étaient-ils équitables ?",
@@ -475,7 +474,6 @@
   "太簡單": "Trop facile",
   "太難": "Trop dur",
   "謝謝你參加": "Merci d’avoir joué à",
-  "花 2 分鐘告訴我們哪裡好玩、哪裡要改，第二期會照大家的意見調整。標 <b class=\"fb-req\">*</b> 的必填。": "Deux minutes pour nous dire ce qui était fun et ce qu’il faut changer : la saison 2 en tiendra compte. <b class=\"fb-req\">*</b> = obligatoire.",
   "以 <b>{0}</b> 的身分填寫": "Réponse en tant que <b>{0}</b>",
   "匿名送出": "Envoyer anonymement",
   "你打的輪數": "tours joués",
@@ -546,6 +544,8 @@
   "用 osu! 登入後就能填回饋表單（右上角的「登入」）。": "Connecte-toi avec osu! (en haut à droite) pour répondre.",
   "回饋表單只給有報名、而且至少交過一次成績的玩家填。謝謝你來看！": "Le formulaire est réservé aux inscrits ayant rendu au moins un score. Merci de ta visite !",
   "已送出": "Envoyé",
-  "離線（osu! 會在上線時給他們）": "hors ligne (osu! livrera à leur connexion)"
+  "離線（osu! 會在上線時給他們）": "hors ligne (osu! livrera à leur connexion)",
+  "選出來的圖好不好玩": "Les maps choisies étaient-elles fun ?",
+  "不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 <b class=\"fb-req\">*</b> 的是必填的。": "Désolé de te prendre un instant : dis-nous ce qui était bien, ce qui était fun ou ce qu’il faut changer. Nous ajusterons la saison 2 selon vos avis. <b class=\"fb-req\">*</b> = obligatoire."
  }
 }

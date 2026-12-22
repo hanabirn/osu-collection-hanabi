@@ -9,7 +9,7 @@
    「其他」選項會讓填的人自己打字（Google 表單內建）。 */
 function makeFeedbackForm() {
   const form = FormApp.create('HAVE FUN !! osu! 活動 Season 1 · 回饋表單');
-  form.setDescription('謝謝你參加第一期！花 2～3 分鐘告訴我們哪裡好玩、哪裡要改，第二期會照大家的意見調整。標 * 的必填。')
+  form.setDescription('謝謝你參加第一期！不好意思占用你一點時間，請告訴我們哪裡做得不錯、好玩，或是哪裡要改的。我們會在第二期照大家的意見去做調整。標 * 的是必填的。')
       .setCollectEmail(false)
       .setAllowResponseEdits(true)
       .setProgressBar(true);
@@ -30,7 +30,7 @@ function makeFeedbackForm() {
   form.addPageBreakItem().setTitle('2. 給個分數');
   scale('整體來說，這次活動好玩嗎', '不好玩', '非常好玩', true);
   scale('圖池的難度（對你的分組來說）', '太簡單', '太難', false).setHelpText('3 是剛好');
-  scale('選圖好不好玩', '無聊', '很好玩');
+  scale('選出來的圖好不好玩', '無聊', '很好玩');
   scale('交成績方不方便', '很麻煩', '很方便');
   scale('活動分數的算法看得懂嗎', '看不懂', '很清楚');
   scale('分組（1～4 位數／5～7 位數）公平嗎', '不公平', '很公平');
