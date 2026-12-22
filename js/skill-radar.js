@@ -956,21 +956,99 @@ async function openRadarCardFromUrl() {
     card.className = 'sr-card';
     card.innerHTML = `<p class="sr-card-wait">${escHtml(t('sr_title'))}…</p>`;
     document.body.appendChild(card);
+    const getUser = async (w) => (await osuFetch(`u=${encodeURIComponent(w)}&type=${/^\d+$/.test(w) ? 'id' : 'string'}&m=${mode}`))[0];
     try {
-        const u = (await osuFetch(`u=${encodeURIComponent(who)}&type=${/^\d+$/.test(who) ? 'id' : 'string'}&m=${mode}`))[0];
-        if (!u) throw new Error('no such player');
-        const p = await computeSkillProfile(u.user_id, mode);
-        if (!p) throw new Error('no top plays');
-        card.innerHTML = srCardHtml(p, u, q.get('style'));
-        if (q.get('style') === 'b') { card.classList.add('is-b'); card.style.setProperty('--tier', srTitle(p).color); }
+        const vs = (q.get('vs') || '').trim().slice(0, 32);
+        const [u, ub] = await Promise.all([getUser(who), vs ? getUser(vs) : null]);
+        if (!u || (vs && !ub)) { const e = new Error('no such player'); e.who = !u ? who : vs; throw e; }
+        const [p, pb] = await Promise.all([computeSkillProfile(u.user_id, mode), ub ? computeSkillProfile(ub.user_id, mode) : null]);
+        if (!p || (ub && !pb)) { const e = new Error('no top plays'); e.who = !p ? u.username : ub.username; throw e; }
+        const practice = q.get('practice');
+        if (pb) card.innerHTML = srCardVsHtml(p, u, pb, ub);
+        else if (practice !== null) {
+            const { weak } = srStrengths(p);
+            const axis = p.axes.some((a) => a[0] === practice) ? practice : weak[0] || [...p.axes].sort((a, b) => a[1] - b[1])[0][0];
+            card.innerHTML = srCardPracticeHtml(p, u, axis, await srFindPractice(p, axis));
+        } else card.innerHTML = srCardHtml(p, u, q.get('style') || 'b');
+        if (!pb) card.classList.add('is-b'); // two players keep pink and blue
+        card.style.setProperty('--tier', srTitle(p).color);
         await Promise.race([Promise.all([...card.querySelectorAll('img')].map((img) => (img.complete ? 0 : new Promise((r) => { img.onload = r; img.onerror = r; })))), new Promise((r) => setTimeout(r, 5000))]);
         card.dataset.ready = '1';
     } catch (e) {
         console.error('Radar card from URL failed:', e);
-        card.innerHTML = `<p class="sr-card-wait">${escHtml(t('updates_load_fail'))}</p>`;
+        card.innerHTML = `<p class="sr-card-wait">${escHtml(e && e.who ? `${e.message === 'no top plays' ? t('sr_card_noplays') : t('sr_card_nouser')}: ${e.who}` : t('updates_load_fail'))}</p>`;
         card.dataset.ready = 'error';
     }
 }
+/* The card's head (player, flag, pp, rank tier, mode), shared by every card. */
+function srCardHead(p, u, right) {
+    const rn = Number(u.pp_rank) || 0;
+    const tier = rn ? SR_RANK_TIERS.find(([max]) => rn <= max)[1] : '';
+    const cc = /^[A-Z]{2}$/.test(u.country || '') ? u.country : '';
+    return `<img src="https://a.ppy.sh/${Number(u.user_id)}" alt="" width="64" height="64">
+        <div><h1>${cc ? `<img class="sr-card-flag" src="https://flagcdn.com/h40/${cc.toLowerCase()}.png" alt="${cc}" height="22">` : ''}${escHtml(u.username)}</h1>
+            <p><b class="sr-card-pp">${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}<small>pp</small></b>${rn ? `<b class="sr-card-rank rt-${tier}">#${rn.toLocaleString('en-US')}</b>` : ''}${Number(u.pp_country_rank) ? `<span class="sr-card-crank">${escHtml(cc)} #${Number(u.pp_country_rank).toLocaleString('en-US')}</span>` : ''}</p></div>
+        ${right || ''}`;
+}
+const srCardMode = (p, sub) => `<div class="sr-card-mode">${typeof modeIconSvg === 'function' ? modeIconSvg(OSU_MODE_NAMES[p.mode]) : ''}<span>${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''}</span><small>${escHtml(sub)}</small></div>`;
+
+/* Two players (the bot's /skill compare): both radars on one, each skill side by side, who leads how many. */
+function srCardVsHtml(pa, ua, pb, ub) {
+    const axes = pa.axes;
+    const bOf = (k, i) => (pb.axes.find((x) => x[0] === k) || pb.axes[i] || [k, 0])[1];
+    const pbA = { ...pb, axes: axes.map((ax, i) => [ax[0], bOf(ax[0], i), '', null]) };
+    let wa = 0, wb = 0;
+    const rows = axes.map(([k, v], i) => {
+        const b = bOf(k, i);
+        if (v > b + 0.005) wa++; else if (b > v + 0.005) wb++;
+        return `<li><span class="sr-card-name">${escHtml(t(`sr_${k}`))}</span>
+            <b class="${v > b + 0.005 ? 'is-win' : ''}">${Math.round(v * 100)}</b>
+            <span class="sr-vs-bars"><i class="is-a"><em style="width:${(v * 100).toFixed(1)}%"></em></i><i class="is-b"><em style="width:${(b * 100).toFixed(1)}%"></em></i></span>
+            <b class="is-bb${b > v + 0.005 ? ' is-win' : ''}">${Math.round(b * 100)}</b></li>`;
+    }).join('');
+    const who = (u, cls) => { const cc = /^[A-Z]{2}$/.test(u.country || '') ? u.country : ''; return `<div class="sr-vs-who ${cls}"><img src="https://a.ppy.sh/${Number(u.user_id)}" alt="" width="56" height="56"><div><h1>${cc ? `<img class="sr-card-flag" src="https://flagcdn.com/h40/${cc.toLowerCase()}.png" alt="${cc}" height="20">` : ''}${escHtml(u.username)}</h1><p><b class="sr-card-pp">${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}<small>pp</small></b>${Number(u.pp_rank) ? `<b class="sr-card-rank rt-${SR_RANK_TIERS.find(([m]) => Number(u.pp_rank) <= m)[1]}">#${Number(u.pp_rank).toLocaleString('en-US')}</b>` : ''}</p></div></div>`; };
+    return `<header class="sr-card-head sr-vs-head">${who(ua, 'is-a')}<span class="sr-vs-score"><span><b class="is-a">${wa}</b> : <b class="is-b">${wb}</b></span><small>${escHtml(t('sr_vs_lead'))}</small></span>${who(ub, 'is-b')}${srCardMode(pa, t('sr_title'))}</header>
+        <div class="sr-card-body">
+            <div class="sr-card-left">${skillRadarSvg([pa, pbA])}</div>
+            <div class="sr-card-right"><ol class="sr-card-rows sr-vs-rows">${rows}</ol></div>
+        </div>
+        <footer class="sr-card-foot">${escHtml(pa.mina ? t('sr_mina_note', { k: pa.mina.keys, n: pa.mina.plays }) : t('sr_card_foot', { n: pa.plays }))}<span>Hanabi · osu.hanabirn.xyz</span></footer>`;
+}
+
+/* 練弱項 as a card (the bot's button): the skill, the player's score in it and five maps that train it. */
+function srCardPracticeHtml(p, u, axis, items) {
+    const ax = p.axes.find((a) => a[0] === axis);
+    const list = (items || []).map((x, i) => `<li data-bid="${escHtml(x.id)}" data-sid="${escHtml(x.setId)}" style="--cover:url('https://assets.ppy.sh/beatmaps/${escHtml(x.setId)}/covers/card@2x.jpg')">
+        <span class="sr-pr-n">${i + 1}</span>
+        <span class="sr-pr-map"><b>${escHtml(x.title)}</b><small>[${escHtml(x.version)}] · ${Number(x.stars).toFixed(2)}★</small></span>
+        <span class="sr-pr-v"><b>${Math.round(x.s * 100)}</b><small>${escHtml(t(`sr_${axis}`))}</small></span></li>`).join('');
+    return `<header class="sr-card-head">${srCardHead(p, u, srCardMode(p, t('sr_practice')))}</header>
+        <p class="sr-card-honor"><span class="sr-card-tier">${escHtml(t('sr_practice'))}</span>${escHtml(t(`sr_${axis}`))} · ${Math.round((ax ? ax[1] : 0) * 100)}<small class="sr-pr-help">${escHtml(t(`sr_h_${axis}`))}</small></p>
+        ${list ? `<ol class="sr-pr-list">${list}</ol>` : `<p class="sr-card-wait">${escHtml(t('sr_practice_none'))}</p>`}
+        <footer class="sr-card-foot">${escHtml(t('sr_practice_hint', { lo: p.band ? p.band.lo.toFixed(1) : '?', hi: p.band ? p.band.hi.toFixed(1) : '?' }))}<span>Hanabi · osu.hanabirn.xyz</span></footer>`;
+}
+
+/* ?skill=<name>&m=<0-3>: open the player in PP 查詢 at that mode with 詳細分析 open (the bot's link). */
+async function openSkillFromUrl() {
+    const q = new URLSearchParams(location.search);
+    const who = (q.get('skill') || '').trim();
+    if (!who || who.length > 32 || q.has('radarcard')) return;
+    const mode = Math.min(3, Math.max(0, parseInt(q.get('m'), 10) || 0));
+    history.replaceState(null, '', location.pathname);
+    try {
+        if (typeof switchTab === 'function') switchTab('lookup');
+        const input = document.getElementById('visitor-lookup-input');
+        if (!input) return;
+        input.value = who;
+        lookupVisitorProfile();
+        for (let i = 0; i < 60 && !(typeof visitorLookupUserId !== 'undefined' && visitorLookupUserId); i++) await new Promise((r) => setTimeout(r, 500));
+        if (mode) switchVisitorRecentMode(mode, document.querySelector(`#visitor-recent-mode-tabs .osu-mode-tab:nth-child(${mode + 1})`));
+        for (let i = 0; i < 120 && !(skillRadarLast && skillRadarLast.mode === mode); i++) await new Promise((r) => setTimeout(r, 500));
+        if (skillRadarLast) openSkillRadarDetail();
+    } catch (e) { console.warn('skill link:', e); }
+}
+window.addEventListener('load', () => setTimeout(openSkillFromUrl, 400));
+
 /* The card's title (style b, after Bathbot's /card, written anew): a tier from the mean of the skills
    (mania: MinaCalc overall / 35), how the player uses mods, and their strongest skills. */
 const SR_TIERS = [[0.2, 1], [0.35, 2], [0.5, 3], [0.6, 4], [0.7, 5], [0.8, 6], [0.9, 7], [9, 8]];
@@ -999,15 +1077,7 @@ function srCardHtml(p, u, style) {
     </li>`).join('');
     const mods = Object.entries(p.modShare || {}).sort((a, b) => b[1] - a[1]).slice(0, 5)
         .map(([k, v]) => `<span><b>${escHtml(k === 'NM' ? t('sr_nm') : k)}</b> ${Math.round(v * 100)}%</span>`).join('');
-    const rn = Number(u.pp_rank) || 0;
-    const tier = rn ? SR_RANK_TIERS.find(([max]) => rn <= max)[1] : '';
-    const cc = /^[A-Z]{2}$/.test(u.country || '') ? u.country : '';
-    return `<header class="sr-card-head">
-            <img src="https://a.ppy.sh/${Number(u.user_id)}" alt="" width="64" height="64">
-            <div><h1>${cc ? `<img class="sr-card-flag" src="https://flagcdn.com/h40/${cc.toLowerCase()}.png" alt="${cc}" height="22">` : ''}${escHtml(u.username)}</h1>
-                <p><b class="sr-card-pp">${Math.round(Number(u.pp_raw) || 0).toLocaleString('en-US')}<small>pp</small></b>${rn ? `<b class="sr-card-rank rt-${tier}">#${rn.toLocaleString('en-US')}</b>` : ''}${Number(u.pp_country_rank) ? `<span class="sr-card-crank">${escHtml(cc)} #${Number(u.pp_country_rank).toLocaleString('en-US')}</span>` : ''}</p></div>
-            <div class="sr-card-mode">${typeof modeIconSvg === 'function' ? modeIconSvg(OSU_MODE_NAMES[p.mode]) : ''}<span>${escHtml(OSU_MODE_LABELS[p.mode] || '')}${p.mina ? ` ${p.mina.keys}K` : ''}</span><small>${escHtml(t('sr_title'))}</small></div>
-        </header>${style === 'b' ? (() => { const ti = srTitle(p); return `<p class="sr-card-honor"><span class="sr-card-tier">${escHtml(t(`sr_tier_${ti.tier}`))}</span>${escHtml(ti.text)}</p>`; })() : ''}
+    return `<header class="sr-card-head">${srCardHead(p, u, srCardMode(p, t('sr_title')))}</header>${style === 'b' ? (() => { const ti = srTitle(p); return `<p class="sr-card-honor"><span class="sr-card-tier">${escHtml(t(`sr_tier_${ti.tier}`))}</span>${escHtml(ti.text)}</p>`; })() : ''}
         <div class="sr-card-body">
             <div class="sr-card-left">${skillRadarSvg([p])}
                 <p class="sr-card-sum">${strong.length ? `<span class="is-strong">${escHtml(t('sr_strong'))} <b>${names(strong)}</b></span>` : ''}${weak.length ? `<span class="is-weak">${escHtml(t('sr_weak'))} <b>${names(weak)}</b></span>` : ''}</p>

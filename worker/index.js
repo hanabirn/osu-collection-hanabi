@@ -33,6 +33,7 @@ const {
 } = require('./response-cache');
 const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
+const { matchSkillCardPng, serveSkillCardPng } = require('./skill-card-png');
 const { serveRenderSettings } = require('./render-settings');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { matchShare, serveShare, serveShareApi } = require('./replay-share');
@@ -62,6 +63,8 @@ function resolveRoute(url) {
 
     /* 成績卡圖片：Discord 機器人用，雲端瀏覽器截圖網站自己的成績卡（score-card-png.js）。 */
     if (matchScoreCardPng(path)) return { direct: serveScoreCardPng };
+    /* 技能雷達卡圖片：Discord /skill 用（skill-card-png.js）。 */
+    if (matchSkillCardPng(path)) return { direct: serveSkillCardPng };
 
     /* Discord 🎬 Render 錄好的重播影片（replay-video.js）。 */
     if (matchVideo(path)) return { direct: serveVideo };

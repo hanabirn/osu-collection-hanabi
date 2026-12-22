@@ -566,6 +566,71 @@ async function renderScoreCardInto(interaction, origin, apiMode, scoreId, locale
     }
 }
 
+/* --- /skill (owner 2026-12-22): the site's skill radar as a card ---------
+   worker/skill-card-png.js has Cloudflare's browser draw /?radarcard=…&bare (js/skill-radar.js): the radar,
+   or two players overlaid with compare:, or 練弱項's five maps from the button under the card. */
+const SKILL_MODE = { osu: 0, taiko: 1, fruits: 2, mania: 3 };
+async function cmdSkill(options, interaction, origin) {
+    const who = await resolveWho(options, interaction, null);
+    if (!who) return L.ephemeral(t('need_name_or_link'));
+    const apiMode = L.API_MODE[L.optVal(options, 'mode')] || (await getUserMode(interaction)) || 'osu';
+    const vsArg = String(L.optVal(options, 'compare') || '').trim();
+    const token = await getOsuToken();
+    const [u, ub] = await Promise.all([L.resolveOsuUser(token, who, apiMode), vsArg ? L.resolveOsuUser(token, vsArg, apiMode) : null]);
+    if (!u) return L.ephemeral(t('user_not_found', { name: who }));
+    if (vsArg && !ub) return L.ephemeral(t('user_not_found', { name: vsArg }));
+    return startSkillCard(interaction, origin, { u: String(u.id), vs: ub ? String(ub.id) : '', m: SKILL_MODE[apiMode], practice: null, name: u.username }, true);
+}
+
+// answer at once ("thinking…"); the card takes a while. A button's card comes as a new message.
+function startSkillCard(interaction, origin, p, replace) {
+    const work = renderSkillCardInto(interaction, origin, p, getLocale(), replace);
+    const ctx = getCtx();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work);
+    return L.json({ type: L.R.DEFERRED_MESSAGE });
+}
+
+async function renderSkillCardInto(interaction, origin, p, locale, replace) {
+    const hook = `https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
+    const say = (content) => fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => null);
+    try {
+        const env = getEnv();
+        if (!env) return say(t('skill_unavailable'));
+        const { renderSkillCard } = require('../../worker/skill-card-png');
+        const r = await renderSkillCard(env, origin, { ...p, lang: SITE_LANG[locale] || 'en' });
+        if (r.error === 'not_configured') return say(t('skill_unavailable'));
+        if (r.error === 'timeout') {
+            // the maps it read are cached now: a second try is quick
+            return fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                content: t('skill_timeout'),
+                components: [{ type: 1, components: [{ type: 2, style: 1, label: t('btn_skill_retry'), custom_id: `skr|${p.m}|${p.u}|${p.vs || ''}|${p.practice === null ? '-' : 'p'}` }] }],
+                allowed_mentions: { parse: [] },
+            }) }).catch(() => null);
+        }
+        if (r.error) return say(r.error === 'failed' ? t('skill_fail') : `⚠️ ${r.error}`);
+        const practice = p.practice !== null;
+        const rows = practice
+            ? (r.maps.length ? [{ type: 1, components: r.maps.slice(0, 5).map((x, i) => ({ type: 2, style: 5, label: `${i + 1}`, url: `https://osu.ppy.sh/b/${x.id}` })) }] : [])
+            : [{ type: 1, components: [
+                { type: 2, style: 1, label: t('btn_skill_practice'), custom_id: `skp|${p.m}|${p.u}` },
+                { type: 2, style: 5, label: t('btn_skill_site'), url: `${origin}/?skill=${encodeURIComponent(p.name || p.u)}&m=${p.m}` },
+            ] }];
+        const form = new FormData();
+        form.append('payload_json', JSON.stringify({
+            content: '',
+            embeds: [{ color: PINK, image: { url: 'attachment://skill.png' }, footer: L.siteFooter() }],
+            attachments: [{ id: 0, filename: 'skill.png' }],
+            components: rows,
+            allowed_mentions: { parse: [] },
+        }));
+        form.append('files[0]', new Blob([r.png], { type: 'image/png' }), 'skill.png');
+        await fetch(hook, { method: 'PATCH', body: form });
+    } catch (err) {
+        console.error('skill card for discord failed:', err && (err.stack || err));
+        await say(t('skill_fail'));
+    }
+}
+
 /* ➕ 加入收藏: queue the beatmapset under the caller's linked osu! id. */
 async function addToCollectionInbox(interaction, setId) {
     const link = await getLink(L.invokerId(interaction));
@@ -898,7 +963,7 @@ async function cmdRecent(options, interaction, origin, forcedMode) {
    from the same definitions Discord shows in its picker. Commands are
    clickable mentions (</name:id>) once their ids are known. */
 const HELP_GROUPS = [
-    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'leaderboard', 'versus', 'render-skin', 'submit']],
+    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'skill', 'leaderboard', 'versus', 'render-skin', 'submit']],
     ['help_sec_maps', ['map', 'mappool', 'tourneypool']],
     ['help_sec_collections', ['collection', 'gallery', 'collect-channel', 'follow', 'unfollow', 'following', 'skin']],
     ['help_sec_settings', ['unlink', 'mode', 'language', 'help']],
@@ -1806,6 +1871,18 @@ async function handleComponent(interaction, origin) {
         if (!/^\d{1,20}$/.test(scoreId || '')) return L.json({ type: L.R.DEFERRED_UPDATE });
         return startScoreCard(interaction, origin, L.API_MODE[mode] ? L.API_MODE[mode] : '', scoreId);
     }
+    // 🎯 練弱項 under a /skill card: skp|<mode 0-3>|<osu! user id> → a new message with the practice card
+    if (id.startsWith('skp|')) {
+        const [, m, uid] = id.split('|');
+        if (!/^[0-3]$/.test(m || '') || !/^\d{1,12}$/.test(uid || '')) return L.json({ type: L.R.DEFERRED_UPDATE });
+        return startSkillCard(interaction, origin, { u: uid, vs: '', m: Number(m), practice: '' }, false);
+    }
+    // 🔄 again after a /skill card timed out: skr|<mode>|<user id>|<compare id or ''>|<'-' radar, 'p' 練弱項>
+    if (id.startsWith('skr|')) {
+        const [, m, uid, vs, kind] = id.split('|');
+        if (!/^[0-3]$/.test(m || '') || !/^\d{1,12}$/.test(uid || '') || !/^\d{0,12}$/.test(vs || '')) return L.json({ type: L.R.DEFERRED_UPDATE });
+        return startSkillCard(interaction, origin, { u: uid, vs: vs || '', m: Number(m), practice: kind === 'p' ? '' : null }, false);
+    }
     // 🎬 Render: rend|<ruleset or ''>|<scoreId>
     if (id.startsWith('rend|') || id === 'rendsel') {
         const raw = id === 'rendsel' ? `rend|${String(((interaction.data && interaction.data.values) || [])[0] || '')}` : id;
@@ -2025,6 +2102,7 @@ async function handleInteraction(event) {
                 case 'collection': return await cmdCollection(options, origin);
                 case 'gallery': return await cmdGallery(options, origin);
                 case 'pp': return await cmdPp(options, interaction);
+                case 'skill': return await cmdSkill(options, interaction, origin);
                 // Retired with the site's Farm Maps tab; answers until the
                 // command list is re-registered without them.
                 case 'farm':
