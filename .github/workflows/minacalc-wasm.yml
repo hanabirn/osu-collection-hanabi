@@ -21,11 +21,14 @@ jobs:
           git sparse-checkout set src/Etterna/MinaCalc src/Etterna/Models/NoteData
           git fetch -q --depth 1 origin "$ETTERNA_SHA"
           git checkout -q FETCH_HEAD
+          # upstream calls this even with STANDALONE_CALC (which leaves it out); it only runs in debug / param-loading
+          # mode, never used here, so the call is dropped
+          sed -i 's/ulbu_in_charge->load_calc_params_from_disk(true);//' src/Etterna/MinaCalc/MinaCalc.cpp
           cp LICENSE ../LICENSE.etterna 2>/dev/null || curl -sL "https://raw.githubusercontent.com/etternagame/etterna/$ETTERNA_SHA/LICENSE" -o ../LICENSE.etterna
       - name: Compile with Emscripten
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD:/src" -w /src emscripten/emsdk:3.1.74 emcc -O3 -std=c++17 -DSTANDALONE_CALC -fexceptions \
+          docker run --rm -v "$PWD:/src" -w /src emscripten/emsdk:3.1.74 emcc -O3 -std=c++20 -DSTANDALONE_CALC -fexceptions -msimd128 -msse \
             -I etterna/src tools/minacalc/wrapper.cpp etterna/src/Etterna/MinaCalc/MinaCalc.cpp \
             -s MODULARIZE=1 -s EXPORT_NAME=createMinaCalc -s ALLOW_MEMORY_GROWTH=1 -s ENVIRONMENT=web,node \
             -s EXPORTED_FUNCTIONS=_mina_calc,_mina_version,_malloc,_free -s EXPORTED_RUNTIME_METHODS=HEAPU32,HEAPF32 \
