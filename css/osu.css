@@ -9432,3 +9432,10 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .sr-card.is-b .sr-card-title { color: var(--tier); }
 .sr-card.is-b .sr-card-rows { gap: 6px; }
 .sr-card.is-b .sr-card-right { gap: 8px; }
+.sr-card.is-b .sr-card-bar em { background: var(--tier); }
+.sr-card.is-b .sr-card-rows b, .sr-card.is-b .sr-card-sum .is-strong b { color: var(--tier); }
+.sr-card.is-b .sr-poly { --c: var(--tier) !important; }
+.sr-card.is-b .sr-svg circle { fill: var(--tier) !important; }
+.sr-card.is-b .sr-card-honor { font-size: 28px; margin-top: 14px; }
+.sr-card.is-b .sr-card-tier { font-size: 17px; padding: 4px 14px; }
+.sr-card.is-b .sr-val { fill: var(--tier) !important; }
