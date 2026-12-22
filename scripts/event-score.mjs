@@ -59,10 +59,22 @@ if (!LOCAL) {
 /* ---------- R2 through wrangler (as scripts/catalog-crawl.mjs) ---------- */
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'event-score-'));
 const fileFor = (key) => path.join(work, encodeURIComponent(key));
+// Cloudflare sometimes answers 5xx for a moment (12-22 01:19 UTC: 503 on a put failed the whole run):
+// such an error is tried again, up to 3 tries in all; any other error (a missing key) throws at once.
+const TRANSIENT = /\b5\d\d\b|Service Unavailable|Bad Gateway|Gateway Time-?out|Internal Server Error|ETIMEDOUT|ECONNRESET|EAI_AGAIN|fetch failed|socket hang up/i;
 function wrangler(args) {
-    return execFileSync('npx', ['--yes', WRANGLER, ...args], {
-        cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32',
-    });
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return execFileSync('npx', ['--yes', WRANGLER, ...args], {
+                cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32',
+            });
+        } catch (err) {
+            const out = `${err.stdout || ''}${err.stderr || ''}`;
+            if (attempt >= 3 || /does not exist|not found|NoSuchKey/i.test(out) || !TRANSIENT.test(out)) throw err;
+            console.log(`  R2 ${args[2]} ${args[3]}: Cloudflare error, trying again (${attempt}/2)`);
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 5000);
+        }
+    }
 }
 function getBytes(key) {
     try {
