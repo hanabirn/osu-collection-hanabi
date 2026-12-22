@@ -8239,8 +8239,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .rh-map { display: flex; flex-direction: column; min-width: 0; }
 .rh-mods { display: flex; gap: 2px; }
 .rh-rank { font-weight: 900; text-align: center; }
-.rh-rank.is-x, .rh-rank.is-xh { color: #ffd166; }
-.rh-rank.is-s, .rh-rank.is-sh { color: #ffc34d; }
+.rh-rank.is-x { color: #ffd166; }
+.rh-rank.is-xh, .rh-rank.is-sh { color: #dfe6ee; text-shadow: 0 0 6px rgba(200, 215, 235, 0.45); } /* HD / FL: silver, as stable */
+.rh-rank.is-s { color: #ffc34d; }
 .rh-rank.is-a { color: #7ee08a; }
 .rh-rank.is-b { color: #6ab8ff; }
 .rh-rank.is-c { color: #d08bff; }
