@@ -49,7 +49,7 @@ function srEffOd(od, mods, rate) {
    failed map is not remembered, so the next look tries it again. Stops early
    once stale() says nobody is waiting for it any more (the mode was switched).
    Returns how many failed. */
-const SR_WORKERS = 4;
+const SR_WORKERS = 8;
 async function srFetchMaps(ids, stale) {
     const todo = ids.filter((id) => !skillMapCache.has(id));
     let i = 0, failed = 0;
@@ -594,6 +594,26 @@ function srHistSvg(hist, note) {
    (SR_EST_ACC), combo as the map's full combo. Loaded once per profile, when a row is first opened. */
 const SR_EST_ACC = { X: [100, 100, 100, 100], S: [98.5, 98.5, 99.2, 97.5], A: [94.5, 95, 97.5, 94], B: [89, 90, 96, 88], C: [83, 85, 94, 80], D: [75, 75, 85, 70] };
 const srEstAcc = (rank, mode) => (SR_EST_ACC[String(rank || 'D').replace('H', '')] || SR_EST_ACC.D)[mode];
+/* An old score osu!track recorded is often still the player's best on that map with those mods: then osu!'s
+   own API has it with its real judgements and combo (matched by score), and the guess from the grade goes. */
+async function srExactOld(old, p, st, redraw) {
+    let i = 0, n = 0;
+    const worker = async () => {
+        while (i < old.length) {
+            const x = old[i++];
+            try {
+                const d = await osuFetch(`scoreBeatmap=${x.beatmap_id}&scoreUser=${encodeURIComponent(p.userId)}&m=${p.mode}&scoreMods=${x.enabled_mods}`);
+                const s = Array.isArray(d) && d.find((y) => Number(y.score) === x.score && x.score > 0);
+                if (s) {
+                    for (const k of ['count300', 'count100', 'count50', 'countmiss', 'countkatu', 'countgeki', 'maxcombo']) x[k] = s[k];
+                    delete x._acc;
+                }
+            } catch { /* keeps the guess */ }
+            if (++n % 16 === 0) { st.done = n; redraw(); }
+        }
+    };
+    await Promise.all(Array.from({ length: SR_WORKERS }, worker));
+}
 async function srLoadHistory(p) {
     if (p.histState) return;
     const st = p.histState = { busy: true, done: 0, total: 0, error: false };
@@ -606,7 +626,7 @@ async function srLoadHistory(p) {
         const curKey = new Set(cur.map((x) => `${x.beatmap_id}:${Number(x.enabled_mods)}`));
         const old = (Array.isArray(hs) ? hs : [])
             .filter((h) => h && h.beatmap_id && h.score_time && !curKey.has(`${h.beatmap_id}:${Number(h.mods) || 0}`))
-            .map((h) => ({ beatmap_id: String(h.beatmap_id), enabled_mods: Number(h.mods) || 0, pp: Number(h.pp) || 0, date: h.score_time, _acc: srEstAcc(h.rank, p.mode) }));
+            .map((h) => ({ beatmap_id: String(h.beatmap_id), enabled_mods: Number(h.mods) || 0, pp: Number(h.pp) || 0, date: h.score_time, score: Number(h.score) || 0, _acc: srEstAcc(h.rank, p.mode) }));
         const time = (x) => { const t = Date.parse(/T/.test(String(x.date)) ? x.date : `${String(x.date || '').replace(' ', 'T')}Z`); return Number.isFinite(t) ? t : 0; };
         const all = [...cur, ...old].filter((x) => time(x) > 0);
         if (!old.length || all.length < 3) { st.none = true; throw new Error('no history'); }
@@ -619,18 +639,22 @@ async function srLoadHistory(p) {
         });
         const need = [...new Set(tops.flat())];
         st.total = need.length;
-        for (let i = 0; i < need.length; i += 24) {
-            const part = need.slice(i, i + 24);
+        await srExactOld(need.filter((x) => x._acc != null), p, st, redraw);
+        st.done = 0;
+        st.phase = 1;
+        for (let i = 0; i < need.length; i += 48) {
+            const part = need.slice(i, i + 48);
             await Promise.all([
                 srFetchMaps([...new Set(part.map((x) => String(x.beatmap_id)))]),
                 srFetchAttrs(part, p.mode),
                 p.mode === 2 ? srFetchCatchMoves(part) : 0,
                 p.mode === 3 ? srFetchMania(part).catch(() => 1) : 0,
             ]);
-            st.done = Math.min(need.length, i + 24);
+            st.done = Math.min(need.length, i + 48);
             redraw();
         }
         const rowOf = new Map(srRows(need, p.mode).map((r) => [r.play, r]));
+        st.exact = need.filter((x) => x._acc == null).length;
         p.histFull = p.axes.map((ax) => {
             const d = ax[4];
             if (!d) return [];
@@ -647,14 +671,13 @@ async function srLoadHistory(p) {
 }
 function srHistBlock(p, i, d) {
     const st = p.histState;
-    if (p.histFull && p.histFull[i] && p.histFull[i].length) return srHistSvg(p.histFull[i], t('sr_hist_track'));
-    if (st && st.busy) return `<p class="sr-note sr-hist-wait">${escHtml(t('sr_hist_loading', { n: st.done, t: st.total || '…' }))}</p>`;
+    if (p.histFull && p.histFull[i] && p.histFull[i].length) return srHistSvg(p.histFull[i], `${t('sr_hist_track')} · ${t('sr_hist_exact', { n: st.exact, t: st.total })}`);
+    if (st && st.busy) return `<p class="sr-note sr-hist-wait">${escHtml(t(st.phase ? 'sr_hist_loading' : 'sr_hist_scores', { n: st.done, t: st.total || '…' }))}</p>`;
     return srHistSvg(d.hist, t('sr_hist_top'));
 }
 function srToggleAxis(i) {
     srOpenAxis = srOpenAxis === i ? -1 : i;
     openSkillRadarDetail();
-    if (srOpenAxis >= 0 && skillRadarLast && !skillRadarLast.histState) srLoadHistory(skillRadarLast);
 }
 function openSkillRadarDetail() {
     const p = skillRadarLast;
@@ -721,6 +744,8 @@ function openSkillRadarDetail() {
         </div>
     </div>`;
     m.style.display = 'flex';
+    // the growth curves take a while the first time: start reading them as soon as the dialog opens
+    if (!p.histState) setTimeout(() => { if (skillRadarLast === p) srLoadHistory(p); }, 0);
     const list = m.querySelector('.sr-rows');
     if (list) list.scrollTop = scrollTop;
     if (!wasOpen) { const c = m.querySelector('.pp-calc-close'); if (c) c.focus(); }

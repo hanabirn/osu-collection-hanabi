@@ -169,13 +169,15 @@ exports.handler = async (event) => {
                 params.set('type', qs.scoreUserType === 'string' ? 'string' : 'id');
             }
             if (qs.m !== undefined) params.set('m', qs.m);
+            // with these mods only (技能雷達's history looks up an old best score osu!track recorded, by its mods)
+            if (qs.scoreUser && /^\d{1,10}$/.test(String(qs.scoreMods || ''))) params.set('mods', qs.scoreMods);
             // One player's score, or (no scoreUser) the map's leaderboard top
             // N for the beatmap details drawer — capped at 50.
             const lbLimit = Math.min(50, Math.max(1, parseInt(qs.limit, 10) || 1));
             params.set('limit', qs.scoreUser ? '1' : String(lbLimit));
             const res = await apiFetch(`https://osu.ppy.sh/api/get_scores?${params.toString()}`, 'get_scores');
             const data = await readApiJson(res, 'get_scores');
-            return ok(data, qs.scoreUser ? MAX_AGE.score : MAX_AGE.board);
+            return ok(data, qs.scoreMods !== undefined && qs.scoreUser ? MAX_AGE.beatmaps : qs.scoreUser ? MAX_AGE.score : MAX_AGE.board);
         }
 
         if (qs.b) params.set('b', qs.b);
