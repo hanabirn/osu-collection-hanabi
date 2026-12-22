@@ -28,6 +28,9 @@
 - The user decides visually: show a working sample (screenshot or a live
   localhost tab) before asking whether to ship. For bigger layout changes,
   offer two or three options with previews.
+- When there are layout options to compare, open them side by side in ONE tab
+  (a comparison page, e.g. under _event-test/) so the user can compare and choose
+  there; don't spread them across tabs or only in separate screenshots.
 - Reply in Traditional Chinese.
 - Keep the notes current as you go: when something is decided, learned or
   finished, update the memory files (the plan / checklist, the skin and
