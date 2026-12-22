@@ -101,7 +101,7 @@
     const PLACE = 'hanabi-event-place';
     try {
         const p = JSON.parse(sessionStorage.getItem(PLACE)) || {};
-        if (['info', 'score', 'who', 'prize', 'pool', 'review'].includes(p.view)) S.view = p.view;
+        if (['info', 'score', 'who', 'prize', 'pool', 'review', 'feedback'].includes(p.view)) S.view = p.view;
         if (p.mode) S.mode = p.mode;
         if (p.group) S.group = p.group;
         S.wantTest = !!p.test; // applied once we know the visitor is the owner
@@ -333,8 +333,8 @@
               if (r > opened && r <= peekTo) return `<button type="button" class="ev-tl peek${S.view === 'pool' && r === shownRound ? ' sel' : ''}" data-round="${r}" title="${L('站長預覽：這一輪還沒開始，只有你看得到', 'Owner preview: this round has not started; only you can see it')}">${inner}<i class="ev-peek">👁</i></button>`;
               return r <= opened ? `<button type="button" class="ev-tl ${cls}${S.view === 'pool' && r === shownRound ? ' sel' : ''}" data-round="${r}" title="${L('看這一輪的圖池和成績', 'See this round\u0027s pool and scores')}">${inner}</button>` : `<div class="ev-tl ${cls}">${inner}</div>`;
           }).join('')}</div>`}
-          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="prize" class="${S.view === 'prize' ? 'on' : ''}">🎁 ${L('抽獎名單', 'Prizes')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${isOwner() && !S.sim ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
-          ${S.view === 'info' ? infoView() : S.view === 'score' ? scoreView() : S.view === 'who' ? whoView() : S.view === 'prize' ? prizeView() : S.view === 'review' && isOwner() && !S.sim ? reviewView() : poolView(shownRound, before)}
+          <div class="ev-tabs"><button data-view="info" class="${S.view === 'info' ? 'on' : ''}">📖 ${L('活動說明・報名', 'How it works · Sign up')}</button><button data-view="score" class="${S.view === 'score' ? 'on' : ''}">🧮 ${L('計分方式', 'Scoring')}</button><button data-view="who" class="${S.view === 'who' ? 'on' : ''}">👥 ${L('報名名單', 'Players')}${S.roster ? ` <span class="ev-count">${Object.keys(S.roster).length}</span>` : ''}</button><button data-view="prize" class="${S.view === 'prize' ? 'on' : ''}">🎁 ${L('抽獎名單', 'Prizes')}</button><button data-view="pool" class="${S.view === 'pool' ? 'on' : ''}">🎵 ${L('本輪圖池・交成績・排行榜', 'This round · Hand in · Leaderboard')}</button>${fbShown() ? `<button data-view="feedback" class="${FB.status && FB.status.open ? 'ev-tab-new ' : 'ev-tab-owner '}${S.view === 'feedback' ? 'on' : ''}">📝 ${L('回饋', 'Feedback')}</button>` : ''}${isOwner() && !S.sim ? `<button data-view="review" class="ev-tab-owner ${S.view === 'review' ? 'on' : ''}">🛡 ${L('站長檢查', 'Owner review')}${rvPending() ? ` <span class="ev-badge">${rvPending()}</span>` : ''}</button>` : ''}</div>
+          ${S.view === 'info' ? infoView() : S.view === 'score' ? scoreView() : S.view === 'who' ? whoView() : S.view === 'prize' ? prizeView() : S.view === 'review' && isOwner() && !S.sim ? reviewView() : S.view === 'feedback' && fbShown() ? feedbackView() : poolView(shownRound, before)}
         </div>`;
         bind();
         // phones: the timeline scrolls sideways; start at the open round
@@ -1128,9 +1128,206 @@
           <div><h4>The categories</h4><span class="ev-slot NM">NM</span> no mod　<span class="ev-slot HD">HD</span> <span class="ev-slot HR">HR</span> <span class="ev-slot DT">DT</span> that mod　<span class="ev-slot FM">FM</span> free mod (early pools rarely have FM, so Warmup has 2 NM instead)<br>Mania 4K: <span class="ev-slot RC">RC</span> mostly single notes (rice)　<span class="ev-slot LN">LN</span> mostly long notes　<span class="ev-slot HB">HB</span> hybrid　<span class="ev-slot SV">SV</span> changing scroll speed; RC is the biggest category in tournament pools, so each round has 2.</div>`,
     };
 
+    /* ---------- 📝 回饋 (owner 2026-12-22: the players' feedback form after the season, layout A) ----------
+       netlify/functions/event-feedback.js. The tab shows once the owner opens the form (after the Grand Finals
+       are scored and the winners settled), and always for the owner: the form as players see it, the answers
+       added up, and the switch and osu! message. */
+    const FB = { status: null, me: null, all: null, sub: 'form', msg: '', busy: false, armed: false, pmTo: null, pmText: null };
+    // a draft only: the owner approves the exact words before anything is sent (one osu! message a line)
+    const FB_PM = () => `嗨！我是 Hanabi，謝謝你參加 HAVE FUN !! osu! 活動第一期 🎆 想請你花 2 分鐘填回饋表單，第二期會照大家的意見調整：https://osu.hanabirn.xyz/?evtab=feedback#event
+Hi! Thanks for playing in HAVE FUN !! osu! event season 1. A 2-minute feedback form (sign in with osu!, can be anonymous): https://osu.hanabirn.xyz/?evtab=feedback#event`;
+    if (/[?&]evtab=feedback\b/.test(location.search)) S.view = 'feedback';
+    async function fbApi(path, body) {
+        const u = authed();
+        const opts = { headers: u ? { Authorization: `Bearer ${u.token}` } : {} };
+        if (body) Object.assign(opts, { method: 'POST', body: JSON.stringify(body), headers: { ...opts.headers, 'Content-Type': 'application/json' } });
+        const res = await fetch(API + withTest(`event-feedback${path}`), opts);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw Object.assign(new Error(errText(data, res.status)), { status: res.status, data });
+        return data;
+    }
+    async function fbLoad() {
+        if (S.sim) return;
+        FB.as = (authed() || {}).id || null;
+        try {
+            FB.status = authed() ? await fbApi('') : await fbApi('?status');
+            FB.me = authed() ? FB.status : null;
+            if (isOwner()) FB.all = await fbApi('?all');
+        } catch { FB.status = FB.status || { open: false }; }
+        render();
+    }
+    const fbShown = () => !S.sim && (isOwner() || (FB.status && FB.status.open));
+    const FB_WHY = () => [['time', '⏰ ' + L('沒時間', 'No time')], ['forgot', '🙈 ' + L('忘記了', 'Forgot')], ['hard', '🥵 ' + L('圖太難', 'Maps too hard')], ['easy', '😴 ' + L('圖太簡單', 'Maps too easy')], ['maps', '👎 ' + L('不喜歡那輪的圖', 'Didn’t like that round’s maps')], ['submit', '📤 ' + L('交成績太麻煩', 'Handing in was a hassle')], ['behind', '🐢 ' + L('覺得追不上了', 'Felt too far behind')], ['other', '✏️ ' + L('其他', 'Other')]];
+    const FB_HOW = () => [['discord', L('Discord 公告', 'Discord announcement')], ['site', L('網站', 'The website')], ['friend', L('朋友', 'A friend')], ['osupm', L('osu! 私訊', 'osu! message')], ['other', L('其他', 'Other')]];
+    const FB_VIA = () => [['site', L('網站上傳重播', 'Upload on the site')], ['bot', 'Discord /submit'], ['app', L('桌面 App', 'Desktop app')], ['mixed', L('都有', 'A mix')]];
+    const FB_WANT = () => [['7k', '🎹 Mania 7K'], ['more', '➕ ' + L('更多輪', 'More rounds')], ['fewer', '➖ ' + L('更少輪', 'Fewer rounds')], ['maps', '🗺 ' + L('每輪更多圖', 'More maps a round')], ['team', '👥 ' + L('雙人／隊伍賽', 'Duo / team play')], ['1v1', '⚔️ ' + L('直接 1v1 對戰', 'Head-to-head 1v1')], ['theme', '🎨 ' + L('主題圖池', 'Themed pools')], ['prizes', '🎁 ' + L('不同的獎品', 'Different prizes')], ['other', '✏️ ' + L('其他', 'Other')]];
+    const FB_ROUNDS = () => [['1-2', L('1～2 輪', '1–2 rounds')], ['3-4', L('3～4 輪', '3–4 rounds')], ['5-6', L('5～6 輪', '5–6 rounds')], ['7', '🏅 ' + L('7 輪全部', 'All 7')]];
+    const FB_LEN = () => [['short', L('太短', 'Too short')], ['ok', L('剛好', 'Just right')], ['long', L('太長', 'Too long')]];
+    const FB_HIDDEN = () => [['like', L('喜歡', 'Like it')], ['same', L('沒差', 'Don’t mind')], ['live', L('想即時看', 'Want them live')]];
+    const FB_NEXT = () => [['yes', '🙌 ' + L('一定會', 'Definitely')], ['maybe', '🤔 ' + L('看時間', 'If I have time')], ['no', '🙅 ' + L('不會', 'No')]];
+    const FB_FACES = () => [['😫', L('很差', 'Bad')], ['😕', L('不太好', 'Meh')], ['😐', L('普通', 'OK')], ['🙂', L('不錯', 'Good')], ['🤩', L('超棒', 'Great')]];
+    const FB_RATES = () => [['maps', L('選圖好不好玩', 'Were the maps fun')], ['submit', L('交成績方不方便', 'Was handing in easy')], ['formula', L('活動分數的算法看得懂嗎', 'Was the event score clear')], ['groups', L('分組公平嗎', 'Were the groups fair')], ['page', L('活動頁面好不好用', 'Was the event page easy to use')]];
+
+    function fbForm() {
+        // what was picked but not sent yet (a failed send redraws the page) wins over what was sent
+        const a = (FB.draft && FB.draft.answers) || (FB.me && FB.me.mine && FB.me.mine.answers) || {};
+        const u = authed();
+        const has = (k, v) => (Array.isArray(a[k]) ? a[k].includes(v) : a[k] === v);
+        const chips = (name, items, multi, color) => `<div class="fb-chips">${items.map(([v, t]) => `<label class="fb-chip"${color ? ` style="--c:${color}"` : ''}><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${v}"${has(name, v) ? ' checked' : ''}${v === 'other' ? ' data-fbother' : ''}><span>${t}</span></label>`).join('')}</div>${items.some(([v]) => v === 'other') ? `<input type="text" class="fb-other${has(name, 'other') ? ' on' : ''}" name="${name}Other" maxlength="120" value="${esc(a[name + 'Other'] || '')}" placeholder="${L('寫下其他的…', 'Tell us more…')}">` : ''}`;
+        const modes = `<div class="fb-modes">${MODES.map((m) => `<label class="fb-mode"><input type="checkbox" name="modes" value="${m.key}"${has('modes', m.key) || (!a.modes && S.mine && S.mine.modes && S.mine.modes[m.key]) ? ' checked' : ''}><span><img src="${m.icon}" alt="">${m.key === 'mania' ? 'Mania 4K' : m.label}</span></label>`).join('')}</div>`;
+        const faces = `<div class="fb-faces">${FB_FACES().map(([e, t], i) => `<label class="fb-face"><input type="radio" name="fun" value="${i + 1}"${a.fun === i + 1 ? ' checked' : ''}><span>${e}<small>${t}</small></span></label>`).join('')}</div>`;
+        const grad = `<div class="fb-grad">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="diff" value="${i}"${a.diff === i ? ' checked' : ''}><span></span></label>`).join('')}</div><div class="fb-ends"><span>${L('太簡單', 'Too easy')}</span><span>${L('剛好', 'Just right')}</span><span>${L('太難', 'Too hard')}</span></div>`;
+        const stars = (k) => `<span class="fb-stars">${[5, 4, 3, 2, 1].map((i) => `<label title="${i}"><input type="radio" name="${k}" value="${i}"${a[k] === i ? ' checked' : ''}><span>★</span></label>`).join('')}</span>`;
+        const req = '<b class="fb-req">*</b>';
+        const subs = (S.mine && S.mine.subs) || [];
+        const rounds = new Set(subs.map((x) => x.round)).size;
+        const maps = new Set(subs.map((x) => `${x.mode}:${x.beatmapId}`)).size;
+        const row = (S.data && S.data.standings || []).filter((r) => !r.tester).findIndex((r) => u && String(r.id) === String(u.id));
+        const saved = FB.me && FB.me.mine;
+        return `<form class="fb" data-fbform>
+          <header class="fb-hero"><div><h2>${L('謝謝你參加', 'Thanks for playing in')} <em>HAVE FUN !! Season 1</em></h2>
+            <p>${L('花 2 分鐘告訴我們哪裡好玩、哪裡要改，第二期會照大家的意見調整。標 <b class="fb-req">*</b> 的必填。', 'Two minutes to tell us what was fun and what to change: season 2 follows what you say. <b class="fb-req">*</b> is required.')}</p>
+            <div class="fb-who">${u ? `<img src="https://a.ppy.sh/${esc(u.id)}" alt=""><span>${L(`以 <b>${esc(u.username)}</b> 的身分填寫`, `Answering as <b>${esc(u.username)}</b>`)}</span>` : ''}<label class="fb-anon"><input type="checkbox" name="anon"${(FB.draft ? FB.draft.anon : saved && saved.anon) ? ' checked' : ''}><span>🕶 ${L('匿名送出', 'Send anonymously')}</span></label></div></div>
+            <div class="fb-stat"><div><b>${rounds}</b><small>${L('你打的輪數', 'rounds played')}</small></div><div><b>${maps}</b><small>${L('交的圖', 'maps handed in')}</small></div>${row >= 0 ? `<div><b>#${row + 1}</b><small>${MODES.find((m) => m.key === S.mode).label} ${groupName(S.mode, S.group)}</small></div>` : ''}</div></header>
+          <div class="fb-cols">
+            <section class="fb-card" style="--c:#4ea3ff"><h3><i>🎮</i>${L('你的參加情況', 'How you took part')}</h3>
+              <div class="fb-q"><span class="fb-t">${L('參加了哪些模式', 'Which modes you played')}${req}</span>${modes}</div>
+              <div class="fb-q"><span class="fb-t">${L('大約打了幾輪', 'About how many rounds')}${req}</span>${chips('rounds', FB_ROUNDS(), false, '#4ea3ff')}</div>
+              <div class="fb-q"><span class="fb-t">${L('沒有每輪都打的原因', 'Why not every round')}<small>${L('可複選', 'pick any')}</small></span>${chips('why', FB_WHY(), true, '#4ea3ff')}</div>
+              <div class="fb-two"><div class="fb-q"><span class="fb-t">${L('怎麼知道這個活動的', 'How you heard of it')}</span>${chips('how', FB_HOW(), false, '#4ea3ff')}</div>
+                <div class="fb-q"><span class="fb-t">${L('大多用什麼交成績', 'How you handed in')}</span>${chips('via', FB_VIA(), false, '#4ea3ff')}</div></div>
+            </section>
+            <section class="fb-card" style="--c:var(--pink)"><h3><i>⭐</i>${L('給個分數', 'Rate it')}</h3>
+              <div class="fb-q"><span class="fb-t">${L('整體來說，這次活動好玩嗎', 'Overall, was the event fun')}${req}</span>${faces}</div>
+              <div class="fb-two"><div class="fb-q"><span class="fb-t">${L('圖池的難度', 'How hard the pools were')}<small>${L('對你的分組來說', 'for your group')}</small></span>${grad}</div>
+                <div class="fb-q"><span class="fb-t">${L('每輪 3 天', '3 days a round')}</span>${chips('len', FB_LEN())}<span class="fb-t fb-t2">${L('別人的分數到下一輪才公開', 'Others’ scores shown only next round')}</span>${chips('hidden', FB_HIDDEN())}</div></div>
+              ${FB_RATES().map(([k, t]) => `<div class="fb-rate"><span>${t}</span>${stars(k)}</div>`).join('')}
+            </section>
+            <section class="fb-card" style="--c:#ffd166"><h3><i>🚀</i>${L('下一期', 'Next season')}</h3>
+              <div class="fb-q"><span class="fb-t">${L('會參加第二期嗎', 'Will you play season 2')}${req}</span>${chips('next', FB_NEXT(), false, '#ffd166')}</div>
+              <div class="fb-q"><span class="fb-t">${L('第二期想要什麼', 'What you’d like in season 2')}<small>${L('可複選', 'pick any')}</small></span>${chips('want', FB_WANT(), true, '#ffd166')}</div>
+              <div class="fb-q"><span class="fb-t">${L('這期最喜歡的一張圖', 'Your favourite map this season')}</span><input type="text" name="fav" maxlength="200" value="${esc(a.fav || '')}" placeholder="${L('歌名或圖的連結', 'Song name or map link')}"></div>
+              <div class="fb-q"><span class="fb-t">${L('遇到的問題或 bug', 'Problems or bugs you ran into')}</span><textarea name="bugs" rows="2" maxlength="1500" placeholder="${L('上傳出錯、分數怪怪的、看不懂的地方…', 'Upload errors, odd scores, anything unclear…')}">${esc(a.bugs || '')}</textarea></div>
+              <div class="fb-q"><span class="fb-t">${L('還想說的話', 'Anything else')}</span><textarea name="words" rows="2" maxlength="1500" placeholder="${L('任何建議，或想對主辦說的話', 'Ideas, or a word for the organiser')}">${esc(a.words || '')}</textarea></div>
+            </section>
+          </div>
+          <footer class="fb-foot"><p>${FB.msg || (saved ? `✅ ${L('已經送出了，改完再按一次就會更新。', 'Sent. Change anything and send again to update it.')}` : L('送出後，表單開放期間都可以回來改。勾「匿名」的話，主辦只看得到答案、看不到是誰。', 'You can come back and change it while the form is open. Anonymous: the organiser sees the answers, not who wrote them.'))}</p>
+            <button type="submit" class="fb-send"${FB.busy ? ' disabled' : ''}>${FB.busy ? L('送出中…', 'Sending…') : saved ? L('更新回饋', 'Update') : L('送出回饋 ✨', 'Send ✨')}</button></footer>
+        </form>`;
+    }
+    function fbCollect(form) {
+        const f = new FormData(form);
+        const one = (k) => f.get(k) || undefined;
+        const num = (k) => (f.get(k) ? Number(f.get(k)) : undefined);
+        const a = { modes: f.getAll('modes'), why: f.getAll('why'), want: f.getAll('want'), rounds: one('rounds'), how: one('how'), via: one('via'), len: one('len'), hidden: one('hidden'), next: one('next') };
+        for (const k of ['fun', 'diff', 'maps', 'submit', 'formula', 'groups', 'page']) a[k] = num(k);
+        for (const k of ['whyOther', 'howOther', 'wantOther', 'fav', 'bugs', 'words']) a[k] = String(f.get(k) || '').trim();
+        return { answers: a, anon: f.get('anon') === 'on' };
+    }
+    async function fbSend(form) {
+        const body = fbCollect(form);
+        FB.draft = body;
+        const miss = [!body.answers.modes.length && L('模式', 'modes'), !body.answers.rounds && L('輪數', 'rounds'), !body.answers.fun && L('好不好玩', 'fun'), !body.answers.next && L('第二期', 'season 2')].filter(Boolean);
+        if (miss.length) { FB.msg = `⚠️ ${L('還沒填：', 'Still to answer: ')}${miss.join(L('、', ', '))}`; render(); return; }
+        FB.busy = true; FB.msg = ''; render();
+        try {
+            const r = await fbApi('', body);
+            FB.me = { ...FB.me, mine: r.mine };
+            FB.draft = null;
+            FB.msg = `🎉 ${L('謝謝你！回饋已經送出，表單開放期間都可以回來改。', 'Thank you! Your feedback is in; you can change it while the form is open.')}`;
+            if (isOwner()) FB.all = await fbApi('?all').catch(() => FB.all);
+        } catch (err) { FB.msg = `⚠️ ${esc(err.message)}`; }
+        FB.busy = false; render();
+    }
+
+    // the owner: the answers added up
+    function fbResults() {
+        const D = FB.all;
+        if (!D) return `<p class="ev-small">${L('載入中…', 'Loading…')}</p>`;
+        const list = D.answers || [];
+        const n = list.length;
+        if (!n) return `<p class="fb-empty">${L('還沒有人填。', 'No answers yet.')} ${L('可以填的玩家：', 'Players who may answer:')} <b>${D.eligible}</b></p>`;
+        const count = (k, items) => { const c = {}; for (const x of list) [].concat(x.answers[k] ?? []).forEach((v) => { c[v] = (c[v] || 0) + 1; }); return items.map(([v, t]) => ({ t, v: c[v] || 0 })); };
+        const bars = (title, rows) => { const max = Math.max(1, ...rows.map((r) => r.v)); return `<div class="fb-rq"><b>${title}</b>${rows.map((r) => `<div class="fb-rb"><span>${r.t}</span><i><em style="width:${(r.v / max * 100).toFixed(0)}%"></em></i><small>${r.v}</small></div>`).join('')}</div>`; };
+        const avg = (k) => { const v = list.map((x) => x.answers[k]).filter((x) => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+        const texts = list.flatMap((x) => [['fav', '🎵'], ['bugs', '🐞'], ['words', '💬'], ['whyOther', '✏️'], ['howOther', '✏️'], ['wantOther', '✏️']].filter(([k]) => x.answers[k]).map(([k, ic]) => ({ ic, k, text: x.answers[k], who: x.anon ? L('匿名', 'Anonymous') : x.username, at: x.updated || x.at })));
+        const avgRow = (t, k) => { const v = avg(k); return `<div class="fb-avg"><span>${t}</span><b>${v == null ? '—' : v.toFixed(2)}</b><small>/ 5</small></div>`; };
+        return `<div class="fb-res">
+          <div class="fb-res-head"><b>${n}</b> / ${D.eligible} ${L('位可以填的玩家已經填了', 'players who may answer have answered')}</div>
+          <div class="fb-res-cols">
+            <div class="fb-card" style="--c:var(--pink)"><h3><i>⭐</i>${L('平均分數', 'Average ratings')}</h3>${avgRow(L('整體好玩', 'Fun overall'), 'fun')}${avgRow(L('圖池難度（3 是剛好）', 'Pool difficulty (3 = right)'), 'diff')}${FB_RATES().map(([k, t]) => avgRow(t, k)).join('')}
+              ${bars(L('每輪 3 天', '3 days a round'), count('len', FB_LEN()))}${bars(L('分數下一輪才公開', 'Scores shown next round'), count('hidden', FB_HIDDEN()))}</div>
+            <div class="fb-card" style="--c:#4ea3ff"><h3><i>🎮</i>${L('參加情況', 'Taking part')}</h3>${bars(L('模式', 'Modes'), count('modes', MODES.map((m) => [m.key, m.label])))}${bars(L('輪數', 'Rounds'), count('rounds', FB_ROUNDS()))}${bars(L('沒每輪都打的原因', 'Why not every round'), count('why', FB_WHY()))}${bars(L('怎麼知道的', 'How they heard'), count('how', FB_HOW()))}${bars(L('交成績的方式', 'How they handed in'), count('via', FB_VIA()))}</div>
+            <div class="fb-card" style="--c:#ffd166"><h3><i>🚀</i>${L('下一期', 'Next season')}</h3>${bars(L('會參加第二期嗎', 'Season 2?'), count('next', FB_NEXT()))}${bars(L('想要什麼', 'Wanted'), count('want', FB_WANT()))}</div>
+            <div class="fb-card fb-texts" style="--c:#7ddc6a"><h3><i>💬</i>${L('文字回答', 'Written answers')} <small>${texts.length}</small></h3>${texts.length ? texts.map((x) => `<div class="fb-tx"><span>${x.ic}</span><p>${esc(x.text)}</p><small>${esc(x.who)}</small></div>`).join('') : `<p class="ev-small">${L('還沒有。', 'None yet.')}</p>`}</div>
+          </div></div>`;
+    }
+    // the owner: open / close, and the osu! message to every player who may answer
+    function fbAdmin() {
+        const open = FB.status && FB.status.open;
+        const text = FB.pmText ?? FB_PM();
+        return `<div class="fb-admin">
+          <div class="fb-card" style="--c:${open ? '#2f9e5b' : '#888'}"><h3><i>${open ? '🟢' : '⚪'}</i>${open ? L('回饋表單開放中', 'The form is open') : L('回饋表單還沒開放', 'The form is closed')}</h3>
+            <p class="ev-small">${L('等總決賽算完分、排名和得獎名單都確認之後再開放。開放後，「📝 回饋」分頁會出現在每個人的活動頁，只有報名並交過成績的玩家能送出。', 'Open it once the Grand Finals are scored and the standings and winners are settled. Then the 📝 tab shows for everyone; only players who signed up and handed in a score can send.')}</p>
+            <button class="ev-btn ${open ? '' : 'pink'}" data-fbopen="${open ? '0' : '1'}"${FB.busy ? ' disabled' : ''}>${open ? L('關閉表單', 'Close the form') : L('開放填寫', 'Open the form')}</button></div>
+          <div class="fb-card" style="--c:#4ea3ff"><h3><i>📨</i>${L('用 osu! 私訊通知玩家', 'Tell the players by osu! message')}</h3>
+            <p class="ev-small">${L('從站長的 osu! 帳號傳給每位可以填的玩家（有報名、交過成績）。一行一則訊息，每行不要超過約 150 個中文字。', 'From the owner’s osu! account to every player who may answer (signed up, handed in a score). One message a line, each under about 150 Chinese characters.')}</p>
+            <textarea class="fb-pm" data-fbpm rows="4">${esc(text)}</textarea>
+            <div class="fb-pm-row"><button class="ev-mini" data-fbdry>${L('先看收件名單', 'See who gets it')}</button>
+              ${FB.pmTo ? `<button class="ev-btn ${FB.armed ? 'pink' : ''}" data-fbpmsend${FB.busy ? ' disabled' : ''}>${FB.armed ? L(`再按一次，傳給 ${FB.pmTo.length} 人`, `Click again to send to ${FB.pmTo.length}`) : L(`傳給這 ${FB.pmTo.length} 人`, `Send to these ${FB.pmTo.length}`)}</button>` : ''}</div>
+            ${FB.pmTo ? `<div class="fb-pm-to">${FB.pmTo.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+            ${FB.pmMsg ? `<p class="ev-small"><b>${FB.pmMsg}</b></p>` : ''}</div>
+        </div>`;
+    }
+    function feedbackView() {
+        const u = authed();
+        let body;
+        if (isOwner()) {
+            const tabs = [['form', L('表單（玩家看到的）', 'The form (as players see it)')], ['res', `${L('結果', 'Answers')} ${FB.all ? `<span class="ev-count">${(FB.all.answers || []).length}</span>` : ''}`], ['admin', L('開放與私訊', 'Open · message')]];
+            body = `<div class="ev-subtabs fb-subtabs">${tabs.map(([k, t]) => `<button class="${FB.sub === k ? 'on' : ''}" data-fbsub="${k}">${t}</button>`).join('')}</div>${FB.sub === 'res' ? fbResults() : FB.sub === 'admin' ? fbAdmin() : fbForm()}`;
+        } else if (!FB.status || !FB.status.open) body = `<p class="fb-empty">${L('回饋表單還沒開放。', 'The feedback form isn’t open.')}</p>`;
+        else if (!u) body = `<p class="fb-empty">📝 ${L('用 osu! 登入後就能填回饋表單（右上角的「登入」）。', 'Sign in with osu! (top right) to answer the feedback form.')}</p>`;
+        else if (!FB.me || !FB.me.eligible) body = `<p class="fb-empty">${L('回饋表單只給有報名、而且至少交過一次成績的玩家填。謝謝你來看！', 'The feedback form is for players who signed up and handed in at least one score. Thanks for looking!')}</p>`;
+        else body = fbForm();
+        return `<div class="ev-panel">${body}</div>`;
+    }
+    function fbBind(el) {
+        const form = el.querySelector('[data-fbform]');
+        if (form) {
+            form.addEventListener('submit', (e) => { e.preventDefault(); fbSend(form); });
+            // "其他" opens a box to write in
+            form.addEventListener('change', () => form.querySelectorAll('.fb-other').forEach((box) => {
+                const name = box.name.replace(/Other$/, '');
+                box.classList.toggle('on', !!form.querySelector(`[name="${name}"][value="other"]:checked`));
+            }));
+        }
+        el.querySelectorAll('[data-fbsub]').forEach((b) => b.addEventListener('click', () => { FB.sub = b.dataset.fbsub; render(); }));
+        el.querySelectorAll('[data-fbopen]').forEach((b) => b.addEventListener('click', async () => {
+            FB.busy = true; render();
+            try { FB.status = { ...FB.status, ...(await fbApi('', { open: b.dataset.fbopen === '1' })) }; } catch (err) { FB.pmMsg = '⚠️ ' + esc(err.message); }
+            FB.busy = false; render();
+        }));
+        const pm = el.querySelector('[data-fbpm]');
+        if (pm) pm.addEventListener('input', () => { FB.pmText = pm.value; FB.armed = false; });
+        el.querySelectorAll('[data-fbdry]').forEach((b) => b.addEventListener('click', async () => {
+            try { FB.pmTo = (await fbApi('', { pm: { dry: true } })).to; FB.armed = false; FB.pmMsg = ''; } catch (err) { FB.pmMsg = '⚠️ ' + esc(err.message); }
+            render();
+        }));
+        el.querySelectorAll('[data-fbpmsend]').forEach((b) => b.addEventListener('click', async () => {
+            if (!FB.armed) { FB.armed = true; render(); return; } // a second click sends (no browser dialog)
+            FB.busy = true; FB.armed = false; FB.pmMsg = L('傳送中…', 'Sending…'); render();
+            try {
+                const r = await fbApi('', { pm: { text: (FB.pmText ?? FB_PM()).split('\n') } });
+                FB.pmMsg = `✅ ${L('已送出', 'Sent')}: ${(r.sent || []).length}${(r.offline || []).length ? ` · ${L('離線（osu! 會在上線時給他們）', 'offline (osu! delivers when they come on)')}: ${r.offline.length}` : ''}`;
+            } catch (err) { FB.pmMsg = '⚠️ ' + esc(err.message); }
+            FB.busy = false; render();
+        }));
+    }
+
     /* ---------- actions ---------- */
     function bind() {
         const el = root();
+        fbBind(el);
         el.querySelectorAll('.ev-seg').forEach((seg) => seg.addEventListener('click', (e) => {
             const b = e.target.closest('button');
             if (!b || b.disabled) return;
@@ -1145,7 +1342,8 @@
         el.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { S.view = 'score'; render(); const w = document.getElementById('ev-why'); if (w) w.scrollIntoView({ block: 'center' }); }));
         el.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', () => {
             S.test = !S.test; S.data = null; S.mine = null; S.roster = null; S.group = null; RV.data = null; S.view = S.test ? 'pool' : 'info';
-            render(); load(); if (S.test || isOwner()) loadReview();
+            FB.status = null; FB.all = null; FB.me = null; FB.pmTo = null;
+            render(); load(); fbLoad(); if (S.test || isOwner()) loadReview();
         }));
         el.querySelectorAll('[data-awm]').forEach((b) => b.addEventListener('click', () => { S.awardMode = b.dataset.awm; render(); }));
         el.querySelectorAll('[data-dwk]').forEach((b) => b.addEventListener('click', () => { if (S.spinning) return; S.drawKind = b.dataset.dwk; S.wheelRot = 0; S.notifyMsg = ''; render(); }));
@@ -1629,6 +1827,7 @@
         if (S.view === 'review' && !isOwner()) S.view = 'info';
         if (isOwner() && !RV.data) loadReview();
         if (!S.data && !S.loading) { render(); load(); } else render();
+        if (!FB.status || FB.as !== ((authed() || {}).id || null)) fbLoad();
         clearInterval(S.timer);
         // countdowns tick every second without redrawing (a redraw would drop ticked boxes);
         // when one reaches zero (sign-up closes, a round opens or closes) the page reloads its data

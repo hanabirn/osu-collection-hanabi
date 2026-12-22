@@ -12,6 +12,24 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "🔍 /skill 的卡片變清楚了：以前在 Discord 裡要點開才看得清楚，現在直接顯示就是高解析度。Mania 玩家的卡片要畫比較久，超過時間時按「再試一次」就會馬上出來。",
+                'zh-Hans': "🔍 /skill 的卡片变清楚了：以前在 Discord 里要点开才看得清楚，现在直接显示就是高分辨率。Mania 玩家的卡片要画比较久，超时的话按「再试一次」就会马上出来。",
+                en: "🔍 /skill cards are sharp now: in Discord they used to look blurry until clicked, now they show at full resolution. A mania player's card takes longer to draw; if it runs out of time, Try again brings it up at once.",
+                ja: "🔍 /skill のカードがくっきり表示されるように：これまで Discord ではクリックするまでぼやけていましたが、最初から高解像度で表示されます。Mania のカードは時間がかかるので、時間切れのときは「もう一度」ですぐ出ます。",
+                ko: "🔍 /skill 카드가 선명해졌어요. 전에는 Discord에서 눌러야 또렷하게 보였는데 이제 처음부터 고해상도로 보여요. Mania 카드는 그리는 데 오래 걸려서, 시간이 초과되면 「다시 시도」를 누르면 바로 나와요.",
+                de: "🔍 /skill-Karten sind jetzt scharf: In Discord wirkten sie bis zum Anklicken unscharf, jetzt erscheinen sie in voller Auflösung. Eine Mania-Karte braucht länger; läuft die Zeit ab, bringt „Erneut versuchen“ sie sofort.",
+                es: "🔍 Las tarjetas de /skill ya se ven nítidas: en Discord salían borrosas hasta hacer clic; ahora se muestran a resolución completa. La de un jugador de mania tarda más; si se acaba el tiempo, Reintentar la muestra al instante.",
+                fr: "🔍 Les cartes /skill sont nettes : sur Discord elles étaient floues jusqu’au clic, elles s’affichent maintenant en pleine résolution. Celle d’un joueur mania prend plus de temps ; si le délai est dépassé, Réessayer l’affiche aussitôt.",
+                ru: "🔍 Карточки /skill теперь чёткие: раньше в Discord они были размытыми до клика, теперь сразу в полном разрешении. Карточка игрока mania рисуется дольше; если время вышло, «Ещё раз» покажет её сразу.",
+                pl: "🔍 Karty /skill są teraz ostre: na Discordzie były rozmyte do kliknięcia, teraz od razu w pełnej rozdzielczości. Karta gracza mania rysuje się dłużej; jeśli czas minie, Spróbuj ponownie pokaże ją od razu.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-22',
+        kind: 'bot',
+        items: [
+            {
                 zh: "🎯 新指令 /skill：在 Discord 上看玩家的技能雷達卡片（段位稱號、強項弱項、各技能分數）。加上 compare: 可以把兩位玩家疊在同一張雷達比較；卡片下的「練弱項」按鈕會回 5 張練最弱技能的圖，還能一鍵到網站看詳細分析。第一次查的玩家要分析比較久，若超時按「再試一次」就會很快。",
                 'zh-Hans': "🎯 新指令 /skill：在 Discord 上看玩家的技能雷达卡片（段位称号、强项弱项、各技能分数）。加上 compare: 可以把两位玩家叠在同一张雷达比较；卡片下的「练弱项」按钮会回 5 张练最弱技能的图，还能一键到网站看详细分析。第一次查的玩家要分析比较久，若超时按「再试一次」就会很快。",
                 en: "🎯 New command /skill: a player's skill radar as a card in Discord (a title from their tier, strengths and weaknesses, each skill's score). Add compare: to put two players on the same radar; the Practise a weakness button under the card answers five maps for the weakest skill, and another button opens the full analysis on the site. A player nobody has looked at takes a while the first time: if it runs out of time, press Try again and it will be quick.",
