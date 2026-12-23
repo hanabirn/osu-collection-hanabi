@@ -28,6 +28,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "loading.html",
       "icon.png",
       "package.json",
       "node_modules/**/*",

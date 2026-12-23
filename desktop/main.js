@@ -22,7 +22,7 @@
    - osu-local://lazer/<sha-256> serves one of lazer's files (maps, music, skins, replays); also replays/lazer/<sha-256>
    - a downloaded .osz meant for lazer waits in <app data>/lazer-inbox and is opened with lazer while lazer runs
      (lazer imports it itself); it is removed once lazer has the set. */
-const { app, BrowserWindow, ipcMain, protocol, net, shell, dialog, session } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, protocol, net, shell, dialog, session } = require('electron');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -651,8 +651,38 @@ function createWindow() {
     });
     // the page reloaded or left mid-batch: that batch is over
     win.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument && holding) holdImports(false); });
-    win.loadURL(SITE + '/');
-    return win;
+    showLoader(win);
+    return win; // the site is loaded once the osu! folders are found (app.whenReady)
+}
+
+/* The loading screen (loading.html, in the app: no network) over the window until the website has loaded
+   (owner 2026-12-23: on a first start or a slow connection the window stayed dark for ~8 s and a visitor closed
+   it). After 5 s it says the first start takes longer; a failed load says so and tries again every 4 s. */
+function showLoader(win) {
+    const view = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    view.setBackgroundColor('#1a1418');
+    win.contentView.addChildView(view);
+    const fit = () => { const [w, h] = win.getContentSize(); view.setBounds({ x: 0, y: 0, width: w, height: h }); };
+    fit();
+    win.on('resize', fit);
+    view.webContents.loadFile(path.join(__dirname, 'loading.html'));
+    let gone = false, retry = null, failed = false; // failed: this load failed (its error page also "finishes")
+    const remove = () => {
+        if (gone || win.isDestroyed()) return;
+        gone = true; clearTimeout(retry);
+        win.removeListener('resize', fit);
+        win.contentView.removeChildView(view);
+        view.webContents.close();
+    };
+    const wc = win.webContents;
+    wc.on('did-finish-load', () => { if (!gone && !failed && /^https?:/.test(wc.getURL())) setTimeout(() => { if (!failed) remove(); }, 150); });
+    wc.on('did-fail-load', (e, code, desc, url, isMainFrame) => {
+        if (gone || !isMainFrame || code === -3) return; // -3: aborted (a newer load started)
+        failed = true;
+        if (!view.webContents.isDestroyed()) view.webContents.executeJavaScript("window.setState && setState('retry')").catch(() => {});
+        clearTimeout(retry);
+        retry = setTimeout(() => { if (!win.isDestroyed()) { failed = false; win.loadURL(SITE + '/').catch(() => {}); } }, 4000);
+    });
 }
 
 /* Updates (installed copies only): electron-updater looks at this repo's published GitHub Releases (package.json
@@ -682,11 +712,12 @@ else {
     });
     app.whenReady().then(async () => {
         await loadSettings();
+        const win = createWindow(); // at once, with the loading screen: the folders and the site come after
         osu = await findOsu();
         lazer = await findLazer();
         serveLocal();
         handleDownloads();
-        const win = createWindow();
+        win.loadURL(SITE + '/').catch(() => {}); // a failed load is retried by the loading screen
         watchReplays(win);
         watchLazer(win);
         if ((await inboxFiles()).length) sendToLazer(); // maps still waiting for lazer from last time

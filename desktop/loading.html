@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Shown over the window while the website loads (main.js showLoader): the app opens at once instead of a dark
+     window for several seconds on a first start or a slow connection (owner 2026-12-23: a visitor closed the app
+     during that wait). No network, no scripts from outside. main.js calls setState('slow' | 'retry'). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Hanabi</title>
+<style>
+    html, body { margin: 0; height: 100%; background: #1a1418; color: #f3e8ee; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+    .logo { width: 96px; height: 96px; border-radius: 50%; animation: beat 1.2s ease-in-out infinite; }
+    @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.06); } 30% { transform: scale(1); } }
+    h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.5px; }
+    .bar { width: 220px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .bar i { display: block; width: 40%; height: 100%; border-radius: 2px; background: #f472b6; animation: slide 1.1s ease-in-out infinite; }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    p { margin: 0; font-size: 14px; color: rgba(243, 232, 238, 0.7); text-align: center; max-width: 520px; line-height: 1.5; min-height: 42px; }
+</style>
+</head>
+<body>
+    <img class="logo" src="icon.png" alt="">
+    <h1>Hanabi</h1>
+    <div class="bar"><i></i></div>
+    <p id="msg"></p>
+<script>
+    // the visitor's system language (the website itself picks its language after it loads)
+    const T = {
+        zh: ['載入中…', '第一次打開需要多一點時間，請稍等一下…', '連不上網站，正在重新連線…'],
+        'zh-Hans': ['加载中…', '第一次打开需要多一点时间，请稍等一下…', '连不上网站，正在重新连接…'],
+        en: ['Loading…', 'The first start takes a little longer, please wait…', 'Can’t reach the website, trying again…'],
+        ja: ['読み込み中…', '初回の起動は少し時間がかかります。そのままお待ちください…', 'サイトにつながりません。再接続しています…'],
+        ko: ['불러오는 중…', '처음 실행할 때는 시간이 조금 더 걸려요. 잠시만 기다려 주세요…', '사이트에 연결할 수 없어 다시 연결하는 중…'],
+        de: ['Wird geladen…', 'Der erste Start dauert etwas länger, bitte warten…', 'Website nicht erreichbar, neuer Versuch…'],
+        es: ['Cargando…', 'La primera vez tarda un poco más, espera un momento…', 'No se puede conectar con la web, reintentando…'],
+        fr: ['Chargement…', 'Le premier lancement prend un peu plus de temps, patiente…', 'Site injoignable, nouvelle tentative…'],
+        ru: ['Загрузка…', 'Первый запуск занимает чуть больше времени, подождите…', 'Не удаётся открыть сайт, пробуем снова…'],
+        pl: ['Ładowanie…', 'Pierwsze uruchomienie trwa trochę dłużej, poczekaj…', 'Nie można połączyć się ze stroną, ponawianie…'],
+    };
+    const nav = (navigator.language || 'en').toLowerCase();
+    const lang = /^zh-(cn|sg|hans)/.test(nav) ? 'zh-Hans' : nav.startsWith('zh') ? 'zh' : T[nav.slice(0, 2)] ? nav.slice(0, 2) : 'en';
+    const msg = document.getElementById('msg');
+    window.setState = (s) => { msg.textContent = T[lang][s === 'retry' ? 2 : s === 'slow' ? 1 : 0]; };
+    setState('load');
+    setTimeout(() => { if (msg.textContent === T[lang][0]) setState('slow'); }, 5000);
+</script>
+</body>
+</html>
