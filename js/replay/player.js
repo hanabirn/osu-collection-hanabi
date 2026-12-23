@@ -2328,8 +2328,14 @@
             }
             // the score, top right, and the accuracy under it with the time pie at its left
             // (on the page, clear of the player's ✕ in the corner)
-            const right = w - h * 0.012 - (v.hudInset || 0);
-            const scoreH = h * 0.062, accH = h * 0.036;
+            /* sizes as stable (osu!lazer's LegacyScoreCounter / LegacyAccuracyCounter / LegacySongProgress, which
+               rewrite it; u = height/768): the skin's score digits at their own size × 0.96, the accuracy × 0.6 × 0.96
+               under it, the time pie 33 across, 18 to the accuracy's left (owner 2026-12-23: same size as in game).
+               A skin without score digits keeps the text sizes used before. */
+            const u768 = h / 768, g0 = view.rankSkin && view.rankSkin['score-0'];
+            const digitH = g0 ? g0.bmp.height * g0.s : 0;
+            const right = w - (g0 ? 10 * u768 : h * 0.012) - (v.hudInset || 0);
+            const scoreH = g0 ? digitH * 0.96 * u768 : h * 0.062, accH = g0 ? digitH * 0.576 * u768 : h * 0.036;
             /* the score chases each new value as stable's does (measured frame by frame from the owner's stable
                recording 2026-12-14): every 1/60 s it covers about a quarter of what is left (also in the cuttingedge recording: settles in ~0.4 s), so it settles within
                ~0.2 s; it jumps straight back on a seek */
@@ -2340,14 +2346,15 @@
             if (sc - ra.shown < 0.5) ra.shown = sc;
             ra.at = nowR;
             const shownScore = Math.round(ra.shown);
-            drawScoreText(c, String(shownScore).padStart(8, '0'), right, h * 0.006, scoreH);
-            const accY = h * 0.006 + scoreH + h * 0.008;
+            drawScoreText(c, String(shownScore).padStart(8, '0'), right, g0 ? 0 : h * 0.006, scoreH);
+            const accY = g0 ? scoreH + 9 * u768 : h * 0.006 + scoreH + h * 0.008;
+            const accRight = g0 ? right - 7 * u768 : right;
             const accText = `${(st.acc * 100).toFixed(2)}%`;
-            const accW = drawScoreText(c, accText, right, accY, accH);
+            const accW = drawScoreText(c, accText, accRight, accY, accH);
             {
                 const f = Math.max(0, Math.min(1, (t - pieFrom) / (pieTo - pieFrom)));
-                const r = accH * 0.42;
-                const cx = right - accW - r - h * 0.016, cy = accY + accH / 2;
+                const r = g0 ? 16.5 * u768 : accH * 0.42;
+                const cx = accRight - accW - r - (g0 ? 18 * u768 : h * 0.016), cy = accY + accH / 2;
                 c.fillStyle = 'rgba(0,0,0,0.35)';
                 c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
                 if (f > 0) {
