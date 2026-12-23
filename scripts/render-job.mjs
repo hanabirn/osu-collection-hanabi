@@ -265,7 +265,12 @@ try {
         const name = decodeURIComponent(r.headers.get('X-Skin-Name') || '') || 'skin';
         return (await window.replayApplySkinFile(new File([await r.blob()], name + '.osk'), false)) || '';
     })()`).catch((e) => { log('skin not used:', e.message); return ''; });
-    if (skinName) { log('skin:', skinName); meta = await evaluate('window.replayCurrentMeta()'); }
+    if (skinName) {
+        log('skin:', skinName); meta = await evaluate('window.replayCurrentMeta()');
+        // files the skin has that this browser could not decode (drawn with the default instead)
+        const bad = await evaluate('(window.replaySkinUndecodable || []).join(", ")').catch(() => '');
+        if (bad) log('skin files not decoded (default used):', bad);
+    }
 
     if (PARTNO === 0) await progress('render', 0, null, skinName); // the status message shows the skin used
     const pieceOpts = PARTS > 1 ? `, parts: ${PARTS}, part: ${PARTNO}` : '';

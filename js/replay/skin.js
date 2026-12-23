@@ -114,6 +114,10 @@
         const base = iniEntry ? iniEntry.name.replace(/skin\.ini$/i, '') : '';
         const index = new Map(zip.entries.map((e) => [e.name.toLowerCase().replace(/\\/g, '/'), e]));
         const cache = new Map();
+        // files the skin has but the browser could not decode (even after retries): treated as missing, so
+        // osu!'s default is drawn instead of nothing (2026-12-23: a catch video lost every fruit this way on
+        // the recorder, the files decoded fine elsewhere). Only a real 1×1 file hides a part.
+        const undecodable = new Set();
         // "mania/note1" -> ImageBitmap at 1x scale (s = 0.5 for @2x).
         // An element osu! can animate is drawn from its frames (name-0, name-1, ...)
         // whenever the skin has them, even if a still name.png is there too (osu!
@@ -126,19 +130,28 @@
             const p = (async () => {
                 // the frame order first: an animation frame at any resolution beats the
                 // still image (as stable: mania-hit300g-0.png wins over mania-hit300g@2x.png)
+                let found = false;
                 for (const frame of frameOrder) {
                     for (const [suffix, s] of [['@2x', 0.5], ['', 1]]) {
                         for (const ext of ['.png', '.jpg']) {
                             const e = index.get(`${base}${key}${frame}${suffix}${ext}`.toLowerCase()) || index.get(`${key}${frame}${suffix}${ext}`);
                             if (!e) continue;
-                            try {
-                                const bmp = await createImageBitmap(new Blob([await zip.read(e)]));
-                                if (bmp.width <= 1 && bmp.height <= 1) return null; // a blank placeholder hides the element
-                                return { bmp, s };
-                            } catch { /* unreadable image: try the next */ }
+                            found = true;
+                            // a decode can fail for a moment (a busy or low-memory machine): try again before giving up
+                            for (let attempt = 0; attempt < 3; attempt++) {
+                                try {
+                                    const bmp = await createImageBitmap(new Blob([await zip.read(e)]));
+                                    if (bmp.width <= 1 && bmp.height <= 1) return null; // a blank placeholder hides the element
+                                    return { bmp, s };
+                                } catch (err) {
+                                    if (attempt === 2) console.warn('[skin] cannot decode', e.name, err && err.message);
+                                    else await new Promise((ok) => setTimeout(ok, 50 * (attempt + 1)));
+                                }
+                            }
                         }
                     }
                 }
+                if (found) { undecodable.add(key); (window.replaySkinUndecodable = window.replaySkinUndecodable || []).push(key); }
                 return null;
             })();
             cache.set(key, p);
@@ -176,6 +189,7 @@
         // it means "draw nothing", not "use the default")
         function exists(path) {
             const key = path.toLowerCase();
+            if (undecodable.has(key.replace(/\\/g, '/'))) return false; // unreadable: as if it weren't there
             for (const suffix of ['@2x', '']) for (const frame of ['', '-0']) for (const ext of ['.png', '.jpg']) {
                 if (index.has(`${base}${key}${frame}${suffix}${ext}`.toLowerCase()) || index.has(`${key}${frame}${suffix}${ext}`)) return true;
             }
