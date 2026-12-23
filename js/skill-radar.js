@@ -382,12 +382,16 @@ function srAxisDetail(rows, val, agg, norm) {
     }
     return { avg, n: have.length, ceil, top, hist, val, agg, norm };
 }
-/* The star range most top plays sit in (25th-75th percentile, ±0.2), for 練弱項's candidate maps. */
+/* 練弱項's star range: a little below the top plays (stars with their mods), so the map trains the one skill
+   instead of being hard all round (owner 2026-12-23: the old range, 25th-75th percentile ±0.2, gave maps
+   players could hardly pass). From 0.8★ under the easier quarter of the top plays to 0.3★ under their
+   median, at least 0.5★ wide. */
 function srStarBand(rows) {
     const st = rows.map((r) => r.f.stars).filter((x) => x > 0).sort((a, b) => a - b);
     if (!st.length) return null;
     const q = (p) => st[Math.min(st.length - 1, Math.floor(p * (st.length - 1)))];
-    return { lo: Math.max(0, q(0.25) - 0.2), hi: q(0.75) + 0.2 };
+    const hi = Math.max(1, q(0.5) - 0.3);
+    return { lo: Math.max(0.5, Math.min(q(0.25) - 0.8, hi - 0.5)), hi };
 }
 
 /* What the top plays are set with: the share of plays with each mod (NC counts as DT), and without any. */
@@ -801,10 +805,10 @@ function openSkillRadarDetail() {
     if (!wasOpen) { const c = m.querySelector('.pp-calc-close'); if (c) c.focus(); }
 }
 
-/* 練弱項: maps at the player's level (their top plays' star band, from the site's catalogue, not in their
-   top plays) where one skill weighs most. Up to 24 sets: each set's difficulty in this mode nearest the
-   middle of the band, read like a top play without mods; the five with the most of the skill (mania: the
-   skillset's share of the map's overall rating, at Etterna's default 93%). */
+/* 練弱項: maps a little below the player's level (srStarBand, from the site's catalogue, not in their top
+   plays) that are mostly one skill. Up to 24 sets: each set's difficulty in this mode nearest the middle of
+   the band, read like a top play without mods; the five where the skill has the biggest share (mania: the
+   skillset's share of the map's overall rating, at Etterna's default 93%; other modes: see srFindPractice). */
 async function srPracticeFor(axis, go) {
     const p = skillRadarLast;
     if (!p || !srPractice) return;
@@ -870,19 +874,29 @@ async function srFindPractice(p, axis) {
         const ax = SR_AXES[mode].find((a) => a.k === axis);
         if (!ax) return [];
         await Promise.all([srFetchAttrs(fake, mode), mode === 2 ? srFetchCatchMoves(fake) : 0]);
+        /* By the skill's share of the map, as mania (owner 2026-12-23): its radar value over the mean of the
+           map's skill axes, so the pick is a map that is mostly this skill, not the hardest map in the range.
+           Accuracy and length are not part of a map's skill mix (the play's own accuracy, the map's length):
+           for them the value itself (OD, length) decides, as before. */
+        const own = (k) => k === 'acc' || k === 'length';
+        const skills = SR_AXES[mode].filter((a) => !own(a.k));
         score = (x) => {
             const m = skillMapCache.get(String(x.beatmap_id));
             const a = skillAttrCache.get(`${x.beatmap_id}::${mode}`) || null;
             const mv = mode === 2 ? skillMoveCache.get(`${x.beatmap_id}:0`) || null : null;
             if (!a && mode !== 3) return NaN;
-            return clamp01(ax.norm(ax.val(srFeatures(x, m, a, mv, mode))));
+            const f = srFeatures(x, m, a, mv, mode);
+            const v = clamp01(ax.norm(ax.val(f)));
+            if (own(axis)) return v;
+            const mean = skills.reduce((t, b) => t + clamp01(b.norm(b.val(f))), 0) / skills.length;
+            return mean > 0 && v > 0 ? v / mean : NaN;
         };
     }
     const scored = fake.map((x) => ({ x, v: score(x) })).filter((o) => Number.isFinite(o.v)).sort((a, b) => b.v - a.v).slice(0, 5);
     const max = scored.length ? scored[0].v : 1;
     return scored.map(({ x, v }) => {
         const m = skillMapCache.get(String(x.beatmap_id));
-        return { id: String(x.beatmap_id), setId: String(m.beatmapset_id), title: m.title, version: m.version, stars: Number(m.difficultyrating), mods: [], s: p.mina ? v / max : v };
+        return { id: String(x.beatmap_id), setId: String(m.beatmapset_id), title: m.title, version: m.version, stars: Number(m.difficultyrating), mods: [], s: p.mina || !(axis === 'acc' || axis === 'length') ? v / max : v };
     });
 }
 function closeSkillRadarDetail() {
