@@ -394,6 +394,34 @@ function srStarBand(rows) {
     return { lo: Math.max(0.5, Math.min(q(0.25) - 0.8, hi - 0.5)), hi };
 }
 
+/* The mods 練弱項 suggests maps with (owner 2026-12-23): the combination most top plays use, when over half
+   of them use it (NC counts as DT; NF, SD, PF and the like change nothing). A DT player gets maps to play
+   with DT at their DT level, not nomod maps that hard. Mania: only the rate mods. */
+function srPracticeMods(rows, mode) {
+    const keep = mode === 3 ? ['DT', 'HT'] : ['EZ', 'HD', 'HR', 'DT', 'HT', 'FL'];
+    const count = new Map();
+    for (const r of rows) {
+        const k = [...new Set(r.mods.map((x) => (x === 'NC' ? 'DT' : x)).filter((x) => keep.includes(x)))].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)).join(',');
+        count.set(k, (count.get(k) || 0) + 1);
+    }
+    const [best, n] = [...count].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+    return best && n > rows.length / 2 ? best.split(',') : [];
+}
+const SR_MOD_BIT = { EZ: 2, HD: 8, HR: 16, DT: 64, HT: 256, FL: 1024 };
+/* How much a mod can change the stars (low, high), to find nomod candidates whose stars with the mods may
+   fall in the band; the exact stars with the mods (skill-attrs) then decide. */
+function srModStarSpan(mods, mode) {
+    let lo = 1, hi = 1;
+    const m = (a, b) => { lo *= a; hi *= b; };
+    if (mods.includes('DT')) m(1.2, 1.6);
+    if (mods.includes('HT')) m(0.6, 0.85);
+    if (mods.includes('HR') && mode !== 3) m(1, mode === 1 ? 1.15 : 1.2);
+    if (mods.includes('EZ') && mode !== 3) m(0.6, 0.95);
+    if (mods.includes('FL') && mode === 0) m(1, 1.35);
+    if (mods.includes('HD') && mode === 0) m(1, 1.05);
+    return [lo, hi];
+}
+
 /* What the top plays are set with: the share of plays with each mod (NC counts as DT), and without any. */
 function srModShare(rows) {
     const share = {};
@@ -490,7 +518,7 @@ async function computeSkillProfile(userId, mode, stale) {
                 axes.splice(Math.min(axes.length, 4), 0, ['ln', clamp01(dl.avg / SR_LN_FULL), `${dl.avg.toFixed(2)}★ · LN ${Math.round(lnShare * 100)}%`, dl.top[0] || null, dl]);
             }
             mina = { keys, plays: used.length, overall };
-            const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), userId, raw: plays };
+            const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), pmods: srPracticeMods(rows, mode), userId, raw: plays };
             if (keep) skillRadarCache.set(key, profile);
             return profile;
         }
@@ -500,7 +528,7 @@ async function computeSkillProfile(userId, mode, stale) {
         const d = srAxisDetail(rows, val, srWeighted(val), ax.norm);
         return [ax.k, d.n ? clamp01(ax.norm(d.avg)) : 0, () => ax.text(V), d.top[0] || null, d];
     });
-    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), band: srStarBand(rows), userId, raw: plays };
+    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), band: srStarBand(rows), pmods: srPracticeMods(rows, mode), userId, raw: plays };
     if (keep) skillRadarCache.set(key, profile);
     return profile;
 }
@@ -783,7 +811,7 @@ function openSkillRadarDetail() {
             ${p.axes.map(([k]) => `<button type="button" class="sr-chip${pr.axis === k ? ' on' : ''}" onclick="srPracticeFor('${escHtml(k)}')">${escHtml(t(`sr_${k}`))}</button>`).join('')}
             <button type="button" class="btn btn-ghost sr-practice-go" onclick="srPracticeFor(srPractice.axis, true)" ${pr.busy || !p.band ? 'disabled' : ''}>${escHtml(pr.busy ? t('sr_practice_busy') : t('sr_practice_go'))}</button></div>
         ${pr.items ? (pr.items.length ? `<div class="sr-practice-list">${pr.items.map((x) => srMapCard(x, `${escHtml(t(`sr_${pr.axis}`))} ${Math.round(x.s * 100)}`)).join('')}</div>` : `<p class="sr-note">${escHtml(t('sr_practice_none'))}</p>`)
-            : `<p class="sr-note">${escHtml(pr.error ? t('mp_fail') : t('sr_practice_hint', { lo: p.band ? p.band.lo.toFixed(1) : '?', hi: p.band ? p.band.hi.toFixed(1) : '?' }))}</p>`}
+            : `<p class="sr-note">${escHtml(pr.error ? t('mp_fail') : srPracticeHint(p))}</p>`}
     </div>`;
     m.innerHTML = `<div class="pp-calc-modal sr-modal" role="dialog" aria-modal="true" aria-labelledby="sr-modal-title">
         <button class="pp-calc-close" aria-label="${escHtml(t('close_label'))}" onclick="closeSkillRadarDetail()">${icon('x')}</button>
@@ -829,51 +857,74 @@ async function srPracticeFor(axis, go) {
     mine.busy = false;
     if (srPractice === mine) openSkillRadarDetail();
 }
+// the hint under 練弱項: the star range, with the mods the maps are meant for after it (★ +DT)
+function srPracticeHint(p) {
+    const hi = p.band ? p.band.hi.toFixed(1) : '?';
+    const txt = t('sr_practice_hint', { lo: p.band ? p.band.lo.toFixed(1) : '?', hi });
+    return p.pmods && p.pmods.length ? txt.replace(`${hi}★`, `${hi}★ +${p.pmods.join('')}`) : txt;
+}
 async function srFindPractice(p, axis) {
     const mode = p.mode, band = p.band;
     if (!band || typeof catalogFetchLocal !== 'function') return [];
+    const mods = p.pmods || [];
+    const bits = mods.reduce((t, x) => t | SR_MOD_BIT[x], 0);
+    const [fLo, fHi] = srModStarSpan(mods, mode);
+    const nLo = band.lo / fHi, nHi = band.hi / fLo; // nomod stars that may land in the band with the mods
     const skip = new Set(p.axes.flatMap((ax) => (ax[4] ? ax[4].top.map((x) => Number(x.setId)) : [])));
     if (typeof getOsuCollection === 'function' && typeof OSU_MODES !== 'undefined') for (const md of OSU_MODES) for (const x of getOsuCollection()[md] || []) skip.add(Number(x.beatmapset_id));
     const sets = [];
     for (let page = 0; page < 2 && sets.length < 60; page++) {
-        const data = await catalogFetchLocal(new URLSearchParams({ sort: 'ranked_desc', page: String(page), pageSize: '50', mode: String(mode), starMin: band.lo.toFixed(2), starMax: band.hi.toFixed(2) }));
+        const data = await catalogFetchLocal(new URLSearchParams({ sort: 'ranked_desc', page: String(page), pageSize: '50', mode: String(mode), starMin: nLo.toFixed(2), starMax: nHi.toFixed(2) }));
         for (const it of data.items || []) if (!skip.has(it.id)) sets.push(it.id);
         if ((data.items || []).length < 50) break;
     }
     for (let i = sets.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sets[i], sets[j]] = [sets[j], sets[i]]; }
-    const mid = (band.lo + band.hi) / 2;
-    const picks = [];
+    const mid = (band.lo + band.hi) / 2, nMid = (nLo + nHi) / 2;
+    const cands = []; // up to two difficulties a set, nearest the middle; one is kept after the exact stars
     let i = 0;
     const worker = async () => {
         while (i < Math.min(24, sets.length)) {
             const id = sets[i++];
             try {
                 const diffs = (await osuFetch(`s=${id}`)) || [];
-                const ok = diffs.filter((d) => Number(d.mode) === mode && Number(d.difficultyrating) >= band.lo && Number(d.difficultyrating) <= band.hi
+                const ok = diffs.filter((d) => Number(d.mode) === mode && Number(d.difficultyrating) >= nLo && Number(d.difficultyrating) <= nHi
                     && (!p.mina || Math.round(Number(d.diff_size)) === p.mina.keys));
-                if (!ok.length) continue;
-                ok.sort((a, b) => Math.abs(a.difficultyrating - mid) - Math.abs(b.difficultyrating - mid));
-                picks.push(ok[0]);
+                ok.sort((a, b) => Math.abs(a.difficultyrating - nMid) - Math.abs(b.difficultyrating - nMid));
+                cands.push(...ok.slice(0, mods.length ? 2 : 1));
             } catch { /* skip this set */ }
         }
     };
     await Promise.all(Array.from({ length: SR_WORKERS }, worker));
-    for (const m of picks) skillMapCache.set(String(m.beatmap_id), m);
-    const fake = picks.map((m) => ({ beatmap_id: m.beatmap_id, enabled_mods: 0, maxcombo: m.max_combo, count300: 1, count100: 0, count50: 0, countmiss: 0, countgeki: 0, countkatu: 0 }));
+    for (const m of cands) skillMapCache.set(String(m.beatmap_id), m);
+    let fake = cands.map((m) => ({ beatmap_id: m.beatmap_id, enabled_mods: bits, maxcombo: m.max_combo, count300: 1, count100: 0, count50: 0, countmiss: 0, countgeki: 0, countkatu: 0 }));
+    const modKey = srModKey(mods);
+    const attr = (x) => skillAttrCache.get(`${x.beatmap_id}:${modKey}:${mode}`) || null;
+    await Promise.all([srFetchAttrs(fake, mode), mode === 2 ? srFetchCatchMoves(fake) : 0]);
+    const starsOf = (x) => { const a = attr(x); return a && Number(a.stars) > 0 ? Number(a.stars) : mods.length ? NaN : Number(skillMapCache.get(String(x.beatmap_id)).difficultyrating); };
+    // with the mods' exact stars: in the band, one difficulty a set (nearest the middle)
+    const bySet = new Map();
+    for (const x of fake) {
+        const st = starsOf(x);
+        if (!(st >= band.lo && st <= band.hi)) continue;
+        const set = skillMapCache.get(String(x.beatmap_id)).beatmapset_id;
+        const had = bySet.get(set);
+        if (!had || Math.abs(st - mid) < Math.abs(starsOf(had) - mid)) bySet.set(set, x);
+    }
+    fake = [...bySet.values()];
     let score;
     if (p.mina) {
         const j = SR_MINA_SETS.findIndex((k) => srMinaName(k, p.mina.keys) === axis);
         if (j < 0 && axis !== 'ln') return [];
-        await srFetchManiaKeys(fake.map((x) => `${x.beatmap_id}:1:0.9300`));
+        const rate = srRate(mods);
+        await srFetchManiaKeys(fake.map((x) => `${x.beatmap_id}:${rate}:0.9300`));
         score = (x) => {
-            const r = skillManiaCache.get(`${x.beatmap_id}:1:0.9300`);
+            const r = skillManiaCache.get(`${x.beatmap_id}:${rate}:0.9300`);
             if (axis === 'ln') return r ? r.ln || 0 : NaN;
             return r && r.ssr[0] > 0 ? r.ssr[j + 1] / r.ssr[0] : NaN;
         };
     } else {
         const ax = SR_AXES[mode].find((a) => a.k === axis);
         if (!ax) return [];
-        await Promise.all([srFetchAttrs(fake, mode), mode === 2 ? srFetchCatchMoves(fake) : 0]);
         /* By the skill's share of the map, as mania (owner 2026-12-23): its radar value over the mean of the
            map's skill axes, so the pick is a map that is mostly this skill, not the hardest map in the range.
            Accuracy and length are not part of a map's skill mix (the play's own accuracy, the map's length):
@@ -882,8 +933,8 @@ async function srFindPractice(p, axis) {
         const skills = SR_AXES[mode].filter((a) => !own(a.k));
         score = (x) => {
             const m = skillMapCache.get(String(x.beatmap_id));
-            const a = skillAttrCache.get(`${x.beatmap_id}::${mode}`) || null;
-            const mv = mode === 2 ? skillMoveCache.get(`${x.beatmap_id}:0`) || null : null;
+            const a = attr(x);
+            const mv = mode === 2 ? skillMoveCache.get(`${x.beatmap_id}:${bits & SR_CATCH_BITS}`) || null : null;
             if (!a && mode !== 3) return NaN;
             const f = srFeatures(x, m, a, mv, mode);
             const v = clamp01(ax.norm(ax.val(f)));
@@ -896,7 +947,7 @@ async function srFindPractice(p, axis) {
     const max = scored.length ? scored[0].v : 1;
     return scored.map(({ x, v }) => {
         const m = skillMapCache.get(String(x.beatmap_id));
-        return { id: String(x.beatmap_id), setId: String(m.beatmapset_id), title: m.title, version: m.version, stars: Number(m.difficultyrating), mods: [], s: p.mina || !(axis === 'acc' || axis === 'length') ? v / max : v };
+        return { id: String(x.beatmap_id), setId: String(m.beatmapset_id), title: m.title, version: m.version, stars: starsOf(x), mods, s: p.mina || !(axis === 'acc' || axis === 'length') ? v / max : v };
     });
 }
 function closeSkillRadarDetail() {
@@ -1039,7 +1090,7 @@ function srCardPracticeHtml(p, u, axis, items) {
     return `<header class="sr-card-head">${srCardHead(p, u, srCardMode(p, t('sr_practice')))}</header>
         <p class="sr-card-honor"><span class="sr-card-tier">${escHtml(t('sr_practice'))}</span>${escHtml(t(`sr_${axis}`))} · ${Math.round((ax ? ax[1] : 0) * 100)}<small class="sr-pr-help">${escHtml(t(`sr_h_${axis}`))}</small></p>
         ${list ? `<ol class="sr-pr-list">${list}</ol>` : `<p class="sr-card-wait">${escHtml(t('sr_practice_none'))}</p>`}
-        <footer class="sr-card-foot">${escHtml(t('sr_practice_hint', { lo: p.band ? p.band.lo.toFixed(1) : '?', hi: p.band ? p.band.hi.toFixed(1) : '?' }))}<span>Hanabi · osu.hanabirn.xyz</span></footer>`;
+        <footer class="sr-card-foot">${escHtml(srPracticeHint(p))}<span>Hanabi · osu.hanabirn.xyz</span></footer>`;
 }
 
 /* ?skill=<name>&m=<0-3>: open the player in PP 查詢 at that mode with 詳細分析 open (the bot's link). */
