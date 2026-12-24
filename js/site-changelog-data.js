@@ -9,6 +9,53 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-24',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎯 /skill 的卡片在比較忙的時候也畫得出來了：原本的畫圖服務額度用完時，會自動改用另一台伺服器畫，大約 1 分鐘後直接顯示在同一則訊息。",
+                'zh-Hans': "🎯 /skill 的卡片在比较忙的时候也画得出来了：原本的画图服务额度用完时，会自动改用另一台服务器画，大约 1 分钟后直接显示在同一条消息里。",
+                en: "🎯 /skill cards now get drawn even on busy days: when the usual drawing service runs out for the day, another server draws the card, and it shows in the same message after about a minute.",
+                ja: "🎯 /skill のカードが混雑時でも作れるように：いつもの描画サービスの上限に達したら別のサーバーで描き、約 1 分後に同じメッセージに表示されます。",
+                ko: "🎯 /skill 카드를 바쁠 때도 그릴 수 있어요. 평소 그리기 서비스의 하루 한도가 다 되면 다른 서버가 그리고, 약 1분 뒤 같은 메시지에 표시돼요.",
+                de: "🎯 /skill-Karten klappen jetzt auch an vollen Tagen: Ist der übliche Zeichendienst für heute aufgebraucht, zeichnet ein anderer Server die Karte; sie erscheint nach etwa einer Minute in derselben Nachricht.",
+                es: "🎯 Las tarjetas de /skill ya salen también en días con mucho uso: si el servicio de dibujo habitual se agota, otro servidor dibuja la tarjeta y aparece en el mismo mensaje en un minuto aprox.",
+                fr: "🎯 Les cartes /skill sont dessinées même les jours chargés : quand le service habituel est épuisé pour la journée, un autre serveur dessine la carte, qui apparaît dans le même message après une minute environ.",
+                ru: "🎯 Карточки /skill теперь рисуются и в загруженные дни: если обычный сервис исчерпал лимит, карточку рисует другой сервер, и примерно через минуту она появляется в том же сообщении.",
+                pl: "🎯 Karty /skill rysują się teraz także w pracowite dni: gdy zwykła usługa wyczerpie dzienny limit, kartę rysuje inny serwer i po ok. minucie pojawia się w tej samej wiadomości.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-24',
+        items: [
+            {
+                zh: "🎬 重播：右上角的分數、準確率和時間圓餅改成跟遊戲裡一樣大（照你造型的數字圖大小）；造型裡讀不出來的圖會改用預設圖，不會再整個消失（例如 Catch 的水果）。",
+                'zh-Hans': "🎬 回放：右上角的分数、准确率和时间饼图改成跟游戏里一样大（按你皮肤的数字图大小）；皮肤里读不出来的图会改用默认图，不会再整个消失（例如 Catch 的水果）。",
+                en: "🎬 Replays: the score, accuracy and time pie at the top right are now the size they are in game (from your skin's digits); a skin picture that can't be read falls back to the default instead of vanishing (e.g. catch fruits).",
+                ja: "🎬 リプレイ：右上のスコア・精度・時間の円グラフをゲーム内と同じ大きさに（スキンの数字画像の大きさで）。読み込めないスキン画像はデフォルトで表示し、消えなくなりました（例：Catch のフルーツ）。",
+                ko: "🎬 리플레이: 오른쪽 위 점수, 정확도, 시간 원그래프가 게임과 같은 크기가 됐어요(스킨 숫자 이미지 크기 기준). 읽을 수 없는 스킨 이미지는 사라지지 않고 기본 이미지로 보여요(예: Catch 과일).",
+                de: "🎬 Replays: Score, Genauigkeit und Zeit-Kreis oben rechts haben jetzt die Größe wie im Spiel (nach den Ziffern deines Skins); ein nicht lesbares Skin-Bild wird durch das Standardbild ersetzt statt zu verschwinden (z. B. Catch-Früchte).",
+                es: "🎬 Repeticiones: la puntuación, la precisión y el círculo de tiempo de arriba a la derecha tienen ahora el tamaño del juego (según los números de tu skin); una imagen de la skin que no se puede leer usa la predeterminada en vez de desaparecer (p. ej. las frutas de catch).",
+                fr: "🎬 Replays : le score, la précision et le camembert du temps en haut à droite ont la taille du jeu (d’après les chiffres de ton skin) ; une image du skin illisible est remplacée par celle par défaut au lieu de disparaître (ex. les fruits de catch).",
+                ru: "🎬 Повторы: счёт, точность и круг времени справа сверху теперь такого же размера, как в игре (по цифрам вашего скина); картинка скина, которую не удалось прочитать, заменяется стандартной, а не пропадает (например, фрукты в catch).",
+                pl: "🎬 Powtórki: wynik, celność i kółko czasu w prawym górnym rogu mają teraz rozmiar jak w grze (według cyfr twojego skina); obrazek skina, którego nie da się odczytać, zastępuje domyślny zamiast znikać (np. owoce w catch).",
+            },
+            {
+                zh: "🎯 技能雷達的練弱項：推薦的圖改成比你最佳成績低一點、適合練習的星數，並挑「這項技能佔比最重」的圖，不再只是最難的圖；主要加 DT 等 mod 打的玩家，會推薦加那些 mod 練的圖。",
+                'zh-Hans': "🎯 技能雷达的练弱项：推荐的图改成比你最佳成绩低一点、适合练习的星数，并挑「这项技能占比最重」的图，不再只是最难的图；主要加 DT 等 mod 打的玩家，会推荐加那些 mod 练的图。",
+                en: "🎯 Skill radar, Practise a weakness: maps are now a little below your best scores' stars, for practice, and are the ones that are mostly that skill rather than simply the hardest; if you mostly play with DT or other mods, the maps are meant to be played with them.",
+                ja: "🎯 スキルレーダーの弱点練習：おすすめ譜面をベストスコアより少し下の練習向けの難度にし、「そのスキルの比重が大きい」譜面を選ぶように。DT などの Mod を主に使う人には、その Mod で練習する譜面をおすすめします。",
+                ko: "🎯 기술 레이더 약점 연습: 추천 맵이 최고 기록보다 조금 낮은 연습용 난이도로 바뀌고, 가장 어려운 맵이 아니라 그 기술의 비중이 큰 맵을 골라요. 주로 DT 같은 모드로 하는 플레이어에게는 그 모드로 연습할 맵을 추천해요.",
+                de: "🎯 Skill-Radar, Schwäche üben: Die Maps liegen jetzt etwas unter den Sternen deiner besten Scores und fordern vor allem diese Fähigkeit, statt einfach die schwersten zu sein; spielst du meist mit DT o. Ä., sind sie für diese Mods gedacht.",
+                es: "🎯 Radar de habilidades, practicar un punto débil: los mapas están ahora algo por debajo de las estrellas de tus mejores puntuaciones y son sobre todo esa habilidad, no solo los más difíciles; si juegas sobre todo con DT u otros mods, son para jugarlos con ellos.",
+                fr: "🎯 Radar de compétences, travailler une faiblesse : les maps sont un peu sous les étoiles de tes meilleurs scores et surtout centrées sur cette compétence, plutôt que les plus dures ; si tu joues surtout avec DT ou d’autres mods, elles sont à jouer avec.",
+                ru: "🎯 Радар навыков, тренировка слабого места: карты теперь чуть ниже по звёздам, чем ваши лучшие результаты, и подобраны так, чтобы главным был этот навык, а не просто самые сложные; если вы в основном играете с DT и др., карты рассчитаны на эти моды.",
+                pl: "🎯 Radar umiejętności, ćwiczenie słabości: mapy są teraz trochę poniżej gwiazdek twoich najlepszych wyników i dominuje w nich ta umiejętność, a nie są po prostu najtrudniejsze; jeśli grasz głównie z DT lub innymi modami, są do grania z nimi.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-24',
         items: [
             {
                 zh: "🏆 活動：每一輪結束、換圖池之後，排行榜和活動分數大約 5 分鐘內就會更新（以前有時要等一個多小時）；計分中的時候，排行榜上方會顯示「計分中」。",
