@@ -40,6 +40,7 @@ const SITE_SECTIONS = [
     ] },
     { id: 'explore', label: 'nav_explore', tabs: [
         { tab: 'catalog', label: 'nav_catalog' },
+        { tab: 'map-types', label: 'nav_map_types' },
         { tab: 'public-collections', label: 'nav_public_collections' },
         { tab: 'mappools', label: 'nav_pools', choices: [['mappools', 'nav_pools_wc'], ['cmpool', 'nav_pools_community']] },
         { tab: 'skin-screenshots', label: 'nav_skins', choices: [['skin-screenshots', 'nav_skin_screenshots'], ['skins', 'nav_my_skins']] },
@@ -384,6 +385,7 @@ function switchTab(tab, el) {
     if (tab === 'feedback') { renderFeedbackRecent(); if (typeof ensureFeedbackPage === 'function') ensureFeedbackPage(); }
     if (tab === 'public-collections') ensurePublicCollectionsLoaded();
     if (tab === 'catalog') ensureCatalogLoaded();
+    if (tab === 'map-types' && typeof ensureMapTypesLoaded === 'function') ensureMapTypesLoaded();
     if (tab === 'mappools' && typeof ensureMappoolsLoaded === 'function') ensureMappoolsLoaded();
     if (tab === 'cmpool' && typeof ensureCmpoolLoaded === 'function') ensureCmpoolLoaded();
     if (tab === 'skin-screenshots') ensureSkinScreenshotsLoaded();
@@ -566,6 +568,7 @@ function refreshDynamicContent() {
     if (typeof renderNotificationBell === 'function') renderNotificationBell();
     if (typeof renderFarmMapsList === 'function') renderFarmMapsList();
     if (typeof refreshCatalogLocalized === 'function') refreshCatalogLocalized();
+    if (typeof refreshMapTypesLocalized === 'function') refreshMapTypesLocalized();
     if (typeof refreshMappoolsLocalized === 'function') refreshMappoolsLocalized();
     if (typeof refreshGamesLocalized === 'function') refreshGamesLocalized();
     if (typeof refreshTrendingLocalized === 'function') refreshTrendingLocalized();

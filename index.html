@@ -225,6 +225,7 @@
         <div class="nav-drawer-group">
             <p class="nav-drawer-group-label" data-i18n="nav_explore"></p>
             <button class="site-nav-btn" onclick="switchTab('catalog', this)" data-i18n="nav_catalog"></button>
+            <button class="site-nav-btn" onclick="switchTab('map-types', this)" data-i18n="nav_map_types"></button>
             <button class="site-nav-btn" onclick="switchTab('public-collections', this)" data-i18n="nav_public_collections"></button>
             <button class="site-nav-btn" onclick="switchTab('mappools', this)" data-i18n="nav_mappools"></button>
             <button class="site-nav-btn" onclick="switchTab('cmpool', this)" data-i18n="nav_cmpool"></button>
@@ -646,6 +647,14 @@
         <div id="catalog-completion" class="catalog-completion" hidden></div>
         <div id="catalog-list" class="osu-collection"></div>
         <div id="catalog-pagination" class="osu-pagination"></div>
+    </section>
+
+    <!-- 探索 › 圖的類型: maps by osu!'s user tags (js/map-types.js) -->
+    <section id="page-map-types" class="site-page" style="display:none;">
+        <p class="eyebrow">MAP TYPES</p>
+        <h2 class="osu-page-title" data-i18n="nav_map_types">圖的類型</h2>
+        <p class="tournaments-hint" data-i18n="mt_hint"></p>
+        <div id="mt-root" class="mt-root"></div>
     </section>
 
     <section id="page-mappools" class="site-page" style="display:none;">
@@ -1647,6 +1656,7 @@ if (typeof applyLangDom === 'function' && window.__LANG && typeof I18N !== 'unde
 <script defer src="js/replay/render-job.js"></script>
 <script defer src="js/replay/render-sync.js"></script>
 <script defer src="js/catalog.js"></script>
+<script defer src="js/map-types.js"></script>
 <script defer src="js/mappools.js"></script>
 <script defer src="js/community-mappools.js"></script>
 <script defer src="js/trending.js"></script>

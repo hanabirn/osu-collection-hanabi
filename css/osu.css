@@ -9547,3 +9547,29 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
     .mp-maprow .mp-win { max-width: 64px; padding: 1px 6px; }
     .mp-mods .sc-mod, .mp-mods svg { transform: scale(0.85); }
 }
+
+/* ===== 探索 › 圖的類型 (js/map-types.js) ===== */
+.mt-root { display: flex; flex-direction: column; gap: 10px; }
+.mt-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.mt-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: var(--r-pill); background: var(--surface-2); border: var(--line) solid var(--border); color: inherit; font: inherit; font-size: var(--fs-13); cursor: pointer; white-space: nowrap; }
+.mt-pill:hover { border-color: var(--border-strong); }
+.mt-pill.is-on { background: rgba(var(--pink-rgb), .18); border-color: var(--pink); color: #fff; }
+.mt-pill.is-empty { opacity: .45; }
+.mt-pill .mode-icon-inline { width: 16px; height: 16px; }
+.mt-pill--group { border-radius: var(--r-ctl); }
+.mt-modes .mt-pill { font-weight: 600; }
+.mt-n { color: var(--text-faint); font-size: var(--fs-11); }
+.mt-pill.is-on .mt-n { color: rgba(255,255,255,.7); }
+.mt-few { margin: 0; font-size: var(--fs-12); color: var(--warn); }
+.mt-head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 2px; }
+.mt-head-text { flex: 1; min-width: 240px; }
+.mt-title { font-size: var(--fs-20); font-weight: 700; }
+.mt-total { font-size: var(--fs-13); font-weight: 400; color: var(--text-faint); margin-left: 10px; }
+.mt-desc { color: var(--text-dim); font-size: var(--fs-13); margin-top: 2px; }
+.mt-tools { display: flex; gap: 6px; }
+.mt-tools select { min-width: 110px; padding: 7px 10px; border-radius: var(--r-ctl); border: var(--line) solid var(--border-input); background-color: var(--bg-input); color: var(--text); font-size: var(--fs-13); font-family: inherit; }
+.mt-tools select:focus { outline: none; border-color: var(--accent-light-purple); }
+/* 4 × 4 = MT_PAGE (16), as the catalog; 2 across on a narrow page, 1 on a phone */
+#page-map-types .mt-list.osu-collection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 1000px) { #page-map-types .mt-list.osu-collection { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) { #page-map-types .mt-list.osu-collection { grid-template-columns: 1fr; } .mt-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .mt-row::-webkit-scrollbar { display: none; } }

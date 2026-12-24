@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-24',
         items: [
             {
+                zh: "🧭 探索新增「圖的類型」：照類型找圖，例如跳圖、串圖、科技圖、精準，mania 有 Jumpstream、Chordjack、長條等。分類來自 osu!(lazer) 玩家投票的標籤，每種類型都有一句說明，還能篩星數、換排序。太鼓和接水果的標籤還很少，之後會加上本站自己推估的分類。",
+                'zh-Hans': "🧭 探索新增「图的类型」：照类型找图，例如跳图、串图、科技图、精准，mania 有 Jumpstream、Chordjack、长条等。分类来自 osu!(lazer) 玩家投票的标签，每种类型都有一句说明，还能筛星数、换排序。太鼓和接水果的标签还很少，之后会加上本站自己推估的分类。",
+                en: "🧭 New in Explore: Map types. Find maps by type, such as jumps, streams, tech and precision, or jumpstream, chordjack and long notes in mania. The types are the tags osu!(lazer) players vote for; each has a one-line meaning, and you can filter by stars and change the order. Taiko and catch have few tags so far; the site's own estimate for them comes later.",
+                ja: "🧭 「探す」に「譜面タイプ」を追加：ジャンプ、ストリーム、テック、精密、mania ならジャンプストリーム、コードジャック、ロングノーツなど、タイプ別に譜面を探せます。分類は osu!(lazer) のプレイヤー投票タグで、各タイプに一行の説明があり、星の絞り込みと並べ替えもできます。太鼓とキャッチはまだタグが少ないため、今後サイト独自の推定分類を追加します。",
+                ko: "🧭 탐색에 '맵 유형'이 생겼어요. 점프, 연타, 테크, 정밀, mania는 점프스트림, 코드잭, 롱노트 등 유형별로 맵을 찾을 수 있어요. 분류는 osu!(lazer) 플레이어가 투표한 태그이고, 유형마다 한 줄 설명이 있으며 별 필터와 정렬도 돼요. 태고와 캐치는 아직 태그가 적어서 나중에 사이트 자체 추정 분류를 추가할게요.",
+                de: "🧭 Neu unter Entdecken: Map-Typen. Finde Maps nach Typ, etwa Jumps, Streams, Tech und Präzision oder in Mania Jumpstream, Chordjack und Long Notes. Die Typen sind die Tags, für die osu!(lazer)-Spieler abstimmen; jeder hat eine kurze Erklärung, und du kannst nach Sternen filtern und die Reihenfolge ändern. Taiko und Catch haben noch wenige Tags; eine eigene Einschätzung der Seite folgt später.",
+                es: "🧭 Nuevo en Explorar: Tipos de mapa. Busca mapas por tipo, como jumps, streams, tech y precisión, o jumpstream, chordjack y notas largas en mania. Los tipos son las etiquetas que votan los jugadores de osu!(lazer); cada uno tiene una frase que lo explica, y puedes filtrar por estrellas y cambiar el orden. Taiko y catch aún tienen pocas etiquetas; más adelante llegará una estimación propia del sitio.",
+                fr: "🧭 Nouveau dans Explorer : Types de maps. Trouve des maps par type, comme jumps, streams, tech et précision, ou jumpstream, chordjack et notes longues en mania. Les types sont les tags votés par les joueurs d'osu!(lazer) ; chacun a une phrase d'explication, et tu peux filtrer par étoiles et changer l'ordre. Taiko et catch ont encore peu de tags ; une estimation propre au site viendra plus tard.",
+                ru: "🧭 Новое в разделе «Обзор»: типы карт. Ищите карты по типу: прыжки, стримы, тех, точность, а в mania — джампстрим, чордджек, длинные ноты. Типы — это теги, за которые голосуют игроки osu!(lazer); у каждого есть короткое пояснение, можно фильтровать по звёздам и менять порядок. В taiko и catch тегов пока мало; позже добавим собственную оценку сайта.",
+                pl: "🧭 Nowość w Odkrywaj: Typy map. Szukaj map według typu, np. skoki, streamy, tech i precyzja, a w mania jumpstream, chordjack i długie nuty. Typy to tagi, na które głosują gracze osu!(lazer); każdy ma krótkie wyjaśnienie, można filtrować po gwiazdkach i zmieniać kolejność. Taiko i catch mają na razie mało tagów; własna ocena strony pojawi się później.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-24',
+        items: [
+            {
                 zh: "🎬 重播和影片更常用到你自己的皮膚：皮膚裡的圖片偶爾讀不出來時，會換另一種方式再讀，真的讀不出來才用預設的圖（之前有一支接水果影片因此整支看不到水果）。",
                 'zh-Hans': "🎬 重播和视频更常用到你自己的皮肤：皮肤里的图片偶尔读不出来时，会换另一种方式再读，真的读不出来才用默认的图（之前有一个接水果视频因此整个看不到水果）。",
                 en: "🎬 Replays and videos keep your own skin more often: when the browser can't read one of the skin's images, it tries another way before using the default (one catch video earlier lost all its fruits this way).",
