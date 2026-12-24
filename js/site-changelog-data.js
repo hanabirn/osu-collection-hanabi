@@ -9,6 +9,23 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-24',
+        items: [
+            {
+                zh: "🎬 重播和影片更常用到你自己的皮膚：皮膚裡的圖片偶爾讀不出來時，會換另一種方式再讀，真的讀不出來才用預設的圖（之前有一支接水果影片因此整支看不到水果）。",
+                'zh-Hans': "🎬 重播和视频更常用到你自己的皮肤：皮肤里的图片偶尔读不出来时，会换另一种方式再读，真的读不出来才用默认的图（之前有一个接水果视频因此整个看不到水果）。",
+                en: "🎬 Replays and videos keep your own skin more often: when the browser can't read one of the skin's images, it tries another way before using the default (one catch video earlier lost all its fruits this way).",
+                ja: "🎬 リプレイと動画で自分のスキンがより確実に使われるように：スキン画像が読めないときは別の方法で読み直し、どうしても読めないときだけデフォルトを使います（以前、これでフルーツが全く出ない catch 動画がありました）。",
+                ko: "🎬 리플레이와 영상에서 내 스킨이 더 확실하게 쓰여요. 스킨 이미지를 읽지 못하면 다른 방법으로 다시 읽고, 끝내 못 읽을 때만 기본 이미지를 써요 (전에 이 문제로 과일이 전혀 안 보이는 catch 영상이 있었어요).",
+                de: "🎬 Replays und Videos nutzen öfter deinen eigenen Skin: Kann der Browser ein Bild des Skins nicht lesen, versucht er es auf anderem Weg, bevor er das Standardbild nimmt (ein Catch-Video hatte so vorher gar keine Früchte).",
+                es: "🎬 Las repeticiones y los vídeos usan tu propia skin con más frecuencia: si el navegador no puede leer una imagen de la skin, lo intenta de otra forma antes de usar la predeterminada (un vídeo de catch perdió así todas sus frutas).",
+                fr: "🎬 Les replays et les vidéos gardent plus souvent ton propre skin : si le navigateur n'arrive pas à lire une image du skin, il essaie autrement avant de prendre celle par défaut (une vidéo catch avait ainsi perdu tous ses fruits).",
+                ru: "🎬 Повторы и видео чаще используют ваш собственный скин: если браузер не может прочитать картинку скина, он пробует другой способ и только потом берёт стандартную (раньше так в одном видео catch пропали все фрукты).",
+                pl: "🎬 Powtórki i filmy częściej używają twojego własnego skina: gdy przeglądarka nie może odczytać obrazka ze skina, próbuje inaczej, zanim użyje domyślnego (wcześniej przez to jeden film z catch nie miał żadnych owoców).",
+            },
+        ],
+    },
+    {
+        date: '2026-12-24',
         kind: 'bot',
         items: [
             {
