@@ -8,6 +8,23 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-24',
+        items: [
+            {
+                zh: "🏆 活動：每一輪結束、換圖池之後，排行榜和活動分數大約 5 分鐘內就會更新（以前有時要等一個多小時）；計分中的時候，排行榜上方會顯示「計分中」。",
+                'zh-Hans': "🏆 活动：每一轮结束、换图池之后，排行榜和活动分数大约 5 分钟内就会更新（以前有时要等一个多小时）；计分中的时候，排行榜上方会显示「计分中」。",
+                en: "🏆 Event: when a round ends and the pool changes, the standings and event scores update within about 5 minutes (it sometimes took over an hour); while scoring, the standings say so.",
+                ja: "🏆 イベント：ラウンドが終わってマッププールが切り替わると、約 5 分以内に順位とイベントスコアが更新されます（以前は 1 時間以上かかることも）。集計中は順位表に「集計中」と表示されます。",
+                ko: "🏆 이벤트: 라운드가 끝나고 맵풀이 바뀌면 약 5분 안에 순위와 이벤트 점수가 갱신돼요(전에는 1시간 넘게 걸릴 때도 있었어요). 집계 중에는 순위표에 '집계 중'이라고 표시돼요.",
+                de: "🏆 Event: Endet eine Runde und wechselt der Pool, sind Rangliste und Event-Punkte in etwa 5 Minuten aktuell (früher dauerte es manchmal über eine Stunde); während der Wertung steht das über der Rangliste.",
+                es: "🏆 Evento: al terminar una ronda y cambiar el pool, la clasificación y los puntos del evento se actualizan en unos 5 minutos (a veces tardaba más de una hora); mientras se calcula, la clasificación lo indica.",
+                fr: "🏆 Événement : quand une manche se termine et que le pool change, le classement et les points se mettent à jour en 5 minutes environ (c’était parfois plus d’une heure) ; pendant le calcul, le classement l’indique.",
+                ru: "🏆 Ивент: после конца раунда и смены пула таблица и очки обновляются примерно за 5 минут (раньше иногда больше часа); пока идёт подсчёт, над таблицей это написано.",
+                pl: "🏆 Wydarzenie: gdy runda się kończy i zmienia się pula, ranking i punkty aktualizują się w ok. 5 minut (czasem trwało to ponad godzinę); w trakcie liczenia ranking to pokazuje.",
+            },
+        ],
+    },
+    {
         date: '2026-12-22',
         kind: 'bot',
         items: [
