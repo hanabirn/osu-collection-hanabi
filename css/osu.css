@@ -9573,3 +9573,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 #page-map-types .mt-list.osu-collection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 1000px) { #page-map-types .mt-list.osu-collection { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 640px) { #page-map-types .mt-list.osu-collection { grid-template-columns: 1fr; } .mt-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .mt-row::-webkit-scrollbar { display: none; } }
+/* the card's difficulty with the tag (most votes first); one vote = faded */
+.mt-card-diff { flex-wrap: nowrap; min-width: 0; }
+.mt-card-diff .mt-ver { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-weight: 600; }
+.mt-card-diff > span { flex-shrink: 0; }
+.mt-card-diff > .mt-ver { flex-shrink: 1; }
+.mt-card-diff.is-weak .mt-ver { color: var(--text-dim); font-weight: 400; }

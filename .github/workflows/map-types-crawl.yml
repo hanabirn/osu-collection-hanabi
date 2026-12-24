@@ -1,0 +1,42 @@
+# 探索 › 圖的類型 index (scripts/map-types-crawl.mjs): which difficulty has which of the tags
+# osu!(lazer) players vote, per mode, into the osu-catalog R2 bucket (map-types:*), streamed to
+# the browser by worker/catalog-data.js (?types=<mode>). About one osu! request a second, at
+# most 2,400 a run; the first fill (~12k sets) takes a few runs, after that a run mostly
+# re-checks the oldest sets and searches once a day.
+name: Map types crawl
+
+on:
+  schedule:
+    - cron: '20 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: map-types-crawl
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: netlify/functions/package-lock.json
+
+      - name: Install function dependencies
+        run: npm ci --prefix netlify/functions --omit=dev
+
+      - name: Crawl
+        run: node scripts/map-types-crawl.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OSU_CLIENT_ID: ${{ secrets.OSU_CLIENT_ID }}
+          OSU_CLIENT_SECRET: ${{ secrets.OSU_CLIENT_SECRET }}

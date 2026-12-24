@@ -39,8 +39,13 @@ async function serveCatalogData(request, env, url) {
         });
     }
 
-    const obj = await bucket.get(LEAN_KEY, { onlyIf: request.headers });
-    if (!obj) return json({ error: 'catalog not built yet' }, 404);
+    /* ?types=<mode>: 探索 › 圖的類型's index for that mode (scripts/map-types-crawl.mjs writes
+       map-types:<mode>, gzip JSON), sent the same way: not unzipped, not parsed. */
+    const types = url.searchParams.get('types');
+    if (types !== null && !/^[0-3]$/.test(types)) return json({ error: 'types must be 0-3' }, 400);
+    const key = types !== null ? `map-types:${types}` : LEAN_KEY;
+    const obj = await bucket.get(key, { onlyIf: request.headers });
+    if (!obj) return json({ error: types !== null ? 'map types not built yet' : 'catalog not built yet' }, 404);
 
     const headers = new Headers({
         'Cache-Control': CACHE_CONTROL,

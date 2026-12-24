@@ -1,16 +1,22 @@
 /* ===== 探索 › 圖的類型 (owner 2026-12-24, layout B) =====
    Maps by type: the tags osu!(lazer) players vote for after a C or better (skillset/streams,
-   jumps/wide, style/chordjack …; osu! wiki Beatmap/Beatmap_tags). osu!'s search filters on a
-   beatmap's top tags, so netlify/functions/map-tags.js answers one tag's maps (and the tag list).
+   jumps/wide, style/chordjack …; osu! wiki Beatmap/Beatmap_tags), per difficulty.
+
+   The data is made ahead (owner 2026-12-24: no cost per visit): scripts/map-types-crawl.mjs on
+   GitHub Actions looks up which difficulty has which tags and how many players voted it, and
+   writes one file per mode, streamed by worker/catalog-data.js (?types=<mode>). The page reads
+   that file once and filters, sorts and pages here, so a visit asks osu! nothing.
 
    Mode buttons, then the mode's groups (技能, 跳, 串 …), then the group's tags with how many sets
-   each has, then 16 map cards a page (4 × 4) (the catalog's cards: add, copy, download, preview, drawer).
-   osu! and mania have plenty of tagged maps; taiko and catch have few (2026-12-24: at most 30 and
-   11 sets a tag), so those show a note; the site's own estimate for them comes later.
+   each has, then 16 map cards a page (4 × 4; the catalog's cards: add, copy, download, preview,
+   drawer). A card names its difficulties that have the tag, most votes first; the star filter
+   and the star sorts look at those difficulties only. A difficulty with one vote is shown faded.
+   Taiko and catch have few tags yet (2026-12-24: at most 30 and 11 sets a tag) and say so; the
+   site's own estimate for them comes later.
 
    Texts: nav_map_types, mt_* in js/i18n (a tag's name mt_t_<slug>, its meaning mt_d_<slug>, a
    mode's own meaning mt_d_<slug>_m<mode>). */
-const MT_API = '/.netlify/functions/map-tags';
+const MT_DATA = '/.netlify/functions/catalog-data?types=';
 const MT_PAGE = 16; // 4 × 4, as the catalog
 // per mode: [group label key, [tag names]] (names as osu! spells them, trimmed)
 const MT_GROUPS = {
@@ -47,13 +53,11 @@ const MT_GROUPS = {
     ],
 };
 const MT_MODES = [[0, 'standard', 'osu!'], [1, 'taiko', 'osu!taiko'], [2, 'catch', 'osu!catch'], [3, 'mania', 'osu!mania']];
-const MT_STARS = ['', '0-2', '2-3', '3-4', '4-5', '5-6', '6-7', '7-20'];
-const MT_SORTS = [['plays_desc', 'mt_sort_plays'], ['favourites_desc', 'mt_sort_favs'], ['ranked_desc', 'mt_sort_ranked'], ['rating_desc', 'mt_sort_rating']];
+const MT_STARS = ['', '0-2', '2-3', '3-4', '4-5', '5-6', '6-7', '7-99'];
+const MT_SORTS = [['votes', 'mt_sort_votes'], ['plays', 'mt_sort_plays'], ['favs', 'mt_sort_favs'], ['ranked', 'mt_sort_ranked'], ['stars_asc', 'mt_sort_stars_asc'], ['stars_desc', 'mt_sort_stars_desc']];
 
-const mt = { mode: 0, group: 0, tag: 'skillset/jumps', sort: 'plays_desc', stars: '', page: 0, loaded: false };
-const mtLists = new Map(); // query -> { sets, cursor, total, error, busy }
-const mtCounts = new Map(); // `${mode}:${tag}` -> total | null
-let mtNames = null; // trimmed tag name -> osu!'s spelling (one has a trailing space)
+const mt = { mode: 0, group: 0, tag: 'skillset/jumps', sort: 'votes', stars: '', page: 0, loaded: false };
+const mtIndex = {}; // mode -> Promise of { done, at, byTag: Map(tag -> [{ s: set row, d: [[beatmap id, version, stars, votes] …] }]) }
 
 const mtSlug = (tag) => tag.replace(/[^A-Za-z0-9]+/g, '_').replace(/_+$/, '').toLowerCase();
 const mtName = (tag) => t(`mt_t_${mtSlug(tag)}`);
@@ -62,55 +66,44 @@ function mtDesc(tag, mode) {
     const s = t(own);
     return s !== own ? s : t(`mt_d_${mtSlug(tag)}`);
 }
-async function mtTagName(tag) {
-    if (!mtNames) {
-        mtNames = fetch(`${MT_API}?list=1`).then((r) => r.json()).then((d) => new Map((d.tags || []).map((x) => [x.name.trim(), x.name]))).catch(() => new Map());
+
+// the file: { tags: [name], s: [[id, title, artist (0 = title), creator, status, plays, favs, ranked]],
+//             d: [[set index, beatmap id, version, stars, [tag index, votes …]]] }
+function mtLoad(mode) {
+    if (!mtIndex[mode]) {
+        mtIndex[mode] = fetch(MT_DATA + mode).then((r) => {
+            if (r.status === 404) return { missing: true, byTag: new Map() };
+            if (!r.ok) throw new Error(String(r.status));
+            return r.json();
+        }).then((j) => {
+            if (j.missing) return j;
+            const byTag = new Map();
+            const perSet = new Map(); // `${tag}|${set index}` -> entry
+            for (const [si, bid, ver, stars, tv] of j.d) {
+                for (let i = 0; i < tv.length; i += 2) {
+                    const tag = j.tags[tv[i]];
+                    const k = `${tag}|${si}`;
+                    let e = perSet.get(k);
+                    if (!e) {
+                        const r = j.s[si];
+                        e = { s: { id: r[0], title: r[1], artist: r[2] === 0 ? r[1] : r[2], creator: r[3], status: ['ranked', 'loved', 'qualified'][r[4]] || 'ranked', plays: r[5], favs: r[6], ranked: r[7] }, d: [] };
+                        perSet.set(k, e);
+                        if (!byTag.has(tag)) byTag.set(tag, []);
+                        byTag.get(tag).push(e);
+                    }
+                    e.d.push([bid, ver, stars, tv[i + 1]]);
+                }
+            }
+            for (const list of byTag.values()) for (const e of list) e.d.sort((a, b) => b[3] - a[3] || b[2] - a[2]);
+            return { done: j.done, at: j.at, byTag };
+        }).catch(() => { delete mtIndex[mode]; return { error: true, byTag: new Map() }; });
     }
-    return (await mtNames).get(tag) || tag;
+    return mtIndex[mode];
 }
 
 function ensureMapTypesLoaded() {
     if (!mt.loaded) { mt.loaded = true; mt.tag = MT_GROUPS[mt.mode][0][1][0]; }
     renderMapTypes();
-}
-
-async function mtFetch(q, more) {
-    let L = mtLists.get(q.key);
-    if (!L) { L = { sets: [], cursor: null, total: null, error: false, busy: null, done: false }; mtLists.set(q.key, L); }
-    if (L.busy) return L.busy;
-    if (L.done && !more) return L;
-    if (L.total !== null && (!more || !L.cursor)) return L;
-    L.busy = (async () => {
-        try {
-            const p = new URLSearchParams({ m: String(q.mode), tag: await mtTagName(q.tag), sort: q.sort });
-            if (q.stars) p.set('stars', q.stars);
-            if (more && L.cursor) p.set('cursor', L.cursor);
-            const d = await (await fetch(`${MT_API}?${p}`)).json();
-            if (d.error) throw new Error(d.error);
-            L.sets.push(...(d.sets || []));
-            L.total = d.total ?? L.sets.length;
-            L.cursor = d.cursor || null;
-            L.done = !L.cursor;
-            L.error = false;
-            if (!q.stars) mtCounts.set(`${q.mode}:${q.tag}`, L.total);
-        } catch { L.error = true; if (L.total === null) L.total = 0; }
-        L.busy = null;
-        return L;
-    })();
-    return L.busy;
-}
-const mtQuery = (tag = mt.tag) => ({ mode: mt.mode, tag, sort: mt.sort, stars: mt.stars, key: `${mt.mode}|${tag}|${mt.sort}|${mt.stars}` });
-
-// how many sets each of the group's tags has (each answer is cached at the edge)
-async function mtLoadCounts() {
-    const tags = MT_GROUPS[mt.mode][mt.group][1].filter((tg) => !mtCounts.has(`${mt.mode}:${tg}`));
-    const mode = mt.mode;
-    await Promise.all(tags.map(async (tg) => {
-        const q = { mode, tag: tg, sort: 'plays_desc', stars: '', key: `${mode}|${tg}|plays_desc|` };
-        const L = await mtFetch(q);
-        mtCounts.set(`${mode}:${tg}`, L.error ? null : L.total);
-    }));
-    if (mode === mt.mode) renderMapTypesChips();
 }
 
 function mtPick(kind, v) {
@@ -123,84 +116,104 @@ function mtPick(kind, v) {
     renderMapTypes();
 }
 
-function renderMapTypes() {
+// the tag's sets after the star filter, each with only its difficulties in range, sorted
+function mtList(idx) {
+    const [lo, hi] = mt.stars ? mt.stars.split('-').map(Number) : [0, Infinity];
+    const out = [];
+    for (const e of idx.byTag.get(mt.tag) || []) {
+        const d = mt.stars ? e.d.filter((x) => x[2] >= lo && x[2] < hi) : e.d;
+        if (d.length) out.push({ s: e.s, d });
+    }
+    const by = {
+        votes: (a, b) => b.d[0][3] - a.d[0][3] || b.s.plays - a.s.plays,
+        plays: (a, b) => b.s.plays - a.s.plays,
+        favs: (a, b) => b.s.favs - a.s.favs,
+        ranked: (a, b) => b.s.ranked - a.s.ranked,
+        stars_asc: (a, b) => Math.min(...a.d.map((x) => x[2])) - Math.min(...b.d.map((x) => x[2])),
+        stars_desc: (a, b) => Math.max(...b.d.map((x) => x[2])) - Math.max(...a.d.map((x) => x[2])),
+    }[mt.sort] || ((a, b) => b.s.plays - a.s.plays);
+    return out.sort(by);
+}
+
+async function renderMapTypes() {
     const root = document.getElementById('mt-root');
     if (!root) return;
     const groups = MT_GROUPS[mt.mode];
+    const mode = mt.mode;
     root.innerHTML = `
         <div class="mt-row mt-modes">${MT_MODES.map(([m, key, label]) => `<button class="mt-pill${m === mt.mode ? ' is-on' : ''}" onclick="mtPick('mode',${m})">${modeIconSvg(key)}<span>${label}</span></button>`).join('')}</div>
         <div class="mt-row mt-groups">${groups.map(([k], i) => `<button class="mt-pill mt-pill--group${i === mt.group ? ' is-on' : ''}" onclick="mtPick('group',${i})">${escHtml(t(k))}</button>`).join('')}</div>
         <div class="mt-row mt-tags" id="mt-tags"></div>
-        ${mt.mode === 1 || mt.mode === 2 ? `<p class="mt-few">${escHtml(t('mt_few'))}</p>` : ''}
+        <p class="mt-few" id="mt-note" hidden></p>
         <div class="mt-head">
-            <div class="mt-head-text"><div class="mt-title" id="mt-title"></div><div class="mt-desc">${escHtml(mtDesc(mt.tag, mt.mode))}</div></div>
+            <div class="mt-head-text"><div class="mt-title" id="mt-title">${escHtml(mtName(mt.tag))}</div><div class="mt-desc">${escHtml(mtDesc(mt.tag, mt.mode))}</div></div>
             <div class="mt-tools">
-                <select onchange="mtPick('stars',this.value)" aria-label="★">${MT_STARS.map((s) => `<option value="${s}"${s === mt.stars ? ' selected' : ''}>${s ? (s === '7-20' ? '7★+' : `${s.replace('-', '–')}★`) : escHtml(t('mt_stars_all'))}</option>`).join('')}</select>
+                <select onchange="mtPick('stars',this.value)" aria-label="★">${MT_STARS.map((s) => `<option value="${s}"${s === mt.stars ? ' selected' : ''}>${s ? (s === '7-99' ? '7★+' : `${s.replace('-', '–')}★`) : escHtml(t('mt_stars_all'))}</option>`).join('')}</select>
                 <select onchange="mtPick('sort',this.value)">${MT_SORTS.map(([v, k]) => `<option value="${v}"${v === mt.sort ? ' selected' : ''}>${escHtml(t(k))}</option>`).join('')}</select>
             </div>
         </div>
-        <div id="mt-list" class="osu-collection mt-list"></div>
+        <div id="mt-list" class="osu-collection mt-list"><p class="osu-empty">…</p></div>
         <div id="mt-pages" class="osu-pagination"></div>`;
-    renderMapTypesChips();
-    mtLoadCounts();
-    renderMapTypesList();
+    renderMapTypesChips(null);
+    const idx = await mtLoad(mode);
+    if (mode !== mt.mode || !document.getElementById('mt-list')) return;
+    renderMapTypesChips(idx);
+    const note = document.getElementById('mt-note');
+    const notes = [];
+    if (mode === 1 || mode === 2) notes.push(t('mt_few'));
+    if (idx.missing || idx.done === false) notes.push(t('mt_building'));
+    note.textContent = notes.join(' ');
+    note.hidden = !notes.length;
+    renderMapTypesList(idx);
 }
 
-function renderMapTypesChips() {
+function renderMapTypesChips(idx) {
     const el = document.getElementById('mt-tags');
     if (!el) return;
-    const tags = MT_GROUPS[mt.mode][mt.group][1];
-    el.innerHTML = tags.map((tg) => {
-        const n = mtCounts.get(`${mt.mode}:${tg}`);
+    el.innerHTML = MT_GROUPS[mt.mode][mt.group][1].map((tg) => {
+        const n = idx ? (idx.byTag.get(tg) || []).length : null;
         return `<button class="mt-pill${tg === mt.tag ? ' is-on' : ''}${n === 0 ? ' is-empty' : ''}" onclick="mtPick('tag',${escHtml(JSON.stringify(tg))})" title="${escHtml(mtDesc(tg, mt.mode))}">${escHtml(mtName(tg))}<span class="mt-n">${n == null ? '' : n.toLocaleString()}</span></button>`;
     }).join('');
 }
 
-async function renderMapTypesList() {
+function renderMapTypesList(idx) {
     const listEl = document.getElementById('mt-list');
     const pageEl = document.getElementById('mt-pages');
-    const titleEl = document.getElementById('mt-title');
     if (!listEl) return;
-    const q = mtQuery();
-    const page = mt.page;
-    const name = escHtml(mtName(mt.tag));
-    titleEl.innerHTML = name;
-    listEl.innerHTML = `<p class="osu-empty">${escHtml(t('loading') !== 'loading' ? t('loading') : '…')}</p>`;
-    let L = await mtFetch(q);
-    while (!L.error && L.sets.length < (page + 1) * MT_PAGE && L.cursor) L = await mtFetch(q, true);
-    if (q.key !== mtQuery().key || page !== mt.page) return; // the visitor moved on
-    titleEl.innerHTML = `${name}<span class="mt-total">${escHtml(t('mt_sets', { n: (L.total || 0).toLocaleString() }))}</span>`;
-    const items = L.sets.slice(page * MT_PAGE, (page + 1) * MT_PAGE);
+    const list = idx.error ? [] : mtList(idx);
+    document.getElementById('mt-title').innerHTML = `${escHtml(mtName(mt.tag))}<span class="mt-total">${escHtml(t('mt_sets', { n: list.length.toLocaleString() }))}</span>`;
+    const pages = Math.max(1, Math.ceil(list.length / MT_PAGE));
+    mt.page = Math.min(mt.page, pages - 1);
+    const items = list.slice(mt.page * MT_PAGE, (mt.page + 1) * MT_PAGE);
     if (!items.length) {
-        listEl.innerHTML = `<p class="osu-empty">${escHtml(t(L.error ? 'mt_error' : 'mt_empty'))}</p>`;
+        listEl.innerHTML = `<p class="osu-empty">${escHtml(t(idx.error ? 'mt_error' : 'mt_empty'))}</p>`;
         pageEl.innerHTML = '';
         return;
     }
     const have = new Set(OSU_MODES.flatMap((m) => (getOsuCollection()[m] || []).map((s) => s.beatmapset_id)));
-    listEl.innerHTML = items.map((s) => mtCardHtml(s, have)).join('');
-    // osu! answers 50 sets at a time, each after the last (a cursor), so a far page can't be
-    // jumped to: the bar lists the full pages fetched so far, then "…" while osu! has more,
-    // and › fetches on. The title already says how many sets there are in all.
-    const more = !!L.cursor;
-    const shown = Math.max(1, more ? Math.floor(L.sets.length / MT_PAGE) : Math.ceil(L.sets.length / MT_PAGE), page + 1);
-    if (shown <= 1 && !more) { pageEl.innerHTML = ''; return; }
-    pageEl.innerHTML = `<button class="osu-page-btn" onclick="mtGo(${page - 1})" ${page === 0 ? 'disabled' : ''}>‹</button>`
-        + buildPaginationPageButtons(page, shown, (i) => `mtGo(${i})`)
-        + (more ? '<span class="osu-page-ellipsis">…</span>' : '')
-        + `<button class="osu-page-btn" onclick="mtGo(${page + 1})" ${page >= shown - 1 && !more ? 'disabled' : ''}>›</button>`;
+    listEl.innerHTML = items.map((e) => mtCardHtml(e, have)).join('');
+    if (pages <= 1) { pageEl.innerHTML = ''; return; }
+    const p = mt.page;
+    pageEl.innerHTML = `<button class="osu-page-btn" onclick="mtGo(0)" ${p === 0 ? 'disabled' : ''}>«</button>`
+        + `<button class="osu-page-btn" onclick="mtGo(${p - 1})" ${p === 0 ? 'disabled' : ''}>‹</button>`
+        + buildPaginationPageButtons(p, pages, (i) => `mtGo(${i})`)
+        + `<button class="osu-page-btn" onclick="mtGo(${p + 1})" ${p >= pages - 1 ? 'disabled' : ''}>›</button>`
+        + `<button class="osu-page-btn" onclick="mtGo(${pages - 1})" ${p >= pages - 1 ? 'disabled' : ''}>»</button>`;
 }
-function mtGo(p) { mt.page = Math.max(0, p); renderMapTypesList(); document.getElementById('mt-root')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+async function mtGo(p) {
+    mt.page = Math.max(0, p);
+    renderMapTypesList(await mtLoad(mt.mode));
+    document.getElementById('mt-root')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
 
-function mtCardHtml(s, have) {
-    const own = s.diffs.filter((d) => d.mode === mt.mode);
-    const sr = (own.length ? own : s.diffs).map((d) => d.stars);
-    const lo = Math.min(...sr), hi = Math.max(...sr);
-    const stars = sr.length ? (lo === hi ? lo.toFixed(2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`) : '';
+function mtCardHtml({ s, d }, have) {
     const inCol = have.has(s.id);
-    const cover = s.cover || `https://assets.ppy.sh/beatmaps/${s.id}/covers/card@2x.jpg`;
+    const cover = `https://assets.ppy.sh/beatmaps/${s.id}/covers/card@2x.jpg`;
+    const [, ver, stars, votes] = d[0];
+    const all = d.map(([, v, st, n]) => `${st.toFixed(2)}★ ${v} · ${t('mt_votes', { n })}`).join('\n');
     return `
     <div class="osu-card" data-set-id="${s.id}" onclick="openBeatmapDrawer(${s.id})">
-        <div class="osu-card-bg" style="background-image:url('${escHtml(cover)}')"></div>
+        <div class="osu-card-bg" style="background-image:url('${cover}')"></div>
         <div class="osu-card-overlay"></div>
         <button class="card-add-btn${inCol ? ' in-collection' : ''}" ${inCol ? 'disabled' : `onclick="mtAdd(${s.id}, event)"`} title="${inCol ? t('farm_in_collection') : t('farm_add_btn_title')}">${icon(inCol ? 'check' : 'plus')}</button>
         <button class="osu-copy-btn" onclick="copyBeatmapId(${s.id}, event)" title="${t('mappools_copy_id')}">${icon('copy')}</button>
@@ -211,11 +224,11 @@ function mtCardHtml(s, have) {
             <div class="osu-card-title">${escHtml(s.title || '')}</div>
             <div class="osu-card-artist">${escHtml(s.artist || '')}</div>
             <div class="osu-card-mapper">${t('mapped_by', { n: escHtml(s.creator || '') })}</div>
-            <div class="catalog-card-meta">${stars ? `<span>${stars}★ · ${own.length || s.diffs.length} ${escHtml(t('drawer_diffs'))}</span>` : ''}<span>▶ ${(s.plays || 0).toLocaleString()}</span></div>
+            <div class="catalog-card-meta mt-card-diff${votes <= 1 ? ' is-weak' : ''}" title="${escHtml(all)}"><span class="mt-ver">${stars.toFixed(2)}★ ${escHtml(ver)}</span><span>${escHtml(t('mt_votes', { n: votes }))}</span>${d.length > 1 ? `<span>+${d.length - 1}</span>` : ''}<span>▶ ${(s.plays || 0).toLocaleString()}</span></div>
         </div>
     </div>`;
 }
-async function mtAdd(setId, event) { await addSetFromCardButton(setId, event); renderMapTypesList(); }
+async function mtAdd(setId, event) { await addSetFromCardButton(setId, event); renderMapTypesList(await mtLoad(mt.mode)); }
 
 // a language switch (js/main.js refreshDynamicContent)
 function refreshMapTypesLocalized() { if (mt.loaded && document.getElementById('mt-root')) renderMapTypes(); }
