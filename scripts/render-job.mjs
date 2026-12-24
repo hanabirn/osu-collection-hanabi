@@ -263,13 +263,35 @@ try {
         const r = await fetch(${JSON.stringify(`${API}&action=skin&mode=`)} + ${Number(meta.mode) || 0}, { headers: { Authorization: 'Bearer ' + ${JSON.stringify(await oidc())} } });
         if (r.status !== 200) return '';
         const name = decodeURIComponent(r.headers.get('X-Skin-Name') || '') || 'skin';
-        return (await window.replayApplySkinFile(new File([await r.blob()], name + '.osk'), false)) || '';
+        // the page's skin warnings, for the check below
+        window.__skinWarn = []; const warn = console.warn; console.warn = (...a) => { window.__skinWarn.push(a.map(String).join(' ')); warn.apply(console, a); };
+        window.__skinBlob = await r.blob();
+        return (await window.replayApplySkinFile(new File([window.__skinBlob], name + '.osk'), false)) || '';
     })()`).catch((e) => { log('skin not used:', e.message); return ''; });
     if (skinName) {
         log('skin:', skinName); meta = await evaluate('window.replayCurrentMeta()');
         // files the skin has that this browser could not decode (drawn with the default instead)
         const bad = await evaluate('(window.replaySkinUndecodable || []).join(", ")').catch(() => '');
         if (bad) log('skin files not decoded (default used):', bad);
+        // catch (2026-12-24, a skin's fruits were missing only on this machine): how each fruit image loads here
+        if (Number(meta.mode) === 2) {
+            const probe = await evaluate(`(async () => {
+                const sk = await window.replaySkin.loadSkin(window.__skinBlob, 'probe');
+                const c = await sk.forCatch();
+                const d = (x) => !x ? 'none' : x.blank ? 'BLANK' : x.bmp ? x.bmp.width + 'x' + x.bmp.height : '?';
+                const zip = await window.replayFormats.readZip(await window.__skinBlob.arrayBuffer());
+                const raw = [];
+                for (const e of zip.entries.filter((e) => /(^|\\/)fruit-(apple|drop)(-overlay)?(@2x)?\\.png$/i.test(e.name))) {
+                    let s = e.name + ' m' + e.method + ' ' + e.compSize;
+                    try { const b = await zip.read(e); s += ' -> ' + b.length + ' ' + Array.from(b.slice(0, 4)).join(','); const bmp = await createImageBitmap(new Blob([b])); s += ' ok ' + bmp.width + 'x' + bmp.height; }
+                    catch (err) { s += ' FAIL ' + (err && err.name) + ': ' + (err && err.message); }
+                    raw.push(s);
+                }
+                return 'fruits ' + c.fruits.map((f) => d(f.base) + '/' + d(f.overlay)).join(' ') + ' | drop ' + d(c.drop.base) + '/' + d(c.drop.overlay)
+                    + ' | ' + raw.join(' ; ') + ' | warnings ' + (window.__skinWarn || []).slice(0, 8).join(' ; ');
+            })()`).catch((e) => 'probe failed: ' + e.message);
+            log('catch skin check:', probe);
+        }
     }
 
     if (PARTNO === 0) await progress('render', 0, null, skinName); // the status message shows the skin used
