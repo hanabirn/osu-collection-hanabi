@@ -34,6 +34,7 @@ const {
 const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
 const { matchSkillCardPng, serveSkillCardPng } = require('./skill-card-png');
+const { matchSkillCardJob, serveSkillCardJob } = require('./skill-card-job');
 const { serveRenderSettings } = require('./render-settings');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { matchShare, serveShare, serveShareApi } = require('./replay-share');
@@ -65,6 +66,8 @@ function resolveRoute(url) {
     if (matchScoreCardPng(path)) return { direct: serveScoreCardPng };
     /* 技能雷達卡圖片：Discord /skill 用（skill-card-png.js）。 */
     if (matchSkillCardPng(path)) return { direct: serveSkillCardPng };
+    /* /skill 卡片改由 GitHub Actions 畫時，取工作內容、交回圖片（skill-card-job.js）。 */
+    if (matchSkillCardJob(path)) return { direct: serveSkillCardJob };
 
     /* Discord 🎬 Render 錄好的重播影片（replay-video.js）。 */
     if (matchVideo(path)) return { direct: serveVideo };

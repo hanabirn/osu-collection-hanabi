@@ -1,0 +1,47 @@
+# The Discord bot's /skill card when Cloudflare's browser can't draw it (owner 2026-12-24, plan C1: its free
+# plan's 10 browser minutes a day ran out). The bot starts this with a card job's id
+# (netlify/functions/discord-interactions.js renderSkillCardInto); scripts/skill-card-job.mjs draws the
+# site's card page in a headless Chrome and hands the picture back; the bot's message is edited with it.
+# Free: this repo is public, so GitHub Actions minutes cost nothing.
+#
+# No secrets: the script proves itself to the site with GitHub's OIDC token (id-token: write), which
+# worker/skill-card-job.js checks against GitHub's keys (this file, on main).
+name: Skill card
+
+run-name: Skill card
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Card job id
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # the job id stays out of the public logs
+      - name: Hide the job id
+        env:
+          JOB: ${{ inputs.job }}
+        run: echo "::add-mask::$JOB"
+
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Draw the card
+        env:
+          JOB: ${{ inputs.job }}
+          SITE: https://osu.hanabirn.xyz
+        run: node scripts/skill-card-job.mjs

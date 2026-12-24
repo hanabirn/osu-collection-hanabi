@@ -42,15 +42,17 @@ async function githubKey(kid, fresh) {
     }
     return (jwks || []).find((k) => k.kid === kid) || null;
 }
-async function isRecorder(request) {
+/* a request from this repo's workflow file (on main), by its OIDC token for the audience: the recorder,
+   and the /skill card (worker/skill-card-job.js) */
+async function isWorkflow(request, aud, workflow) {
     try {
         const h = request.headers.get('authorization') || '';
         const parts = h.startsWith('Bearer ') ? h.slice(7).split('.') : [];
         if (parts.length !== 3) return false;
         const dec = (x) => JSON.parse(new TextDecoder().decode(b64u(x)));
         const head = dec(parts[0]), pl = dec(parts[1]);
-        if (head.alg !== 'RS256' || pl.iss !== OIDC_ISS || pl.aud !== OIDC_AUD || pl.repository !== RS.REPO) return false;
-        if (pl.workflow_ref !== `${RS.REPO}/.github/workflows/${RS.WORKFLOW}@refs/heads/main`) return false;
+        if (head.alg !== 'RS256' || pl.iss !== OIDC_ISS || pl.aud !== aud || pl.repository !== RS.REPO) return false;
+        if (pl.workflow_ref !== `${RS.REPO}/.github/workflows/${workflow}@refs/heads/main`) return false;
         if (!pl.exp || pl.exp * 1000 < Date.now()) return false;
         const jwk = (await githubKey(head.kid)) || (await githubKey(head.kid, true));
         if (!jwk) return false;
@@ -58,6 +60,7 @@ async function isRecorder(request) {
         return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
     } catch { return false; }
 }
+const isRecorder = (request) => isWorkflow(request, OIDC_AUD, RS.WORKFLOW);
 
 // the status message: its id (asked once, while the interaction's token lasts), then edited with the bot token
 async function readStatus(env, id) { try { return await env.KV_RESP_CACHE.get(RS.statusKey(id), 'json'); } catch { return null; } }
@@ -414,4 +417,4 @@ async function serveRenderApi(request, env, url, ctx) {
     return json(400, { error: 'Unknown action' });
 }
 
-module.exports = { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi, jobKey, JOB_TTL, serveR2, videoSize };
+module.exports = { isWorkflow, matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi, jobKey, JOB_TTL, serveR2, videoSize };

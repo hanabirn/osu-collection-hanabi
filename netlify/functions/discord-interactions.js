@@ -617,44 +617,23 @@ async function fetchSkillCard(env, origin, p) {
     } finally { clearTimeout(timer); }
 }
 
+/* Cloudflare's browser first (~10 s); when it can't (its free plan's 10 minutes a day used up, or it failed or
+   ran out of time), GitHub Actions draws the card (owner 2026-12-24, C1: _skill-card-post.js startCardJob,
+   ~1 minute) and worker/skill-card-job.js edits this message with it. A player's own error (no top plays…)
+   is shown as it is. */
 async function renderSkillCardInto(interaction, origin, p, locale, replace) {
-    const hook = `https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
-    const say = (content) => fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => null);
+    const SC = require('./_skill-card-post');
+    const hook = SC.hookOf(interaction.application_id, interaction.token);
     try {
         const env = getEnv();
-        if (!env) return say(t('skill_unavailable'));
-        const r = await fetchSkillCard(env, origin, { ...p, lang: SITE_LANG[locale] || 'en' });
-        if (r.error === 'not_configured') return say(t('skill_unavailable'));
-        if (r.error === 'timeout') {
-            // the maps it read are cached now: a second try is quick
-            return fetch(hook, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-                content: t('skill_timeout'),
-                components: [{ type: 1, components: [{ type: 2, style: 1, label: t('btn_skill_retry'), custom_id: `skr|${p.m}|${p.u}|${p.vs || ''}|${p.practice === null ? '-' : 'p'}` }] }],
-                allowed_mentions: { parse: [] },
-            }) }).catch(() => null);
-        }
-        if (r.error) return say(r.error === 'failed' ? t('skill_fail') : `⚠️ ${r.error}`);
-        const practice = p.practice !== null;
-        const rows = practice
-            ? (r.maps.length ? [{ type: 1, components: r.maps.slice(0, 5).map((x, i) => ({ type: 2, style: 5, label: `${i + 1}`, url: `https://osu.ppy.sh/b/${x.id}` })) }] : [])
-            : [{ type: 1, components: [
-                { type: 2, style: 1, label: t('btn_skill_practice'), custom_id: `skp|${p.m}|${p.u}` },
-                { type: 2, style: 5, label: t('btn_skill_site'), url: `${origin}/?skill=${encodeURIComponent(p.name || p.u)}&m=${p.m}` },
-            ] }];
-        const form = new FormData();
-        form.append('payload_json', JSON.stringify({
-            content: '',
-            // the picture as a plain attachment, not inside an embed: Discord shows it larger (an embed's image was small and blurry)
-            embeds: [],
-            attachments: [{ id: 0, filename: 'skill.png' }],
-            components: rows,
-            allowed_mentions: { parse: [] },
-        }));
-        form.append('files[0]', new Blob([r.png], { type: 'image/png' }), 'skill.png');
-        await fetch(hook, { method: 'PATCH', body: form });
+        if (!env) return SC.postSkillCard(hook, origin, p, { error: 'not_configured' });
+        const q = { ...p, lang: SITE_LANG[locale] || 'en' };
+        const r = await fetchSkillCard(env, origin, q);
+        if (['not_configured', 'failed', 'timeout'].includes(r.error) && (await SC.startCardJob(env, interaction, origin, q, locale))) return;
+        await SC.postSkillCard(hook, origin, p, r);
     } catch (err) {
         console.error('skill card for discord failed:', err && (err.stack || err));
-        await say(t('skill_fail'));
+        await SC.postSkillCard(hook, origin, p, { error: 'failed' }).catch(() => null);
     }
 }
 
