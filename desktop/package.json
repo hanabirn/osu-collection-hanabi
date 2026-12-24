@@ -1,7 +1,7 @@
 {
   "name": "osu-collection-desktop",
   "productName": "Hanabi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The Hanabi website in a window that can see your own osu! folder (read-only for now).",
   "main": "main.js",
