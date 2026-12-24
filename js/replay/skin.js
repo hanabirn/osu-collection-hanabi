@@ -118,6 +118,16 @@
         // osu!'s default is drawn instead of nothing (2026-12-23: a catch video lost every fruit this way on
         // the recorder, the files decoded fine elsewhere). Only a real 1×1 file hides a part.
         const undecodable = new Set();
+        // an image file decoded by an <img> element, then made a bitmap (the fallback when createImageBitmap fails)
+        async function viaImg(bytes, ext) {
+            const url = URL.createObjectURL(new Blob([bytes], { type: ext === '.jpg' ? 'image/jpeg' : 'image/png' }));
+            try {
+                const img = new Image();
+                img.src = url;
+                await img.decode();
+                return await createImageBitmap(img);
+            } finally { URL.revokeObjectURL(url); }
+        }
         // "mania/note1" -> ImageBitmap at 1x scale (s = 0.5 for @2x).
         // An element osu! can animate is drawn from its frames (name-0, name-1, ...)
         // whenever the skin has them, even if a still name.png is there too (osu!
@@ -137,14 +147,16 @@
                             const e = index.get(`${base}${key}${frame}${suffix}${ext}`.toLowerCase()) || index.get(`${key}${frame}${suffix}${ext}`);
                             if (!e) continue;
                             found = true;
-                            // a decode can fail for a moment (a busy or low-memory machine): try again before giving up
-                            for (let attempt = 0; attempt < 3; attempt++) {
+                            // a decode can fail for a moment (a busy or low-memory machine): try again before giving up,
+                            // the last tries through an <img> (the browser's other image decoder, owner 2026-12-24)
+                            for (let attempt = 0; attempt < 4; attempt++) {
                                 try {
-                                    const bmp = await createImageBitmap(new Blob([await zip.read(e)]));
+                                    const bytes = await zip.read(e);
+                                    const bmp = attempt < 2 ? await createImageBitmap(new Blob([bytes])) : await viaImg(bytes, ext);
                                     if (bmp.width <= 1 && bmp.height <= 1) return null; // a blank placeholder hides the element
                                     return { bmp, s };
                                 } catch (err) {
-                                    if (attempt === 2) console.warn('[skin] cannot decode', e.name, err && err.message);
+                                    if (attempt === 3) console.warn('[skin] cannot decode', e.name, err && err.message);
                                     else await new Promise((ok) => setTimeout(ok, 50 * (attempt + 1)));
                                 }
                             }
