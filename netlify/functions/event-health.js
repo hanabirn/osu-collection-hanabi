@@ -119,22 +119,25 @@ async function kickScoring(now = Date.now()) {
 }
 
 /* The moment a round ends (owner 2026-12-24: the standings stayed on the round before for up to an hour,
-   as GitHub starts its scheduled runs late): the Worker's 5-minute tick asks GitHub to score once, within
-   30 minutes after the end of a round, one ask a round (round-kick.json keeps which rounds were asked).
-   The scores are read after the end, so the standings come ~5 minutes after the pool changes. */
+   as GitHub starts its scheduled runs late): the Worker's 5-minute tick asks GitHub to score when a round
+   has ended (up to 6 hours ago) and the last scoring ran before its end; one ask a round (round-kick.json
+   keeps which rounds were asked). The scores are read after the end, so the standings come ~5 minutes
+   after the pool changes. */
 async function kickRoundEnd(now = Date.now()) {
-    await require('./_event-core').loadSeasonStart(getEventStore());
+    const store = getEventStore();
+    await require('./_event-core').loadSeasonStart(store);
     const ended = [];
     for (const x of [SEASON, TEST_SEASON]) for (let r = 1; r <= x.rounds; r++) {
         const to = roundWindow(r, x).to;
-        if (now > to && now - to < 30 * 60000) ended.push(`${x.id}:${r}`);
+        if (!(now > to && now - to < 6 * 3600000)) continue;
+        const hb = await store.get(`${x.id}/results/heartbeat.json`, { type: 'json' }).catch(() => null);
+        if (!(hb && hb.at > to)) ended.push(`${x.id}:${r}`); // scored after the end already: nothing to ask
     }
-    if (!ended.length) return { kicked: false, why: 'no round just ended' };
+    if (!ended.length) return { kicked: false, why: 'no round waiting for its scores' };
     const env = getEnv() || {};
     const token = env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
     if (!token) return { kicked: false, why: 'no token' };
-    const store = getEventStore();
-    const k = (await store.get('round-kick.json', { type: 'json' }).catch(() => null)) || {};
+    const k =(await store.get('round-kick.json', { type: 'json' }).catch(() => null)) || {};
     const asked = new Set(k.rounds || []);
     const todo = ended.filter((x) => !asked.has(x));
     if (!todo.length) return { kicked: false, why: 'asked already', rounds: ended };
