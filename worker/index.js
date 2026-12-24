@@ -39,7 +39,7 @@ const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVid
 const { matchShare, serveShare, serveShareApi } = require('./replay-share');
 const { announceChangelog } = require('./changelog-announce');
 const { expireDue } = require('../netlify/functions/_discord-expire');
-const { runHealth, kickScoring } = require('../netlify/functions/event-health');
+const { runHealth, kickScoring, kickRoundEnd } = require('../netlify/functions/event-health');
 const { runVote } = require('../netlify/functions/_event-vote');
 
 const FN_PREFIX = '/.netlify/functions/';
@@ -121,6 +121,8 @@ export default {
             // and at :15, the scoring backup: GitHub is asked to run the scoring when its results are over 75 minutes old
             // the start-day vote (owner 2026-12-11): from 12/14 12:00 UTC until its result is posted (_event-vote.js; nothing to do before)
             ctx.waitUntil(runWithEnv(env, ctx, () => runVote()).then((r) => { if (!r.skip) console.log('開始日期投票:', JSON.stringify(r)); }).catch((err) => console.error('開始日期投票失敗:', err?.stack || err)));
+            // and every tick: a round that has just ended is scored at once (kickRoundEnd: one ask a round)
+            ctx.waitUntil(runWithEnv(env, ctx, () => kickRoundEnd()).then((r) => { if (r.kicked || r.status) console.log('回合結束算分:', JSON.stringify(r)); }).catch((err) => console.error('回合結束算分失敗:', err?.stack || err)));
             if (min === 15) ctx.waitUntil(runWithEnv(env, ctx, () => kickScoring()).then((r) => console.log('算分備援:', JSON.stringify(r))).catch((err) => console.error('算分備援失敗:', err?.stack || err)));
             if (min === 45) ctx.waitUntil(runWithEnv(env, ctx, () => runHealth()).then((r) => console.log('活動監控:', JSON.stringify(r))).catch((err) => console.error('活動監控失敗:', err?.stack || err)));
             if (min !== 20 && min !== 50) return;

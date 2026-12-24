@@ -16,7 +16,7 @@
 const { verifyAuthToken } = require('./_auth-token');
 const { getEventStore } = require('./_blobs-store');
 const { getEnv } = require('./_cf-env');
-const { SEASON, TEST_SEASON, OWNER_OSU_ID, MODES, roundAt } = require('./_event-core');
+const { SEASON, TEST_SEASON, OWNER_OSU_ID, MODES, roundAt, roundWindow } = require('./_event-core');
 
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (statusCode, data) => ({ statusCode, headers: HEADERS, body: JSON.stringify(data) });
@@ -118,6 +118,36 @@ async function kickScoring(now = Date.now()) {
     return { kicked: r.ok, status: r.status, last };
 }
 
+/* The moment a round ends (owner 2026-12-24: the standings stayed on the round before for up to an hour,
+   as GitHub starts its scheduled runs late): the Worker's 5-minute tick asks GitHub to score once, within
+   30 minutes after the end of a round, one ask a round (round-kick.json keeps which rounds were asked).
+   The scores are read after the end, so the standings come ~5 minutes after the pool changes. */
+async function kickRoundEnd(now = Date.now()) {
+    await require('./_event-core').loadSeasonStart(getEventStore());
+    const ended = [];
+    for (const x of [SEASON, TEST_SEASON]) for (let r = 1; r <= x.rounds; r++) {
+        const to = roundWindow(r, x).to;
+        if (now > to && now - to < 30 * 60000) ended.push(`${x.id}:${r}`);
+    }
+    if (!ended.length) return { kicked: false, why: 'no round just ended' };
+    const env = getEnv() || {};
+    const token = env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
+    if (!token) return { kicked: false, why: 'no token' };
+    const store = getEventStore();
+    const k = (await store.get('round-kick.json', { type: 'json' }).catch(() => null)) || {};
+    const asked = new Set(k.rounds || []);
+    const todo = ended.filter((x) => !asked.has(x));
+    if (!todo.length) return { kicked: false, why: 'asked already', rounds: ended };
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'hanabi-worker', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main' }),
+    });
+    if (!r.ok) { console.error('[event-health] round-end dispatch', r.status, await r.text().catch(() => '')); return { kicked: false, status: r.status, rounds: todo }; }
+    await store.setJSON('round-kick.json', { rounds: [...asked, ...todo].slice(-40), at: now });
+    return { kicked: true, rounds: todo };
+}
+
 // the hourly run: tell the owner what is new (or back again after REPEAT), and what has cleared
 async function runHealth(now = Date.now(), season = SEASON) {
     await require('./_event-core').loadSeasonStart(getEventStore()); // the voted start day (s1/start.json)
@@ -142,6 +172,7 @@ async function runHealth(now = Date.now(), season = SEASON) {
 
 exports.runHealth = runHealth;
 exports.kickScoring = kickScoring;
+exports.kickRoundEnd = kickRoundEnd;
 exports.handler = async (event) => {
     const auth = event.headers.authorization || event.headers.Authorization || '';
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);

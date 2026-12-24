@@ -61,7 +61,7 @@ exports.handler = async (event) => {
 
         const out = reply(200, {
             season: SEASON.id, test: !!SEASON.test, practice: require('./_event-core').practiceOpen(), practiceEnds: SEASON.test && require('./_event-core').practiceOpen() ? require('./_event-core').SEASON.start : null, practiceTbd: SEASON.test && !require('./_event-core').startDecided(), start: SEASON.start, startVote: !SEASON.test && !require('./_event-core').startDecided() ? { endsAt: require('./_event-core').START_VOTE.endsAt, days: require('./_event-core').START_VOTE.days } : null, rounds: SEASON.rounds, roundDays: SEASON.roundDays,
-            now: open, mergedInto, pool: shown, closed, scoredAt: res ? res.at : null, standings, ...(preview ? { preview: true } : {}),
+            now: open, mergedInto, pool: shown, closed, ended: now < SEASON.start ? 0 : open ? open - 1 : SEASON.rounds, scoredAt: res ? res.at : null, standings, ...(preview ? { preview: true } : {}),
         });
         if (preview) out.headers = { ...HEADERS, 'Cache-Control': 'no-store, private' };
         return out;

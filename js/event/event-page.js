@@ -388,7 +388,11 @@
         const cols = Array.from({ length: d.closed }, (_, i) => i);
         // column heads: Chinese names are short; other languages use the codes (RO32 …) so the table fits
         const rname = (i) => (S.data.test ? L('測試', 'Test') : (/^zh/.test(LANG()) && localRound(i)) || ROUND_CODE[i]);
-        const note = d.test ? TN() : d.closed ? L(`到 ${localRound(d.closed - 1)}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
+        /* a round that has ended but is not scored yet (owner 2026-12-24): says it is being scored (the Worker asks
+           GitHub to score the moment a round ends, ~5 minutes) instead of only "up to" the round before */
+        const scoring = !d.test && d.ended > d.closed;
+        const note = d.test ? TN() : scoring ? L(`${localRound(d.ended - 1)}（${ROUND_CODE[d.ended - 1]}）計分中，約 5 分鐘後公布`, `${ROUND_FULL[d.ended - 1]}: scoring, out in about 5 minutes`)
+            : d.closed ? L(`到 ${localRound(d.closed - 1)}（${ROUND_CODE[d.closed - 1]}）為止`, `up to ${ROUND_FULL[d.closed - 1]}`) : L('第一輪結束後公布', 'shown after round 1 closes');
         // the owner plays as a tester (owner 2026-12-19): shown, but not numbered and in no prize list
         const TESTER_TIP = L('站長只是測試圖池，不算名次、不參加抽獎', 'The owner only tests the pools: no place, no prizes');
         let n = 0;
