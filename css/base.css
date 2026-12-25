@@ -47,6 +47,9 @@ body {
     color: var(--text);
     min-height: 100vh;
     overflow-x: hidden;
+    /* clip, not hidden: while a dialog locks <html>, a hidden body becomes its own scroller and the sticky
+       header would scroll away behind the dialog */
+    overflow-x: clip;
 }
 /* Form controls don't inherit the page font by default, so any button a
    component forgot to give `font-family: inherit` rendered in Arial (the
@@ -2161,3 +2164,14 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 .site-nav-drop button:hover, .site-nav-drop button:focus-visible { background: color-mix(in srgb, var(--pink) 18%, transparent); color: var(--text); }
 .site-nav-drop button.is-sub { padding-left: 28px; font-size: var(--fs-13); }
 .site-nav-drop button.is-sub::before { content: '› '; color: var(--pink); }
+
+/* ===== The top bar stays on screen while the page scrolls (owner 2026-12-25) =====
+   --header-h is the bar's height, --update-bar-h the "new version" bar above it (js/pwa.js);
+   --stick-top is where any other sticky element may start. The section band scrolls away:
+   the bar's dropdowns hold the same sub-pages. Above page content (6), under the drawer (80);
+   the menu-open rules near the top of this file still lift it to 60. */
+:root { --header-h: 60px; --stick-top: calc(var(--header-h) + var(--update-bar-h, 0px)); scroll-padding-top: calc(var(--stick-top) + 8px); }
+@media (max-width: 600px) { :root { --header-h: 52px; } }
+.site-header { position: sticky; top: var(--update-bar-h, 0px); z-index: 50; }
+/* the event's full leaderboard is a dialog inside the page: it goes over the bar */
+body:has(.ev-lb-wide) .site-header { z-index: 5; }

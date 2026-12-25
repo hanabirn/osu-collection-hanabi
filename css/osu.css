@@ -2034,8 +2034,8 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .catalog-status-badge.is-ranked { color: #7cd4ff; }
 .catalog-status-badge.is-loved { color: #ff8bcd; }
 .catalog-status-badge.is-loved .icon-svg { fill: currentColor; }
-#catalog-list .osu-copy-btn { right: 8px; }
-#catalog-list .osu-download-btn { right: 48px; }
+#catalog-list .osu-copy-btn, .mt-list .osu-copy-btn { right: 8px; }
+#catalog-list .osu-download-btn, .mt-list .osu-download-btn { right: 48px; }
 
 /* ⭐ Catalog star-rating range slider — two overlapping native
    <input type="range">, transparent except the thumb (classic dual-thumb
@@ -2461,7 +2461,7 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 /* — Sticky round jump-bar — */
 .mappool-round-nav {
     position: sticky;
-    top: 0;
+    top: var(--stick-top);
     z-index: 6;
     display: flex;
     gap: 6px;
@@ -3535,7 +3535,7 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 }
 .lookup-side {
     position: sticky;
-    top: 16px;
+    top: calc(var(--stick-top) + 16px);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -4050,7 +4050,7 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 }
 .lookup-side {
     position: sticky;
-    top: 16px;
+    top: calc(var(--stick-top) + 16px);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -5907,7 +5907,7 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
    independently of the rest. */
 .howto-jumpnav {
     position: sticky;
-    top: 8px;
+    top: calc(var(--stick-top) + 8px);
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
@@ -6580,7 +6580,7 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .community-side,
 .community-discord {
     position: sticky;
-    top: 16px;
+    top: calc(var(--stick-top) + 16px);
     padding: 12px;
     border-radius: var(--r-card);
     border: var(--line) solid var(--border);
@@ -8259,7 +8259,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .rh-tabs button[aria-selected="true"] { background: rgba(var(--pink-rgb), 0.22); color: #fff; }
 .rh-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--rh-gap); align-items: start; }
 .rh-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.rh-side { position: sticky; top: 76px; padding: 12px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); }
+.rh-side { position: sticky; top: calc(var(--stick-top) + 16px); padding: 12px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); }
 .rh-side-head, .rh-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .rh-side h3, .rh-sub h3 { margin: 0; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
 .rh-link { border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.8rem; cursor: pointer; }
@@ -8834,7 +8834,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 
 /* a star rating as a badge in the difficulty's colour (starBadge in js/osu.js) */
 .sr-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 5px; border-radius: 999px; background: var(--sr-bg); color: var(--sr-fg); font-weight: 800; font-size: var(--fs-12); line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sr-badge-star { font-size: 0.95em; line-height: 1; }
+.sr-badge-star { display: inline-flex; }
+/* drawn in the number's colour: the ⭐ emoji melted into yellow and orange badges */
+.sr-badge-star svg { width: 0.95em; height: 0.95em; fill: currentColor; stroke: none; }
 .sr-badge.is-lg { padding: 3px 14px 3px 9px; font-size: var(--fs-24, 24px); gap: 6px; font-family: var(--font-display); }
 
 /* 收藏雲端同步 (js/collection-sync.js): the status line and the first-sync choice */

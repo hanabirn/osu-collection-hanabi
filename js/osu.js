@@ -219,7 +219,7 @@ function rgbHex(rgb) {
 /* A star rating as osu!'s beatmap pages show it: a badge in the difficulty's
    own colour (osu!'s table, not lifted: the badge carries its own contrast),
    dark text up to 6.5★ and bright yellow above, where the badge turns deep
-   purple to black; the star is the ⭐ emoji. size: 'lg' for headings. */
+   purple to black; the star is drawn in the text's colour. size: 'lg' for headings. */
 function starRawColor(stars) {
     stars = Number(stars) || 0;
     const stops = STAR_COLOR_STOPS;
@@ -237,7 +237,7 @@ function starRawColor(stars) {
 function starBadge(stars, size = '') {
     const sr = Number(stars) || 0;
     const fg = sr >= 6.5 ? '#ffd966' : 'rgba(0, 0, 0, 0.78)';
-    return `<span class="sr-badge${size ? ` is-${size}` : ''}" style="--sr-bg:${starRawColor(sr)};--sr-fg:${fg}"><span class="sr-badge-star" aria-hidden="true">⭐</span>${sr.toFixed(2)}</span>`;
+    return `<span class="sr-badge${size ? ` is-${size}` : ''}" style="--sr-bg:${starRawColor(sr)};--sr-fg:${fg}"><span class="sr-badge-star" aria-hidden="true">${icon('star')}</span>${sr.toFixed(2)}</span>`;
 }
 
 /* Mode icon tinted by star rating, with a native hover tooltip showing the

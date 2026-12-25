@@ -125,6 +125,12 @@ function showSiteUpdateCard(on) {
     if (!bar) return;
     bar.hidden = !on;
     document.documentElement.classList.toggle('has-update-bar', on);
+    // the sticky top bar sits under this one, whatever its height (one line, or two on a phone)
+    const root = document.documentElement.style;
+    if (!on) { root.removeProperty('--update-bar-h'); return; }
+    const fit = () => root.setProperty('--update-bar-h', `${bar.offsetHeight}px`);
+    fit();
+    if (window.ResizeObserver && !bar.dataset.watched) { bar.dataset.watched = '1'; new ResizeObserver(() => { if (!bar.hidden) fit(); }).observe(bar); }
 }
 
 function applySiteUpdate() {
