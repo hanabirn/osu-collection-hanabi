@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "🌐 Клавиша L (или маленькая кнопка у флага справа вверху) переключает сайт между вашим языком и английским; на телефоне — первая строка меню языков.",
                 pl: "🌐 Klawisz L (lub mały przycisk obok flagi w prawym górnym rogu) przełącza między twoim językiem a angielskim; na telefonie to pierwszy wiersz menu języków.",
             },
+            {
+                zh: "🔗 重播分享連結的預覽圖重新設計：曲繪當背景、右邊是遊戲畫面，成績、pp、combo 和判定數都放大，在 Discord 上更好讀。",
+                'zh-Hans': "🔗 重播分享链接的预览图重新设计：曲绘当背景、右边是游戏画面，成绩、pp、combo 和判定数都放大，在 Discord 上更好读。",
+                en: "🔗 Shared replay links have a new preview picture: the map's background, a window with the play, and a large accuracy, pp, combo and judgement counts, easier to read in Discord.",
+                ja: "🔗 リプレイ共有リンクのプレビュー画像を作り直しました。譜面の背景にプレイ画面の小窓、精度・pp・コンボ・判定数を大きく表示し、Discord でも読みやすくなりました。",
+                ko: "🔗 리플레이 공유 링크의 미리보기 이미지를 새로 디자인했어요. 맵 배경 위에 플레이 화면이 들어가고, 정확도·pp·콤보·판정 수가 커져서 Discord에서 더 잘 보여요.",
+                de: "🔗 Geteilte Replay-Links haben ein neues Vorschaubild: der Map-Hintergrund, ein Fenster mit dem Spiel und groß Genauigkeit, pp, Combo und Trefferzahlen, in Discord besser lesbar.",
+                es: "🔗 Los enlaces de repeticiones tienen una nueva imagen de vista previa: el fondo del mapa, una ventana con la partida y la precisión, los pp, el combo y los aciertos en grande, más fácil de leer en Discord.",
+                fr: "🔗 Les liens de replay partagés ont une nouvelle image d’aperçu : le fond de la map, une fenêtre avec le jeu, et en grand la précision, les pp, le combo et les jugements, plus lisible sur Discord.",
+                ru: "🔗 У ссылок на повторы новая картинка предпросмотра: фон карты, окно с игрой и крупно точность, pp, комбо и число попаданий, в Discord читается легче.",
+                pl: "🔗 Udostępniane linki do powtórek mają nowy obrazek podglądu: tło mapy, okno z grą oraz duże: celność, pp, combo i liczby trafień, czytelniejsze na Discordzie.",
+            },
         ],
     },
     {

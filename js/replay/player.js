@@ -2624,6 +2624,9 @@
 
         /* ===== 🔗 分享: a link with a preview (worker/replay-share.js) ===== */
         $('rp-share-btn').addEventListener('click', () => openShare());
+        /* The link's picture, 1280x720 (owner picked layout B, 2026-12-25; before: the whole screen, whose own score and
+           leaderboard ran into the grade): the map's background as a poster, the play alone in a window, and the result
+           in a band large enough to read in Discord's small embed. No play button: Discord draws its own on a video. */
         async function shareCard() {
             const W = 1280, H = 720;
             const c = document.createElement('canvas');
@@ -2631,82 +2634,119 @@
             const g = c.getContext('2d');
             const FONT = '"Space Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
             await document.fonts.load(`700 40px ${FONT}`).catch(() => {});
-            const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-            const [modeIcon, rankImg] = await Promise.all([
-                load(`assets/icons/mode-${['standard', 'taiko', 'catch', 'mania'][replay.mode]}.svg`),
+            // (a picture that doesn't come in 4 s is left out)
+            const load = (src) => Promise.race([new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }), new Promise((r) => setTimeout(() => r(null), 4000))]);
+            await Promise.race([profileP, new Promise((r) => setTimeout(r, 3000))]);
+            const uid = (/a\.ppy\.sh\/(\d+)/.exec(($('rp-avatar') || {}).src || '') || [])[1];
+            const lzMods = replay.lazer && replay.lazer.mods ? replay.lazer.mods.map((x) => x.acronym) : [];
+            const mods = [...new Set([...(typeof replayModList === 'function' ? replayModList(replay.mods).filter((x) => x !== 'NM') : []), ...lzMods])]
+                .filter((m, i, l) => !(m === 'DT' && l.includes('NC')) && !(m === 'SD' && l.includes('PF')));
+            const [rankImg, ava, modeIcon, ...modImgs] = await Promise.all([
                 rankImage ? load(`assets/osu-resources/skin-legacy/ranking-${rankImage}@2x.png`) : null,
+                uid ? load(`/.netlify/functions/osu-avatar?id=${uid}`) : null,
+                load(`assets/icons/mode-${['standard', 'taiko', 'catch', 'mania'][replay.mode]}.svg`),
+                ...mods.map((m) => load(`assets/discord-emoji/m_${encodeURIComponent(m.toLowerCase())}.png`)),
             ]);
             const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-            const fit = (text, max, size, weight) => { let px = size; do { g.font = `${weight} ${px}px ${FONT}`; px -= 2; } while (g.measureText(text).width > max && px > 14); };
-            // a busy moment of play, not whatever time the player is at (owner 2026-12-18: at 0:00 no notes show):
-            // of 24 random objects between 15% and 85% of the map, the one with the most others within a second;
-            // the player goes there for a moment, the frame is taken, and it goes back
+            const cover = (im, x, y, w, h, r) => {
+                g.save(); rr(x, y, w, h, r); g.clip();
+                if (im) { const k = Math.max(w / im.width, h / im.height); g.drawImage(im, x + (w - im.width * k) / 2, y + (h - im.height * k) / 2, im.width * k, im.height * k); }
+                g.restore();
+            };
+            // smaller until it fits, then cut with …; returns the width drawn
+            const text = (str, x, y, max, size, weight, colour, right) => {
+                let px = size, out = String(str || '');
+                const least = Math.max(26, size * 0.55);
+                g.font = `${weight} ${px}px ${FONT}`;
+                while (g.measureText(out).width > max && px > least) { px -= 2; g.font = `${weight} ${px}px ${FONT}`; }
+                if (g.measureText(out).width > max) { const l = [...out]; while (l.length > 1 && g.measureText(`${l.join('').trimEnd()}…`).width > max) l.pop(); out = `${l.join('').trimEnd()}…`; }
+                g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = colour; g.fillText(out, x, y); g.textAlign = 'left';
+                return g.measureText(out).width;
+            };
+            // a busy moment of play, not whatever time the player is at (owner 2026-12-18: at 0:00 no notes show): of 24
+            // random objects between 15% and 85% of the map, the one with the most others within a second. Drawn on a
+            // canvas of its own with no HUD, so the player on screen doesn't move; a few frames before it for the trails
+            const pw = 550, ph = 400, shot = document.createElement('canvas');
+            shot.width = pw * 2; shot.height = ph * 2;
             const objs = (map.objects || []).map((o) => o.time).filter((x) => Number.isFinite(x));
-            let at = null;
-            if (objs.length > 4) {
-                const lo = Math.floor(objs.length * 0.15), hi = Math.max(lo + 1, Math.floor(objs.length * 0.85));
-                let best = -1;
-                for (let i = 0; i < 24; i++) {
-                    const tt = objs[lo + Math.floor(Math.random() * (hi - lo))];
-                    const near = objs.filter((x) => Math.abs(x - tt) <= 1000).length;
-                    if (near > best) { best = near; at = tt; }
+            let at = objs[0] || 0, best = -1;
+            const lo = Math.floor(objs.length * 0.15), hi = Math.max(lo + 1, Math.floor(objs.length * 0.85));
+            for (let i = 0; i < 24 && objs.length > 4; i++) {
+                const tt = objs[lo + Math.floor(Math.random() * (hi - lo))];
+                const near = objs.filter((x) => Math.abs(x - tt) <= 1000).length;
+                if (near > best) { best = near; at = tt; }
+            }
+            const realCtx = ctx, realView = view, realClock = hudClock;
+            let played = true;
+            try {
+                const c2 = shot.getContext('2d');
+                const v = { ...view, hud: 'custom', bg, w: shot.width, h: shot.height, dpr: 1, hudInset: 0, deferMeter: true, bgDim: Math.min(0.75, Number.isFinite(Number(view.bgDim)) ? Number(view.bgDim) : 0.75) };
+                ctx = c2; view = v;
+                for (let i = 20; i >= 0; i--) {
+                    const tt = at - i * 16 * (prep.rate || 1);
+                    hudClock = () => tt;
+                    c2.setTransform(1, 0, 0, 1, 0, 0);
+                    M.draw(c2, v, prep, tt);
+                    v.meterQueued = null;
                 }
+            } catch (err) { console.warn('[replay] share frame', err); played = false; } finally { ctx = realCtx; view = realView; hudClock = realClock; }
+
+            // the poster, darker to the left where the words are
+            g.fillStyle = '#1a1222'; g.fillRect(0, 0, W, H);
+            if (bg) cover(bg, 0, 0, W, H, 0);
+            const shade = g.createLinearGradient(0, 0, W, 0);
+            shade.addColorStop(0, 'rgba(14,9,20,.94)'); shade.addColorStop(0.5, 'rgba(14,9,20,.74)'); shade.addColorStop(1, 'rgba(14,9,20,.3)');
+            g.fillStyle = shade; g.fillRect(0, 0, W, H);
+            // the play
+            const px0 = 690, py0 = 56;
+            if (played) {
+                g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 40; rr(px0, py0, pw, ph, 26); g.fillStyle = '#0b0910'; g.fill(); g.restore();
+                cover(shot, px0, py0, pw, ph, 26);
+                rr(px0, py0, pw, ph, 26); g.lineWidth = 4; g.strokeStyle = '#f472b6'; g.stroke();
             }
-            const clk = session && session.clock, back = clk ? clk.now() : null;
-            const frames = (n) => new Promise((done) => { const step = () => (n-- <= 0 ? done() : requestAnimationFrame(step)); requestAnimationFrame(step); });
-            if (clk && at != null) { clk.seekTo(at); await frames(3); }
-            g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-            const k = Math.max(W / canvas.width, H / canvas.height);
-            g.drawImage(canvas, (W - canvas.width * k) / 2, (H - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
-            if (clk && at != null && back != null) { clk.seekTo(back); await frames(1); }
-            const low = g.createLinearGradient(0, H * 0.42, 0, H);
-            low.addColorStop(0, 'rgba(10,6,18,0)'); low.addColorStop(0.45, 'rgba(10,6,18,.82)'); low.addColorStop(1, 'rgba(10,6,18,.96)');
-            g.fillStyle = low; g.fillRect(0, 0, W, H);
-            const top = g.createLinearGradient(0, 0, 0, 160);
-            top.addColorStop(0, 'rgba(10,6,18,.75)'); top.addColorStop(1, 'rgba(10,6,18,0)');
-            g.fillStyle = top; g.fillRect(0, 0, W, 160);
-            // no play button (owner 2026-12-18): the picture can't be clicked, and on a link with a video Discord draws its own
-            // mode and mods, top left
-            g.textBaseline = 'middle';
-            if (modeIcon) { g.save(); g.filter = 'invert(1)'; g.drawImage(modeIcon, 36, 30, 72, 72); g.restore(); }
-            const mods = typeof replayModList === 'function' ? replayModList(replay.mods).filter((x) => x !== 'NM') : [];
-            const lzMods = replay.lazer && replay.lazer.mods ? replay.lazer.mods.map((x) => x.acronym) : [];
-            let mx = 126;
-            g.font = `700 23px ${FONT}`;
-            for (const md of [...new Set([...mods, ...lzMods])]) {
-                const w = g.measureText(md).width + 26;
-                rr(mx, 44, w, 44, 12); g.fillStyle = '#f472b6'; g.fill();
-                g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(md, mx + w / 2, 67); g.textAlign = 'left';
-                mx += w + 8;
-            }
-            // grade, top right
-            if (rankImg) { const h = 170, w = rankImg.width * (h / rankImg.height); g.drawImage(rankImg, W - 36 - w, 18, w, h); }
-            // map and player, bottom left
+            // stars, mode, mods
+            const wide = played ? 600 : W - 96;
+            g.font = `700 32px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+            const st = `★ ${sr.toFixed(2)}`, sw = g.measureText(st).width + 44;
+            rr(48, 48, sw, 58, 29); g.fillStyle = typeof starRawColor === 'function' ? starRawColor(sr) : srColor; g.fill();
+            g.fillStyle = sr >= 6.5 ? '#ffd966' : 'rgba(0,0,0,.8)'; g.fillText(st, 70, 79);
+            let mx = 48 + sw + 16;
+            if (modeIcon) { g.save(); g.filter = 'invert(1)'; g.drawImage(modeIcon, mx, 49, 56, 56); g.restore(); mx += 70; }
+            const ms = Math.min(68, (48 + wide - mx) / Math.max(1, mods.length) - 8);
+            mods.forEach((m, i) => {
+                if (modImgs[i]) g.drawImage(modImgs[i], mx, 77 - ms / 2, ms, ms);
+                else { rr(mx, 77 - ms * 0.32, ms, ms * 0.64, 10); g.fillStyle = '#f472b6'; g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(ms * 0.4)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m, mx + ms / 2, 78); g.textAlign = 'left'; }
+                mx += ms + 8;
+            });
+            // the map and the player
             const md = map.metadata || {};
-            const title = md.Title || bm.title || '';
-            g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; fit(title, 760, 60, 700); g.fillText(title, 44, 520);
-            g.font = `500 28px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)';
-            const sub = `${md.Artist || bm.artist || ''}  ·  [${md.Version || bm.version || ''}]`;
-            fit(sub, 760, 28, 500); g.fillText(sub, 44, 562);
-            const st = `★ ${Number(sr || 0).toFixed(2)}`;
-            g.font = `700 26px ${FONT}`; const sw = g.measureText(st).width + 34;
-            rr(44, 590, sw, 46, 23); g.fillStyle = srColor; g.fill();
-            g.fillStyle = Number(sr) >= 6.5 ? '#fff' : '#111'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(st, 44 + sw / 2, 614); g.textAlign = 'left';
-            g.fillStyle = '#fff'; fit(replay.player || '', 520, 32, 700); g.fillText(replay.player || '', 44 + sw + 18, 614);
-            // accuracy and counts, bottom right
-            g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `700 92px ${FONT}`;
-            g.fillText(`${(accOf(record) * 100).toFixed(2)}%`, W - 44, 540);
-            const nums = JUDGES.map((j) => `${record[j] || 0}${j === 'MISS' ? '✕' : ''}`).join(' / ');
-            g.fillStyle = '#f9a8d4'; fit(`${replay.maxCombo}x   ·   ${nums}`, 640, 32, 600);
-            g.fillText(`${replay.maxCombo}x   ·   ${nums}`, W - 44, 590); g.textAlign = 'left';
-            // a pink line along the bottom, and the site's mark
-            g.fillStyle = '#f472b6'; g.fillRect(0, H - 10, W, 10);
-            g.font = `700 26px ${FONT}`; g.textBaseline = 'middle';
-            const bw = g.measureText('Hanabi').width, bx = W - 44 - bw - 40;
-            g.fillStyle = '#f472b6'; g.beginPath(); g.arc(bx + 13, 660, 13, 0, Math.PI * 2); g.fill();
-            g.fillStyle = '#fff'; g.beginPath(); g.moveTo(bx + 9, 653); g.lineTo(bx + 19, 660); g.lineTo(bx + 9, 667); g.closePath(); g.fill();
-            g.fillText('Hanabi', bx + 36, 661);
-            return new Promise((done) => c.toBlob(done, 'image/jpeg', 0.86));
+            text(md.Title || bm.title, 48, 204, wide, 76, 700, '#fff');
+            text(md.Artist || bm.artist, 48, 256, wide, 36, 500, 'rgba(255,255,255,.8)');
+            text(`[${md.Version || bm.version || ''}]`, 48, 304, wide, 36, 500, 'rgba(255,255,255,.8)');
+            if (ava) cover(ava, 48, 344, 96, 96, 24);
+            text(replay.player, ava ? 166 : 48, 412, wide - (ava ? 118 : 0), 56, 700, '#f9a8d4');
+            // the result
+            rr(32, 492, W - 64, 196, 28); g.fillStyle = 'rgba(14,9,20,.86)'; g.fill();
+            let x0 = 64;
+            if (rankImg) { const k = Math.min(168 / rankImg.height, 190 / rankImg.width); g.drawImage(rankImg, 54, 590 - (rankImg.height * k) / 2, rankImg.width * k, rankImg.height * k); x0 = 54 + rankImg.width * k + 26; }
+            const pp = ppAt(prep.lastTime + 1), combo = replay.maxCombo ? `${replay.maxCombo}x` : '';
+            const right = Math.max(pp ? text(`${Math.round(pp).toLocaleString('en-US')}pp`, W - 64, 586, 380, 78, 700, '#ffd166', true) : 0,
+                text(combo, W - 64, pp ? 656 : 620, 300, pp ? 46 : 78, 700, 'rgba(255,255,255,.88)', true));
+            text(`${(accOf(record) * 100).toFixed(2)}%`, x0, 596, W - 104 - right - x0, 104, 700, '#fff');
+            // each judgement in its colour, one size for the row
+            const colours = M.colors ? M.colors() : {};
+            const short = { MISS: '✕', ...(replay.mode === 2 ? { FRUIT: '300', DROP: '100', TINY: '50', TINYMISS: '50✕' } : replay.mode === 1 ? { 300: '300', 100: '100' } : {}) }; // the same in every language
+            const cells = JUDGES.map((j) => [short[j] || String(j), String(record[j] || 0), colours[j] || '#f9a8d4']);
+            let cs = 38, gap = 30;
+            const rowW = () => { g.font = `700 ${cs}px ${FONT}`; return cells.reduce((n, [k, v]) => n + g.measureText(k).width + cs * 0.24 + g.measureText(v).width + gap, -gap); };
+            while (rowW() > (W - 104 - right - x0) && cs > 22) { cs -= 1; gap = cs * 0.75; }
+            let cx = x0;
+            g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+            for (const [k, v, col] of cells) {
+                g.fillStyle = col; g.fillText(k, cx, 658); cx += g.measureText(k).width + cs * 0.24;
+                g.fillStyle = '#fff'; g.fillText(v, cx, 658); cx += g.measureText(v).width + gap;
+            }
+            return new Promise((done) => c.toBlob(done, 'image/jpeg', 0.88));
         }
         async function openShare() {
             if (!currentOsr) return;
@@ -2716,8 +2756,6 @@
             const nowMs = session && session.clock ? session.clock.now() : 0;
             const at = Math.max(0, Math.floor(nowMs / 1000));
             const mmss = `${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`;
-            // the link's picture (owner picked design C, 2026-12-18): the frame on screen full-size, like a video's
-            // thumbnail, with a play button, the map, player, accuracy and counts, and the grade top right
             const thumb = await shareCard().catch((err) => { console.warn('[replay] share picture', err); return null; });
             const meta = window.replayCurrentMeta ? window.replayCurrentMeta() : {};
             const counts = JUDGES.map((j) => `${jl(j)} ${record[j] || 0}`).join(' / ');
