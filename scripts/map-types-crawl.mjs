@@ -25,6 +25,7 @@
  *       osu!'s public set pages; writes the files to <dir> (a preview with a little data) */
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { notifyOwner } from './owner-notify.mjs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -231,6 +232,11 @@ async function main() {
     for (const m of [0, 1, 2, 3]) upload(modeKey(m), 'application/octet-stream');
     const summary = `### Map types crawl\n- sets: ${before} → ${Object.keys(st.sets).length}, looked up ${looked}, still to do ${unchecked}\n- search pages ${pages}, requests ${used}\n- ${sizes.join('\n- ')}`;
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+    // the owner hears how far it is (Discord DM, worker/owner-notify.js; owner 2026-12-25)
+    if (!LOCAL && !OUT) {
+        const total = Object.keys(st.sets).length;
+        await notifyOwner(`🗂️ 圖的類型抓取：這次查了 ${looked} 組，${total} 組裡還剩 ${unchecked} 組${unchecked === 0 ? '，全部查完了（可以部署了）' : ''}`);
+    }
 }
 
 main().catch((e) => fail(e.stack || e.message));

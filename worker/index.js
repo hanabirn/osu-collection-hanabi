@@ -35,6 +35,7 @@ const { serveCatalogData } = require('./catalog-data');
 const { matchScoreCardPng, serveScoreCardPng } = require('./score-card-png');
 const { matchSkillCardPng, serveSkillCardPng } = require('./skill-card-png');
 const { matchSkillCardJob, serveSkillCardJob } = require('./skill-card-job');
+const { matchOwnerNotify, serveOwnerNotify } = require('./owner-notify');
 const { serveRenderSettings } = require('./render-settings');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { matchShare, serveShare, serveShareApi } = require('./replay-share');
@@ -68,6 +69,8 @@ function resolveRoute(url) {
     if (matchSkillCardPng(path)) return { direct: serveSkillCardPng };
     /* /skill 卡片改由 GitHub Actions 畫時，取工作內容、交回圖片（skill-card-job.js）。 */
     if (matchSkillCardJob(path)) return { direct: serveSkillCardJob };
+    /* GitHub Actions 的雷達校正、圖的類型抓取，用 bot 私訊站長進度（owner-notify.js）。 */
+    if (matchOwnerNotify(path)) return { direct: serveOwnerNotify };
 
     /* Discord 🎬 Render 錄好的重播影片（replay-video.js）。 */
     if (matchVideo(path)) return { direct: serveVideo };

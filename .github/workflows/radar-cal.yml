@@ -1,0 +1,48 @@
+# The skill radar's peer tables (scripts/radar-cal-job.mjs): the sampled players' radars read by the site's own
+# js/skill-radar.js in a headless Chrome, rows kept in R2 between runs; the owner gets the progress by Discord DM.
+# Runs until every player is done (later runs exit at once), so it goes on with the owner's computer off.
+name: Radar calibration
+
+on:
+  schedule:
+    - cron: '50 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch with the radar code to measure
+        default: feat/radar-100
+
+concurrency:
+  group: radar-cal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # the progress DM to the owner (scripts/owner-notify.mjs)
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || 'feat/radar-100' }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: netlify/functions/package-lock.json
+
+      - name: Install function dependencies
+        run: npm ci --prefix netlify/functions --omit=dev
+
+      - name: Measure
+        run: node scripts/radar-cal-job.mjs
+        env:
+          MAX_MIN: '330'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OSU_CLIENT_ID: ${{ secrets.OSU_CLIENT_ID }}
+          OSU_CLIENT_SECRET: ${{ secrets.OSU_CLIENT_SECRET }}
