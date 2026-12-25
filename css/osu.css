@@ -7292,6 +7292,11 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .sr-sum .is-strong b { color: var(--pink-text, var(--pink)); }
 .sr-sum .is-weak b { color: #7cc0ff; }
 .sr-more { display: flex; margin: 10px auto 0; }
+/* 整體實力 / 近期實力 (js/skill-radar.js srWeightToggleHtml) */
+.sr-wm { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sr-wm-btn { padding: 4px 12px; border-radius: var(--r-pill); background: var(--surface-2); border: var(--line) solid var(--border); color: inherit; font: inherit; font-size: var(--fs-13); cursor: pointer; white-space: nowrap; }
+.sr-wm-btn:hover { border-color: var(--border-strong); }
+.sr-wm-btn.is-on { background: rgba(var(--pink-rgb), .18); border-color: var(--pink); color: #fff; }
 #sr-modal .sr-modal { width: min(1180px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 20px 22px; }
 .sr-modal-body { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 10px; }
 .sr-modal-left { display: flex; flex-direction: column; gap: 12px; }
