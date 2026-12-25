@@ -665,7 +665,7 @@ I18N.de = {
     mt_sort_stars_asc: "Sterne aufsteigend",
     mt_sort_stars_desc: "Sterne absteigend",
     mt_votes: "{n} {n|Stimme|Stimmen}",
-    mt_building: "Die Typ-Daten werden noch aufgebaut; in den nächsten Tagen kommen weitere Maps dazu.",
+    mt_building: "Der Map-Pool wächst noch: alle 6 Stunden kommen weitere Maps dazu, manche haben noch keinen Typ.", mt_building_n: "Der Map-Pool wächst noch: {done} von {all} Sets geprüft ({pct} %), alle 6 Stunden kommen weitere dazu.",
     mt_stars_all: "Alle Sterne",
     mt_empty: "Keine Maps für diese Auswahl.",
     mt_error: "Laden fehlgeschlagen, bitte später erneut versuchen.",

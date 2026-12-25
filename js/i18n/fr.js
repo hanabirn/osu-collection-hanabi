@@ -665,7 +665,7 @@ I18N.fr = {
     mt_sort_stars_asc: "Étoiles croissantes",
     mt_sort_stars_desc: "Étoiles décroissantes",
     mt_votes: "{n} {n|vote|votes}",
-    mt_building: "Les données de types sont encore en préparation ; d'autres maps apparaîtront dans les prochains jours.",
+    mt_building: "Le pool de maps s’agrandit encore : d’autres maps arrivent toutes les 6 heures, certaines n’ont pas encore de type.", mt_building_n: "Le pool de maps s’agrandit encore : {done} sets vérifiés sur {all} ({pct} %), d’autres arrivent toutes les 6 heures.",
     mt_stars_all: "Toutes les étoiles",
     mt_empty: "Aucune map pour ce choix.",
     mt_error: "Échec du chargement, réessaie plus tard.",

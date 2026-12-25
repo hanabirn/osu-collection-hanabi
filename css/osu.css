@@ -9560,7 +9560,9 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .mt-modes .mt-pill { font-weight: 600; }
 .mt-n { color: var(--text-faint); font-size: var(--fs-11); }
 .mt-pill.is-on .mt-n { color: rgba(255,255,255,.7); }
-.mt-few { margin: 0; font-size: var(--fs-12); color: var(--warn); }
+.mt-few { margin: 0; font-size: var(--fs-12); color: var(--warn); display: flex; flex-direction: column; gap: 6px; }
+/* 圖池擴建中 (js/map-types.js): a plain banner while the crawler is still filling the data */
+.mt-few .mt-building { display: block; padding: 8px 12px; border-radius: var(--r-ctl); background: rgba(var(--pink-rgb), .12); border: var(--line) solid rgba(var(--pink-rgb), .45); color: var(--text); font-size: var(--fs-13); }
 .mt-head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 2px; }
 .mt-head-text { flex: 1; min-width: 240px; }
 .mt-title { font-size: var(--fs-20); font-weight: 700; }

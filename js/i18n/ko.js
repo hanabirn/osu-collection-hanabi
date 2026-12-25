@@ -665,7 +665,7 @@ I18N.ko = {
     mt_sort_stars_asc: "별 낮은 순",
     mt_sort_stars_desc: "별 높은 순",
     mt_votes: "{n}표",
-    mt_building: "유형 데이터를 아직 정리 중이에요. 다른 맵은 며칠에 걸쳐 차례로 나타나요.",
+    mt_building: "맵 풀은 아직 확장 중이에요. 6시간마다 자동으로 추가되며, 아직 유형이 없는 맵도 있어요.", mt_building_n: "맵 풀은 아직 확장 중이에요: {all}세트 중 {done}세트 확인 ({pct}%), 6시간마다 더 추가돼요.",
     mt_stars_all: "모든 별",
     mt_empty: "이 조건에 맞는 맵이 없어요.",
     mt_error: "불러오지 못했어요. 잠시 후 다시 시도해 주세요.",

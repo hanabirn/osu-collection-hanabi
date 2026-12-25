@@ -1420,7 +1420,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     mt_sort_stars_asc: "Gwiazdki rosnąco",
     mt_sort_stars_desc: "Gwiazdki malejąco",
     mt_votes: "{n} {n|głos|głosy|głosów}",
-    mt_building: "Dane o typach są jeszcze zbierane; kolejne mapy pojawią się w ciągu kilku dni.",
+    mt_building: "Pula map wciąż rośnie: co 6 godzin dochodzą kolejne mapy, niektóre nie mają jeszcze typu.", mt_building_n: "Pula map wciąż rośnie: sprawdzono {done} z {all} setów ({pct}%), co 6 godzin dochodzą kolejne.",
     mt_stars_all: "Wszystkie gwiazdki",
     mt_empty: "Brak map dla tego wyboru.",
     mt_error: "Nie udało się wczytać, spróbuj później.",

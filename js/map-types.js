@@ -95,7 +95,7 @@ function mtLoad(mode) {
                 }
             }
             for (const list of byTag.values()) for (const e of list) e.d.sort((a, b) => b[3] - a[3] || b[2] - a[2]);
-            return { done: j.done, at: j.at, byTag };
+            return { done: j.done, at: j.at, left: j.left, all: j.all, byTag };
         }).catch(() => { delete mtIndex[mode]; return { error: true, byTag: new Map() }; });
     }
     return mtIndex[mode];
@@ -159,10 +159,17 @@ async function renderMapTypes() {
     if (mode !== mt.mode || !document.getElementById('mt-list')) return;
     renderMapTypesChips(idx);
     const note = document.getElementById('mt-note');
+    // 圖池擴建中 (owner 2026-12-25: say so plainly while the crawler is still filling it), with how far it is
     const notes = [];
-    if (mode === 1 || mode === 2) notes.push(t('mt_few'));
-    if (idx.missing || idx.done === false) notes.push(t('mt_building'));
-    note.textContent = notes.join(' ');
+    if (idx.missing || idx.done === false) {
+        const all = Number(idx.all) || 0, left = Math.max(0, Number(idx.left) || 0);
+        const msg = all > 0 && left > 0
+            ? t('mt_building_n', { done: (all - left).toLocaleString(), all: all.toLocaleString(), pct: Math.floor(((all - left) / all) * 100) })
+            : t('mt_building');
+        notes.push(`<span class="mt-building">🚧 ${escHtml(msg)}</span>`);
+    }
+    if (mode === 1 || mode === 2) notes.push(`<span>${escHtml(t('mt_few'))}</span>`);
+    note.innerHTML = notes.join('');
     note.hidden = !notes.length;
     renderMapTypesList(idx);
 }

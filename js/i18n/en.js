@@ -694,7 +694,7 @@ I18N.en = {
     mt_sort_stars_asc: "Stars: low to high",
     mt_sort_stars_desc: "Stars: high to low",
     mt_votes: "{n} {n|vote|votes}",
-    mt_building: "The type data is still being built; more maps will appear over the next few days.",
+    mt_building: "The map pool is still growing: more maps are added every 6 hours, and some maps have no type yet.", mt_building_n: "The map pool is still growing: {done} of {all} sets checked ({pct}%), more added every 6 hours.",
     mt_stars_all: "All stars",
     mt_empty: "No maps for this choice.",
     mt_error: "Couldn't load, try again later.",

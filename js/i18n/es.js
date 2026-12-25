@@ -665,7 +665,7 @@ I18N.es = {
     mt_sort_stars_asc: "Estrellas: de menos a más",
     mt_sort_stars_desc: "Estrellas: de más a menos",
     mt_votes: "{n} {n|voto|votos}",
-    mt_building: "Los datos de tipos aún se están preparando; en los próximos días irán apareciendo más mapas.",
+    mt_building: "El conjunto de mapas sigue creciendo: cada 6 horas se añaden más y algunos aún no tienen tipo.", mt_building_n: "El conjunto de mapas sigue creciendo: {done} de {all} sets revisados ({pct}%), se añaden más cada 6 horas.",
     mt_stars_all: "Todas las estrellas",
     mt_empty: "No hay mapas con esta selección.",
     mt_error: "No se pudo cargar, inténtalo más tarde.",

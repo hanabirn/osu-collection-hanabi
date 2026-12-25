@@ -220,7 +220,7 @@ async function main() {
                 if (out.length) diffs.push([si, bid, ver, stars, out]);
             }
         }
-        const lean = { v: 1, at: now(), mode: m, done: unchecked === 0, tags, s: sets, d: diffs };
+        const lean = { v: 1, at: now(), mode: m, done: unchecked === 0, left: unchecked, all: Object.keys(st.sets).length, tags, s: sets, d: diffs };
         const buf = gzipSync(JSON.stringify(lean));
         fs.writeFileSync(fileFor(modeKey(m)), buf);
         sizes.push(`${m}: ${sets.length} sets, ${diffs.length} diffs, ${buf.length} bytes`);

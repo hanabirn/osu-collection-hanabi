@@ -8,6 +8,23 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-25',
+        items: [
+            {
+                zh: "🚧 探索 › 圖的類型：上方會清楚標示「圖池還在擴建中」，並顯示目前已查好幾組圖、完成幾 %；每 6 小時會自動補上更多圖。",
+                'zh-Hans': "🚧 探索 › 图的类型：上方会清楚标示“图池还在扩建中”，并显示目前已查好几组图、完成几 %；每 6 小时会自动补上更多图。",
+                en: "🚧 Explore › Map types now says plainly that the map pool is still growing, with how many sets are checked so far; more are added every 6 hours.",
+                ja: "🚧 探す › 譜面タイプ：「譜面プールはまだ拡大中」と、確認済みのセット数と進み具合を上に表示するようにしました。6 時間ごとに自動で追加されます。",
+                ko: "🚧 탐색 › 맵 유형: '맵 풀은 아직 확장 중'이라는 안내와 지금까지 확인한 세트 수, 진행률을 위에 표시해요. 6시간마다 자동으로 더 추가돼요.",
+                de: "🚧 Entdecken › Map-Typen zeigt jetzt deutlich, dass der Map-Pool noch wächst, und wie viele Sets schon geprüft sind; alle 6 Stunden kommen weitere dazu.",
+                es: "🚧 Explorar › Tipos de mapa ahora indica claramente que el conjunto de mapas sigue creciendo y cuántos sets se han revisado; cada 6 horas se añaden más.",
+                fr: "🚧 Explorer › Types de maps indique maintenant clairement que le pool s’agrandit encore, avec le nombre de sets déjà vérifiés ; d’autres arrivent toutes les 6 heures.",
+                ru: "🚧 Обзор › Типы карт: теперь сверху ясно видно, что пул карт ещё пополняется, и сколько сетов уже проверено; новые добавляются каждые 6 часов.",
+                pl: "🚧 Odkrywaj › Typy map: na górze widać teraz wyraźnie, że pula map wciąż rośnie, i ile setów już sprawdzono; co 6 godzin dochodzą kolejne.",
+            },
+        ],
+    },
+    {
         date: '2026-12-24',
         items: [
             {

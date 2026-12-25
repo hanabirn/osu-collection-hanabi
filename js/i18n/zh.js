@@ -695,7 +695,7 @@ I18N.zh = {
     mt_sort_stars_asc: "星數低到高",
     mt_sort_stars_desc: "星數高到低",
     mt_votes: "{n} 票",
-    mt_building: "類型資料還在整理中，其他圖會在接下來幾天陸續出現。",
+    mt_building: "圖池還在擴建中：每 6 小時會自動補上更多圖，有些圖暫時還沒有類型。", mt_building_n: "圖池還在擴建中：已查好 {done}／{all} 組圖（{pct}%），每 6 小時會自動補上更多。",
     mt_stars_all: "全部星數",
     mt_empty: "這個條件下沒有圖。",
     mt_error: "讀取失敗，請稍後再試。",
