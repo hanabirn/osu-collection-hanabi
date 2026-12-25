@@ -3798,6 +3798,9 @@
             if (fail) throw fail;
             muxer.finalize();
             if (aTarget) aMuxer.finalize();
+            // the bot's video link shows the share link's picture (owner 2026-12-25); the frame stays for two players
+            // (the card has room for one) and when the card can't be made
+            if (thumb && opts.card && !session.cmp && !opts.edit) thumb = (await Promise.race([shareCard().catch(() => null), new Promise((r) => setTimeout(() => r(null), 20000))])) || thumb;
             say(1);
             const out = new Blob([target.buffer], { type: 'video/mp4' });
             out.thumb = thumb; // a JPEG of the play, for the Discord preview
@@ -3806,7 +3809,7 @@
             hudClock = () => performance.now(); hudReset();
             return out;
         };
-        window.replayRenderVideo = (o) => session.renderVideo(o);
+        window.replayRenderVideo = (o) => session.renderVideo({ card: true, ...o }); // the bot's recorders
         // what the Discord message says about the video (worker/replay-video.js)
         window.replayCurrentMeta = () => ({
             title: map.metadata.Title || bm.title, version: map.metadata.Version || bm.version, player: replay.player,

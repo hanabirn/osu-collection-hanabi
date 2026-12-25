@@ -9,6 +9,24 @@
 const SITE_CHANGELOG = [
     {
         date: '2026-12-25',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 機器人錄好的重播影片，在 Discord 上改用新的預覽圖：曲繪背景加遊戲畫面，成績、pp 和 combo 一眼就看得到。",
+                'zh-Hans': "🎬 机器人录好的重播视频，在 Discord 上改用新的预览图：曲绘背景加游戏画面，成绩、pp 和 combo 一眼就看得到。",
+                en: "🎬 The bot's replay videos now show the new preview picture in Discord: the map's background with the play, and the accuracy, pp and combo at a glance.",
+                ja: "🎬 ボットが録画したリプレイ動画の Discord プレビューが新しくなりました。譜面の背景とプレイ画面に、精度・pp・コンボがひと目で分かります。",
+                ko: "🎬 봇이 녹화한 리플레이 영상이 Discord에서 새 미리보기 이미지로 보여요. 맵 배경과 플레이 화면, 정확도·pp·콤보를 한눈에 볼 수 있어요.",
+                de: "🎬 Die Replay-Videos des Bots zeigen in Discord jetzt das neue Vorschaubild: Map-Hintergrund mit Spielszene, dazu Genauigkeit, pp und Combo auf einen Blick.",
+                es: "🎬 Los vídeos de repeticiones del bot muestran en Discord la nueva imagen de vista previa: el fondo del mapa con la partida, y la precisión, los pp y el combo de un vistazo.",
+                fr: "🎬 Les vidéos de replay du bot affichent la nouvelle image d’aperçu sur Discord : le fond de la map avec le jeu, et la précision, les pp et le combo d’un coup d’œil.",
+                ru: "🎬 Видео повторов от бота получили в Discord новую картинку предпросмотра: фон карты с игрой, а точность, pp и комбо видны сразу.",
+                pl: "🎬 Filmy z powtórkami od bota mają na Discordzie nowy obrazek podglądu: tło mapy z grą, a celność, pp i combo widać od razu.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-25',
         items: [
             {
                 zh: "🌐 按 L 鍵（或右上角國旗旁的小按鈕）就能在你的語言和英文之間切換，手機可以從語言選單的第一列切換。",
