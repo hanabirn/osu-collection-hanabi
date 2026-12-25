@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-25',
         items: [
             {
+                zh: "🌐 按 L 鍵（或右上角國旗旁的小按鈕）就能在你的語言和英文之間切換，手機可以從語言選單的第一列切換。",
+                'zh-Hans': "🌐 按 L 键（或右上角国旗旁的小按钮）就能在你的语言和英文之间切换，手机可以从语言菜单的第一行切换。",
+                en: "🌐 Press L (or the small button by the flag, top right) to switch between your own language and English; on a phone it is the first row of the language menu.",
+                ja: "🌐 L キー（または右上の国旗の横の小さなボタン）で、自分の言語と英語を切り替えられます。スマホでは言語メニューの一番上から切り替えられます。",
+                ko: "🌐 L 키(또는 오른쪽 위 국기 옆의 작은 버튼)로 내 언어와 영어를 바로 바꿀 수 있어요. 휴대폰에서는 언어 메뉴의 첫 줄에서 바꿀 수 있어요.",
+                de: "🌐 Mit der Taste L (oder dem kleinen Knopf neben der Flagge oben rechts) wechselst du zwischen deiner Sprache und Englisch; am Handy über die erste Zeile des Sprachmenüs.",
+                es: "🌐 Pulsa L (o el botón pequeño junto a la bandera, arriba a la derecha) para cambiar entre tu idioma y el inglés; en el móvil, desde la primera fila del menú de idiomas.",
+                fr: "🌐 Appuyez sur L (ou sur le petit bouton près du drapeau, en haut à droite) pour passer de votre langue à l’anglais ; sur téléphone, c’est la première ligne du menu des langues.",
+                ru: "🌐 Клавиша L (или маленькая кнопка у флага справа вверху) переключает сайт между вашим языком и английским; на телефоне — первая строка меню языков.",
+                pl: "🌐 Klawisz L (lub mały przycisk obok flagi w prawym górnym rogu) przełącza między twoim językiem a angielskim; na telefonie to pierwszy wiersz menu języków.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-25',
+        items: [
+            {
                 zh: "📌 最上面的選單列現在會一直留在畫面上，往下捲也能直接換頁。",
                 'zh-Hans': "📌 最上面的菜单栏现在会一直留在画面上，往下滚动也能直接换页。",
                 en: "📌 The top menu bar now stays on screen as you scroll, so you can switch pages from anywhere.",

@@ -37,7 +37,7 @@ I18N.ja = {
     dm_back_btn: '戻る',
     dm_self_error: '自分にはメッセージを送れません',
 
-    global_search_title: 'サイト内検索', global_search_placeholder: '曲・図池・自分のコレクションを検索...', select_language: '言語を選択',
+    global_search_title: 'サイト内検索', global_search_placeholder: '曲・図池・自分のコレクションを検索...', select_language: '言語を選択', lang_quick_title: "{lang} に切り替え（L キー）", lang_quick_to_en: "English に切り替えました。L キーで {lang} に戻ります", lang_quick_back: "{lang} に戻しました。L キーで English に切り替わります",
     global_search_section_collection: '自分のコレクション', global_search_section_catalog: '楽曲カタログ', global_search_section_mappools: 'ワールドカップ図池',
     global_search_empty: '該当する結果がありません',
     track_player_btn: '+ フォロー', untrack_player_btn: 'フォロー解除',

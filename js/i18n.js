@@ -24,6 +24,15 @@ function detectBrowserLang() {
     }
     return 'zh';
 }
+/* the first of the browser's languages, other than English, that the site has; '' when none */
+detectBrowserLang.known = () => {
+    for (const tag of navigator.languages || [navigator.language]) {
+        const code = String(tag || '').toLowerCase(), short = code.split('-')[0];
+        if (short === 'zh') return resolveZh(code);
+        if (short !== 'en' && SUPPORTED_LANGS.includes(short)) return short;
+    }
+    return '';
+};
 
 let siteLang = window.__LANG || localStorage.getItem('site_lang') || detectBrowserLang();
 
@@ -46,9 +55,48 @@ function loadLocale(lang) {
 
 function applyLang(lang) {
     siteLang = lang;
-    try { localStorage.setItem('site_lang', lang); } catch (e) {}
-    if (I18N[lang]) { applyLangDom(lang); return; }
-    loadLocale(lang).then(() => applyLangDom(lang)).catch(() => applyLangDom('zh'));
+    try {
+        localStorage.setItem('site_lang', lang);
+        if (lang !== 'en') localStorage.setItem('site_lang_own', lang); // what L goes back to from English
+    } catch (e) {}
+    if (I18N[lang]) { applyLangDom(lang); return Promise.resolve(); }
+    // (a second switch while this one loads wins)
+    return loadLocale(lang).then(() => { if (siteLang === lang) applyLangDom(lang); }).catch(() => applyLangDom('zh'));
+}
+
+/* ===== Quick switch: the visitor's own language ⇄ English (owner 2026-12-25) =====
+   The L key (js/main.js onGlobalShortcutKeydown), the small button by the header's flag, and the first
+   row of the language menu. For a visitor who only ever used English there is nothing to go back to:
+   the button and the row stay hidden. */
+function quickLangTarget() {
+    if (siteLang !== 'en') return 'en';
+    let own = '';
+    try { own = localStorage.getItem('site_lang_own') || ''; } catch (e) {}
+    if (!SUPPORTED_LANGS.includes(own)) own = detectBrowserLang.known() || '';
+    return own && own !== 'en' ? own : '';
+}
+const langName = (lang) => (document.querySelector(`.lang-pill[data-lang="${lang}"]`)?.textContent || lang).trim();
+function toggleQuickLang() {
+    const to = quickLangTarget();
+    if (!to) return;
+    const own = to === 'en' ? siteLang : to;
+    applyLang(to).then(() => {
+        if (siteLang !== to || typeof showShareToast !== 'function') return;
+        // said in the visitor's own language, both ways
+        const d = I18N[own] || {}, s = to === 'en' ? 'lang_quick_to_en' : 'lang_quick_back';
+        const text = d[s] || (I18N[LANG_FALLBACK[own]] || {})[s] || (I18N.en || {})[s] || '';
+        if (text) showShareToast(text.split('{lang}').join(langName(own)));
+    });
+}
+function refreshQuickLang() {
+    const to = quickLangTarget(), btn = document.getElementById('lang-quick-btn'), row = document.getElementById('lang-quick-row');
+    if (btn) {
+        btn.hidden = !to;
+        btn.textContent = { zh: '繁', 'zh-Hans': '简' }[to] || to.toUpperCase();
+        btn.title = t('lang_quick_title', { lang: langName(to) });
+        btn.setAttribute('aria-label', btn.title);
+    }
+    if (row) { row.hidden = !to; row.querySelector('span').textContent = langName(to); }
 }
 
 /* Applied text pass — split out of applyLang() so the initial pre-paint
@@ -108,6 +156,7 @@ function applyLangDom(lang) {
         const code = currentPill.dataset.flag;
         currentLabel.innerHTML = /^[a-z]{2}$/.test(code || '') ? `<span class="flag flag--${code}"></span>` : (currentPill.textContent || '');
     }
+    refreshQuickLang();
     if (t.title) document.title = t.title;
     if (typeof refreshDynamicContent === 'function') refreshDynamicContent();
     // Re-fit the header once the new labels are in (js/main.js).

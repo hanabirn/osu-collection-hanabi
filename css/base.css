@@ -2175,3 +2175,15 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 .site-header { position: sticky; top: var(--update-bar-h, 0px); z-index: 50; }
 /* the event's full leaderboard is a dialog inside the page: it goes over the bar */
 body:has(.ev-lb-wide) .site-header { z-index: 5; }
+
+/* own language ⇄ English (js/i18n.js toggleQuickLang): a button left of the flag, and the menu's first row */
+.site-header .lang-quick-btn { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: var(--line) solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text-dim); cursor: pointer; font-size: var(--fs-12); font-weight: 700; letter-spacing: 0.02em; }
+.site-header .lang-quick-btn:hover { color: var(--text); border-color: var(--accent-pink); background: rgba(var(--accent-pink-rgb), 0.16); }
+.site-header .lang-quick-btn[hidden], .lang-quick-row[hidden] { display: none; }
+.lang-quick-row { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: var(--line) dashed var(--border-strong); border-radius: var(--r-ctl); background: none; color: var(--text); font-size: var(--fs-13); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.lang-quick-row:hover { border-color: var(--accent-pink); }
+.lang-quick-row kbd { margin-left: auto; padding: 1px 7px; border-radius: 5px; border: var(--line) solid var(--border-strong); background: rgba(255, 255, 255, 0.06); font: inherit; font-size: var(--fs-11); }
+@media (hover: none) { .lang-quick-row kbd { display: none; } }
+/* phones, and languages whose section links fill the bar: the menu's row is enough */
+@media (max-width: 899px) { .site-header .lang-quick-btn { display: none; } }
+.site-header.fit-tight .lang-quick-btn { display: none; }

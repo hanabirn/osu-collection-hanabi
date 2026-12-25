@@ -606,12 +606,20 @@ function refreshDynamicContent() {
 function onGlobalShortcutKeydown(e) {
     const isSlash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey;
     const isCtrlK = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey;
-    if (!isSlash && !isCtrlK) return;
+    // L = own language ⇄ English (js/i18n.js). By e.code too: on a Russian or Bopomofo layout the key types another letter
+    const isL = (e.key.toLowerCase() === 'l' || e.code === 'KeyL') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !e.isComposing;
+    if (!isSlash && !isCtrlK && !isL) return;
 
     const target = e.target;
     const tag = target && target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
     if (document.querySelector('.pp-calc-modal-overlay[style*="flex"]')) return;
+    if (isL) {
+        // not over the replay player or the year story: they are drawn once, in the language they opened in
+        if (e.defaultPrevented || document.querySelector('.rp-overlay, #yw')) return;
+        toggleQuickLang();
+        return;
+    }
 
     e.preventDefault();
     if (typeof openGlobalSearch === 'function') openGlobalSearch();
