@@ -12,6 +12,18 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "⭐ /top 的星數會算進 Mod：開了 DT、HR、HT 這些的成績，會同時顯示原本和加上 Mod 後的星數，例如 5.70★ → 7.91★。",
+                'zh-Hans': "⭐ /top 的星数会算进 Mod：开了 DT、HR、HT 这些的成绩，会同时显示原本和加上 Mod 后的星数，例如 5.70★ → 7.91★。",
+                en: "⭐ Stars in /top now count the mods: a play with DT, HR, HT and so on shows the map's own stars and the stars with its mods, like 5.70★ → 7.91★.",
+                ja: "⭐ /top の星に Mod が反映されます。DT・HR・HT などの記録は、元の星と Mod 込みの星を 5.70★ → 7.91★ のように両方表示します。",
+                ko: "⭐ /top의 별에 모드가 반영돼요. DT, HR, HT 등을 켠 기록은 원래 별과 모드 적용 별을 5.70★ → 7.91★처럼 함께 보여 줘요.",
+                de: "⭐ Die Sterne in /top zählen jetzt die Mods mit: Scores mit DT, HR, HT usw. zeigen beides, z. B. 5.70★ → 7.91★.",
+                es: "⭐ Las estrellas de /top ya cuentan los mods: con DT, HR, HT, etc. se ven las del mapa y las que da con los mods, p. ej. 5.70★ → 7.91★.",
+                fr: "⭐ Les étoiles de /top tiennent compte des mods : avec DT, HR, HT, etc., on voit celles de la map puis celles avec les mods, p. ex. 5.70★ → 7.91★.",
+                ru: "⭐ Звёзды в /top учитывают моды: для DT, HR, HT и других видны и звёзды карты, и звёзды с модами, например 5.70★ → 7.91★.",
+                pl: "⭐ Gwiazdki w /top uwzględniają mody: przy DT, HR, HT itp. widać gwiazdki mapy i te z modami, np. 5.70★ → 7.91★.",
+            },
+            {
                 zh: "🔧 修正 /top 和 /profile：玩家名稱和歌名裡不會再多出「\\」符號了。",
                 'zh-Hans': "🔧 修复 /top 和 /profile：玩家名称和歌名里不会再多出「\\」符号了。",
                 en: "🔧 Fixed in /top and /profile: player and song names no longer show extra “\\” signs.",

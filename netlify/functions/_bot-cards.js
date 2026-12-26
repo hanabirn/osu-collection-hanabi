@@ -77,6 +77,31 @@ function slimScore(s, rank, apiMode) {
         conv: !!(bm.mode && bm.mode !== apiMode && apiMode !== 'osu'), replay: s.replay !== false && s.has_replay !== false,
     };
 }
+/* The stars with the play's mods (DT, HR, EZ, HT, FL, HD…): osu! gives only the map's own (difficulty_rating) with a
+   score, so each play with such mods is asked for (attributes), kept a day at the edge. Not answered: undefined. */
+const SAME_STARS = new Set(['NF', 'SD', 'PF', 'CL', 'SO', 'AC', 'SG', 'MU', 'BR', 'V2', 'SV2']);
+async function modStars(token, s, mode) {
+    const mods = (s.mods || []).filter((m) => m && !SAME_STARS.has(m.acronym || m))
+        .map((m) => (typeof m === 'string' ? m : m.settings && Object.keys(m.settings).length ? { acronym: m.acronym, settings: m.settings } : m.acronym));
+    const bid = s.beatmap && s.beatmap.id;
+    if (!mods.length || !bid) return undefined;
+    const cache = typeof caches !== 'undefined' && caches.default;
+    const key = `https://osu.hanabirn.xyz/_stars/${bid}/${mode}/${encodeURIComponent(JSON.stringify(mods))}?v=${encodeURIComponent((s.beatmap && s.beatmap.checksum) || '')}`;
+    try {
+        const hit = cache && await cache.match(key);
+        if (hit) return Number(await hit.text()) || undefined;
+        const r = await fetch(`https://osu.ppy.sh/api/v2/beatmaps/${bid}/attributes`, {
+            method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ mods, ruleset: mode }), signal: AbortSignal.timeout(3000),
+        });
+        const v = r.ok ? Number(((await r.json()).attributes || {}).star_rating) : 0;
+        if (!(v > 0)) return undefined;
+        if (cache) await cache.put(key, new Response(String(v), { headers: { 'Cache-Control': 'public, max-age=86400' } }));
+        return v;
+    } catch { return undefined; }
+}
+// 5.70★, or 5.70★ → 7.91★ when the mods change it (as /recent writes it)
+const starsText = (s) => (!s.sr ? (s.srm ? ` · ${s.srm.toFixed(2)}★` : '') : s.srm && Math.abs(s.srm - s.sr) >= 0.005 ? ` · ${s.sr.toFixed(2)}★ → ${s.srm.toFixed(2)}★` : ` · ${s.sr.toFixed(2)}★`);
 const bannerName = (s) => `t${BANNER_V}-${s.id.replace(/[^a-z0-9]/gi, '')}-${Math.round(s.pp * 100)}`.toLowerCase();
 
 /* view: { u: { id, name, cc, url }, mode, page, total, sv: { tag, label }, rows: [slimScore] } */
@@ -87,7 +112,7 @@ function topComponents(origin, view, ready, note) {
     const inner = [text(`### [${md(u.name)}](${u.url})${flag ? ` ${flag}` : ''} · ${L.MODE_LABEL[mode]}${sv.label ? ` (${sv.label})` : ''} Top ${total}${note ? `\n-# ${note}` : ''}`)];
     for (const s of rows) {
         const name = bannerName(s), pic = ready.has(name);
-        const link = `**${s.n}.** [${md(cut(s.title, 46))} [${md(cut(s.ver, 26))}]](https://osu.ppy.sh/b/${s.bid})${s.sr ? ` · ${s.sr.toFixed(2)}★` : ''}`;
+        const link = `**${s.n}.** [${md(cut(s.title, 46))} [${md(cut(s.ver, 26))}]](https://osu.ppy.sh/b/${s.bid})${starsText(s)}`;
         const line = `${L.gradeTag(s.grade)}${s.mods.length ? ` **+${s.mods.join('')}**` : ''} · **${L.fmtNum(Math.round(s.pp))}pp** · ${s.acc.toFixed(2)}% · ${L.fmtNum(s.combo)}x${s.miss ? ` · ${s.miss}✕` : ''}`;
         inner.push(text(pic ? link : `${link}\n${line}`));
         if (pic) inner.push({ type: 12, items: [{ media: { url: picUrl(origin, name) }, description: cut(`${s.title} [${s.ver}] ${Math.round(s.pp)}pp ${s.acc.toFixed(2)}%`, 200) }] });
@@ -144,6 +169,7 @@ async function showTop({ env, origin, interaction, who, user, mode, page, total,
         mode, page, total, sv: { tag: svTag, label: svLabel }, rows: rows.map((s, i) => slimScore(s, page * PER_PAGE + i + 1, mode)),
     };
     const r2 = env && env.R2_REPLAYS;
+    (await Promise.all(rows.map((s) => modStars(token, s, mode)))).forEach((v, i) => { if (v) view.rows[i].srm = v; });
     const names = view.rows.map(bannerName);
     const ready = r2 ? await haveAll(r2, names) : new Set();
     const missing = view.rows.filter((s) => !ready.has(bannerName(s)));
