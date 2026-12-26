@@ -12,6 +12,36 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "🏆 /top 換新：每首的歌名可以直接點到 osu! 官方頁面，下面是那張圖的橫幅，曲繪會淡淡浮現，上面有評級、Mod、準確率、combo、PP，沒 FC 的還會顯示「FC 的話是多少 PP」。一頁 10 首，可以一路翻到第 200 名。",
+                'zh-Hans': "🏆 /top 换新：每首的歌名可以直接点到 osu! 官方页面，下面是那张图的横幅，曲绘会淡淡浮现，上面有评级、Mod、准确率、combo、PP，没 FC 的还会显示“FC 的话是多少 PP”。一页 10 首，可以一路翻到第 200 名。",
+                en: "🏆 A new /top: every song name links to its osu! page, with that map's banner under it. The artwork fades in, and the banner shows the grade, mods, accuracy, combo and pp, plus what a full combo would have given. 10 plays a page, all the way to your 200th.",
+                ja: "🏆 /top が新しくなりました。曲名から osu! の公式ページを直接開けて、その下に譜面のバナーが付きます。絵がふわっと現れ、ランク・Mod・精度・コンボ・PP に加えて、フルコンボなら何 PP だったかも表示。1 ページ 10 件、200 位まで見られます。",
+                ko: "🏆 새로워진 /top: 곡 이름을 누르면 osu! 공식 페이지가 열리고, 그 아래에 맵 배너가 나와요. 그림이 은은하게 나타나며 등급, 모드, 정확도, 콤보, PP와 풀콤보였다면 받았을 PP까지 보여 줘요. 한 페이지에 10개, 200위까지 넘겨 볼 수 있어요.",
+                de: "🏆 Neues /top: Jeder Songname führt direkt zur osu!-Seite, darunter steht das Banner der Map. Das Artwork blendet sanft ein, dazu Note, Mods, Genauigkeit, Combo und PP – und wie viel PP ein Full Combo gebracht hätte. 10 Plays pro Seite, bis Platz 200.",
+                es: "🏆 Nuevo /top: cada nombre de canción lleva a su página de osu!, con el banner del mapa debajo. La ilustración aparece suavemente y muestra la nota, los mods, la precisión, el combo y los PP, además de los PP que habría dado un full combo. 10 jugadas por página, hasta la 200.",
+                fr: "🏆 Nouveau /top : chaque titre mène à sa page osu!, avec la bannière de la map juste en dessous. L’illustration apparaît en fondu, avec la note, les mods, la précision, le combo et les PP, et ce qu’un full combo aurait rapporté. 10 scores par page, jusqu’au 200e.",
+                ru: "🏆 Новый /top: название песни ведёт на её страницу osu!, а под ним — баннер карты. Рисунок плавно проявляется, на нём оценка, моды, точность, комбо и PP, а ещё сколько PP дал бы фулл-комбо. По 10 результатов на странице, вплоть до 200-го.",
+                pl: "🏆 Nowe /top: nazwa utworu prowadzi do jego strony osu!, a pod nią jest baner mapy. Grafika łagodnie się pojawia, a na niej ocena, mody, celność, combo i PP oraz ile PP dałoby full combo. 10 wyników na stronę, aż do 200.",
+            },
+            {
+                zh: "📇 /pp 換成 /profile：五頁圖片，按按鈕切換。總覽（排名、走勢、評級數量，也有 B、C、D，只算 Top 200）、統計、Top 200 分析、Mod 與譜師、個人資料。",
+                'zh-Hans': "📇 /pp 换成 /profile：五页图片，按按钮切换。总览（排名、走势、评级数量，也有 B、C、D，只算 Top 200）、统计、Top 200 分析、Mod 与谱师、个人资料。",
+                en: "📇 /pp is now /profile: five picture pages you switch with buttons. Overview (rank, trend and grade counts, with B, C and D counted in your top 200), statistics, top 200 analysis, mods and mappers, and about.",
+                ja: "📇 /pp は /profile になりました。ボタンで切り替える 5 枚の画像です：概要（ランク、推移、ランク別の数。B・C・D はトップ 200 内の数）、統計、トップ 200 の分析、Mod とマッパー、プロフィール。",
+                ko: "📇 /pp가 /profile로 바뀌었어요. 버튼으로 넘기는 이미지 5장: 개요(순위, 추이, 등급 수. B·C·D는 상위 200개 안에서만 집계), 통계, 상위 200 분석, 모드와 매퍼, 프로필.",
+                de: "📇 Aus /pp wird /profile: fünf Bildseiten, die du per Knopf wechselst. Übersicht (Rang, Verlauf und Noten, B, C und D nur aus deinen Top 200), Statistik, Top-200-Analyse, Mods & Mapper und Über.",
+                es: "📇 /pp ahora es /profile: cinco páginas en imagen que cambias con botones. Resumen (puesto, evolución y notas; B, C y D solo de tu top 200), estadísticas, análisis del top 200, mods y mappers, y acerca de.",
+                fr: "📇 /pp devient /profile : cinq pages en images, à changer avec les boutons. Aperçu (rang, évolution et notes ; B, C et D comptés dans le top 200), statistiques, analyse du top 200, mods et mappeurs, et à propos.",
+                ru: "📇 Вместо /pp теперь /profile: пять страниц-картинок, которые переключаются кнопками. Обзор (ранг, динамика и оценки; B, C и D — только из топ-200), статистика, разбор топ-200, моды и мапперы, об игроке.",
+                pl: "📇 /pp to teraz /profile: pięć stron w obrazkach, przełączanych przyciskami. Przegląd (ranking, trend i oceny; B, C i D liczone w top 200), statystyki, analiza top 200, mody i mapperzy oraz o graczu.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-25',
+        kind: 'bot',
+        items: [
+            {
                 zh: "🎬 機器人錄好的重播影片，在 Discord 上改用新的預覽圖：曲繪背景加遊戲畫面，成績、pp 和 combo 一眼就看得到。",
                 'zh-Hans': "🎬 机器人录好的重播视频，在 Discord 上改用新的预览图：曲绘背景加游戏画面，成绩、pp 和 combo 一眼就看得到。",
                 en: "🎬 The bot's replay videos now show the new preview picture in Discord: the map's background with the play, and the accuracy, pp and combo at a glance.",

@@ -27,10 +27,11 @@ const { messageWithFile } = require('./_discord-attach');
 const L = require('./_discord-lib');
 const BtnExpire = require('./_discord-expire');
 const PRIV = require('./_private-scores');
+const CARDS = require('./_bot-cards');
 
 const { PINK } = L;
 
-/* --- osu! account link (so /pp /recent /top work with no argument) ------ */
+/* --- osu! account link (so /profile /recent /top work with no argument) ------ */
 
 async function getLink(discordId) {
     if (!discordId) return null;
@@ -116,7 +117,7 @@ async function cmdUnlink(interaction) {
     return L.ephemeral(t('unlink_done'));
 }
 
-// The osu! identity a /pp|/recent|/top call should act on: explicit arg wins,
+// The osu! identity a /profile|/recent|/top call should act on: explicit arg wins,
 // else the caller's linked account (on a private server: the name linked there, else the osu! one).
 async function resolveWho(options, interaction, sv) {
     const arg = String(L.optVal(options, 'username') || '').trim();
@@ -161,43 +162,50 @@ function svDecorate(embed, sv, user, apiMode) {
     return embed;
 }
 
-/* --- /pp -------------------------------------------------------------- */
+/* --- /profile (was /pp until 2026-12-25) ------------------------------ */
 
-async function cmdPp(options, interaction) {
+// "Thinking…" now (or, for a button, the message as it is), the work after; its message is edited by _bot-cards.js
+function cardsInto(interaction, work, button) {
+    const hook = CARDS.hookOf(interaction.application_id, interaction.token);
+    const job = (async () => {
+        try {
+            const out = await work();
+            if (typeof out === 'string') await CARDS.patch(hook, [CARDS.text(out)]);
+        } catch (err) {
+            console.error('card command failed:', err && (err.stack || err));
+            if (!button) await CARDS.patch(hook, [CARDS.text(t('load_fail'))]); // a button: the page stays as it was
+        }
+    })();
+    const ctx = getCtx();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job);
+    return L.json({ type: button ? L.R.DEFERRED_UPDATE : L.R.DEFERRED_MESSAGE });
+}
+
+async function cmdProfile(options, interaction, origin) {
     const sv = serverOf(options);
     const who = await resolveWho(options, interaction, sv);
     if (!who) return L.ephemeral(t('need_name_or_link'));
-    const apiMode = L.API_MODE[L.optVal(options, 'mode')] || (await getUserMode(interaction)) || 'osu';
-
-    const token = sv.priv ? null : await getOsuToken();
-    const u = await svUser(sv, token, who, apiMode);
-    if (!u) return L.ephemeral(t('user_not_found', { name: who }));
-    const s = u.statistics || {};
-    const g = s.grade_counts || {};
-    const playHours = s.play_time != null ? t('hours', { n: Math.round(s.play_time / 3600).toLocaleString('en-US') }) : '—';
-    const rankHist = (u.rank_history && u.rank_history.data) || (u.rankHistory && u.rankHistory.data) || [];
-    const rankChart = L.rankChartUrl(rankHist);
-
-    return L.message({
-        author: sv.priv ? { ...L.osuAuthor(u, apiMode), url: sv.priv.profileUrl(u.id, apiMode, sv.type) } : L.osuAuthor(u, apiMode),
-        title: `${L.modeTag(apiMode) ? L.modeTag(apiMode) + ' ' : ''}${u.username} — ${L.MODE_LABEL[apiMode]}${sv.priv ? ` (${svLabel(sv)})` : ''}`,
-        url: sv.priv ? sv.priv.profileUrl(u.id, apiMode, sv.type) : `https://osu.ppy.sh/users/${u.id}/${apiMode}`,
-        color: L.rankColor(s.global_rank),
-        thumbnail: u.avatar_url ? { url: u.avatar_url } : undefined,
-        image: rankChart ? { url: rankChart } : undefined,
-        fields: [
-            { name: t('f_pp'), value: s.pp != null ? `${Math.round(s.pp).toLocaleString('en-US')}pp` : '—', inline: true },
-            { name: t('f_global_rank'), value: s.global_rank ? `#${L.fmtNum(s.global_rank)}` : '—', inline: true },
-            { name: t('f_country_rank', { cc: u.country_code || t('country_word') }), value: s.country_rank ? `#${L.fmtNum(s.country_rank)}` : '—', inline: true },
-            { name: t('f_acc'), value: s.hit_accuracy != null ? `${s.hit_accuracy.toFixed(2)}%` : '—', inline: true },
-            { name: t('f_playcount'), value: L.fmtNum(s.play_count), inline: true },
-            { name: t('f_level'), value: s.level && s.level.current != null ? String(s.level.current) : '—', inline: true },
-            { name: t('f_max_combo'), value: L.fmtNum(s.maximum_combo), inline: true },
-            { name: t('f_playtime'), value: playHours, inline: true },
-            { name: t('f_grades'), value: `${L.GRADE_EMOJI.SS}${L.fmtNum(g.ss || 0)} ${L.GRADE_EMOJI.SSH}${L.fmtNum(g.ssh || 0)} ${L.GRADE_EMOJI.S}${L.fmtNum(g.s || 0)} ${L.GRADE_EMOJI.SH}${L.fmtNum(g.sh || 0)} ${L.GRADE_EMOJI.A}${L.fmtNum(g.a || 0)}`, inline: false },
-        ],
-        footer: L.siteFooter(sv.priv ? svLabel(sv) : rankChart ? t('footer_rank_trend') : t('api_v2')),
+    const mode = L.API_MODE[L.optVal(options, 'mode')] || (await getUserMode(interaction)) || 'osu';
+    return cardsInto(interaction, async () => {
+        const user = await svUser(sv, sv.priv ? null : await getOsuToken(), who, mode);
+        if (!user) return t('user_not_found', { name: who });
+        return CARDS.showProfile({ env: getEnv(), origin, interaction, user, mode, tab: 'overview', sv, svTag: svTag(sv), svLabel: svLabel(sv) });
     });
+}
+
+// its page buttons: prof|<user>|<mode>|<page>|<server tag>|<lang>|<stamp>|<rank>|<cc>|<name>
+async function profileButton(id, interaction, origin) {
+    const [, uid, m, tab, tag] = id.split('|');
+    if (!/^\d{1,12}$/.test(uid || '') || !CARDS.TABS.includes(tab)) return L.json({ type: L.R.DEFERRED_UPDATE });
+    const mode = L.API_MODE[m] || 'osu', sv = svFromTag(tag);
+    const url = sv.priv ? sv.priv.profileUrl(uid, mode, sv.type) : `https://osu.ppy.sh/users/${uid}/${mode}`;
+    const now = await CARDS.profileTabAt({ env: getEnv(), origin, id, svLabel: svLabel(sv), profileUrl: url });
+    if (now) return now;
+    // not drawn (yet), or deleted after 90 days
+    return cardsInto(interaction, async () => {
+        const user = await svUser(sv, sv.priv ? null : await getOsuToken(), uid, mode);
+        return user && CARDS.showProfile({ env: getEnv(), origin, interaction, user, mode, tab, sv, svTag: svTag(sv), svLabel: svLabel(sv) });
+    }, true);
 }
 
 /* --- /recent & /top ------------------------------------------------------- */
@@ -665,95 +673,6 @@ async function fetchScores(token, userId, type, apiMode, limit, includeFails, ap
     return res.json();
 }
 
-/* --- /top pagination (5 scores/page, top 50, one embed per score with a
-   thumbnail cover) — shared by the initial command and the ◀▶ buttons. --- */
-const TOP_PER_PAGE = 5;
-const TOP_MAX = 50;
-
-function topScoreEmbed(s, rank, apiMode) {
-    const bs = s.beatmapset || {};
-    const bm = s.beatmap || {};
-    const covers = bs.covers || {};
-    const modStr = L.modsTag(s.mods);
-    const mods = L.modsList(s.mods);
-    const acc = s.accuracy != null ? `${(s.accuracy * 100).toFixed(2)}%` : '—';
-    const pp = s.pp != null ? `${Math.round(s.pp)}pp` : (s.passed === false ? t('not_passed') : '—');
-    return {
-        title: `#${rank} · ${bs.artist || ''} - ${bs.title || ''} [${bm.version || ''}]`.slice(0, 250),
-        url: bm.url || (bm.id ? `https://osu.ppy.sh/b/${bm.id}` : undefined),
-        description: [
-            `${L.gradeTag(s.rank)}${modStr ? ' ' + modStr : ''}${mods.length ? ` **+${mods.join('')}**` : ''} · ${acc} · **${pp}**`,
-            `${bm.difficulty_rating ? Number(bm.difficulty_rating).toFixed(2) : '?'}★ · ${L.ago(s.created_at)}`,
-        ].join('\n'),
-        thumbnail: { url: covers['list@2x'] || covers.list || covers.card || undefined },
-        color: L.srColor(bm.difficulty_rating),
-    };
-}
-
-// { id, username, avatar_url } is enough — the component path (no fresh
-// osu! API user lookup) only has that much.
-function topPage(u, apiMode, scores, page, sv) {
-    const total = Math.min(scores.length, TOP_MAX);
-    const pages = Math.max(1, Math.ceil(total / TOP_PER_PAGE));
-    page = Math.max(0, Math.min(pages - 1, Number(page) || 0));
-    const start = page * TOP_PER_PAGE;
-    const priv = sv && sv.priv;
-
-    const embeds = scores.slice(start, start + TOP_PER_PAGE)
-        .map((s, i) => topScoreEmbed(s, start + i + 1, apiMode));
-    if (embeds[0]) embeds[0].author = priv ? { ...L.osuAuthor(u, apiMode), url: priv.profileUrl(u.id, apiMode, sv.type) } : L.osuAuthor(u, apiMode);
-    const last = embeds[embeds.length - 1];
-    if (last) {
-        const mode = `${L.MODE_LABEL[apiMode]}${priv ? ` (${svLabel(sv)})` : ''}`;
-        last.footer = L.siteFooter(`${t('top_title', { name: u.username, mode, n: total })} · ${page + 1}/${pages}`);
-    }
-
-    // a private server's page buttons carry the server instead of the name (looked up again: names can be long)
-    const cid = (p) => (priv ? `top|${u.id}|${apiMode}|${Math.max(0, p)}||${svTag(sv)}` : `top|${u.id}|${apiMode}|${Math.max(0, p)}|${encodeURIComponent(u.username)}`).slice(0, 100);
-    const pageScores = scores.slice(start, start + TOP_PER_PAGE);
-    const components = [];
-    if (priv) {
-        // no score card here (it reads the score from osu!); 🎬 Render works from the server's replay
-        const withReplay = pageScores.map((x, i) => ({ x, n: start + i + 1 })).filter((o) => o.x.id && hasReplay(o.x));
-        if (withReplay.length) {
-            components.push({ type: 1, components: [{
-                type: 3, custom_id: 'rendsel', placeholder: t('render_pick'),
-                options: withReplay.map(({ x, n }) => ({ label: `#${n} ${(x.beatmapset && x.beatmapset.title) || ''} [${(x.beatmap && x.beatmap.version) || ''}]`.slice(0, 100), value: `${apiMode}|${x.id}` })),
-            }] });
-        }
-    } else if (pageScores.some((x) => x.id)) {
-        if (SHOW_CARD) components.push({ type: 1, components: [{
-            type: 3,
-            custom_id: 'cardsel',
-            placeholder: t('card_pick'),
-            options: pageScores.map((x, i) => ({ x, n: start + i + 1 })).filter((o) => o.x.id).map(({ x, n }) => ({
-                label: `#${n} ${(x.beatmapset && x.beatmapset.title) || ''} [${(x.beatmap && x.beatmap.version) || ''}]`.slice(0, 100),
-                value: `${apiMode}|${x.id}`,
-            })),
-        }] });
-        const withReplay = pageScores.map((x, i) => ({ x, n: start + i + 1 })).filter((o) => o.x.id && hasReplay(o.x));
-        if (withReplay.length) {
-            components.push({ type: 1, components: [{
-                type: 3,
-                custom_id: 'rendsel',
-                placeholder: t('render_pick'),
-                options: withReplay.map(({ x, n }) => ({
-                    label: `#${n} ${(x.beatmapset && x.beatmapset.title) || ''} [${(x.beatmap && x.beatmap.version) || ''}]`.slice(0, 100),
-                    value: `${apiMode}|${x.id}`,
-                })),
-            }] });
-        }
-    }
-    components.push({
-        type: 1,
-        components: [
-            { type: 2, style: 2, label: t('page_prev'), custom_id: cid(page - 1), disabled: page === 0 },
-            { type: 2, style: 2, label: t('page_next'), custom_id: cid(page + 1), disabled: page >= pages - 1 },
-        ],
-    });
-    return { embeds, components };
-}
-
 /* One score in detail (/recent, /rs…, /top index): the hit counts, pp next
    to pp if FC, the map's numbers with the score's mods, and for a fail how
    far it got. `ex` comes from _score-calc (null if the map file couldn't be
@@ -969,7 +888,7 @@ async function cmdRecent(options, interaction, origin, forcedMode) {
    from the same definitions Discord shows in its picker. Commands are
    clickable mentions (</name:id>) once their ids are known. */
 const HELP_GROUPS = [
-    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'pp', 'skill', 'leaderboard', 'versus', 'render-skin', 'submit']],
+    ['help_sec_scores', ['link', 'recent', '#short', 'top', 'profile', 'skill', 'leaderboard', 'versus', 'render-skin', 'submit']],
     ['help_sec_maps', ['map', 'mappool', 'tourneypool']],
     ['help_sec_collections', ['collection', 'gallery', 'collect-channel', 'follow', 'unfollow', 'following', 'skin']],
     ['help_sec_settings', ['unlink', 'mode', 'language', 'help']],
@@ -1034,14 +953,14 @@ async function cmdTop(options, interaction, origin) {
 
     // one score in detail: the same embed as /rs (deferred: it reads the map file)
     if (idxOpt != null) {
-        const idx = Math.max(1, Math.min(100, Number(idxOpt) || 1));
+        const idx = Math.max(1, Math.min(sv.priv ? 100 : CARDS.TOP_MAX, Number(idxOpt) || 1));
         return deferInto(interaction, async () => {
             const token = await getOsuToken();
             const u = await svUser(sv, token, who, apiMode);
             if (!u) return t('user_not_found', { name: who });
-            const scores = await svScores(sv, token, u.id, 'best', apiMode, idx, false, '20240529');
-            if (scores.length < idx) return t('top_no_nth', { name: u.username, idx, mode: modeName });
-            const score = scores[idx - 1];
+            const scores = sv.priv ? (await svScores(sv, token, u.id, 'best', apiMode, idx, false)).slice(idx - 1) : await CARDS.osuBest(token, u.id, apiMode, 1, idx - 1);
+            if (!scores.length) return t('top_no_nth', { name: u.username, idx, mode: modeName });
+            const score = scores[0];
             const { scoreExtras } = require('./_score-calc');
             const [ex, rankedDate] = await Promise.all([
                 scoreExtras(score, apiMode, L.modsList(score.mods)),
@@ -1052,14 +971,11 @@ async function cmdTop(options, interaction, origin) {
         });
     }
 
-    const token = await getOsuToken();
-    const u = await svUser(sv, token, who, apiMode);
-    if (!u) return L.ephemeral(t('user_not_found', { name: who }));
-
-    const scores = await svScores(sv, token, u.id, 'best', apiMode, TOP_MAX, false);
-    if (!scores.length) return L.ephemeral(t('top_none', { name: u.username, mode: modeName }));
-    const v = topPage(u, apiMode, scores, 0, sv);
-    return L.message(v.embeds, v.components);
+    return cardsInto(interaction, async () => {
+        const u = await svUser(sv, sv.priv ? null : await getOsuToken(), who, apiMode);
+        if (!u) return t('user_not_found', { name: who });
+        return CARDS.showTop({ env: getEnv(), origin, interaction, who: { id: u.id, name: u.username, cc: u.country_code || '' }, user: u, mode: apiMode, page: 0, total: null, sv, svTag: svTag(sv), svLabel: svLabel(sv) });
+    });
 }
 
 /* --- /collect-channel: build a collection from links in this channel --- */
@@ -1924,33 +1840,21 @@ async function handleComponent(interaction, origin) {
         return addToCollectionInbox(interaction, setId);
     }
 
-    // /top pagination: top|<userId>|<mode>|<page>|<usernameEncoded>. No fresh
-    // osu! user lookup here — the username came along in the custom_id and
-    // a.ppy.sh/<id> is a stable avatar URL, so this is one osu! API call.
-    // top|<userId>|<mode>|<page>||<server tag>: a private server's (the user is looked up there again)
-    if (id.startsWith('top|')) {
-        const [, userId, mode, pageS, nameEnc, tag] = id.split('|');
-        const apiMode = L.API_MODE[mode] || 'osu';
+    // /top's page buttons: tops|<user>|<mode>|<page>|<which button>|<total>|<country>|<server tag>|<name>
+    if (id.startsWith('tops|')) {
+        const [, uid, m, pageS, , totalS, cc, tag, ...name] = id.split('|');
+        if (!/^\d{1,12}$/.test(uid || '')) return L.json({ type: L.R.DEFERRED_UPDATE });
         const sv = svFromTag(tag);
-        let username = nameEnc ? decodeURIComponent(nameEnc) : `#${userId}`;
-        let u = { id: userId, username, avatar_url: `https://a.ppy.sh/${userId}` };
-        let scores;
-        try {
-            const token = await getOsuToken();
-            if (sv.priv) {
-                const pu = await svUser(sv, token, userId, apiMode);
-                if (pu) { u = pu; username = pu.username; }
-            }
-            scores = await svScores(sv, token, userId, 'best', apiMode, TOP_MAX, false);
-        } catch {
-            return L.updateMessage({ title: t('top_none', { name: username, mode: L.MODE_LABEL[apiMode] }), color: PINK });
-        }
-        if (!scores || !scores.length) {
-            return L.updateMessage({ title: t('top_none', { name: username, mode: L.MODE_LABEL[apiMode] }), color: PINK });
-        }
-        const v = topPage(u, apiMode, scores, Number(pageS) || 0, sv);
-        return L.updateMessage(v.embeds, v.components);
+        return cardsInto(interaction, () => CARDS.showTop({ env: getEnv(), origin, interaction, who: { id: uid, name: name.join('|'), cc },
+            mode: L.API_MODE[m] || 'osu', page: Math.max(0, Math.min(19, Number(pageS) || 0)), total: Math.min(CARDS.TOP_MAX, Number(totalS) || 0) || null, sv, svTag: svTag(sv), svLabel: svLabel(sv) }), true);
     }
+    // a page button of an old /top message (five embeds, before 2026-12-25): the new /top in a message of its own
+    if (id.startsWith('top|')) {
+        const [, uid, m, , , tag] = id.split('|');
+        if (!/^\d{1,12}$/.test(uid || '')) return L.json({ type: L.R.DEFERRED_UPDATE });
+        return cmdTop([{ name: 'username', value: uid }, { name: 'mode', value: m }, ...(svFromTag(tag).priv ? [{ name: 'server', value: svFromTag(tag).server }, { name: 'type', value: svFromTag(tag).type }] : [])], interaction, origin);
+    }
+    if (id.startsWith('prof|')) return profileButton(id, interaction, origin);
 
     // .osdb export of a WC edition / one round: mpx|<folder>|<roundIdx|'*'>
     if (id.startsWith('mpx|')) {
@@ -2107,7 +2011,8 @@ async function handleInteraction(event) {
             switch (name) {
                 case 'collection': return await cmdCollection(options, origin);
                 case 'gallery': return await cmdGallery(options, origin);
-                case 'pp': return await cmdPp(options, interaction);
+                case 'profile': return await cmdProfile(options, interaction, origin);
+                case 'pp': return await cmdProfile(options, interaction, origin); // until the command list is registered again
                 case 'skill': return await cmdSkill(options, interaction, origin);
                 // Retired with the site's Farm Maps tab; answers until the
                 // command list is re-registered without them.
@@ -2147,4 +2052,4 @@ async function handleInteraction(event) {
 }
 
 // for local previews of the embeds (scripts, tests); not used by the bot
-exports._test = { detailedScoreEmbed, topPage, scoreActionRow, svDecorate, serverOf, startRender, cmdRenderSkin, submitInto };
+exports._test = { detailedScoreEmbed, scoreActionRow, svDecorate, serverOf, startRender, cmdRenderSkin, submitInto };
