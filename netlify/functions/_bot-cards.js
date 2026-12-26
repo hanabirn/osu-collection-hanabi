@@ -40,8 +40,13 @@ const patch = (hook, components) => fetch(hook, {
 
 const text = (content) => ({ type: 10, content });
 const cut = (s, n) => { const a = [...String(s || '')]; return a.length > n ? `${a.slice(0, n - 1).join('').trimEnd()}…` : a.join(''); };
-// a song's name inside [name](link): Discord's markdown signs are escaped
-const md = (s) => String(s).replace(/[\\`*_~|[\]()<>#]/g, '\\$&');
+/* A name inside [name](link). Discord shows a backslash there as it is, so nothing is escaped (seen live
+   2026-12-25: "HANABI\_RN"). The signs that would become formatting are swapped for ones that look the same:
+   * ` ~~ || always, _ only when there are two or more (one alone does nothing), and the name's own [ ]. */
+const md = (s) => {
+    const x = String(s).replace(/\*/g, '∗').replace(/`/g, 'ˋ').replace(/~~/g, '∼∼').replace(/\|\|/g, 'ǀǀ').replace(/\\/g, '⧵').replace(/\[/g, '［').replace(/\]/g, '］');
+    return (x.match(/_/g) || []).length > 1 ? x.replace(/_/g, 'ˍ') : x;
+};
 // ready: which of these pictures R2 has already
 async function haveAll(r2, names) {
     const got = await Promise.all(names.map((n) => r2.head(picKey(n)).catch(() => null)));
@@ -82,7 +87,7 @@ function topComponents(origin, view, ready, note) {
     const inner = [text(`### [${md(u.name)}](${u.url})${flag ? ` ${flag}` : ''} · ${L.MODE_LABEL[mode]}${sv.label ? ` (${sv.label})` : ''} Top ${total}${note ? `\n-# ${note}` : ''}`)];
     for (const s of rows) {
         const name = bannerName(s), pic = ready.has(name);
-        const link = `**${s.n}.** [${md(cut(s.title, 46))} \\[${md(cut(s.ver, 26))}\\]](https://osu.ppy.sh/b/${s.bid})${s.sr ? ` · ${s.sr.toFixed(2)}★` : ''}`;
+        const link = `**${s.n}.** [${md(cut(s.title, 46))} [${md(cut(s.ver, 26))}]](https://osu.ppy.sh/b/${s.bid})${s.sr ? ` · ${s.sr.toFixed(2)}★` : ''}`;
         const line = `${L.gradeTag(s.grade)}${s.mods.length ? ` **+${s.mods.join('')}**` : ''} · **${L.fmtNum(Math.round(s.pp))}pp** · ${s.acc.toFixed(2)}% · ${L.fmtNum(s.combo)}x${s.miss ? ` · ${s.miss}✕` : ''}`;
         inner.push(text(pic ? link : `${link}\n${line}`));
         if (pic) inner.push({ type: 12, items: [{ media: { url: picUrl(origin, name) }, description: cut(`${s.title} [${s.ver}] ${Math.round(s.pp)}pp ${s.acc.toFixed(2)}%`, 200) }] });
@@ -289,4 +294,4 @@ async function drawOnGithub(env, id, job) {
     return true;
 }
 
-module.exports = { V2, PER_PAGE, TOP_MAX, TABS, JOB_ID, FILE, jobKey, picKey, patch, hookOf, text, slimScore, slimUser, bannerName, topComponents, profileComponents, osuBest, showTop, showProfile, profileTabAt, finishJob, drawOnGithub, CARD_WORKFLOW, ticketKey, endKey };
+module.exports = { md, V2, PER_PAGE, TOP_MAX, TABS, JOB_ID, FILE, jobKey, picKey, patch, hookOf, text, slimScore, slimUser, bannerName, topComponents, profileComponents, osuBest, showTop, showProfile, profileTabAt, finishJob, drawOnGithub, CARD_WORKFLOW, ticketKey, endKey };

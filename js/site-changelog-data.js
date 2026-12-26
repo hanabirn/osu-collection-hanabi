@@ -12,6 +12,24 @@ const SITE_CHANGELOG = [
         kind: 'bot',
         items: [
             {
+                zh: "🔧 修正 /top 和 /profile：玩家名稱和歌名裡不會再多出「\\」符號了。",
+                'zh-Hans': "🔧 修复 /top 和 /profile：玩家名称和歌名里不会再多出「\\」符号了。",
+                en: "🔧 Fixed in /top and /profile: player and song names no longer show extra “\\” signs.",
+                ja: "🔧 /top と /profile の修正：プレイヤー名や曲名に余分な「\\」が表示されなくなりました。",
+                ko: "🔧 /top과 /profile 수정: 플레이어 이름과 곡 이름에 불필요한 “\\” 기호가 더 이상 나오지 않아요.",
+                de: "🔧 Korrigiert in /top und /profile: Spieler- und Songnamen zeigen keine überflüssigen „\\“ mehr.",
+                es: "🔧 Corregido en /top y /profile: los nombres de jugadores y canciones ya no muestran signos «\\» de más.",
+                fr: "🔧 Corrigé dans /top et /profile : les noms des joueurs et des morceaux n’affichent plus de « \\ » en trop.",
+                ru: "🔧 Исправлено в /top и /profile: в именах игроков и названиях песен больше нет лишних знаков «\\».",
+                pl: "🔧 Poprawione w /top i /profile: nazwy graczy i utworów nie mają już zbędnych znaków „\\”.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-25',
+        kind: 'bot',
+        items: [
+            {
                 zh: "🏆 /top 換新：每首的歌名可以直接點到 osu! 官方頁面，下面是那張圖的橫幅，上面有評級、Mod、準確率、combo、PP，沒 FC 的還會顯示「FC 的話是多少 PP」。一頁 10 首，可以一路翻到第 200 名。",
                 'zh-Hans': "🏆 /top 换新：每首的歌名可以直接点到 osu! 官方页面，下面是那张图的横幅，上面有评级、Mod、准确率、combo、PP，没 FC 的还会显示“FC 的话是多少 PP”。一页 10 首，可以一路翻到第 200 名。",
                 en: "🏆 A new /top: every song name links to its osu! page, with that map's banner under it. The banner shows the grade, mods, accuracy, combo and pp, plus what a full combo would have given. 10 plays a page, all the way to your 200th.",
