@@ -10,7 +10,7 @@ on:
     inputs:
       ref:
         description: Branch with the radar code to measure
-        default: feat/radar-100
+        default: main
 
 concurrency:
   group: radar-cal
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref || 'feat/radar-100' }}
+          ref: ${{ inputs.ref || 'main' }}
 
       - uses: actions/setup-node@v5
         with:
