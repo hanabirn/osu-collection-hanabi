@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-26',
         items: [
             {
+                zh: "🔧 修正：打開譜面視窗、排行榜或玩家資料時，偶爾會顯示載入失敗。現在 osu! 太忙時會自動改用另一個來源查詢。",
+                'zh-Hans': "🔧 修正：打开谱面窗口、排行榜或玩家资料时，偶尔会显示加载失败。现在 osu! 太忙时会自动改用另一个来源查询。",
+                en: "🔧 Fixed: a map window, leaderboard or player profile sometimes failed to load. When osu! is too busy to answer, the site now asks it another way.",
+                ja: "🔧 修正：譜面ウィンドウ、ランキング、プレイヤー情報がたまに読み込めないことがありました。osu! が混み合っているときは、別の方法で自動的に取得します。",
+                ko: "🔧 수정: 맵 창, 순위표, 플레이어 정보가 가끔 불러와지지 않던 문제를 고쳤어요. osu!가 바쁠 때는 자동으로 다른 방법으로 가져와요.",
+                de: "🔧 Behoben: Map-Fenster, Ranglisten und Spielerprofile ließen sich manchmal nicht laden. Ist osu! überlastet, fragt die Seite jetzt automatisch auf einem anderen Weg an.",
+                es: "🔧 Corregido: a veces no cargaban la ventana del mapa, la clasificación o el perfil de un jugador. Si osu! está saturado, el sitio ahora lo consulta por otra vía.",
+                fr: "🔧 Corrigé : la fenêtre d'une map, un classement ou un profil de joueur ne se chargeait parfois pas. Quand osu! est surchargé, le site l'interroge maintenant autrement.",
+                ru: "🔧 Исправлено: окно карты, таблица рекордов или профиль игрока иногда не загружались. Если osu! перегружен, сайт теперь запрашивает данные другим способом.",
+                pl: "🔧 Naprawiono: okno mapy, ranking lub profil gracza czasem się nie wczytywały. Gdy osu! jest przeciążone, strona pyta teraz inną drogą.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-26',
+        items: [
+            {
                 zh: "📊 技能雷達比較得更準：拿來比較的玩家從 708 位增加到 863 位，新手和 mania 7K 補得最多，所以更多人能看到「跟 PP 差不多的玩家比」的分數。你的數字可能會跟著變動一點。",
                 'zh-Hans': "📊 技能雷达比较得更准：拿来比较的玩家从 708 位增加到 863 位，新手和 mania 7K 补得最多，所以更多人能看到“跟 PP 差不多的玩家比”的分数。你的数字可能会跟着变动一点。",
                 en: "📊 The skill radar compares more accurately: it now measures you against 863 players instead of 708, with the most added for newer players and mania 7K, so more people get a score against players near their pp. Your numbers may shift a little.",

@@ -1,9 +1,10 @@
+const V2 = require('./_osu-v2-fallback');
+
 /* osu! API v1 從 Cloudflare Workers 打過去會被 429 限流（實測約 3/10），
    原因是 Workers 的對外 IP 是共用的，osu! 以 IP 計算配額。Netlify 上
    沒遇到是因為它的 CDN 會快取函式回應，真正打到上游的次數少得多。
    這裡退避重試：429 是暫時性的，隔幾百毫秒再試多半就過了。 */
-async function apiFetch(url, label) {
-    const delays = [400, 1200, 2500];
+async function apiFetch(url, label, delays = [400, 1200, 2500]) {
     let res;
     for (let attempt = 0; attempt <= delays.length; attempt++) {
         res = await fetch(url);
@@ -30,6 +31,17 @@ async function readApiJson(res, label) {
         throw new Error(`osu! API v1 ${label} 失敗 (HTTP ${res.status})`);
     }
     return JSON.parse(body);
+}
+
+/* v1 first; refused twice (or anything but an answer), the same question goes to API v2 (_osu-v2-fallback.js: 2 of 10
+   map windows failed on 429 even after all the retries, 2026-12-26). v2 failing too: v1's longer retries, as before. */
+async function v1OrV2(url, label, viaV2) {
+    try { return await readApiJson(await apiFetch(url, label, [400]), label); }
+    catch {
+        try { return await viaV2(); }
+        catch (err) { console.error(`osu! API v2 for ${label}, back to v1:`, err && err.message); }
+    }
+    return readApiJson(await apiFetch(url, label, [1200, 2500]), label);
 }
 
 /* 最佳成績與最近遊玩改用 osu! API v2：v1 只有 stable 的成績與 stable pp，lazer 的
@@ -141,8 +153,7 @@ exports.handler = async (event) => {
             params.set('u', qs.u);
             params.set('type', qs.type === 'string' ? 'string' : 'id');
             if (qs.m !== undefined) params.set('m', qs.m);
-            const res = await apiFetch(`https://osu.ppy.sh/api/get_user?${params.toString()}`, 'get_user');
-            const data = await readApiJson(res, 'get_user');
+            const data = await v1OrV2(`https://osu.ppy.sh/api/get_user?${params.toString()}`, 'get_user', () => V2.user(qs.u, qs.type === 'string', qs.m));
             return ok(data, MAX_AGE.user);
         }
 
@@ -175,8 +186,10 @@ exports.handler = async (event) => {
             // N for the beatmap details drawer — capped at 50.
             const lbLimit = Math.min(50, Math.max(1, parseInt(qs.limit, 10) || 1));
             params.set('limit', qs.scoreUser ? '1' : String(lbLimit));
-            const res = await apiFetch(`https://osu.ppy.sh/api/get_scores?${params.toString()}`, 'get_scores');
-            const data = await readApiJson(res, 'get_scores');
+            const data = await v1OrV2(`https://osu.ppy.sh/api/get_scores?${params.toString()}`, 'get_scores', () => {
+                if (params.has('mods') || qs.scoreUserType === 'string') throw new Error('only v1 can');
+                return qs.scoreUser ? V2.userScore(qs.scoreBeatmap, qs.scoreUser, qs.m, v2ToV1) : V2.board(qs.scoreBeatmap, qs.m, lbLimit, v2ToV1);
+            });
             return ok(data, qs.scoreMods !== undefined && qs.scoreUser ? MAX_AGE.beatmaps : qs.scoreUser ? MAX_AGE.score : MAX_AGE.board);
         }
 
@@ -187,8 +200,7 @@ exports.handler = async (event) => {
         // entries are MD5 hashes rather than ids.
         if (qs.h) params.set('h', qs.h);
 
-        const res = await apiFetch(`https://osu.ppy.sh/api/get_beatmaps?${params.toString()}`, 'get_beatmaps');
-        const data = await readApiJson(res, 'get_beatmaps');
+        const data = await v1OrV2(`https://osu.ppy.sh/api/get_beatmaps?${params.toString()}`, 'get_beatmaps', () => V2.beatmaps(qs));
         return ok(data, MAX_AGE.beatmaps);
     } catch (err) {
         return { statusCode: 500, headers: { ...headers, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: err.message }) };
