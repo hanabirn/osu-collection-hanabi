@@ -9,11 +9,13 @@
      edits the Discord message.
    - a banner is kept by score, so a play drawn once shows at once for everybody afterwards.
    R2 osu-replays deletes everything after 90 days (its lifecycle rule). No KV: the free plan has 1,000 writes a day.
-   When a picture can't be drawn (Cloudflare's free browser minutes are used up), the message stays as text. */
+   Cloudflare's free plan has 10 browser minutes a day. After that GitHub Actions opens the same page (about a minute,
+   no daily limit; .github/workflows/bot-card.yml). If that fails too, the message stays as text. */
 const L = require('./_discord-lib');
 const { t, getLocale } = require('./_discord-i18n');
 const { getOsuToken } = require('./_osu-auth');
 const PRIV = require('./_private-scores');
+const RS = require('./_render-status');
 
 const V2 = 1 << 15; // IS_COMPONENTS_V2
 const PER_PAGE = 10, TOP_MAX = 200;
@@ -22,6 +24,10 @@ const TABS = ['overview', 'stats', 'top', 'mods', 'about'];
 const SITE_LANG = { zh: 'zh', zhs: 'zh-Hans', en: 'en', ja: 'ja', fr: 'fr', de: 'de', ru: 'ru', es: 'es', ko: 'ko', pl: 'pl' };
 const JOB_ID = /^[a-f0-9]{32}$/;
 const FILE = /^[a-z0-9.-]{3,80}$/;
+const CARD_WORKFLOW = 'bot-card.yml';
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const ticketKey = (id) => `botcard/gh/${id}.json`;
+const endKey = (id) => `botcard/job/${id}.end`;
 const jobKey = (id) => `botcard/job/${id}.json`;
 const picKey = (name) => `botcard/p/${name}.webp`;
 const picUrl = (origin, name) => `${origin}/bot-card/p/${name}.webp`;
@@ -233,11 +239,12 @@ async function profileTabAt({ env, origin, id, svLabel, profileUrl }) {
 
 /* --- drawing ------------------------------------------------------------ */
 
-const canDraw = (env) => !!(env && env.R2_REPLAYS && env.CF_ACCOUNT_ID && env.CF_BROWSER_TOKEN);
+const ghToken = (env) => env.GH_DISPATCH_TOKEN || process.env.GH_DISPATCH_TOKEN;
+const canDraw = (env) => !!(env && env.R2_REPLAYS && ((env.CF_ACCOUNT_ID && env.CF_BROWSER_TOKEN) || ghToken(env)));
 
 // the job into R2, then /bot-card/draw through the Worker itself (env.SELF): that request may run on after the bot's 30 s
 async function startDrawing(env, origin, job) {
-    const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const id = newId();
     await env.R2_REPLAYS.put(jobKey(id), JSON.stringify({ ...job, origin, at: Date.now() }));
     const req = new Request(`${origin}/bot-card/draw?job=${id}`, { method: 'POST' });
     await (env.SELF ? env.SELF.fetch(req) : fetch(req)).catch((e) => console.error('bot card draw:', e && e.message));
@@ -246,21 +253,40 @@ async function startDrawing(env, origin, job) {
 
 /* The message of a job as it is now: the pictures R2 has, the rest as text. Skipped when the message has moved on
    (another page or tab was opened while this one was being drawn). */
-async function finishJob(env, job, last) {
+async function finishJob(env, job, last, note = '') {
     const cur = await fetch(job.hook).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const buttons = ((cur && cur.components) || []).filter((r) => r.type === 1).flatMap((r) => r.components || []);
     const v = job.view;
     if (job.kind === 'top') {
         const at = buttons.find((b) => String(b.custom_id || '').startsWith('topn|'));
         if (at && at.custom_id !== `topn|${v.page}`) return;
-        await patch(job.hook, topComponents(job.origin, v, await haveAll(env.R2_REPLAYS, v.rows.map(bannerName)), ''));
+        await patch(job.hook, topComponents(job.origin, v, await haveAll(env.R2_REPLAYS, v.rows.map(bannerName)), note));
         return;
     }
     if (buttons.length) return; // its tabs are there: already shown, maybe on another tab by now
     const name = profileName(v.u.id, v.mode, v.sv.tag, v.lang, v.stamp, v.tab);
     const ready = await haveAll(env.R2_REPLAYS, [name]);
     if (!ready.size && !last) return;
-    await patch(job.hook, profileComponents(job.origin, v, ready, '', ready.size > 0));
+    await patch(job.hook, profileComponents(job.origin, v, ready, note, ready.size > 0));
 }
 
-module.exports = { V2, PER_PAGE, TOP_MAX, TABS, JOB_ID, FILE, jobKey, picKey, patch, hookOf, text, slimScore, slimUser, bannerName, topComponents, profileComponents, osuBest, showTop, showProfile, profileTabAt, finishJob };
+/* The job to GitHub Actions. Its logs are public, so it gets a ticket that only the workflow can change for the job
+   (worker/bot-cards.js claim). true when GitHub took it; the message then says it takes about a minute. */
+async function drawOnGithub(env, id, job) {
+    const token = ghToken(env);
+    if (!token) return false;
+    const ticket = newId();
+    try {
+        await env.R2_REPLAYS.put(ticketKey(ticket), JSON.stringify({ job: id }));
+        const r = await fetch(`https://api.github.com/repos/${RS.REPO}/actions/workflows/${CARD_WORKFLOW}/dispatches`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'hanabi-bot', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ref: 'main', inputs: { ticket } }),
+        });
+        if (!r.ok) { console.error('bot card dispatch:', r.status, (await r.text().catch(() => '')).slice(0, 200)); return false; }
+    } catch (e) { console.error('bot card dispatch:', e && e.message); return false; }
+    await finishJob(env, job, true, t('card_drawing_gh'));
+    return true;
+}
+
+module.exports = { V2, PER_PAGE, TOP_MAX, TABS, JOB_ID, FILE, jobKey, picKey, patch, hookOf, text, slimScore, slimUser, bannerName, topComponents, profileComponents, osuBest, showTop, showProfile, profileTabAt, finishJob, drawOnGithub, CARD_WORKFLOW, ticketKey, endKey };

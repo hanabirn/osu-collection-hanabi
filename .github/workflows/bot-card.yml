@@ -1,0 +1,57 @@
+# The pictures of the Discord bot's /top and /profile when Cloudflare's browser can't draw them (owner 2026-12-25:
+# its free plan has 10 browser minutes a day; this repo is public, so these minutes cost nothing).
+# worker/bot-cards.js starts this with a ticket. The page it opens (bot-card.html, js/bot-card.js) draws the pictures
+# and hands them to the site by itself; this only keeps a Chrome open until it says it has ended.
+#
+# No secrets, and logs are public: the ticket is worth nothing alone. It is changed once for the real job, by GitHub's
+# OIDC token (id-token: write), which the site checks against GitHub's keys (this file, on main).
+# No checkout and no packages, to be quick.
+name: Bot card
+
+run-name: Bot card
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Ticket
+        required: true
+
+permissions:
+  id-token: write
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Draw the pictures
+        env:
+          TICKET: ${{ inputs.ticket }}
+          SITE: https://osu.hanabirn.xyz
+          CHROME: google-chrome
+        run: |
+          [[ "$TICKET" =~ ^[a-f0-9]{32}$ ]] || { echo "bad ticket"; exit 2; }
+          token=$(curl -sf -m 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=hanabi-card" | jq -r .value)
+          claim=$(curl -sf -m 20 -X POST -H "Authorization: Bearer $token" "$SITE/bot-card/claim?ticket=$TICKET") || { echo "no job for this ticket"; exit 1; }
+          job=$(jq -r .job <<< "$claim")
+          echo "::add-mask::$job"
+          # Chinese, Japanese and Korean words on the pictures need a font this machine may not have
+          if [ "$(jq -r .cjk <<< "$claim")" = true ] && ! fc-list :lang=zh-tw | grep -q .; then
+            echo "getting the font"
+            { sudo apt-get install -y -q fonts-noto-cjk || { sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk; }; } > /dev/null 2>&1 || true
+          fi
+          "$CHROME" --headless=new --no-sandbox --no-first-run --enable-unsafe-swiftshader --user-data-dir="$(mktemp -d)" --remote-debugging-port=0 "$SITE/bot-card?job=$job" > /dev/null 2>&1 &
+          chrome=$!
+          state=
+          for _ in $(seq 60); do
+            sleep 1.5
+            state=$(curl -s -m 10 "$SITE/bot-card/state?job=$job" | jq -r '.state // empty') || state=
+            [ "$state" = ended ] && break
+          done
+          kill "$chrome" 2> /dev/null || true
+          echo "state: ${state:-none}"
+          if [ "$state" != ended ]; then
+            # the message goes back to plain text
+            curl -s -m 20 -X POST "$SITE/bot-card/done?job=$job&last=1" > /dev/null || true
+            exit 1
+          fi

@@ -1,7 +1,8 @@
-/* The Discord bot's pictures, drawn on canvases in Cloudflare's browser (page: bot-card.html?job=<id>; server:
+/* The Discord bot's pictures, drawn on canvases in Cloudflare's browser, or GitHub's when that one's
+   free minutes are used up (page: bot-card.html?job=<id>; server:
    worker/bot-cards.js, netlify/functions/_bot-cards.js). Two kinds of job:
-   - top:     one banner a play, as an animated WebP: the map's cover fades in from the right, once, and stays.
-              The numbers are there from the first frame, so it reads the same with animations switched off.
+   - top:     one still banner a play: the map's cover fading out to the left, the play's numbers over it
+              (it was animated at first; the owner chose still ones, 2026-12-25).
    - profile: five still pages (overview, statistics, top 200, mods and mappers, about).
    Standalone on purpose: none of the site's other scripts are loaded, the free browser minutes are few. */
 (() => {
@@ -61,31 +62,7 @@
         return g.measureText(s).width;
     }
 
-    /* --- WebP ----------------------------------------------------------- */
     const blobOf = (cv, q) => new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('no picture'))), 'image/webp', q));
-    const u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255], u24 = (n) => u32(n).slice(0, 3), cc4 = (s) => [...s].map((c) => c.charCodeAt(0));
-    async function frameChunk(cv, q) {
-        const b = new Uint8Array(await (await blobOf(cv, q)).arrayBuffer());
-        for (let i = 12; i + 8 <= b.length;) {
-            const id = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), n = b[i + 4] | (b[i + 5] << 8) | (b[i + 6] << 16) | (b[i + 7] << 24);
-            if (id === 'VP8 ' || id === 'VP8L') return b.slice(i, i + 8 + n + (n & 1));
-            i += 8 + n + (n & 1);
-        }
-        throw new Error('no WebP frame');
-    }
-    // frames: [canvas draw fn, ms]; plays once and stays on the last frame
-    async function animate(cv, frames) {
-        const parts = [], W = cv.width, H = cv.height;
-        for (let i = 0; i < frames.length; i++) {
-            frames[i][0]();
-            const c = await frameChunk(cv, i === frames.length - 1 ? 0.9 : 0.66);
-            parts.push(new Uint8Array([...cc4('ANMF'), ...u32(16 + c.length), ...u24(0), ...u24(0), ...u24(W - 1), ...u24(H - 1), ...u24(frames[i][1]), 2]), c);
-        }
-        const head = new Uint8Array([...cc4('VP8X'), ...u32(10), 2, 0, 0, 0, ...u24(W - 1), ...u24(H - 1), ...cc4('ANIM'), ...u32(6), 0x20, 0x14, 0x1a, 255, 1, 0]);
-        const size = 4 + head.length + parts.reduce((s, p) => s + p.length, 0);
-        return new Blob([new Uint8Array([...cc4('RIFF'), ...u32(size), ...cc4('WEBP')]), head, ...parts], { type: 'image/webp' });
-    }
-
     /* --- /top: one banner ------------------------------------------------ */
     const BW = 1100, BH = 116;
     const PP_MODS = new Set(['EZ', 'HR', 'DT', 'NC', 'HT', 'DC', 'HD', 'FL', 'NF', 'SO']), NEUTRAL = new Set(['SD', 'PF', 'MR', 'CL', 'V2']);
@@ -137,17 +114,11 @@
         else if (!fcp.none) T(g, `FC ${fcp.fc ? `${F(fcp.fc)}pp` : '—'}`, BW - 26, 92, 25, 700, GREEN, 'right');
         const cv = canvas(BW, BH), o = cv.getContext('2d', { alpha: false });
         const shade = o.createLinearGradient(0, 0, BW, 0); shade.addColorStop(0.5, 'rgba(14,9,20,0)'); shade.addColorStop(0.85, 'rgba(14,9,20,.72)');
-        const draw = (p) => {
-            const e = 1 - (1 - clamp(p)) ** 3;
-            o.globalAlpha = 1; o.fillStyle = '#1a1420'; o.fillRect(0, 0, BW, BH);
-            o.globalAlpha = e; o.drawImage(strip, 60 * (1 - e), 0); o.globalAlpha = 1;
-            o.fillStyle = shade; o.fillRect(0, 0, BW, BH);
-            o.drawImage(text, 0, 0);
-        };
-        if (!cover) { draw(1); return blobOf(cv, 0.9); }
-        const N = 11, frames = [];
-        for (let i = 0; i <= N; i++) frames.push([() => draw(i / N), i === N ? 4000 : i === 0 ? 250 : 70]);
-        return animate(cv, frames);
+        o.fillStyle = '#1a1420'; o.fillRect(0, 0, BW, BH);
+        o.drawImage(strip, 0, 0);
+        o.fillStyle = shade; o.fillRect(0, 0, BW, BH);
+        o.drawImage(text, 0, 0);
+        return blobOf(cv, 0.9);
     }
 
     /* --- /profile: five pages -------------------------------------------- */
@@ -380,10 +351,13 @@
         }
         return bad;
     }
-    run().then((bad) => { document.getElementById('bot-card').dataset.ready = bad ? 'part' : '1'; })
+    // the GitHub machine closes its browser on this
+    const ended = () => fetch(`/bot-card/end?job=${encodeURIComponent(new URLSearchParams(location.search).get('job') || '')}`, { method: 'POST' }).catch(() => null);
+    run().then(async (bad) => { await ended(); document.getElementById('bot-card').dataset.ready = bad ? 'part' : '1'; })
         .catch(async (e) => {
             console.error('bot card failed:', e);
             // the message goes back to plain text
             await fetch(`/bot-card/done?job=${encodeURIComponent(new URLSearchParams(location.search).get('job') || '')}&last=1`, { method: 'POST' }).catch(() => null);
+            await ended();
             document.getElementById('bot-card').dataset.ready = 'error'; });
 })();
