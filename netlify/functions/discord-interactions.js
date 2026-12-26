@@ -1812,6 +1812,8 @@ async function handleComponent(interaction, origin) {
         if (!/^\d{1,20}$/.test(scoreId || '') && !PRIV.privScoreId(scoreId)) return L.json({ type: L.R.DEFERRED_UPDATE }); // ak:… / ms:…: a private server's
         return startRender(interaction, origin, L.API_MODE[mode] ? L.API_MODE[mode] : '', scoreId);
     }
+    // the owner's answer to "what kind of map is this?" (_type-ask.js)
+    if (id.startsWith('ta|')) return require('./_type-ask').press(interaction, id);
     // 🌐 under a site-update announcement: cltr|<entry id>, the picked language as the value
     if (id.startsWith('cltr|')) {
         const lang = String(((interaction.data && interaction.data.values) || [])[0] || 'en');

@@ -44,6 +44,7 @@ const { announceChangelog } = require('./changelog-announce');
 const { expireDue } = require('../netlify/functions/_discord-expire');
 const { runHealth, kickScoring, kickRoundEnd } = require('../netlify/functions/event-health');
 const { runVote } = require('../netlify/functions/_event-vote');
+const { sendDaily } = require('../netlify/functions/_type-ask');
 
 const FN_PREFIX = '/.netlify/functions/';
 
@@ -142,6 +143,12 @@ export default {
             ctx.waitUntil(announceChangelog(env)
                 .then((r) => console.log('更新公告:', r))
                 .catch((err) => console.error('更新公告失敗:', err?.stack || err)));
+        }
+        /* 每天一次：私訊站長 3 張程式沒把握的圖，問是什麼類型（_type-ask.js）。 */
+        if (cron === '20,50 * * * *') {
+            ctx.waitUntil(runWithEnv(env, ctx, () => sendDaily(env, new Date(event.scheduledTime || Date.now())))
+                .then((r) => { if (r !== 'not now') console.log('圖的類型提問:', r); })
+                .catch((err) => console.error('圖的類型提問失敗:', err?.stack || err)));
         }
         const name = CRON_SCHEDULE[cron];
         const handler = name && CRON_HANDLERS[name];
