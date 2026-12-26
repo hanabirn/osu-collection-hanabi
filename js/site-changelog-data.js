@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-26',
         items: [
             {
+                zh: "📊 技能雷達比較得更準：拿來比較的玩家從 708 位增加到 863 位，新手和 mania 7K 補得最多，所以更多人能看到「跟 PP 差不多的玩家比」的分數。你的數字可能會跟著變動一點。",
+                'zh-Hans': "📊 技能雷达比较得更准：拿来比较的玩家从 708 位增加到 863 位，新手和 mania 7K 补得最多，所以更多人能看到“跟 PP 差不多的玩家比”的分数。你的数字可能会跟着变动一点。",
+                en: "📊 The skill radar compares more accurately: it now measures you against 863 players instead of 708, with the most added for newer players and mania 7K, so more people get a score against players near their pp. Your numbers may shift a little.",
+                ja: "📊 スキルレーダーの比較がより正確になりました。比べる相手が 708 人から 863 人に増え、特に初心者と mania 7K を補いました。「PP が近いプレイヤーとの比較」で見られる人が増えます。数字が少し変わることがあります。",
+                ko: "📊 스킬 레이더의 비교가 더 정확해졌어요. 비교 대상이 708명에서 863명으로 늘었고, 특히 초보자와 mania 7K를 많이 보충했어요. 이제 더 많은 분이 pp가 비슷한 플레이어와 비교한 점수를 볼 수 있어요. 수치가 조금 달라질 수 있어요.",
+                de: "📊 Der Skill-Radar vergleicht genauer: 863 statt 708 Spieler als Vergleich, vor allem mehr Neulinge und mania 7K. So bekommen mehr Leute einen Wert im Vergleich zu Spielern mit ähnlichen pp. Deine Zahlen können sich leicht ändern.",
+                es: "📊 El radar de habilidades compara con más precisión: ahora usa 863 jugadores en vez de 708, sobre todo más principiantes y mania 7K, así que más gente ve su puntuación frente a jugadores con pp parecidos. Tus números pueden cambiar un poco.",
+                fr: "📊 Le radar de compétences compare plus précisément : 863 joueurs au lieu de 708, surtout plus de débutants et de mania 7K. Plus de monde obtient donc un score face à des joueurs aux pp proches. Vos valeurs peuvent bouger un peu.",
+                ru: "📊 Радар навыков сравнивает точнее: теперь для сравнения взято 863 игрока вместо 708, больше всего добавлено новичков и mania 7K. Поэтому больше людей видят оценку относительно игроков с близким pp. Ваши числа могут немного измениться.",
+                pl: "📊 Radar umiejętności porównuje dokładniej: 863 graczy zamiast 708, najwięcej dodano początkujących i mania 7K, więc więcej osób zobaczy wynik na tle graczy o podobnym pp. Twoje liczby mogą się trochę zmienić.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-26',
+        items: [
+            {
                 zh: "📊 技能雷達換了新算法：分數改成「跟 PP 差不多的玩家比，你贏過多少 %」，50 就是中間，強項和弱項更清楚。分數可能會比以前低，不代表你退步了，是比較的方式換了。mania 4K 和 7K 都適用；附近能比的玩家太少時，仍用原本的分數。",
                 'zh-Hans': "📊 技能雷达换了新算法：分数改成“跟 PP 差不多的玩家比，你赢过多少 %”，50 就是中间，强项和弱项更清楚。分数可能会比以前低，不代表你退步了，是比较的方式换了。mania 4K 和 7K 都适用；附近能比的玩家太少时，仍用原本的分数。",
                 en: "📊 The skill radar has a new scale: each number is now the share of players with about your pp that you beat, so 50 is the middle and your strong and weak points stand out. Your numbers may be lower than before. You didn't get worse; the comparison changed. It covers mania 4K and 7K too; where too few players are near your pp, the old scale stays.",
