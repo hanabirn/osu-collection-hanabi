@@ -8,6 +8,35 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-26',
+        items: [
+            {
+                zh: "📊 技能雷達換了新算法：分數改成「跟 PP 差不多的玩家比，你贏過多少 %」，50 就是中間，強項和弱項更清楚。分數可能會比以前低，不代表你退步了，是比較的方式換了。mania 4K 和 7K 都適用；附近能比的玩家太少時，仍用原本的分數。",
+                'zh-Hans': "📊 技能雷达换了新算法：分数改成“跟 PP 差不多的玩家比，你赢过多少 %”，50 就是中间，强项和弱项更清楚。分数可能会比以前低，不代表你退步了，是比较的方式换了。mania 4K 和 7K 都适用；附近能比的玩家太少时，仍用原本的分数。",
+                en: "📊 The skill radar has a new scale: each number is now the share of players with about your pp that you beat, so 50 is the middle and your strong and weak points stand out. Your numbers may be lower than before. You didn't get worse; the comparison changed. It covers mania 4K and 7K too; where too few players are near your pp, the old scale stays.",
+                ja: "📊 スキルレーダーの計算を変えました。数字は「PP が近いプレイヤーの何 % に勝っているか」で、50 が真ん中です。得意と苦手がはっきり分かります。前より低く出ることがありますが、下手になったのではなく比べ方が変わっただけです。mania の 4K と 7K も対象で、近いプレイヤーが少ないときは今までの数字のままです。",
+                ko: "📊 스킬 레이더의 계산 방식이 바뀌었어요. 이제 숫자는 'pp가 비슷한 플레이어 중 몇 %보다 잘하는지'이고 50이 중간이라 강점과 약점이 더 잘 보여요. 전보다 낮게 나올 수 있지만 실력이 떨어진 게 아니라 비교 방식이 바뀐 거예요. mania 4K와 7K에도 적용되고, 비슷한 플레이어가 너무 적으면 기존 점수를 써요.",
+                de: "📊 Der Skill-Radar hat eine neue Skala: Jede Zahl zeigt, wie viel Prozent der Spieler mit ähnlichen pp du schlägst. 50 ist die Mitte, Stärken und Schwächen sind klarer. Die Werte können niedriger sein als zuvor: Du bist nicht schlechter geworden, nur der Vergleich ist neu. Gilt auch für mania 4K und 7K; bei zu wenigen ähnlichen Spielern bleibt die alte Skala.",
+                es: "📊 El radar de habilidades tiene una escala nueva: cada número es el % de jugadores con pp parecidos a los tuyos a los que superas; 50 es la mitad y se ven mejor tus puntos fuertes y débiles. Puede salir más bajo que antes: no has empeorado, ha cambiado la comparación. También vale para mania 4K y 7K; si hay muy pocos jugadores parecidos, se mantiene la escala anterior.",
+                fr: "📊 Le radar de compétences a une nouvelle échelle : chaque nombre est le % de joueurs aux pp proches des vôtres que vous dépassez ; 50 est le milieu, et vos points forts et faibles ressortent mieux. Les valeurs peuvent être plus basses qu'avant : vous n'avez pas régressé, c'est la comparaison qui change. Vaut aussi pour mania 4K et 7K ; s'il y a trop peu de joueurs proches, l'ancienne échelle reste.",
+                ru: "📊 У радара навыков новая шкала: число показывает, какой % игроков с близким pp вы обходите. 50 — середина, сильные и слабые стороны видны лучше. Числа могут стать ниже: вы не стали играть хуже, изменилось сравнение. Работает и для mania 4K и 7K; если близких игроков слишком мало, остаётся прежняя шкала.",
+                pl: "📊 Radar umiejętności ma nową skalę: liczba to % graczy o podobnym pp, od których jesteś lepszy; 50 to środek, a mocne i słabe strony widać wyraźniej. Wyniki mogą być niższe niż wcześniej: nie grasz gorzej, zmieniło się porównanie. Działa też dla mania 4K i 7K; gdy podobnych graczy jest za mało, zostaje stara skala.",
+            },
+            {
+                zh: "🕒 雷達多了「整體實力」和「近期實力」兩個按鈕：整體看前 100 張最佳成績，近期讓越新的成績算得越重。",
+                'zh-Hans': "🕒 雷达多了“整体实力”和“近期实力”两个按钮：整体看前 100 张最佳成绩，近期让越新的成绩算得越重。",
+                en: "🕒 Two buttons on the radar: “Overall” reads your top 100 plays, “Recent” counts newer plays more.",
+                ja: "🕒 レーダーに「総合」と「最近」の 2 つのボタンを追加しました。総合はベスト 100、最近は新しい記録ほど重く数えます。",
+                ko: "🕒 레이더에 '전체 실력'과 '최근 실력' 버튼이 생겼어요. 전체는 베스트 100개를 보고, 최근은 새 기록일수록 더 크게 반영해요.",
+                de: "🕒 Zwei Knöpfe am Radar: „Gesamt“ liest deine 100 besten Scores, „Aktuell“ gewichtet neuere stärker.",
+                es: "🕒 Dos botones en el radar: «General» lee tus 100 mejores jugadas y «Reciente» da más peso a las nuevas.",
+                fr: "🕒 Deux boutons sur le radar : « Global » lit vos 100 meilleurs scores, « Récent » donne plus de poids aux nouveaux.",
+                ru: "🕒 Две кнопки на радаре: «В целом» считает 100 лучших результатов, «Сейчас» сильнее учитывает новые.",
+                pl: "🕒 Dwa przyciski na radarze: „Ogólnie” czyta 100 najlepszych wyników, „Ostatnio” mocniej liczy nowsze.",
+            },
+        ],
+    },
+    {
         date: '2026-12-25',
         kind: 'bot',
         items: [

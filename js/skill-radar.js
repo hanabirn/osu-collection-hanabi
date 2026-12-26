@@ -509,7 +509,7 @@ function srPeerNorm(mode, k, ppEst, wm = 'all') {
     return (v) => (Number.isFinite(v) ? c.vs.reduce((t, vi, i) => t + ws[i] * srPhi((v - vi) / c.bw), 0) / wsum : NaN);
 }
 // the radar's explanation: against players of the same level when the peer table covers the mode
-const srSubText = (p) => (p.scale === 'peer' && srPeerTable(p.wm)[p.mode] && p.ppEst > 0
+const srSubText = (p) => (p.byPeers
     ? t('sr_sub_peer', { n: p.plays, pp: Math.round(p.ppEst).toLocaleString() }) : t('sr_sub', { n: p.plays }));
 /* How many of a player's best plays the radar reads (osu! gives at most 100 in one call). */
 var SR_TOP_N = 100;
@@ -534,7 +534,8 @@ async function computeSkillProfile(userId, mode, stale, scale = 'peer', wm = srW
     if (!rows.length) { if (keep) skillRadarCache.set(key, null); return null; }
     const srPpOf = (ps) => ps.map((p) => Number(p.pp) || 0).sort((a, b) => b - a).reduce((t, v, i) => t + v * 0.95 ** i, 0);
     let ppEst = srPpOf(plays);
-    const peer = (k, abs) => (scale === 'peer' && srPeerNorm(mode, k, ppEst, wm)) || abs;
+    let byPeers = false; // false when too few sampled players are near: the absolute scale, and the text says so
+    const peer = (k, abs) => { const f = scale === 'peer' && srPeerNorm(mode, k, ppEst, wm); if (f) byPeers = true; return f || abs; };
     // every feature's weighted average, over the plays that have it
     const V = {};
     for (const k of Object.keys(rows[0].f)) {
@@ -588,7 +589,7 @@ async function computeSkillProfile(userId, mode, stale, scale = 'peer', wm = srW
                 axes.splice(Math.min(axes.length, 4), 0, ['ln', clamp01(lnNorm(dl.avg)), `${dl.avg.toFixed(2)}★ · LN ${Math.round(lnShare * 100)}%`, dl.top[0] || null, dl]);
             }
             mina = { keys, plays: used.length, overall };
-            const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), pmods: srPracticeMods(rows, mode), userId, raw: plays, ppEst, scale, wm };
+            const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), mina, band: srStarBand(rows), pmods: srPracticeMods(rows, mode), userId, raw: plays, ppEst, byPeers, scale, wm };
             if (keep) skillRadarCache.set(key, profile);
             return profile;
         }
@@ -611,7 +612,7 @@ async function computeSkillProfile(userId, mode, stale, scale = 'peer', wm = srW
         const d = srAxisDetail(rows, val, agg, nm);
         return [ax.k, d.n ? clamp01(nm(d.avg)) : 0, () => ax.text(V), d.top[0] || null, d];
     });
-    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), band: srStarBand(rows), pmods: srPracticeMods(rows, mode), userId, raw: plays, ppEst, scale, wm };
+    const profile = { mode, plays: plays.length, axes, modShare: srModShare(rows), band: srStarBand(rows), pmods: srPracticeMods(rows, mode), userId, raw: plays, ppEst, byPeers, scale, wm };
     if (keep) skillRadarCache.set(key, profile);
     return profile;
 }
