@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-26',
         items: [
             {
+                zh: "🗳️ 譜面視窗多了「這張是什麼類型？」：登入 osu! 後，就能投票說一張 osu! 模式的圖是跳圖、串圖還是其他類型，最多選 8 個，隨時可以改。滿 10 票的類型才算數，網站也會用自動遊玩分析檢查有沒有人亂投。",
+                'zh-Hans': "🗳️ 谱面窗口多了“这张是什么类型？”：登录 osu! 后，就能投票说一张 osu! 模式的图是跳图、串图还是其他类型，最多选 8 个，随时可以改。满 10 票的类型才算数，网站也会用自动游玩分析检查有没有人乱投。",
+                en: "🗳️ The map window now asks “What type is this map?”. Signed in with osu!, you can vote whether an osu! mode map is jumps, streams or something else: up to 8 types, and you can change them any time. A type counts from 10 votes, and the site checks for careless votes with an autoplay analysis.",
+                ja: "🗳️ 譜面ウィンドウに「この譜面のタイプは？」が加わりました。osu! でログインすると、osu! モードの譜面がジャンプかストリームか、ほかのタイプかを投票できます（8 個まで、いつでも変更可）。10 票から有効になり、いい加減な投票はオートプレイ解析で確認します。",
+                ko: "🗳️ 맵 창에 '이 맵은 어떤 유형인가요?'가 생겼어요. osu!에 로그인하면 osu! 모드 맵이 점프인지 스트림인지 다른 유형인지 투표할 수 있어요. 최대 8개까지 고르고 언제든 바꿀 수 있어요. 10표부터 인정되고, 장난 투표는 오토플레이 분석으로 확인해요.",
+                de: "🗳️ Im Map-Fenster steht jetzt „Welcher Typ ist diese Map?“. Mit osu! angemeldet kannst du abstimmen, ob eine Map im osu!-Modus Jumps, Streams oder etwas anderes ist: bis zu 8 Typen, jederzeit änderbar. Ein Typ zählt ab 10 Stimmen, und eine Autoplay-Analyse sucht nach unernsten Stimmen.",
+                es: "🗳️ La ventana del mapa ahora pregunta «¿De qué tipo es este mapa?». Con tu sesión de osu! puedes votar si un mapa del modo osu! es de saltos, streams u otra cosa: hasta 8 tipos, y puedes cambiarlos cuando quieras. Un tipo cuenta desde 10 votos, y un análisis de autoplay busca votos al azar.",
+                fr: "🗳️ La fenêtre d'une map demande maintenant « Quel est le type de cette map ? ». Connecté avec osu!, vous pouvez voter si une map du mode osu! est faite de jumps, de streams ou d'autre chose : jusqu'à 8 types, modifiables à tout moment. Un type compte à partir de 10 votes, et une analyse en autoplay repère les votes au hasard.",
+                ru: "🗳️ В окне карты появился вопрос «Какой это тип карты?». Войдя через osu!, можно проголосовать, что в карте режима osu!: джампы, стримы или что-то другое. До 8 типов, менять можно в любой момент. Тип засчитывается от 10 голосов, а случайные голоса ищет анализ автоигры.",
+                pl: "🗳️ Okno mapy pyta teraz „Jaki to typ mapy?”. Po zalogowaniu przez osu! możesz zagłosować, czy mapa trybu osu! to jumpy, streamy czy coś innego: do 8 typów, zmienisz je w każdej chwili. Typ liczy się od 10 głosów, a analiza autoplay wyszukuje głosy oddane byle jak.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-26',
+        items: [
+            {
                 zh: "🔧 修正：打開譜面視窗、排行榜或玩家資料時，偶爾會顯示載入失敗。現在 osu! 太忙時會自動改用另一個來源查詢。從某位 mapper 生成分類時，也不會再漏掉對方的譜面了。",
                 'zh-Hans': "🔧 修正：打开谱面窗口、排行榜或玩家资料时，偶尔会显示加载失败。现在 osu! 太忙时会自动改用另一个来源查询。从某位 mapper 生成分类时，也不会再漏掉对方的谱面了。",
                 en: "🔧 Fixed: a map window, leaderboard or player profile sometimes failed to load. When osu! is too busy to answer, the site now asks it another way. Building a collection from a mapper no longer leaves out most of their maps.",

@@ -1,0 +1,31 @@
+# Careless votes among the visitors' type votes (scripts/type-vote-check.mjs): the voted difficulties are run
+# through the autoplay analysis; what it finds goes back to the site (worker/type-vote-job.js, GitHub's OIDC
+# token, this file on main). No secrets, no dependencies.
+name: Type vote check
+
+on:
+  schedule:
+    - cron: '35 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: type-vote-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check
+        run: node scripts/type-vote-check.mjs

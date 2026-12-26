@@ -37,6 +37,7 @@ const { matchSkillCardPng, serveSkillCardPng } = require('./skill-card-png');
 const { matchSkillCardJob, serveSkillCardJob } = require('./skill-card-job');
 const { matchBotCards, serveBotCards } = require('./bot-cards');
 const { matchOwnerNotify, serveOwnerNotify } = require('./owner-notify');
+const { matchTypeVoteJob, serveTypeVoteJob } = require('./type-vote-job');
 const { serveRenderSettings } = require('./render-settings');
 const { matchHowto, serveHowto, matchVideo, serveVideo, matchVideoPage, serveVideoPage, matchThumb, serveThumb, serveRenderApi } = require('./replay-video');
 const { matchShare, serveShare, serveShareApi } = require('./replay-share');
@@ -75,6 +76,8 @@ function resolveRoute(url) {
     if (matchBotCards(path)) return { direct: serveBotCards };
     /* GitHub Actions 的雷達校正、圖的類型抓取，用 bot 私訊站長進度（owner-notify.js）。 */
     if (matchOwnerNotify(path)) return { direct: serveOwnerNotify };
+    /* 訪客類型投票的檢查（GitHub Actions）：取票、交回結果（type-vote-job.js）。 */
+    if (matchTypeVoteJob(path)) return { direct: serveTypeVoteJob };
 
     /* Discord 🎬 Render 錄好的重播影片（replay-video.js）。 */
     if (matchVideo(path)) return { direct: serveVideo };

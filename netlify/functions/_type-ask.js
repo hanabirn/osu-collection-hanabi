@@ -72,7 +72,7 @@ function askMessage(m, before) {
 function doneMessage(m, s, total) {
     const same = m.guess.filter((k) => s.ans.includes(k)).length;
     const lines = [facts(m), '', `✅ **你的答案**　${names(s.ans) || '都不是'}`, `🤖 **程式猜的**　${names(m.guess) || '判斷不出來'}`,
-        `🗳️ **osu! 玩家投的**　${m.votes.map(([n, v]) => `${n} ${v}`).join('、') || '沒有'}`];
+        `🗳️ **${m.from || 'osu! 玩家'}投的**　${m.votes.map(([n, v]) => `${n} ${v}`).join('、') || '沒有'}`];
     if (m.guess.length) lines.push('', `程式猜 ${m.guess.length} 個，和你一樣的有 ${same} 個。`);
     return { embeds: [{ ...base(m), author: { name: '記下來了，謝謝！' }, color: DONE, description: lines.join('\n'), footer: { text: `目前已回答 ${total} 張` } }],
         components: [{ type: 1, components: [btn('改答案', 'e', m.id, 2, '✏️')] }] };
@@ -80,7 +80,7 @@ function doneMessage(m, s, total) {
 const skippedMessage = (m) => ({ embeds: [{ ...base(m), image: undefined, thumbnail: { url: `https://assets.ppy.sh/beatmaps/${m.set}/covers/list@2x.jpg` }, author: { name: '已跳過' }, color: GREY, description: facts(m) }], components: [{ type: 1, components: [btn('還是要回答', 'e', m.id)] }] });
 
 const read = async (store) => { const s = (await store.get(STATE, { type: 'json' })) || {}; s.maps = s.maps || {}; return s; };
-const next = (queue, state) => queue.maps.find((m) => !state.maps[m.id]) || null;
+const next = (queue, state) => queue.maps.find((m) => !state.maps[m.id]) || null; // disputed visitor votes come first (worker/type-vote-job.js)
 const answered = (state) => Object.values(state.maps).filter((x) => x.ans).length;
 const open = (state) => Object.values(state.maps).filter((x) => !x.ans && !x.skip).length;
 

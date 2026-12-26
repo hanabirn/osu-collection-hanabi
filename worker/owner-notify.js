@@ -5,7 +5,7 @@
 const { isWorkflow } = require('./replay-video');
 
 const AUD = 'hanabi-notify';
-const WORKFLOWS = ['radar-cal.yml', 'map-types-crawl.yml'];
+const WORKFLOWS = ['radar-cal.yml', 'map-types-crawl.yml', 'type-vote-check.yml'];
 const matchOwnerNotify = (pathname) => pathname === '/owner-notify';
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
