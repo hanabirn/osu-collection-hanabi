@@ -9589,6 +9589,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .mt-root { display: flex; flex-direction: column; gap: 10px; }
 .mt-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .mt-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: var(--r-pill); background: var(--surface-2); border: var(--line) solid var(--border); color: inherit; font: inherit; font-size: var(--fs-13); cursor: pointer; white-space: nowrap; }
+.mt-pill[hidden] { display: none; }
 .mt-pill:hover { border-color: var(--border-strong); }
 .mt-pill.is-on { background: rgba(var(--pink-rgb), .18); border-color: var(--pink); color: #fff; }
 .mt-pill.is-empty { opacity: .45; }
