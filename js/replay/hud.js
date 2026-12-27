@@ -164,7 +164,25 @@
         store.nb = 1; try { localStorage.setItem(LS, JSON.stringify(store)); } catch { /* next time */ }
     }
     let state = store.layouts[store.cur] || store.layouts[0];
-    const save = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch {} };
+    /* osu!mania: one layout serves 1K to 18K, but the stage and the 按鍵 part are far wider at 10K than at 4K. So that
+       part keeps a size and place per key count (owner 2026-12-27). it.kc = { b: [size, x, y] as laid out, u: { K: [...] }
+       set by hand at K keys, a: a preset's own settling at one key count, v: what this replay started from }; it.scale / x / y always hold this replay's own values.
+       Never set by hand at K: as at the most keys below K that was (what is set at 10K leaves 4K alone), else b; then fitKeys makes it fit beside the stage. */
+    let KEYS_K = 0; // set below, once the replay's keys are known; 0 in the other modes
+    const KC_S = Math.random().toString(36).slice(2, 8); // this time the replay is open
+    const sameKc = (a, b) => a && b && a.every((n, i) => Math.abs(n - b[i]) < .005);
+    const kcNow = (it) => [it.scale, it.x, it.y];
+    function kcOpen(it) {
+        const c = it.kc || (it.kc = { b: kcNow(it), u: {} });
+        if (c.s === KC_S && c.k === KEYS_K) return; // open already (an undo, a remount)
+        if (c.v && !sameKc(c.v, kcNow(it))) c.u[c.k] = kcNow(it);
+        const near = Math.max(0, ...Object.keys(c.u).map(Number).filter((n) => n <= KEYS_K));
+        [it.scale, it.x, it.y] = near ? c.u[near] : c.a && c.a[0] === KEYS_K ? c.a.slice(1) : c.b;
+        c.k = KEYS_K; c.s = KC_S; c.v = kcNow(it);
+    }
+    // moved or resized by hand since: this key count's own from now on
+    const kcKeep = (it) => { const c = it.kc; if (c && c.k === KEYS_K && c.v && !sameKc(c.v, kcNow(it))) { c.u[KEYS_K] = kcNow(it); c.v = kcNow(it); } };
+    const save = () => { if (KEYS_K) for (const it of state.items) if (it.id === 'keys') kcKeep(it); try { localStorage.setItem(LS, JSON.stringify(store)); } catch {} };
     const undo = [];
     const snap = () => { undo.push(JSON.stringify(state)); if (undo.length > 60) undo.shift(); };
 
@@ -382,6 +400,7 @@
     const ownHp = typeof ctx.hp === 'function' ? ctx.hp : null;
     const hpAt = (t) => { if (ownHp) return Math.max(0, Math.min(1, ownHp(t))); let lo = 0, hi = hpPts.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (hpPts[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? 1 : Math.max(0, hpPts[r].hp - ((t - hpPts[r].t) / 1000) * 0.012); };
     // keys held, sampled from the replay
+    if (MODE === 3) KEYS_K = P.keyList.length;
     const keyNames = P.keyList.filter((k) => (P.keyPress[k] || []).length > 0).slice(0, MODE === 3 ? 10 : 4);
     const held = {}; for (const k of keyNames) held[k] = P.held ? P.held[k] : [];
     if (!P.held) { let was = {}; for (let t = t0 - 2000; t <= t1 + 1000; t += 4) { const d = P.downAt(t); for (const k of keyNames) { if (d[k] && !was[k]) held[k].push({ s: t, e: Infinity }); if (!d[k] && was[k]) held[k][held[k].length - 1].e = t; } was = d; } }
@@ -1837,6 +1856,7 @@
             const el = document.createElement('div'); el.className = 'w' + (SIDE.test(it.id) ? ' side' : ''); el.dataset.uid = it.uid;
             partsEl.appendChild(el);
             const m = { id: it.id, it, el, up: () => {} };
+            if (KEYS_K && it.id === 'keys') { kcOpen(it); fitKey = ''; }
             try { m.up = B[it.id](el, it.style, it) || (() => {}); } catch (err) { console.warn('hud-demo part', it.id, err); }
             applyItem(m); mounted.push(m);
         }
@@ -1857,6 +1877,38 @@
         if (MODE === 2) return { x0: ox - 24 * k, x1: ox + 536 * k, y0: 0, y1: H };
         const R = (prep.radius || 32) * k, oy = (H - 384 * k) / 2 + 8 * k;
         return { x0: ox - R, x1: ox + 512 * k + R, y0: Math.max(0, oy - R), y1: Math.min(H, oy + 384 * k + R) };
+    }
+    /* osu!mania: the 按鍵 part beside the stage, whatever the number of keys. Reaching into the stage it moves out to the
+       box's edge, then gets smaller until it fits; one stacked past the bottom gets smaller too. Not when the visitor
+       placed it by hand at this key count, nor when it was put on the stage on purpose (its middle in the stage's). */
+    let fitKey = '';
+    function fitKeys() {
+        if (!KEYS_K || drag || !prep.stageBox) return;
+        const W = partsEl.clientWidth, H = partsEl.clientHeight, box = partsEl.getBoundingClientRect(); if (!W || !box.width) return;
+        const ms = mounted.filter((m) => m.id === 'keys' && !m.it.hide && !m.it.rot && m.el.offsetWidth);
+        const key = [W, H, prep.stageBox.l.toFixed(3), prep.stageBox.r.toFixed(3), ...ms.map((m) => `${m.el.offsetWidth}x${m.el.offsetHeight}`)].join();
+        if (key === fitKey) return; fitKey = key;
+        const z = W / box.width, f = fieldRect(box.width, box.height), x0 = f.x0 * z, x1 = f.x1 * z, g = H * .012;
+        let done = false;
+        for (const m of ms) {
+            const it = m.it, c = it.kc; if (!c || c.u[KEYS_K]) continue;
+            const w0 = m.el.offsetWidth * (it.sx ?? 1), h0 = m.el.offsetHeight * (it.sy ?? 1);
+            let w = w0 * it.scale, l = (it.x / 100) * W - it.ax * w; const mid = l + w / 2, right = mid > (x0 + x1) / 2;
+            if (Math.abs(mid - (x0 + x1) / 2) > (x1 - x0) * .25 && l < x1 + g && l + w > x0 - g) {
+                const a = right ? x1 + g : g, b = right ? W - g : x0 - g; // the room on its side
+                if (b - a > W * .04) {
+                    // its outer edge stays, or moves out as far as needed
+                    let out = right ? l + w : l;
+                    if (right) out = Math.min(Math.max(out, a + w), Math.max(b, out)); else out = Math.max(Math.min(out, b - w), Math.min(a, out));
+                    it.scale = Math.max(.25, Math.min(it.scale, (right ? out - a : b - out) / w0)); w = w0 * it.scale;
+                    l = right ? out - w : out; it.x = ((l + it.ax * w) / W) * 100;
+                }
+            }
+            const top = (it.y / 100) * H - it.ay * h0 * it.scale;
+            if (it.ay === 0 && top < H * .9 && top + h0 * it.scale > H) { const k = Math.max(.25, (H - top) / h0), w1 = w0 * it.scale; if (k < it.scale) { if (it.ax === .5) it.x += ((right ? 1 : -1) * (w1 - w0 * k) / 2 / W) * 100; it.scale = k; } }
+            c.v = kcNow(it); applyItem(m); done = true;
+        }
+        if (done && editing) syncRight();
     }
     // a preset in osu! / osu!catch: nothing on the play field. A part that reaches into it goes to the nearer
     // side (left or right of the field), made small enough to fit there; each side is then stacked top to
@@ -1905,7 +1957,7 @@
     }
     // after the parts have drawn their numbers once (a new preset's sizes are only right then)
     function settleSoon() {
-        const go = () => { if (stopped) return; settleTaiko(); settleField(); settleField(); save(); if (editing) drawAll(); };
+        const go = () => { if (stopped) return; settleTaiko(); settleField(); settleField(); for (const m of mounted) if (m.it.kc) { const c = m.it.kc; c.b = [c.b[0], m.it.x, m.it.y]; c.a = [KEYS_K, ...kcNow(m.it)]; c.u = {}; c.v = kcNow(m.it); fitKey = ''; } save(); if (editing) drawAll(); };
         // and again once a style's web fonts have come in (the parts grow or shrink with them)
         requestAnimationFrame(() => requestAnimationFrame(() => { go(); const fam = root.style.getPropertyValue('--font'); if (document.fonts && fam) Promise.all(['400', '700', 'italic 800'].map((w) => document.fonts.load(`${w} 20px ${fam}`, '0123456789'))).then(() => requestAnimationFrame(go), () => {}); }));
     }
@@ -2837,6 +2889,7 @@
         lastS = S;
         edFrame(t); catFrame();
         for (const m of mounted) { try { m.up(S); } catch (err) { console.warn('replay hud', m.id, err); m.up = () => {}; } }
+        fitKeys();
     }
     if (!VIDEO) frame();
 
