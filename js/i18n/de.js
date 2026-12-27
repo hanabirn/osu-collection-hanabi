@@ -868,6 +868,7 @@ I18N.de = {
     mt_d_expression_difficulty_spike: "Irgendwo ein plötzlicher, großer Anstieg.",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "Gacha",
+    gacha_vote_q: "Welche Stufe verdient diese Map?", gacha_vote_n: "Danke! {n} von {m} Stimmen, dann bekommt sie ihre Stufe", gacha_vote_tier: "Gewählte Stufe: {r} (Stimmen: {n})",
     nav_gacha: "Tägliches Gacha",
     gacha_sub: "{n} Münzen für jeden Besuchstag, {c} pro Dreh: In jeder Kapsel steckt eine Map für dich",
     gacha_have: "du hast {n} Münzen",

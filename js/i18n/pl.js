@@ -1622,6 +1622,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     mt_d_expression_difficulty_spike: "Nagły, duży wzrost trudności w którymś miejscu.",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "Gacha",
+    gacha_vote_q: "Na jaki poziom zasługuje ta mapa?", gacha_vote_n: "Dzięki! Głosy: {n} z {m}, potem mapa dostanie poziom", gacha_vote_tier: "Poziom z głosów: {r} (głosy: {n})",
     nav_gacha: "Gacha dnia",
     gacha_sub: "{n} monet za każdy dzień wizyty, {c} za obrót: w każdej kapsule mapa dobrana dla ciebie",
     gacha_have: "masz monet: {n}",

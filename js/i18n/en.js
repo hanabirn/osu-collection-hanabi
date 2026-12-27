@@ -897,6 +897,7 @@ I18N.en = {
     mt_d_expression_difficulty_spike: "A sudden, big jump in difficulty somewhere.",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "Gacha",
+    gacha_vote_q: "Which tier does this map deserve?", gacha_vote_n: "Thanks! {n} of {m} votes; then it gets its tier", gacha_vote_tier: "Voted tier: {r} ({n} votes)",
     nav_gacha: "Daily Gacha",
     gacha_sub: "{n} coins for every day you visit, {c} a turn: each capsule holds a map picked for you",
     gacha_have: "you have {n} coins",

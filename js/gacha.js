@@ -54,9 +54,10 @@ print(1.9, 1.3, 0, 4.2, -1.06, (g, w, h) => { const l = g.createLinearGradient(0
 const pane = add(new T.BoxGeometry(2.72, 2.16, 2.14), glass, 0, 3.92, 0, M, false); pane.renderOrder = 3;
 add(slab(2.72, .5, .12, .1, .03), white, 0, 3.02, 1.14, M); for (let i = -4; i <= 4; i++) add(slab(.05, .36, .04, .02, .01), phys('#ddd4db'), i * .28, 3.03, 1.21, M); // ribbed lip under the window
 const Z = 1.2, ringM = phys('#ff4b9b'), yel = phys('#ffd23f', { emissive: '#ffb400', emissiveIntensity: .25 });
-add(new T.CylinderGeometry(.68, .7, .07, 72).rotateX(Math.PI / 2), ringM, .1, 1.78, Z + .03, M); add(new T.CylinderGeometry(.5, .5, .05, 64).rotateX(Math.PI / 2), white, .1, 1.78, Z + .06, M, false);
-{ const tri = new T.Shape(); tri.moveTo(-.07, -.075); tri.lineTo(.1, 0); tri.lineTo(-.07, .075); const tg = new T.ExtrudeGeometry(tri, { depth: .02, bevelEnabled: false }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .26, o = add(tg, yel, .1 + Math.cos(a) * .595, 1.78 + Math.sin(a) * .595, Z + .062, M, false); o.rotation.z = a - Math.PI / 2; } }
-const knob = new T.Group(); knob.position.set(.1, 1.78, Z + .1); M.add(knob); add(new T.CylinderGeometry(.42, .46, .16, 56).rotateX(Math.PI / 2), white, 0, 0, 0, knob); add(slab(.2, .82, .26, .08, .04), white, 0, 0, .16, knob); add(slab(.05, .5, .03, .02, .01), ringM, 0, 0, .295, knob, false);
+const dial = new T.Group(); dial.scale.setScalar(.86); dial.position.set(.014, .47, Z * .14); M.add(dial); // ring and knob, clear of the pick-up mouth below
+add(new T.CylinderGeometry(.68, .7, .07, 72).rotateX(Math.PI / 2), ringM, .1, 1.78, Z + .03, dial); add(new T.CylinderGeometry(.5, .5, .05, 64).rotateX(Math.PI / 2), white, .1, 1.78, Z + .06, dial, false);
+{ const tri = new T.Shape(); tri.moveTo(-.07, -.075); tri.lineTo(.1, 0); tri.lineTo(-.07, .075); const tg = new T.ExtrudeGeometry(tri, { depth: .02, bevelEnabled: false }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .26, o = add(tg, yel, .1 + Math.cos(a) * .595, 1.78 + Math.sin(a) * .595, Z + .062, dial, false); o.rotation.z = a - Math.PI / 2; } }
+const knob = new T.Group(); knob.position.set(.1, 1.78, Z + .1); dial.add(knob); add(new T.CylinderGeometry(.42, .46, .16, 56).rotateX(Math.PI / 2), white, 0, 0, 0, knob); add(slab(.2, .82, .26, .08, .04), white, 0, 0, .16, knob); add(slab(.05, .5, .03, .02, .01), ringM, 0, 0, .295, knob, false);
 const steel = phys('#cfd3da', { metalness: .8, roughness: .28 }); add(new T.CylinderGeometry(.21, .21, .07, 48).rotateX(Math.PI / 2), steel, 1.1, 2.42, Z + .03, M); add(slab(.045, .26, .03, .02, .01), dark, 1.1, 2.42, Z + .065, M, false); add(new T.CylinderGeometry(.1, .1, .05, 32).rotateX(Math.PI / 2), steel, 1.12, 1.5, Z + .02, M); add(new T.CylinderGeometry(.06, .06, .06, 32).rotateX(Math.PI / 2), dark, 1.12, 1.5, Z + .025, M, false);
 print(.56, .56, -1.02, 2.32, Z + .012, (g, w, h) => { g.fillStyle = '#2f6bff'; g.beginPath(); g.roundRect(0, 0, w, h, 34); g.fill(); word(g, t('gacha_sign_turn'), w / 2, h * .31, 88, '#fff', w * .86); word(g, t('gacha_sign_coins', { n: COST }), w / 2, h * .71, 88, '#fff', w * .86); });
 print(.56, .3, -1.02, 1.8, Z + .012, (g, w, h) => { g.fillStyle = '#ff4b9b'; g.beginPath(); g.roundRect(0, 0, w, h, 24); g.fill(); word(g, t('gacha_sign_day', { n: DAILY }), w / 2, h * .54, 56, '#fff', w * .88); });
@@ -139,8 +140,8 @@ const play = () => { const b = info.querySelector('[data-a=play]'); if (b && hel
 const hush = () => { if (held && osuCurrentAudio && osuCurrentAudio._setId === held.e.s) play(); };
 
 /* ---- the account ---- */
-async function ask(body) {
-    const r = await fetch('/.netlify/functions/gacha', { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${getOsuAuthToken()}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({}));
+async function ask(body, qs = '') {
+    const r = await fetch(`/.netlify/functions/gacha${qs}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${getOsuAuthToken()}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.error || r.status), { code: r.status, n: d.n });
     return d;
 }
@@ -171,13 +172,23 @@ async function taste() {
     if (m.length) store('gacha_taste', JSON.stringify({ id, day, m }));
     return (tastes = m.length ? m : [[0, 1, 2]]);
 }
-async function choose() {
-    const [{ records }, list] = await Promise.all([ensureCatalogData(), taste()]), col = getOsuCollection();
-    const have = new Set([...own.map((e) => e.s), ...OSU_MODES.flatMap((m) => col[m].map((s) => s.beatmapset_id))]), any = Math.random() < .15; // now and then a surprise
+// a capsule for each tier: a map the visitors voted into it, or one without a tier yet (half and half while both fit)
+let rated = {}, ratedAt = 0;
+async function pool() {
+    if (Date.now() - ratedAt > 3e5) { ratedAt = Date.now(); rated = await fetch('/.netlify/functions/gacha?pool=1').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); }
+    return rated;
+}
+async function choose() { // six maps, one for each tier (the server draws the tier)
+    const [{ records }, list, votes] = await Promise.all([ensureCatalogData(), taste(), pool()]), col = getOsuCollection();
+    const mine = new Set(own.map((e) => e.s)), have = new Set([...mine, ...OSU_MODES.flatMap((m) => col[m].map((s) => s.beatmapset_id))]), any = Math.random() < .15; // now and then a surprise
     let x = Math.random() * list.reduce((n, q) => n + q[1], 0), i = 0; while (i < list.length - 1 && (x -= list[i][1]) > 0) i++;
-    const [mode, , star] = list[i], fits = (c) => c.modeMask === 1 << mode && c.star_min <= star + .4 && c.star_max >= star - .7 && (c.star_max <= star + .8 || c.star_min >= star - .8 || c.diff_count > 3);
-    const free = records.filter((c) => !c.nsfw && !have.has(c.id)), pool = any ? free : free.filter(fits), from = pool.length ? pool : free.length ? free : records.filter((c) => !own.some((e) => e.s === c.id)), c = from[Math.floor(Math.random() * from.length)];
-    return { s: c.id, m: any || !(c.modeMask & 1 << mode) ? [0, 1, 2, 3].find((m) => c.modeMask & 1 << m) || 0 : mode, any };
+    const [mode, , star] = list[i], fits = (c) => any || (c.modeMask === 1 << mode && c.star_min <= star + .4 && c.star_max >= star - .7 && (c.star_max <= star + .8 || c.star_min >= star - .8 || c.diff_count > 3));
+    const one = (l) => l[Math.floor(Math.random() * l.length)], free = records.filter((c) => !c.nsfw && !have.has(c.id)), good = free.filter(fits), plain = good.filter((c) => !votes[c.id]);
+    return RATE.map((_, r) => {
+        const voted = good.filter((c) => votes[c.id] && votes[c.id][0] === r);
+        const c = (voted.length && (Math.random() < .5 || !plain.length) && one(voted)) || one(plain) || one(free) || one(records.filter((c) => !mine.has(c.id)));
+        return { s: c.id, m: any || !(c.modeMask & 1 << mode) ? [0, 1, 2, 3].find((m) => c.modeMask & 1 << m) || 0 : mode, any };
+    });
 }
 const facts = new Map(); // set → its difficulties, as osu! has them now
 const diffs = (s) => { if (!facts.has(s)) facts.set(s, osuFetch(`s=${s}`).catch(() => { facts.delete(s); return []; })); return facts.get(s); };
@@ -186,14 +197,14 @@ const diffs = (s) => { if (!facts.has(s)) facts.set(s, osuFetch(`s=${s}`).catch(
 const jobs = new Set(), tw = (ms, f, e = (x) => x) => new Promise((ok) => { const j = { t: 0, ms: calm.matches ? ms * .4 : ms, f: (x) => f(e(x)), ok }; jobs.add(j); }), out = (x) => 1 - (1 - x) ** 3, back = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2, inOut = (x) => x * x * (3 - 2 * x);
 let state = 'idle', held = null, cap = null, tapped = null, spin = [0, 0], grab = null, view = 'm', pan = 0;
 // how far left and how large the open CD is held: a narrow scene has less room
-const fit = () => Math.min(1, cam.aspect * 1.5 / 2.4), big = () => (small() ? .82 : 1.4 * fit());
+const fit = () => Math.min(1, cam.aspect * 1.5 / 2.4), big = () => (small() ? .62 : 1.4 * fit());
 const small = () => host.clientWidth <= 820;
 async function turnIt() {
     if (state !== 'idle' || el.gate.hidden === false) return; if (!ready) return load(); if (purse < COST) { snd(170, .16, 'square', .05); return; }
     state = 'busy'; host.classList.add('busy'); pay(purse - COST, -COST);
     // the answer is asked for at once; the knob keeps turning until it is here
     let e = null, got = null, fail = null; const k = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-    const answer = (async () => { for (let i = 0; ; i++) { try { e ||= await choose(); got = await ask({ a: 'turn', k, c: RATE.map(() => [e.s, e.m]) }); cover(e.s); diffs(e.s); return; } catch (x) { if (x.message === 'have') { own.push({ s: e.s, m: e.m, r: 0 }); e = null; } if (i > 1 || x.code === 401 || x.code === 402) { fail = x; return; } if (x.code !== 409) await new Promise((r) => setTimeout(r, 900)); } } })();
+    const answer = (async () => { for (let i = 0; ; i++) { try { e ||= await choose(); got = await ask({ a: 'turn', k, c: e.map((x) => [x.s, x.m]) }); e = e[got.r]; cover(e.s); diffs(e.s); return; } catch (x) { if (x.message === 'have') e = null; if (i > 1 || x.code === 401 || x.code === 402) { fail = x; return; } if (x.code !== 409) await new Promise((r) => setTimeout(r, 900)); } } })();
     { coin.visible = true; await tw(620, (x) => { const y = Math.min(1, x * 1.35), z = Math.max(0, (x - .74) / .26); coin.position.set(1.1 + (1 - y) * .5, 2.42 - (1 - y) ** 2 * 1.3 + Math.sin(y * Math.PI) * .35, Z + .32 + (1 - y) * 1.3 - z * .5); coin.rotation.x = (1 - y) * 9; coin.rotation.y = (1 - y) * 5; }); coin.visible = false; snd(1500, .09, 'triangle', .12); snd(2100, .14, 'triangle', .09, .06); }
     stir = 1; do { let click = 0; await tw(1300, (x) => { knob.rotation.z = -Math.PI * 2 * x; if (Math.floor(x * 14) > click) { click = Math.floor(x * 14); snd(260 + click * 9, .05, 'square', .05); } }, inOut); } while (!got && !fail); knob.rotation.z = 0; stir = 0; await answer;
     if (fail) { state = 'idle'; host.classList.remove('busy'); showShareToast(t('gacha_fail')); return load(); } // the server's own count is shown again
@@ -209,7 +220,7 @@ async function turnIt() {
     tip.classList.add('on'); state = 'ready'; lamp.userData.r = r; await new Promise((ok) => { tapped = ok; tip.focus({ preventScroll: true }); }); tapped = null; tip.classList.remove('on'); state = 'busy';
     const p = r * .6; lamp.material.color.set(RC[r]); const len = 500 + r * 150; let q = 0; // the better the prize, the longer it shakes and glows
     await tw(len, (x) => { cap.rotation.z = Math.sin(x * (24 + r * 5)) * .14 * (.4 + x); cap.scale.setScalar(1.9 + x * .15); lamp.material.opacity = .25 + x * (.3 + p * .15); lamp.scale.setScalar(4 + x * 2); if (Math.floor(x * (6 + r * 2)) > q) { q++; snd(330 + q * 50, .06, 'triangle', .07); } });
-    chime(r); burst(r); held = cd(e); const g = held.g; g.traverse((o) => { o.renderOrder = o.renderOrder === 6 ? 11.5 : 11; }); g.scale.setScalar(.01); near.add(g); spin = [0, 0]; const { a: hiH, b: loH } = cap.userData, side = small() ? [0, .5] : [-1.25 * fit(), 0];
+    chime(r); burst(r); held = cd(e); const g = held.g; g.traverse((o) => { o.renderOrder = o.renderOrder === 6 ? 11.5 : 11; }); g.scale.setScalar(.01); near.add(g); spin = [0, 0]; const { a: hiH, b: loH } = cap.userData, side = small() ? [0, .92] : [-1.25 * fit(), 0];
     if (r > 2) { rays.material.color.set(RC[r]); }
     await tw(900, (x) => { const o = Math.min(1, x * 2.2); hiH.position.y = o * 1.1; loH.position.y = -o * 1.1; hiH.rotation.z = o * .8; loH.rotation.z = -o * .7; cap.scale.setScalar(Math.max(.001, 2.05 * (1 - Math.max(0, o - .4) / .6))); const b = back(Math.min(1, x * 1.15)); g.scale.setScalar(Math.max(.01, b * big())); g.rotation.y = (1 - out(x)) * -9; near.position.x = side[0] * inOut(x); near.position.y = (small() ? .35 : 0) + (side[1] - (small() ? .35 : 0)) * inOut(x); rays.material.opacity = r > 2 ? x * (r === 5 ? .2 : .24) : 0; lamp.material.opacity = (.25 + p * .12) + (1 - x) * .5; });
     cam.remove(cap); cap = null; show(e, true); pay(got.n, got.back, t('gacha_back')); if (got.gift) window.gachaDayDone();
@@ -218,16 +229,25 @@ function show(e, fresh) {
     state = 'show'; const B = (a, body, cls = 'btn-ghost') => `<button type="button" class="btn ${cls}" data-a="${a}">${body}</button>`, mine = OSU_MODES.some((m) => getOsuCollection()[m].some((s) => s.beatmapset_id === e.s));
     info.innerHTML = `<span class="gacha-r r${e.r}">${MARK[e.r]}${esc(NAME(e.r))}${fresh ? `・${esc(t('gacha_new'))}` : ''}</span>${fresh && BACK[e.r] ? `<span class="gacha-bk"><i class="gacha-c"></i>＋${BACK[e.r]}</span>` : ''}${e.any ? `<span class="gacha-any">🎁 ${esc(t('gacha_surprise'))}</span>` : ''}
         <h3 class="gacha-t">…</h3><p class="gacha-a"></p><p class="gacha-by"></p><div class="gacha-f"></div>
-        <div class="gacha-bt">${B('shelf', esc(t(fresh ? 'gacha_put' : 'shelf_back')), '')}${B('play', `${icon('play', { filled: true })}${icon('pause', { filled: true })} ${esc(t('mappools_preview'))}`, 'btn-ghost gacha-play')}${B('add', `${icon(mine ? 'check' : 'plus')} ${esc(t(mine ? 'farm_in_collection' : 'fc_add_one'))}`)}${B('more', esc(t('shelf_details')))}</div>`;
-    info.querySelector('[data-a=add]').disabled = mine; info.classList.add('on'); fill(e);
+        <div class="gacha-bt">${B('shelf', esc(t(fresh ? 'gacha_put' : 'shelf_back')), '')}${B('play', `${icon('play', { filled: true })}${icon('pause', { filled: true })} ${esc(t('mappools_preview'))}`, 'btn-ghost gacha-play')}${B('add', `${icon(mine ? 'check' : 'plus')} ${esc(t(mine ? 'farm_in_collection' : 'fc_add_one'))}`)}${B('more', esc(t('shelf_details')))}</div><div class="gacha-vote"></div>`;
+    info.querySelector('[data-a=add]').disabled = mine; info.classList.add('on'); fill(e); if (e.v) vote(e); else ask(null, `?s=${e.s}`).then((d) => { e.v = d; vote(e); }).catch(() => { if (fresh) { e.v = { n: 0, tier: null, mine: null, need: 5 }; vote(e); } });
+}
+function vote(e) { // which tier does it deserve? What others said is shown only after one's own vote
+    const box = info.querySelector('.gacha-vote'); if (!held || held.e !== e || !box) return; const v = e.v, done = v.mine !== null;
+    box.innerHTML = `<p>${esc(done ? (v.tier === null ? t('gacha_vote_n', { n: v.n, m: v.need }) : t('gacha_vote_tier', { r: NAME(v.tier), n: v.n })) : t('gacha_vote_q'))}</p><div role="group">${RATE.map((_, r) => `<button type="button" class="gacha-r r${r}" data-v="${r}" aria-pressed="${v.mine === r}">${esc(NAME(r))}</button>`).join('')}</div>`; box.classList.toggle('done', done);
+}
+let casting = false;
+async function cast(r) {
+    if (casting) return; casting = true; const e = held.e, was = e.v, mine = was.mine === r ? null : r; e.v = { ...was, mine, n: was.n + (mine === null ? -1 : was.mine === null ? 1 : 0) }; vote(e); if (mine !== null) snd(740 + r * 110, .12, 'sine', .08);
+    try { e.v = await ask({ a: 'vote', s: e.s, t: mine }); } catch { e.v = was; showShareToast(t('gacha_fail')); } casting = false; vote(e);
 }
 async function fill(e) { // title and numbers: from the catalogue at once, then the difficulty nearest the visitor's level
     const put1 = (c, s) => { info.querySelector(c).textContent = s; }, ok = () => held && held.e === e, ja = typeof siteLang !== 'undefined' && ['zh', 'zh-Hans', 'ja'].includes(siteLang);
     ensureCatalogData().then(({ records }) => { const c = records.find((x) => x.id === e.s); if (!c || !ok()) return; put1('.gacha-t', ja ? c.title_unicode : c.title); put1('.gacha-a', ja ? c.artist_unicode : c.artist); info.querySelector('.gacha-by').innerHTML = t('mapped_by', { n: esc(c.creator) }); if (!playing()) play(); }).catch(() => { if (ok() && !playing()) play(); });
     const [list, ts] = await Promise.all([diffs(e.s), taste()]); if (!ok() || !list.length) return;
     if (info.querySelector('.gacha-t').textContent === '…') { put1('.gacha-t', list[0].title); put1('.gacha-a', list[0].artist); }
-    const want = (ts.find((x) => x[0] === e.m) || [0, 0, 3])[2], of = list.filter((b) => Number(b.mode) === e.m), b = (of.length ? of : list).reduce((p, q) => (Math.abs(q.difficultyrating - want) < Math.abs(p.difficultyrating - want) ? q : p)), len = Number(b.total_length) || 0;
-    info.querySelector('.gacha-f').innerHTML = `<b>★ ${Number(b.difficultyrating).toFixed(2)}</b><span>${modeIconSvg(OSU_MODES[Number(b.mode)])} ${esc(b.version)}</span><span>${Math.round(b.bpm)} BPM</span><span>${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}</span>`;
+    const want = (ts.find((x) => x[0] === e.m) || [0, 0, 3])[2], of = list.filter((b) => Number(b.mode) === e.m), b = (of.length ? of : list).reduce((p, q) => (Math.abs(q.difficultyrating - want) < Math.abs(p.difficultyrating - want) ? q : p)), len = Number(b.total_length) || 0, col = starRatingColor(b.difficultyrating);
+    info.querySelector('.gacha-f').innerHTML = `<b style="background:${col};color:${onAccentColor(hexToRgb(col))}">★ ${Number(b.difficultyrating).toFixed(2)}</b><span>${modeIconSvg(OSU_MODES[Number(b.mode)], col)} ${esc(b.version)}</span><span>${Math.round(b.bpm)} BPM</span><span>${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}</span>`;
 }
 async function put() {
     if (state !== 'show') return; state = 'busy'; info.classList.remove('on'); hush(); if (typeof closeCategoryPicker === 'function') closeCategoryPicker(); const it = held, g = it.g, fresh = it.i == null;
@@ -239,7 +259,7 @@ async function put() {
     it.dk.visible = false; it.open = 0; if (fresh) cases[i] = it; it.i = null; snd(220, .09, 'sine', .15, 0, 120); held = null; state = 'idle'; host.classList.remove('busy');
 }
 async function take(it) { // from the shelf to the eye
-    state = 'busy'; host.classList.add('busy', 'show'); held = it; it.i = cases.indexOf(it); const g = it.g, w = new T.Vector3(); near.position.set(small() ? 0 : -1.25 * fit(), small() ? .5 : 0, -6); S.updateMatrixWorld(); g.getWorldPosition(w); near.worldToLocal(w); near.add(g); g.traverse((o) => { o.renderOrder = o.renderOrder === 6 ? 11.5 : 11; }); spin = [0, 0]; lamp.material.color.set(RC[it.e.r]); rays.material.color.set(RC[it.e.r]); lamp.scale.setScalar(6);
+    state = 'busy'; host.classList.add('busy', 'show'); held = it; it.i = cases.indexOf(it); const g = it.g, w = new T.Vector3(); near.position.set(small() ? 0 : -1.25 * fit(), small() ? .92 : 0, -6); S.updateMatrixWorld(); g.getWorldPosition(w); near.worldToLocal(w); near.add(g); g.traverse((o) => { o.renderOrder = o.renderOrder === 6 ? 11.5 : 11; }); spin = [0, 0]; lamp.material.color.set(RC[it.e.r]); rays.material.color.set(RC[it.e.r]); lamp.scale.setScalar(6);
     await tw(650, (x) => { g.position.set(w.x * (1 - x), w.y * (1 - x), w.z * (1 - x)); g.scale.setScalar(K + (big() - K) * x); g.rotation.set(-.05 * (1 - x), 0, 0); sheet.material.opacity = .72 * x; lamp.material.opacity = (.2 + it.e.r * .07) * x; rays.material.opacity = it.e.r > 2 ? .22 * x : 0; }, inOut); show(it.e, false);
 }
 
@@ -252,7 +272,7 @@ cv.onpointercancel = () => { down = null; };
 cv.onpointerup = (e) => { const d0 = down; down = null; if (!d0 || d0[2] > 3) return; if (state === 'ready') return tapped(); if (state === 'show') { const h = at(e).intersectObjects([held.g], true)[0]; if (h) held.want = !held.want; else put(); return; } if (state !== 'idle') return; const h = at(e).intersectObjects([M, ...cases.map((c) => c.g)], true)[0]; if (!h) return; if (h.object.userData.it) take(h.object.userData.it); else turnIt(); };
 el.go.onclick = turnIt; tip.onclick = () => { if (tapped) tapped(); };
 el.snd.onclick = () => { loud = !loud; store('gacha_sound', loud ? '1' : '0'); labels(); };
-info.onclick = (e) => { const b = e.target.closest('button'); if (!b || state !== 'show') return; const id = held.e.s; if (b.dataset.a === 'shelf') put(); if (b.dataset.a === 'play') play(); if (b.dataset.a === 'more') openBeatmapDrawer(id); if (b.dataset.a === 'add') addSetFromCardButton(id, { stopPropagation() {}, currentTarget: b }).then(() => { if (OSU_MODES.some((m) => getOsuCollection()[m].some((s) => s.beatmapset_id === id)) && b.isConnected) { b.disabled = true; b.innerHTML = `${icon('check')} ${esc(t('farm_in_collection'))}`; } }); };
+info.onclick = (e) => { const b = e.target.closest('button'); if (!b || state !== 'show') return; const id = held.e.s; if (b.dataset.v) return cast(Number(b.dataset.v)); if (b.dataset.a === 'shelf') put(); if (b.dataset.a === 'play') play(); if (b.dataset.a === 'more') openBeatmapDrawer(id); if (b.dataset.a === 'add') addSetFromCardButton(id, { stopPropagation() {}, currentTarget: b }).then(() => { if (OSU_MODES.some((m) => getOsuCollection()[m].some((s) => s.beatmapset_id === id)) && b.isConnected) { b.disabled = true; b.innerHTML = `${icon('check')} ${esc(t('farm_in_collection'))}`; } }); };
 host.querySelector('.gacha-pages').onclick = (e) => { const b = e.target.closest('button'); if (b && state === 'idle') { page += Number(b.dataset.p); stock(); } };
 const go = (v) => { view = v; host.classList.toggle('shelf', v === 's'); host.querySelectorAll('.gacha-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }; host.querySelector('.gacha-tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state === 'show' && host.offsetParent && !document.documentElement.classList.contains('beatmap-modal-open')) put(); });
@@ -267,7 +287,7 @@ function labels() {
 }
 function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w) return; host.classList.toggle('is-small', small()); host.classList.toggle('is-mid', w < 1250); R.setSize(w, h, false); cam.aspect = w / h; const t = Math.tan(14 * Math.PI / 180), s = small();
-    M.position.x = s ? 0 : -3.1; Sh.position.set(s ? 12 : 3.15, s ? 1.1 : .75, -.3); cam.userData.d = s ? Math.max(4.35 / t, 2.1 / t / cam.aspect) : Math.max(3.3 / t, 6.4 / t / cam.aspect); cam.userData.s = s ? 3.2 / t / cam.aspect : 0; cam.updateProjectionMatrix();
+    M.position.x = s ? 0 : -3.1; Sh.position.set(s ? 12 : 3.15, s ? 1.1 : .75, -.3); cam.userData.d = s ? Math.max(4.9 / t, 2.1 / t / cam.aspect) : Math.max(3.85 / t, 6.4 / t / cam.aspect); cam.userData.s = s ? 3.2 / t / cam.aspect : 0; cam.updateProjectionMatrix();
 }
 let last = 0, raf = 0;
 function frame(n) {
@@ -275,7 +295,7 @@ function frame(n) {
     raf = requestAnimationFrame(frame); const dt = Math.min(50, n - last); last = n; clk.value = n / 1000;
     physics(); physics(); roll();
     for (const j of [...jobs]) { j.t += dt; const x = Math.min(1, j.t / j.ms); j.f(x); if (x === 1) { jobs.delete(j); j.ok(); } }
-    pan += ((view === 's' && small() ? 1 : 0) - pan) * Math.min(1, dt * .008); const D = cam.userData.d + ((cam.userData.s || cam.userData.d) - cam.userData.d) * pan; cam.position.set(12 * pan, 3 + .25, D); cam.lookAt(12 * pan, small() ? 2.95 : 2.72, 0);
+    pan += ((view === 's' && small() ? 1 : 0) - pan) * Math.min(1, dt * .008); const D = cam.userData.d + ((cam.userData.s || cam.userData.d) - cam.userData.d) * pan; cam.position.set(12 * pan, 3 + .25, D); cam.lookAt(12 * pan, small() ? 2.58 : 2.55, 0);
     if (state === 'idle' && !el.go.disabled && !calm.matches) { knob.scale.setScalar(1 + Math.max(0, Math.sin(n / 260)) * .05); } else knob.scale.setScalar(1);
     if (state === 'ready') { cap.rotation.z = Math.sin(n / 90) * .1 * Math.max(0, Math.sin(n / 420)); cap.rotation.y += .01; }
     if (held && state === 'show') { const g = held.g; g.rotation.x += (spin[0] + Math.sin(n / 1300) * .1 - g.rotation.x) * .15; g.rotation.y += (spin[1] + Math.sin(n / 1000) * .32 - g.rotation.y) * .15; held.open = (held.open || 0) + ((held.want ? 1 : 0) - (held.open || 0)) * .12; held.lid.rotation.y = -held.open * 2.5; held.dk.visible = held.open > .02; { const on = playing(); info.querySelector('.gacha-play')?.classList.toggle('on', on); if (on) held.dk.rotation.z -= dt * .0025; } }

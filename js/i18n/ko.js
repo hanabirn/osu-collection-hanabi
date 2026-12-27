@@ -868,6 +868,7 @@ I18N.ko = {
     mt_d_expression_difficulty_spike: "중간에 갑자기 어려워져요.",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "뽑기",
+    gacha_vote_q: "이 맵은 어느 등급이 어울릴까요?", gacha_vote_n: "고마워요! 현재 {n}표, {m}표가 모이면 등급이 정해져요", gacha_vote_tier: "모두의 평가: {r} ({n}표)",
     nav_gacha: "매일 뽑기",
     gacha_sub: "매일 방문하면 {n}코인, 한 번에 {c}코인. 나에게 맞는 맵이 나와요",
     gacha_have: "보유 코인 {n}개",

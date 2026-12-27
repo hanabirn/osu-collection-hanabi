@@ -868,6 +868,7 @@ I18N.fr = {
     mt_d_expression_difficulty_spike: "Une hausse brutale de difficulté à un moment.",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "Gacha",
+    gacha_vote_q: "Quel niveau mérite cette map ?", gacha_vote_n: "Merci ! {n} votes sur {m}, puis elle aura son niveau", gacha_vote_tier: "Niveau voté : {r} (votes : {n})",
     nav_gacha: "Gacha du jour",
     gacha_sub: "{n} pièces pour chaque jour de visite, {c} par tour : chaque capsule contient une map choisie pour toi",
     gacha_have: "tu as {n} pièces",

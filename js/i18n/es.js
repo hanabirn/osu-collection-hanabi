@@ -868,6 +868,7 @@ I18N.es = {
     mt_d_expression_difficulty_spike: "Un aumento brusco de dificultad en algún punto.",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "Gacha",
+    gacha_vote_q: "¿Qué nivel merece este mapa?", gacha_vote_n: "¡Gracias! {n} de {m} votos; luego tendrá su nivel", gacha_vote_tier: "Nivel votado: {r} (votos: {n})",
     nav_gacha: "Gacha diario",
     gacha_sub: "{n} monedas por cada día que entres, {c} por tirada: cada cápsula trae un mapa elegido para ti",
     gacha_have: "tienes {n} monedas",

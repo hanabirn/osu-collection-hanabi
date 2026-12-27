@@ -4,7 +4,12 @@
      POST { a: 'turn', k, c }  one turn for COST: the tier is drawn here, never by the page. c: six [set, mode], the map
                                the page would put in a capsule of each tier (js/gacha.js); k: this turn's own key, so a
                                repeat after a lost answer is neither paid nor drawn twice
-   Sign-in needed for all of it. Kept in R2 (KV allows 1,000 writes a day for the whole site). */
+   Votes (owner 2026-12-27): who turned a map out says which tier it deserves; from 5 votes the middle one is its
+   tier (rainbow needs 10, until then diamond) and it joins that tier's pool.
+     POST { a: 'vote', s, t }  t: 0-5, or null to take it back → { n: votes, tier, mine }
+     GET  ?s=<set>             the same, for a map on one's shelf
+     GET  ?pool=1              { set: [tier, votes] } of every map with a tier; no sign-in
+   Sign-in needed for the rest. Kept in R2 (KV allows 1,000 writes a day for the whole site). */
 const crypto = require('crypto');
 const { getEnv } = require('./_cf-env');
 const { verifyAuthToken } = require('./_auth-token');
@@ -14,6 +19,13 @@ const RATE = [45, 27, 16, 8, 3, 1]; // 一般 銅 銀 金 鑽石 彩虹, in %
 const BACK = [0, 0, 0, 10, 30, 100]; // coins a good one gives back: 2.7 a turn on average
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (statusCode, body) => ({ statusCode, headers: HEADERS, body: JSON.stringify(body) });
+const NEED = 5, NEED_TOP = 10, POOL = 'gacha/pool.json';
+function tierOf(v) { // the middle vote (the lower of two), so a few careless ones move nothing
+    const l = Object.values(v).sort((a, b) => a - b);
+    if (l.length < NEED) return null;
+    const m = l[(l.length - 1) >> 1];
+    return m === 5 && l.length < NEED_TOP ? 4 : m;
+}
 const today = () => Math.floor(Date.now() / 864e5); // UTC days, the day osu!'s own daily challenge uses
 
 function draw(x = crypto.randomInt(100)) {
@@ -22,10 +34,32 @@ function draw(x = crypto.randomInt(100)) {
     return r;
 }
 
+// read, change, write only over what was read; change() answers false for "nothing to write"
+async function update(bucket, key, empty, change) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+        const o = await bucket.get(key), d = o ? await o.json() : empty;
+        if (change(d) === false) return d;
+        if (await bucket.put(key, JSON.stringify(d), { onlyIf: o ? { etagMatches: o.etag } : new Headers({ 'If-None-Match': '*' }) })) return d;
+    }
+    throw new Error('busy');
+}
+async function votes(bucket, user, set, t) {
+    const key = `gacha/m/${set}.json`, said = (d) => reply(200, { n: Object.keys(d.v).length, tier: tierOf(d.v), mine: d.v[user.id] ?? null, need: NEED });
+    if (t === undefined) { const o = await bucket.get(key); return said(o ? await o.json() : { v: {} }); }
+    const u = await bucket.get(`gacha/u/${user.id}.json`);
+    if (!u || !(await u.json()).own.some((e) => e[0] === set)) return reply(403, { error: 'not yours' }); // only who turned it out
+    const d = await update(bucket, key, { v: {} }, (x) => { if ((x.v[user.id] ?? null) === t) return false; if (t === null) delete x.v[user.id]; else x.v[user.id] = t; });
+    const n = Object.keys(d.v).length, tier = tierOf(d.v);
+    await update(bucket, POOL, {}, (p) => { const had = p[set]; if (tier === null ? !had : had && had[0] === tier && had[1] === n) return false; if (tier === null) delete p[set]; else p[set] = [tier, n]; });
+    return said(d);
+}
+
 exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: HEADERS, body: '' };
     const env = getEnv(), bucket = env && env.R2_CATALOG;
     if (!bucket) return reply(503, { error: 'no storage' });
+    const qs = event.queryStringParameters || {};
+    if (event.httpMethod === 'GET' && qs.pool) { const o = await bucket.get(POOL); return { statusCode: 200, headers: { ...HEADERS, 'Cache-Control': 'public, max-age=120' }, body: o ? await o.text() : '{}' }; }
     const auth = event.headers.authorization || event.headers.Authorization || '';
     const user = verifyAuthToken(auth.startsWith('Bearer ') ? auth.slice(7) : null);
     if (!user || !/^\d+$/.test(user.id)) return reply(401, { error: 'sign in' });
@@ -35,8 +69,10 @@ exports.handler = async (event) => {
         if (event.httpMethod === 'POST') {
             try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'bad json' }); }
             const turn = body && body.a === 'turn' && Array.isArray(body.c) && body.c.length === RATE.length && body.c.every((x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] > 0 && x[0] < 1e9 && [0, 1, 2, 3].includes(x[1])) && /^[\w-]{8,40}$/.test(body.k);
+            if (body && body.a === 'vote') return Number.isInteger(body.s) && body.s > 0 && (body.t === null || [0, 1, 2, 3, 4, 5].includes(body.t)) ? await votes(bucket, user, body.s, body.t) : reply(400, { error: 'bad request' });
             if (!turn && !(body && body.a === 'day')) return reply(400, { error: 'bad request' });
         } else if (event.httpMethod !== 'GET') return reply(405, { error: 'Method not allowed' });
+        else if (/^[1-9]\d{0,8}$/.test(qs.s || '')) return await votes(bucket, user, Number(qs.s));
 
         // two tabs at the same moment: written only over what was read, else read again
         for (let attempt = 0; attempt < 5; attempt++) {
@@ -63,4 +99,4 @@ exports.handler = async (event) => {
         return reply(502, { error: 'failed' });
     }
 };
-exports._test = { draw, RATE, BACK, DAILY, COST };
+exports._test = { draw, tierOf, RATE, BACK, DAILY, COST };

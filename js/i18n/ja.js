@@ -867,6 +867,7 @@ I18N.ja = {
     mt_d_expression_difficulty_spike: "途中で急に難しくなる。",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "ガチャ",
+    gacha_vote_q: "この譜面はどのランクだと思う？", gacha_vote_n: "ありがとう！現在 {n} 票、{m} 票でランクが決まります", gacha_vote_tier: "みんなの評価：{r}（{n} 票）",
     nav_gacha: "デイリーガチャ",
     gacha_sub: "毎日の訪問で {n} コイン、1 回 {c} コイン。あなた向けの譜面が出てきます",
     gacha_have: "所持コイン {n} 枚",

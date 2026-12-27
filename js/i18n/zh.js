@@ -898,6 +898,7 @@ I18N.zh = {
     mt_d_expression_difficulty_spike: "某一段突然變得很難。",
     // 每日轉蛋 (js/gacha.js)
     nav_gacha_section: "轉蛋",
+    gacha_vote_q: "你覺得這張圖該是哪一級？", gacha_vote_n: "謝謝！目前 {n} 票，滿 {m} 票就會定級", gacha_vote_tier: "大家評的等級：{r}（{n} 票）",
     nav_gacha: "每日轉蛋",
     gacha_sub: "每天來就送 {n} 金幣，轉一次 {c} 金幣，轉出一張推薦給你的圖",
     gacha_have: "現在有 {n} 金幣",
