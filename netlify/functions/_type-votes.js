@@ -1,6 +1,6 @@
 /* What a difficulty's type votes come to (owner 2026-12-26); used by type-vote.js and worker/type-vote-job.js.
    R2 osu-catalog:
-     typevote/m/<beatmap id>.json  { id, set, title, artist, mapper, name, sr, len, bpm, cs, ar, m: mode (0 or 3; none = 0), v: { <osu! id>: [types] } }
+     typevote/m/<beatmap id>.json  { id, set, title, artist, mapper, name, sr, len, bpm, cs, ar, m: mode (none = 0), v: { <osu! id>: [types] } }
      typevote/check.json           { at, model, maps: { <id>: { no, low, guess } }, users: [osu! ids set aside] }
                                    from the autoplay analysis (scripts/type-vote-check.mjs on GitHub, every 6 hours)
      typeask/state.json            the owner's own answers (_type-ask.js), for difficulties nobody had voted on (free):
@@ -16,6 +16,17 @@ const MANIA_TYPES = [
     'streams/stamina', 'streams/speed', 'streams/bursts',
     'style/LN coordination', 'style/LN density', 'style/LN mixed', 'style/LN release', 'gimmick/LN inverse', 'style/generic hybrid', 'tech/technical hybrid',
     'sliders/complex sv', 'sliders/low sv',
+];
+const TAIKO_TYPES = [
+    'skillset/streams', 'skillset/tech', 'skillset/reading', 'tech/complex snap',
+    'streams/speed', 'streams/stamina', 'streams/bursts',
+    'style/double bpm', 'style/mono-heavy', 'style/finisher-heavy', 'style/tnt',
+    'sliders/complex sv',
+];
+const CATCH_TYPES = [
+    'tech/jump', 'skillset/streams', 'skillset/precision', 'skillset/reading', 'skillset/tech',
+    'tech/wiggles', 'tech/flow', 'tech/antiflow', 'tech/hyperwalks',
+    'gimmick/no hyperdashes', 'gimmick/long sliders',
 ];
 const PREFIX = 'typevote/m/', CHECK = 'typevote/check.json';
 
@@ -35,4 +46,4 @@ function tally(map, check, answer, me) {
     return { min: MIN_VOTES, max: MAX_PICKS, voters, votes, ok, owner: !!owner.length, no: [...no], mine: me ? ((map && map.v && map.v[me]) || []) : null };
 }
 
-module.exports = { MIN_VOTES, LOW_VOTES, MAX_PICKS, MANIA_TYPES, PREFIX, CHECK, tally };
+module.exports = { MIN_VOTES, LOW_VOTES, MAX_PICKS, MANIA_TYPES, TAIKO_TYPES, CATCH_TYPES, PREFIX, CHECK, tally };

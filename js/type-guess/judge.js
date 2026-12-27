@@ -1,7 +1,8 @@
 /* ===== What type is this map? The program's own answer (owner 2026-12-26) =====
    typeGuess.judge(text, stars, model) reads a .osu file, measures it (osu.js for osu!, mania.js for osu!mania) and
    scores it with the learned model (assets/type-guess/osu.json / mania.json: small decision trees, learned from the
-   type tags players voted on osu!). Used by worker.js in the visitor's browser for the "estimated" types, and by
+   type tags players voted on osu!). osu!taiko and osu!catch have no model: { mode: 1 } / { mode: 2 } goes by the
+   rules in taiko-catch.js. Used by worker.js in the visitor's browser for the "estimated" types, and by
    scripts/map-types/judge.mjs on GitHub to look for careless votes, so both say the same.
      no    types the map itself rules out ("cutstreams" where nothing is streamed): votes for them are not counted
      low   types it looks nothing like: only 3 % of the maps players really voted that type score this low,
@@ -38,10 +39,25 @@
         fits: (type, f) => f.K >= 4 && f.K <= 8 && (f.K >= 6 ? K7.has(type) : type !== 'style/chordstream'),
     };
 
+    const TC_OUT = {
+        1: {
+            'skillset/streams': (f) => f.rmax < 6, 'streams/bursts': (f) => f.rmax < 3, 'style/double bpm': (f) => f.s8 < 0.005 && f.bpm > 150,
+            'style/finisher-heavy': (f) => f.big < 0.005, 'style/mono-heavy': (f) => f.mmax < 4, 'sliders/complex sv': (f) => f.sv_ch < 0.003, 'tech/complex snap': (f) => f.kinds < 2 && f.odd < 0.01,
+        },
+        2: {
+            'tech/jump': (f) => f.jump + f.jumph < 0.03, 'skillset/streams': (f) => f.rmax < 5, 'gimmick/no hyperdashes': (f) => f.hypers > 0,
+            'gimmick/long sliders': (f) => f.sl < 0.02, 'tech/hyperwalks': (f) => f.hypers === 0,
+        },
+    };
+
     const run = (t, x) => { while (Array.isArray(t)) t = x[t[0]] < t[1] ? t[2] : t[3]; return t; };
 
     /* null: not a map it can read. A type without `th` in the model is never guessed (wrong too often), only checked. */
     function judge(text, stars, model) {
+        if (model.mode === 1 || model.mode === 2) {
+            const M = root.tcMeasure, m = M[model.mode === 1 ? 'taiko' : 'catcher'](root.replayFormats.parseOsuFile(text), stars);
+            return m && { no: Object.keys(TC_OUT[model.mode]).filter((type) => TC_OUT[model.mode][type](m)), low: [], guess: M.guess(model.mode, m) };
+        }
         const S = model.mode === 3 ? MANIA : OSU;
         const f = model.mode === 3 ? root.maniaAnalyze.features(text, stars) : root.mapAnalyze.features(root.replayFormats.parseOsuFile(text), stars);
         if (!f) return null;

@@ -1,7 +1,7 @@
 /* ===== 這張是什麼類型？ — the type votes in the map window (owner 2026-12-26: a bar under the difficulties, any
    signed-in osu! account may vote, a type counts from 10 votes, careless votes are looked for) =====
-   js/beatmap-drawer.js calls loadTypeVote(beatmapId, mode, stars) for the picked difficulty. osu! and osu!mania: the
-   analysis that checks the votes (js/type-guess) reads no other mode yet. Server: netlify/functions/type-vote.js.
+   js/beatmap-drawer.js calls loadTypeVote(beatmapId, mode, stars) for the picked difficulty. The votes are
+   checked by the same analysis (js/type-guess) in all four modes. Server: netlify/functions/type-vote.js.
    While no type counts here, what players voted on osu! itself is shown (map-tags?set=); a difficulty nobody
    voted on there either gets the analysis' own answer, marked as an estimate (js/type-guess/worker.js).
    A press on a chip votes or takes the vote back; the whole answer is sent half a second later. */
@@ -12,6 +12,15 @@ const TV_GROUPS = { 0: [
     ['mt_g_sliders', '#2dd4bf', ['tech/slider tech', 'sliders/high sv', 'sliders/complex sv', 'sliders/complex slidershapes']],
     ['mt_g_style', '#facc15', ['style/symmetrical', 'style/grid snap']],
     ['mt_g_gimmick', '#c4b5fd', ['gimmick/circle only', 'gimmick/slider only']],
+], 1: [
+    ['mt_g_skill', '#f472b6', ['skillset/streams', 'skillset/tech', 'skillset/reading', 'tech/complex snap']],
+    ['mt_g_streams', '#a5b4fc', ['streams/speed', 'streams/stamina', 'streams/bursts']],
+    ['mt_g_style', '#facc15', ['style/double bpm', 'style/mono-heavy', 'style/finisher-heavy', 'style/tnt']],
+    ['mt_g_sv', '#c4b5fd', ['sliders/complex sv']],
+], 2: [
+    ['mt_g_skill', '#f472b6', ['tech/jump', 'skillset/streams', 'skillset/precision', 'skillset/reading', 'skillset/tech']],
+    ['mt_g_tech', '#2dd4bf', ['tech/wiggles', 'tech/flow', 'tech/antiflow', 'tech/hyperwalks']],
+    ['mt_g_gimmick', '#c4b5fd', ['gimmick/no hyperdashes', 'gimmick/long sliders']],
 ], 3: [
     ['mt_g_skill', '#f472b6', ['skillset/streams', 'skillset/speedjack', 'skillset/wristjack', 'skillset/tech', 'skillset/reading']],
     ['mt_g_rice', '#fb923c', ['style/jumpstream', 'style/handstream', 'style/chordstream', 'style/chordjack', 'style/longjack', 'style/mixed rice', 'style/dump']],
@@ -19,7 +28,7 @@ const TV_GROUPS = { 0: [
     ['mt_g_ln', '#2dd4bf', ['style/LN coordination', 'style/LN density', 'style/LN mixed', 'style/LN release', 'gimmick/LN inverse', 'style/generic hybrid', 'tech/technical hybrid']],
     ['mt_g_sv', '#c4b5fd', ['sliders/complex sv', 'sliders/low sv']],
 ] };
-const TV_COLOUR = Object.fromEntries([0, 3].map((m) => [m, Object.fromEntries(TV_GROUPS[m].flatMap(([, c, l]) => l.map((x) => [x, c])))]));
+const TV_COLOUR = Object.fromEntries([0, 1, 2, 3].map((m) => [m, Object.fromEntries(TV_GROUPS[m].flatMap(([, c, l]) => l.map((x) => [x, c])))]));
 // names that only make sense under their group on 圖的類型, and types that page leaves out
 const TV_OWN = new Set(['streams/speed', 'sliders/high sv', 'sliders/complex sv', 'style/symmetrical', 'style/grid snap']);
 const tvSlug = (type) => type.replace(/[^A-Za-z0-9]+/g, '_').toLowerCase();

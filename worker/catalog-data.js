@@ -43,9 +43,12 @@ async function serveCatalogData(request, env, url) {
        map-types:<mode>, gzip JSON), sent the same way: not unzipped, not parsed. */
     const types = url.searchParams.get('types');
     if (types !== null && !/^[0-3]$/.test(types)) return json({ error: 'types must be 0-3' }, 400);
-    const key = types !== null ? `map-types:${types}` : LEAN_KEY;
+    /* ?guess=1|2: the program's own types for taiko / catch (scripts/type-guess-crawl.mjs), the same way. */
+    const guess = url.searchParams.get('guess');
+    if (guess !== null && !/^[12]$/.test(guess)) return json({ error: 'guess must be 1 or 2' }, 400);
+    const key = guess !== null ? `map-guess:${guess}` : types !== null ? `map-types:${types}` : LEAN_KEY;
     const obj = await bucket.get(key, { onlyIf: request.headers });
-    if (!obj) return json({ error: types !== null ? 'map types not built yet' : 'catalog not built yet' }, 404);
+    if (!obj) return json({ error: types !== null || guess !== null ? 'map types not built yet' : 'catalog not built yet' }, 404);
 
     const headers = new Headers({
         'Cache-Control': CACHE_CONTROL,

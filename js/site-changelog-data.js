@@ -8,6 +8,41 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-27',
+        items: [
+            {
+                zh: "🥁 「探索 › 圖的類型」的 osu!taiko 和 osu!catch 圖會慢慢變多：玩家投過的圖很少，所以後面會接著程式看譜面估計的圖，標上「🤖 程式估計」，也可以切換成只看玩家投的。目前能估計 taiko 的串圖、複雜 SV、雙倍 BPM、大量大音符、複雜分拍，以及 catch 的衝刺跳和串圖。估計可能不準，數量每天會增加。譜面視窗的「這張是什麼類型？」現在也能為 taiko 和 catch 投票了。",
+                'zh-Hans': "🥁 “探索 › 图的类型”的 osu!taiko 和 osu!catch 图会慢慢变多：玩家投过的图很少，所以后面会接着程序看谱面估计的图，标上“🤖 程序估计”，也可以切换成只看玩家投的。目前能估计 taiko 的串图、复杂 SV、双倍 BPM、大量大音符、复杂分拍，以及 catch 的冲刺跳和串图。估计可能不准，数量每天会增加。谱面窗口的“这张是什么类型？”现在也能为 taiko 和 catch 投票了。",
+                en: "🥁 Explore › Map types will show more and more osu!taiko and osu!catch maps. Players have voted on few of them, so maps estimated by a program now follow, marked “🤖 Estimate”; you can also show only the voted ones. It covers streams, complex SV, double BPM, finisher-heavy and complex snap for taiko, and dash jumps and streams for catch. Estimates can be wrong, and more are added every day. “What type is this map?” in the map window now takes votes for taiko and catch too.",
+                ja: "🥁 「探す › 譜面タイプ」の osu!taiko と osu!catch の譜面が少しずつ増えます。プレイヤーの投票がまだ少ないため、その後に、プログラムが譜面から推定したものを「🤖 自動推定」と付けて表示します。投票済みだけの表示にも切り替えられます。推定できるのは、taiko のストリーム、複雑な SV、倍 BPM、大音符の多い譜面、複雑な拍子と、catch のダッシュジャンプとストリームです。推定は外れることもあり、数は毎日増えます。譜面ウィンドウの「この譜面のタイプは？」でも taiko と catch に投票できるようになりました。",
+                ko: "🥁 '탐색 › 맵 유형'에 osu!taiko와 osu!catch 맵이 점점 늘어나요. 플레이어 투표가 아직 적어서, 그 뒤에 프로그램이 맵을 보고 추정한 맵을 '🤖 자동 추정' 표시와 함께 보여 줘요. 투표된 맵만 볼 수도 있어요. taiko는 연타, 복잡한 SV, 2배 BPM, 큰 노트가 많은 맵, 복잡한 박자를, catch는 대시 점프와 연타를 추정해요. 추정은 틀릴 수 있고 매일 늘어나요. 맵 창의 '이 맵은 어떤 유형인가요?'에서도 이제 taiko와 catch에 투표할 수 있어요.",
+                de: "🥁 Unter Entdecken › Map-Typen kommen nach und nach mehr Maps für osu!taiko und osu!catch dazu. Spieler haben dort erst über wenige abgestimmt, deshalb folgen nun von einem Programm geschätzte Maps, markiert mit „🤖 Schätzung“. Auf Wunsch siehst du nur die mit Stimmen. Geschätzt werden bei taiko Streams, komplexe SV, doppelte BPM, viele Finisher und komplexe Snaps, bei catch Dash-Jumps und Streams. Schätzungen können falsch sein, täglich kommen neue dazu. „Welcher Typ ist diese Map?“ im Map-Fenster nimmt jetzt auch Stimmen für taiko und catch an.",
+                es: "🥁 En Explorar › Tipos de mapa irán apareciendo más mapas de osu!taiko y osu!catch. Los jugadores han votado pocos, así que ahora los siguen mapas estimados por un programa, con la marca «🤖 Estimación»; también puedes ver solo los votados. En taiko estima streams, SV compleja, BPM doble, muchos finishers y divisiones complejas; en catch, saltos con dash y streams. Las estimaciones pueden fallar y cada día se añaden más. «¿De qué tipo es este mapa?», en la ventana del mapa, ya admite votos para taiko y catch.",
+                fr: "🥁 Explorer › Types de maps affichera de plus en plus de maps osu!taiko et osu!catch. Peu ont reçu des votes de joueurs : des maps estimées par un programme les suivent donc, avec la mention « 🤖 Estimation ». Vous pouvez aussi n'afficher que celles avec des votes. Le programme estime les streams, la SV complexe, le BPM doublé, les nombreux finishers et les subdivisions complexes en taiko, les sauts en dash et les streams en catch. Il peut se tromper, et de nouvelles maps s'ajoutent chaque jour. « Quel est le type de cette map ? », dans la fenêtre d'une map, accepte aussi les votes pour taiko et catch.",
+                ru: "🥁 В разделе «Обзор › Типы карт» постепенно появится больше карт osu!taiko и osu!catch. Игроки оценили их мало, поэтому дальше идут карты, тип которых определила программа, с пометкой «🤖 Оценка программы». Можно показать и только карты с голосами. Для taiko определяются стримы, сложная SV, двойной BPM, много финишеров и сложные доли, для catch — дэш-прыжки и стримы. Программа может ошибаться, новые карты добавляются каждый день. В окне карты в «Какой это тип карты?» теперь можно голосовать и за taiko с catch.",
+                pl: "🥁 W Odkrywaj › Typy map będzie przybywać map osu!taiko i osu!catch. Gracze ocenili ich niewiele, dlatego po nich są mapy oszacowane przez program, z oznaczeniem „🤖 Szacunek”; można też pokazać tylko te z głosami. Dla taiko program szacuje streamy, złożone SV, podwójne BPM, dużo finisherów i złożone podziały, a dla catch skoki z dashem i streamy. Szacunki mogą być błędne, a codziennie przybywają nowe. „Jaki to typ mapy?” w oknie mapy przyjmuje teraz także głosy na taiko i catch.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        kind: 'bot',
+        items: [
+            {
+                zh: "📏 /top 的成績橫幅變薄了，資訊排成一行，在電腦上不用捲那麼久。「FULL COMBO」改寫成「✓ FC」。",
+                'zh-Hans': "📏 /top 的成绩横幅变薄了，信息排成一行，在电脑上不用滚那么久。“FULL COMBO”改写成“✓ FC”。",
+                en: "📏 The banners in /top are thinner, with everything on one line, so there is less to scroll on a computer. “FULL COMBO” is now “✓ FC”.",
+                ja: "📏 /top のバナーが薄くなり、情報を 1 行にまとめました。パソコンでのスクロールが少なくなります。「FULL COMBO」は「✓ FC」と表示します。",
+                ko: "📏 /top의 배너가 얇아지고 정보가 한 줄로 정리되어, 컴퓨터에서 덜 스크롤해도 돼요. 'FULL COMBO'는 '✓ FC'로 표시해요.",
+                de: "📏 Die Banner in /top sind schmaler, alles steht in einer Zeile, so scrollst du am Computer weniger. Statt „FULL COMBO“ steht dort jetzt „✓ FC“.",
+                es: "📏 Las franjas de /top son más finas, con todo en una línea, y en el ordenador hay que desplazarse menos. «FULL COMBO» ahora es «✓ FC».",
+                fr: "📏 Les bannières de /top sont plus fines, tout tient sur une ligne : moins de défilement sur ordinateur. « FULL COMBO » devient « ✓ FC ».",
+                ru: "📏 Баннеры в /top стали тоньше, всё в одну строку, и на компьютере нужно меньше прокручивать. Вместо «FULL COMBO» теперь «✓ FC».",
+                pl: "📏 Banery w /top są cieńsze, wszystko mieści się w jednej linii, więc na komputerze mniej się przewija. Zamiast „FULL COMBO” jest „✓ FC”.",
+            },
+        ],
+    },
+    {
         date: '2026-12-26',
         items: [
             {

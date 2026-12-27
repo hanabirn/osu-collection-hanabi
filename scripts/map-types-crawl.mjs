@@ -148,6 +148,7 @@ async function main() {
     console.log(`map types crawl (${OUT ? `files in ${OUT}${VIA_SITE ? ', via the site' : ''}` : LOCAL ? 'local R2' : 'remote R2'}), budget ${BUDGET}`);
     const st = loadState();
     const before = Object.keys(st.sets).length;
+    const wasLeft = !before || Object.values(st.sets).some((o) => !o.ck);
     const outOfTime = () => used >= BUDGET || Date.now() - started > RUN_MS;
 
     // 1. searches (at most once a day; the preview searches one page a tag)
@@ -232,10 +233,11 @@ async function main() {
     for (const m of [0, 1, 2, 3]) upload(modeKey(m), 'application/octet-stream');
     const summary = `### Map types crawl\n- sets: ${before} → ${Object.keys(st.sets).length}, looked up ${looked}, still to do ${unchecked}\n- search pages ${pages}, requests ${used}\n- ${sizes.join('\n- ')}`;
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
-    // the owner hears how far it is (Discord DM, worker/owner-notify.js; owner 2026-12-25)
-    if (!LOCAL && !OUT) {
+    // the owner hears how far it is (Discord DM, worker/owner-notify.js; owner 2026-12-25), while sets are
+    // left to do and once when the last is done; a run that only refreshes says nothing (owner 2026-12-27)
+    if (!LOCAL && !OUT && (unchecked > 100 || (wasLeft && looked > 100))) {
         const total = Object.keys(st.sets).length;
-        await notifyOwner(`🗂️ 圖的類型抓取：這次查了 ${looked} 組，${total} 組裡還剩 ${unchecked} 組${unchecked === 0 ? '，全部查完了（可以部署了）' : ''}`);
+        await notifyOwner(`🗂️ 圖的類型抓取：這次查了 ${looked} 組，${total} 組裡還剩 ${unchecked} 組${unchecked === 0 ? '，全部查完了' : ''}`);
     }
 }
 

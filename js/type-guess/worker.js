@@ -3,7 +3,12 @@
 self.window = self;
 importScripts('../replay/formats.js', '../replay/curves.js', 'osu.js', 'mania.js', 'judge.js');
 const models = {};
-const model = (mode) => (models[mode] = models[mode] || fetch(`/assets/type-guess/${mode === 3 ? 'mania' : 'osu'}.json`).then((r) => {
+let tc = false; // taiko and catch: rules, no model; their files only when asked for
+function rules(mode) {
+    if (!tc) { importScripts('../replay/taiko.js', '../replay/catch.js', 'taiko-catch.js'); tc = true; }
+    return { mode };
+}
+const model = (mode) => (mode === 1 || mode === 2 ? rules(mode) : models[mode] = models[mode] || fetch(`/assets/type-guess/${mode === 3 ? 'mania' : 'osu'}.json`).then((r) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();
 }).catch((e) => { delete models[mode]; throw e; }));

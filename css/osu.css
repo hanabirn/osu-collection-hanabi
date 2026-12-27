@@ -9605,7 +9605,7 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .mt-title { font-size: var(--fs-20); font-weight: 700; }
 .mt-total { font-size: var(--fs-13); font-weight: 400; color: var(--text-faint); margin-left: 10px; }
 .mt-desc { color: var(--text-dim); font-size: var(--fs-13); margin-top: 2px; }
-.mt-tools { display: flex; gap: 6px; }
+.mt-tools { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .mt-tools select { min-width: 110px; padding: 7px 10px; border-radius: var(--r-ctl); border: var(--line) solid var(--border-input); background-color: var(--bg-input); color: var(--text); font-size: var(--fs-13); font-family: inherit; }
 .mt-tools select:focus { outline: none; border-color: var(--accent-light-purple); }
 /* 4 × 4 = MT_PAGE (16), as the catalog; 2 across on a narrow page, 1 on a phone */
@@ -9617,4 +9617,5 @@ body:has(#rp-start:not([hidden])) #hd-ed { display: none; }
 .mt-card-diff .mt-ver { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-weight: 600; }
 .mt-card-diff > span { flex-shrink: 0; }
 .mt-card-diff > .mt-ver { flex-shrink: 1; }
+.mt-card-diff .mt-guess { border: 1px dotted rgba(255,255,255,.45); border-radius: 999px; padding: 0 7px; }
 .mt-card-diff.is-weak .mt-ver { color: var(--text-dim); font-weight: 400; }

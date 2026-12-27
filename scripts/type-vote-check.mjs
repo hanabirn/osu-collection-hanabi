@@ -49,7 +49,7 @@ export async function checkVotes(maps, old, getOsu) {
         const odd = c.low.filter((x) => n[x] >= ASK_FROM);
         if (!odd.length) continue;
         check.told.push(m.id);
-        tell.push(`${m.artist} - ${m.title} [${m.name}] ${Number(m.sr).toFixed(2)}★：${odd.map((x) => `${(m.m === 3 ? NAME_MANIA : NAME)[x]} ${n[x]} 票`).join('、')} <https://osu.ppy.sh/b/${m.id}>`);
+        tell.push(`${m.artist} - ${m.title} [${m.name}] ${Number(m.sr).toFixed(2)}★：${odd.map((x) => `${(m.m === 3 ? NAME_MANIA : NAME)[x] || x} ${n[x]} 票`).join('、')} <https://osu.ppy.sh/b/${m.id}>`);
     }
     return { check, tell, fresh };
 }

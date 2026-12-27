@@ -1,0 +1,41 @@
+# The program's own types for taiko and catch maps (scripts/type-guess-crawl.mjs) into the osu-catalog R2 bucket
+# (map-guess:*), streamed by worker/catalog-data.js (?guess=<mode>). One osu! request a second, at most 85 minutes a
+# run; the first fill takes some days, after that a run only adds new maps.
+name: Type guess crawl
+
+on:
+  schedule:
+    - cron: '20 3-21/6 * * *' # between the runs of map-types-crawl.yml
+  workflow_dispatch:
+
+concurrency:
+  group: type-guess-crawl
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # the progress DM to the owner (scripts/owner-notify.mjs)
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: netlify/functions/package-lock.json
+
+      - name: Install function dependencies
+        run: npm ci --prefix netlify/functions --omit=dev
+
+      - name: Crawl
+        run: node scripts/type-guess-crawl.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OSU_CLIENT_ID: ${{ secrets.OSU_CLIENT_ID }}
+          OSU_CLIENT_SECRET: ${{ secrets.OSU_CLIENT_SECRET }}
