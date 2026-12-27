@@ -1,3 +1,6 @@
 # Cloudflare static assets. The font slices never change inside a version folder (js/site-font.js).
 /assets/fonts/ui/v1/*
   Cache-Control: public, max-age=31536000, immutable
+# The gacha room's pictures carry their version in the address (js/gacha-art.js V).
+/assets/gacha/*
+  Cache-Control: public, max-age=31536000, immutable

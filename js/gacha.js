@@ -40,10 +40,10 @@ const slab = (w, h, d, r, b = .06) => { const s = new T.Shape(), x = w / 2 - b, 
 
 /* ---- room (js/gacha-room.js) ---- */
 const best = async () => { const e = own.reduce((a, b) => (a && a.r >= b.r ? a : b), null), im = e && await cover(e.s); if (!im) return null; const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; crop(t, 1.44 / 1.26); t.needsUpdate = true; return t; };
-const Room = makeRoom({ T, phys, tex, add, slab, dot, best }); S.add(Room.root);
+const Room = makeRoom({ T, dot, best, mood(c, k, a) { sun.color.set(c); sun.intensity = k; S.environmentIntensity = a; } }), Stage = new T.Group(); Stage.visible = false; S.add(Stage); Stage.add(Room.root); // nothing is shown before the room's pictures are here
 
 /* ---- the machine ---- */
-const M = new T.Group(); S.add(M);
+const M = new T.Group(); M.position.set(-3.1, 0, 0); Stage.add(M);
 const pink = phys('#ff4b9b'), cream = phys('#fff1e6', { roughness: .35 }), gold = phys('#ffc34d', { metalness: .75, roughness: .24, emissive: '#d07a00', emissiveIntensity: .3 }), dark = phys('#1a1018', { roughness: .6, clearcoat: 0 });
 const glass = new T.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .13, roughness: .03, clearcoat: 1, depthWrite: false });
 const white = phys('#f7f3f5', { roughness: .3 }), signs = []; // printed text: drawn again when the language changes
@@ -113,11 +113,11 @@ function cd(e) { // e: { s: set, m: mode, r: tier }
 }
 
 /* ---- the shelf ---- */
-const COLS = 4, ROWS = 3, K = .82, SX = 1.36, SY = 1.34, Sh = new T.Group(); S.add(Sh);
-{ const wm = phys('#ffffff', { roughness: .42, clearcoat: .35, map: tex(1024, 256, (g) => { g.fillStyle = '#33241f'; g.fillRect(0, 0, 1024, 256); for (let i = 0; i < 420; i++) { const y = Math.random() * 256, a = Math.random() * 6, f = .003 + Math.random() * .006; g.strokeStyle = `rgba(${Math.random() < .5 ? '12,7,6' : '122,90,70'},${Math.random() * .2})`; g.lineWidth = .5 + Math.random() * 1.8; g.beginPath(); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * f + i) * a); g.stroke(); } }) }), bk = phys('#2c1922', { roughness: .8, clearcoat: 0 }), led = new T.MeshBasicMaterial({ color: '#ff9fd0' }), gl = new T.SpriteMaterial({ map: dot, color: '#ff7ab8', opacity: .3, transparent: true, blending: T.AdditiveBlending, depthWrite: false }), W = COLS * SX + .3;
-    add(new T.BoxGeometry(W, ROWS * SY, .08), bk, 0, ROWS * SY / 2, -.6, Sh); for (let r = 0; r <= ROWS; r++) { add(new T.BoxGeometry(W + .28, .12, 1.3), wm, 0, r * SY, 0, Sh); if (r) { add(new T.BoxGeometry(W - .1, .03, .04), led, 0, r * SY - .08, -.45, Sh, false); const s = new T.Sprite(gl); s.scale.set(W, 1.6, 1); s.position.set(0, r * SY - .3, -.5); Sh.add(s); } }
+const COLS = 4, ROWS = 3, K = .82, SX = 1.36, SY = 1.34, Sh = new T.Group(); Sh.position.set(3.15, .75, -.3); Stage.add(Sh);
+{ const wm = phys('#ffffff', { roughness: .42, clearcoat: .35, map: tex(1024, 256, (g) => { g.fillStyle = '#33241f'; g.fillRect(0, 0, 1024, 256); for (let i = 0; i < 420; i++) { const y = Math.random() * 256, a = Math.random() * 6, f = .003 + Math.random() * .006; g.strokeStyle = `rgba(${Math.random() < .5 ? '12,7,6' : '122,90,70'},${Math.random() * .2})`; g.lineWidth = .5 + Math.random() * 1.8; g.beginPath(); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * f + i) * a); g.stroke(); } }) }), bk = phys('#2c1922', { roughness: .8, clearcoat: 0 }), led = new T.MeshBasicMaterial({ color: '#ff9fd0' }), W = COLS * SX + .3;
+    add(new T.BoxGeometry(W, ROWS * SY, .08), bk, 0, ROWS * SY / 2, -.6, Sh); for (let r = 0; r <= ROWS; r++) { add(new T.BoxGeometry(W + .28, .12, 1.3), wm, 0, r * SY, 0, Sh); if (r) { add(new T.BoxGeometry(W - .1, .03, .04), led, 0, r * SY - .08, -.45, Sh, false); } }
     for (const s of [-1, 1]) add(new T.BoxGeometry(.14, ROWS * SY + .12, 1.3), wm, s * (W / 2 + .07), ROWS * SY / 2, 0, Sh);
-    Sh.userData.foot = add(new T.BoxGeometry(W + .1, 1, 1.15).translate(0, -.5, 0), wm, 0, -.05, 0, Sh); }
+    add(new T.BoxGeometry(W + .1, .7, 1.15), wm, 0, -.4, 0, Sh); }
 const slot = (i) => new T.Vector3((i % COLS - (COLS - 1) / 2) * SX, (ROWS - 1 - Math.floor(i / COLS)) * SY + .08 + CH * K / 2, .05);
 let cases = [];
 const pages = () => Math.max(1, Math.ceil(own.length / PER)); // oldest first; a new one goes to the next free place on the last page
@@ -283,18 +283,16 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state ==
 /* ---- 🛋️ decorating: a click tries a thing in the room; what is not bought goes back when the shop closes ---- */
 const nameOf = (id) => t(`gacha_i_${id}`);
 const SLOTS = [['room', 'room', () => t('gacha_s_room')], ['rug', 'rug', () => t('gacha_s_rug')], ['left', 'prop', () => t('gacha_s_left')], ['mid', 'prop', () => t(small() ? 'gacha_s_right' : 'gacha_s_mid')], ['wall', 'wall', () => t('gacha_s_wall')], ['top', 'top', () => t('gacha_s_top')]];
-let goods = {}, items = [], saved = {}, trying = null, deco = false, tab = 'room', shots = {}, buying = false;
+let goods = {}, items = [], saved = {}, trying = null, deco = false, tab = 'room', buying = false;
 function keep(d) { goods = d.shop; items = d.items; saved = d.deck; Room.set(saved); }
 const has = (id) => !goods[id][1] || items.includes(id);
 const withIt = (id) => { const d = { room: 'plain', ...saved }, off = d[tab] === id; for (const s in d) if (d[s] === id) delete d[s]; if (!off) d[tab] = id; return d; };
 function shop() {
-    const kind = SLOTS.find((s) => s[0] === tab)[1], list = Object.keys(goods).filter((id) => goods[id][0] === kind), now = { room: 'plain', ...saved }[tab]; let drew = false;
-    for (const id of list) if (!shots[id]) { shots[id] = Room.shot(R, S, id, kind); drew = true; }
-    if (drew) { R.setPixelRatio(Math.min(devicePixelRatio, 2)); size(); R.render(S, cam); }
+    const kind = SLOTS.find((s) => s[0] === tab)[1], list = Object.keys(goods).filter((id) => goods[id][0] === kind), now = { room: 'plain', ...saved }[tab];
     const n = trying && goods[trying][1], poor = trying && purse < n;
     el.shop.innerHTML = `<div class="gacha-shop-h"><b>🛋️ ${esc(t('gacha_deco'))}</b><button type="button" class="gacha-x" data-x aria-label="${esc(t('gacha_done'))}">${esc(t('gacha_done'))}</button></div>
         <div class="gacha-shop-t" role="tablist">${SLOTS.map(([s, , f]) => `<button type="button" role="tab" data-s="${s}" aria-selected="${s === tab}">${esc(f())}</button>`).join('')}</div>
-        <div class="gacha-shop-l">${list.map((id) => { const at = Object.keys(saved).find((s) => saved[s] === id && s !== tab); return `<button type="button" data-i="${id}" class="${id === now && !trying ? 'on' : ''}${id === trying ? ' try' : ''}"><img src="${shots[id]}" alt="" width="200" height="160"><b>${esc(nameOf(id))}</b><small>${id === now && !trying ? `✓ ${esc(t('gacha_inuse'))}` : has(id) ? esc(at ? t('gacha_other') : t('gacha_owned')) : `<i class="gacha-c"></i>${goods[id][1]}`}</small></button>`; }).join('')}</div>
+        <div class="gacha-shop-l">${list.map((id) => { const at = Object.keys(saved).find((s) => saved[s] === id && s !== tab); return `<button type="button" data-i="${id}" class="${id === now && !trying ? 'on' : ''}${id === trying ? ' try' : ''}"><img src="${Room.shot(id)}" alt="" width="240" height="192" loading="lazy" decoding="async"><b>${esc(nameOf(id))}</b><small>${id === now && !trying ? `✓ ${esc(t('gacha_inuse'))}` : has(id) ? esc(at ? t('gacha_other') : t('gacha_owned')) : `<i class="gacha-c"></i>${goods[id][1]}`}</small></button>`; }).join('')}</div>
         <div class="gacha-shop-b">${trying ? `<span>${esc(t('gacha_trying'))}<b>${esc(nameOf(trying))}</b></span><button type="button" class="btn" data-buy ${poor || buying ? 'disabled' : ''}>${poor ? esc(t('gacha_short', { n: n - purse })) : `${esc(t('gacha_buy'))} <i class="gacha-c"></i>${n}`}</button>` : `<span>${esc(t(tab === 'room' ? 'gacha_hint_room' : 'gacha_hint'))}</span>`}</div>`;
 }
 function openShop(v) { if (v && (state !== 'idle' || !ready)) return; deco = v; trying = null; host.classList.toggle('deco', v); el.shop.hidden = !v; Room.set(saved); if (v) { go('m'); shop(); } }
@@ -314,7 +312,7 @@ function labels() {
 }
 function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w) return; host.classList.toggle('is-small', small()); host.classList.toggle('is-mid', w < 1250); R.setSize(w, h, false); cam.aspect = w / h; const t = Math.tan(14 * Math.PI / 180), s = small();
-    M.position.x = s ? 0 : -3.1; Sh.position.set(s ? 12 : 3.15, s ? 1.1 : .75, -.3); cam.userData.d = s ? Math.max(4.9 / t, 2.1 / t / cam.aspect) : Math.max(3.85 / t, 6.4 / t / cam.aspect); cam.userData.s = s ? 3.2 / t / cam.aspect : 0; cam.updateProjectionMatrix(); Room.size(s); Sh.userData.foot.scale.y = Sh.position.y - .05;
+    cam.userData.d = s ? Math.max(4.9 / t, 2.1 / t / cam.aspect) : Math.max(3.85 / t, 6.4 / t / cam.aspect); cam.userData.s = s ? 3.2 / t / cam.aspect : 0; cam.updateProjectionMatrix(); Room.size(s);
 }
 let last = 0, raf = 0, decoAt = 0;
 function frame(n) {
@@ -322,7 +320,7 @@ function frame(n) {
     raf = requestAnimationFrame(frame); const dt = Math.min(50, n - last); last = n; clk.value = n / 1000;
     physics(); physics(); roll();
     for (const j of [...jobs]) { j.t += dt; const x = Math.min(1, j.t / j.ms); j.f(x); if (x === 1) { jobs.delete(j); j.ok(); } }
-    pan += ((view === 's' && small() ? 1 : 0) - pan) * Math.min(1, dt * .008); const D = cam.userData.d + ((cam.userData.s || cam.userData.d) - cam.userData.d) * pan; cam.position.set(12 * pan, 3 + .25, D); decoAt += ((deco ? 1 : 0) - decoAt) * Math.min(1, dt * .008); cam.lookAt(12 * pan, (small() ? 2.58 : 2.55) - decoAt * (small() ? 2.3 : 0), 0); Room.root.position.x = 12 * pan; Room.tick(n, calm.matches);
+    pan += ((view === 's' && small() ? 1 : 0) - pan) * Math.min(1, dt * .008); const D = cam.userData.d + ((cam.userData.s || cam.userData.d) - cam.userData.d) * pan; const cx = small() ? 6.25 * pan - 3.1 : 0; cam.position.set(cx, 3.25, D); decoAt += ((deco ? 1 : 0) - decoAt) * Math.min(1, dt * .008); cam.lookAt(cx, (small() ? 2.58 : 2.55) - decoAt * (small() ? 2.3 : 0), 0); Room.tick(n, dt, calm.matches);
     if (state === 'idle' && !el.go.disabled && !calm.matches) { knob.scale.setScalar(1 + Math.max(0, Math.sin(n / 260)) * .05); } else knob.scale.setScalar(1);
     if (state === 'ready') { cap.rotation.z = Math.sin(n / 90) * .1 * Math.max(0, Math.sin(n / 420)); cap.rotation.y += .01; }
     if (held && state === 'show') { const g = held.g; g.rotation.x += (spin[0] + Math.sin(n / 1300) * .1 - g.rotation.x) * .15; g.rotation.y += (spin[1] + Math.sin(n / 1000) * .32 - g.rotation.y) * .15; held.open = (held.open || 0) + ((held.want ? 1 : 0) - (held.open || 0)) * .12; held.lid.rotation.y = -held.open * 2.5; held.dk.visible = held.open > .02; { const on = playing(); info.querySelector('.gacha-play')?.classList.toggle('on', on); if (on) held.dk.rotation.z -= dt * .0025; } }
@@ -331,6 +329,9 @@ function frame(n) {
     R.render(S, cam);
 }
 new ResizeObserver(size).observe(host);
+/* ---- the machine and the shelf wear the picture made of them in Blender; what moves (capsules, knob, coin, CDs) and the printed words stay as they are ---- */
+{ const own3d = new Set([knob, coin, pane, ...pile.map((c) => c.g)]), dress = (o) => { if (own3d.has(o)) return; if (o.isMesh && o.geometry.type !== 'PlaneGeometry') o.material = Room.skin; o.children.forEach(dress); }; dress(M); dress(Sh); }
+Room.set({}); Room.ready.then(() => { Stage.visible = true; host.classList.add('in'); });
 let lang = '';
 export function mount() {
     if (lang !== siteLang) { lang = siteLang; labels(); }
