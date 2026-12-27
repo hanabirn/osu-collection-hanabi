@@ -1,10 +1,10 @@
-/* Makes js/vendor/three-site.js: only the parts of three.js (MIT) that js/event/trophy.js and js/shelf3d.js use.
+/* Makes js/vendor/three-site.js: only the parts of three.js (MIT) that js/event/trophy.js, js/shelf3d.js and js/intro3d.js use.
    Run: node scripts/three-bundle.mjs <folder of the unpacked npm package "three"> */
 import { build } from 'esbuild';
 import { copyFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 const dir = resolve(process.argv[2]);
-const names = 'ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PCFSoftShadowMap, PMREMGenerator, Path, PerspectiveCamera, PlaneGeometry, PointLight, Raycaster, SRGBColorSpace, Scene, Shape, Sprite, SpriteMaterial, Texture, Vector2, Vector3, WebGLRenderer';
+const names = 'ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PCFSoftShadowMap, PMREMGenerator, Path, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Raycaster, SRGBColorSpace, Scene, ShaderMaterial, Shape, ShapePath, SphereGeometry, Sprite, SpriteMaterial, Texture, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer';
 await build({
     stdin: { contents: `export { ${names} } from './src/Three.js';`, resolveDir: dir },
     bundle: true, minify: true, format: 'esm', target: 'es2020', legalComments: 'none',

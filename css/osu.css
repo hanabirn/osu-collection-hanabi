@@ -1330,12 +1330,31 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .shelf3d-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 12px 0 14px; }
 .shelf3d-facts b { background: #fcd34d; color: #2a1a05; border-radius: 99px; padding: 1px 12px; }
 .shelf3d-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.shelf3d-btns .active { color: var(--pink); }
+.shelf3d-mine { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center; margin: -4px 0 12px; font-size: var(--fs-12); }
+.shelf3d-rate { color: #fcd34d; letter-spacing: 1px; }
+.shelf3d-cat { background: #ffffff1f; border-radius: 99px; padding: 1px 9px; }
+.shelf3d-note { flex-basis: 100%; color: #ffffffb8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf3d-play .icon-svg + .icon-svg, .shelf3d-play.on .icon-svg { display: none; }
+.shelf3d-play.on .icon-svg + .icon-svg { display: inline-block; }
+.shelf3d-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.shelf3d-acts i { flex-basis: 100%; }
+.shelf3d-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 38px; min-height: 34px; padding: 4px 9px; border: 1px solid #ffffff26; border-radius: 9px; background: #1b1419cc; color: #fff; font: inherit; font-size: var(--fs-12); cursor: pointer; }
+.shelf3d-b:hover { border-color: var(--pink); }
+.shelf3d-b.on { color: var(--pink); }
+.shelf3d-b span { display: none; }
+.shelf3d-b.big span { display: inline; }
 @media (max-width: 700px) {
     .shelf3d-info { left: 10px; right: 10px; top: auto; bottom: 14px; width: auto; transform: translateY(16px); text-align: center; }
     .shelf3d-info.on { transform: none; }
-    .shelf3d-title { font-size: 19px; -webkit-line-clamp: 2; }
-    .shelf3d-facts, .shelf3d-btns { justify-content: center; }
+    .shelf3d-title { font-size: 18px; -webkit-line-clamp: 1; }
+    .shelf3d-btns .btn { padding: 7px 10px; font-size: var(--fs-12); }
+    .shelf3d-facts, .shelf3d-btns, .shelf3d-acts, .shelf3d-mine { justify-content: center; }
+    .shelf3d-by { display: none; }
+    .shelf3d-facts { margin: 6px 0 8px; }
+    .shelf3d-mine { margin: 0 0 8px; }
+    .shelf3d-acts { margin-top: 8px; gap: 4px; }
+    .shelf3d-acts i, .shelf3d-b.big span { display: none; }
+    .shelf3d-b { min-width: 0; flex: 1 1 0; padding: 4px 0; }
 }
 .osu-wall-tile {
     position: relative;

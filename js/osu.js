@@ -1072,11 +1072,11 @@ let osuPreviewLoop = false;
 // cover URL alone is always derivable from setId, so that part never fails.
 function osuPreviewItemFromButton(btn, setId) {
     // the beatmap window (js/beatmap-drawer.js) is a card too: its header has the title and artist
-    const card = btn.closest('.osu-card, .osu-wall-tile, .gallery-detail-item, .gq-card, .bm-head, .ev-map') || btn.parentElement;
+    const card = btn.closest('.osu-card, .osu-wall-tile, .shelf3d-info, .gallery-detail-item, .gq-card, .bm-head, .ev-map') || btn.parentElement;
     let title = '', artist = '';
     if (card) {
-        const titleEl = card.querySelector('.osu-card-title, .osu-wall-tile-title, .gallery-detail-item-title, .map-title, .bm-title, .ev-t');
-        const artistEl = card.querySelector('.osu-card-artist, .osu-wall-tile-artist, .map-artist, .bm-artist, .ev-artist');
+        const titleEl = card.querySelector('.osu-card-title, .osu-wall-tile-title, .shelf3d-title, .gallery-detail-item-title, .map-title, .bm-title, .ev-t');
+        const artistEl = card.querySelector('.osu-card-artist, .osu-wall-tile-artist, .shelf3d-artist, .map-artist, .bm-artist, .ev-artist');
         if (titleEl) title = titleEl.textContent.trim();
         if (artistEl) artist = artistEl.textContent.trim();
     }
@@ -3882,6 +3882,7 @@ function renderOsuCollection() {
     }
 
     // Set the view class first: osuPageSize() counts the grid's columns.
+    if (osuViewMode !== 'shelf' && container.classList.contains('osu-collection--shelf')) window.shelf3dLeave?.();
     container.classList.toggle('osu-collection--shelf', osuViewMode === 'shelf');
     const pageSize = osuPageSize();
     const totalPages = Math.ceil(sets.length / pageSize);

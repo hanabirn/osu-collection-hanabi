@@ -4,7 +4,7 @@
    Covers come through /osu-cover (assets.ppy.sh sends no CORS headers, which WebGL needs). */
 import * as T from './vendor/three-site.js';
 
-const CW = 1.42, CH = 1.25, CD = .11, ROW = 1.74, STEP = 1.62;
+const CW = 1.42, CH = 1.25, CD = .11, ROW = 1.56, STEP = 1.55;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let R, S, cam, shelf, cases, led, host, cv, tip, info, cols = 8, rows = 3, W = 0, small = false;
 let items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0;
@@ -16,10 +16,10 @@ const phys = (c, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: .4
 let M;
 function wood() {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
-    g.fillStyle = '#4a2b22'; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = '#33241f'; g.fillRect(0, 0, 1024, 256); // dark walnut
     for (let i = 0; i < 420; i++) {
         const y = Math.random() * 256, a = Math.random() * 6, f = .003 + Math.random() * .006;
-        g.strokeStyle = `rgba(${Math.random() < .5 ? '20,8,6' : '140,84,60'},${Math.random() * .22})`; g.lineWidth = .5 + Math.random() * 1.8; g.beginPath();
+        g.strokeStyle = `rgba(${Math.random() < .5 ? '12,7,6' : '122,90,70'},${Math.random() * .2})`; g.lineWidth = .5 + Math.random() * 1.8; g.beginPath();
         for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * f + i) * a);
         g.stroke();
     }
@@ -49,7 +49,7 @@ function setup() {
     shelf = new T.Group(); cases = new T.Group(); S.add(shelf, cases, dim);
     watch = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; wake(); }); sized = new ResizeObserver(() => size());
     document.addEventListener('visibilitychange', () => wake());
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && host && host.isConnected) close(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && !document.querySelector('.osu-category-picker.open') && !document.documentElement.classList.contains('beatmap-modal-open') && host && host.isConnected) close(); });
     cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY, 0]; if (sel) cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; }); cv.addEventListener('pointerleave', () => { hov = null; tip.hidden = true; look.set(0, 0); wake(); });
 }
@@ -64,6 +64,7 @@ function build() {
         if (r === rows) continue;
         const l = new T.Mesh(new T.BoxGeometry(W - .1, .03, .05), led); l.position.set(0, y - .1, -.85); shelf.add(l);
         const g = new T.Sprite(M.glow); g.scale.set(W * 1.05, 1.9, 1); g.position.set(0, y - .28, -.93); shelf.add(g);
+        const f = new T.Sprite(M.glow); f.scale.set(W * 1.1, 1.1, 1); f.position.set(0, y - ROW + .12, -.9); shelf.add(f); // light on the board the cases stand on
     }
     for (const s of [-1, 1]) board(.16, rows * ROW + .13, 1.9, s * (W / 2 + .08), 0, -.12, M.wood);
 }
@@ -111,7 +112,8 @@ function make(m) {
 }
 
 function fill(sets) {
-    for (const it of items) { it.maps.forEach((t) => t.dispose()); it.lm.dispose(); it.dm.dispose(); }
+    for (const it of items) { it.maps.forEach((t) => t.dispose()); it.lm.dispose(); it.dm.dispose(); unstick(it); }
+    if (sel) quiet(sel.m.beatmapset_id);
     cases.clear(); items = []; sel = hov = null; info.classList.remove('on'); info.innerHTML = '';
     const top = rows * ROW / 2, now = performance.now();
     items = sets.slice(0, cols * rows).map((m, i) => {
@@ -125,20 +127,45 @@ function fill(sets) {
     wake(2600);
 }
 
+/* the visitor's own marks on a case: ♥ for a favourite, ★ and the number for their rating */
+function unstick(it) { if (it.mark) { it.lid.remove(it.mark); it.mark.material.map.dispose(); it.mark.material.dispose(); it.mark.geometry.dispose(); it.mark = null; } }
+function stick(it, fav, rate) {
+    const k = `${fav ? 1 : 0}${rate || 0}`; if (it.markKey === k) return; it.markKey = k; unstick(it); if (!fav && !rate) return;
+    const w = (fav ? 60 : 0) + (rate ? 92 : 0) + 24, c = document.createElement('canvas'); c.width = w; c.height = 76; const g = c.getContext('2d');
+    g.fillStyle = '#120c10e6'; g.beginPath(); g.roundRect(0, 0, w, 76, 38); g.fill(); g.textBaseline = 'middle'; g.font = '800 50px system-ui, sans-serif';
+    if (fav) { g.fillStyle = '#ff5fae'; g.fillText('♥', 15, 42); }
+    if (rate) { g.fillStyle = '#fcd34d'; g.fillText(`★${rate}`, fav ? 70 : 14, 42); }
+    const h = .2, m = new T.Mesh(new T.PlaneGeometry(w / 76 * h, h), new T.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
+    m.position.set(CW - .07 - w / 76 * h / 2 - .05, CH / 2 - h / 2 - .05, .006); it.lid.add(m); it.mark = m;
+}
+function marks() { const f = new Set(getOsuFavorites()), n = getOsuSetNotes(); for (const it of items) { const id = it.m.beatmapset_id; stick(it, f.has(id), n[id] && n[id].rating); } }
+
+const playing = (id) => !!osuCurrentAudio && osuCurrentAudio._setId === id && !osuCurrentAudio.paused && !osuCurrentAudio.ended;
+const fake = (el) => ({ stopPropagation() {}, currentTarget: el });
+function play(id) { const b = info.querySelector('[data-a=play]'); if (b) playOsuPreview(id, fake(b)); }
+function quiet(id) { if (osuCurrentAudio && osuCurrentAudio._setId === id) play(id); } // a second call stops it
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 function panel() {
-    const m = sel.m, id = Number(m.beatmapset_id), st = m.beatmaps.map((b) => Number(b.difficulty_rating) || 0), lo = Math.min(...st), hi = Math.max(...st), b = m.beatmaps[st.indexOf(hi)] || {}, len = Math.round(b.total_length || 0), fav = isOsuFavorited(id);
+    const m = sel.m, id = Number(m.beatmapset_id), st = m.beatmaps.map((b) => Number(b.difficulty_rating) || 0), lo = Math.min(...st), hi = Math.max(...st), b = m.beatmaps[st.indexOf(hi)] || {}, len = Math.round(b.total_length || 0);
+    const fav = isOsuFavorited(id), note = getOsuSetNotes()[id], mem = getOsuCategoryMembers(), cats = getOsuCategories().filter((c) => (mem[c.id] || []).includes(id)), have = typeof isLocalDbMatched === 'function' && isLocalDbMatched(id);
+    // the same buttons as on a card (js/osu.js renderOsuCollection)
+    const B = (a, ic, key, cls = '') => { const x = esc(t(key)).replace(/(\.\.\.|…)$/, ''); return `<button class="shelf3d-b ${cls}" data-a="${a}" title="${x}" aria-label="${x}">${ic}<span>${x}</span></button>`; };
     info.dataset.setId = id;
-    info.innerHTML = `<div class="shelf3d-title">${esc(m.title)}</div><div class="shelf3d-sub">${esc(m.artist)}</div><div class="shelf3d-sub">${t('mapped_by', { n: esc(m.creator) })}</div>
+    info.innerHTML = `<div class="shelf3d-title">${esc(m.title)}</div><div class="shelf3d-sub shelf3d-artist">${esc(m.artist)}</div><div class="shelf3d-sub shelf3d-by">${t('mapped_by', { n: esc(m.creator) })}</div>
         <div class="shelf3d-facts"><b>★ ${lo === hi ? hi.toFixed(2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`}</b>${b.bpm ? `<span>${Math.round(b.bpm)} BPM</span>` : ''}${len ? `<span>${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}</span>` : ''}</div>
-        <div class="shelf3d-btns"><button class="btn" data-a="play">${icon('play', { filled: true })} ${esc(t('mappools_preview'))}</button><button class="btn btn-ghost" data-a="more">${esc(t('shelf_details'))}</button><button class="btn btn-ghost${fav ? ' active' : ''}" data-a="fav" aria-label="${esc(t(fav ? 'osu_unfav_btn_title' : 'osu_fav_btn_title'))}">${icon('heart', { filled: fav })}</button><button class="btn btn-ghost" data-a="back">${esc(t('shelf_back'))}</button></div>`;
+        ${note || cats.length ? `<div class="shelf3d-mine">${note && note.rating ? `<span class="shelf3d-rate">${'★'.repeat(note.rating)}</span>` : ''}${cats.map((c) => `<span class="shelf3d-cat">${esc(c.name)}</span>`).join('')}${note && note.note ? `<span class="shelf3d-note">${esc(note.note)}</span>` : ''}</div>` : ''}
+        <div class="shelf3d-btns"><button class="btn shelf3d-play" data-a="play">${icon('play', { filled: true })}${icon('pause', { filled: true })} ${esc(t('mappools_preview'))}</button><button class="btn btn-ghost" data-a="more">${esc(t('shelf_details'))}</button><button class="btn btn-ghost" data-a="back">${esc(t('shelf_back'))}</button></div>
+        <div class="shelf3d-acts">${B('fav', icon('heart', { filled: fav }), fav ? 'osu_unfav_btn_title' : 'osu_fav_btn_title', `big${fav ? ' on' : ''}`)}${B('cat', icon('tag'), 'osu_category_btn_title', `big${cats.length ? ' on' : ''}`)}${B('note', icon('star', { filled: !!(note && note.rating) }), 'osu_note_btn_title', `big${note ? ' on' : ''}`)}<i></i>${B('pp', icon('barChart3'), 'pp_calc_btn_title')}${B('copy', icon('copy'), 'mappools_copy_id')}${B('mp', icon('swords'), 'mplist_mp_hint')}${B('dl', icon('download'), have ? 'local_db_matched_title' : 'osu_download_btn_title', have ? 'on' : '')}${B('del', icon('x'), 'osu_delete_btn_title')}</div>`;
+    const ACT = { play: playOsuPreview, fav: toggleOsuFavorite, cat: toggleCategoryPicker, note: openOsuNoteModal, pp: openPpCalcModal, copy: copyBeatmapId, mp: copyMpMap, dl: downloadBeatmapset };
     info.querySelectorAll('[data-a]').forEach((x) => x.addEventListener('click', (e) => {
-        const a = x.dataset.a;
-        if (a === 'play') playOsuPreview(id, e); else if (a === 'more') openBeatmapDrawer(id); else if (a === 'fav') toggleOsuFavorite(id, e); else close();
+        const a = x.dataset.a; e.stopPropagation(); if (a !== 'cat') closeCategoryPicker();
+        if (ACT[a]) ACT[a](id, e); else if (a === 'more') openBeatmapDrawer(id); else if (a === 'del') removeOsuSet(id); else close();
+        wake();
     }));
 }
-function open(it) { sel = it; it.at = performance.now(); turn = 0; hov = null; tip.hidden = true; panel(); info.classList.add('on'); wake(3000); }
-function close() { sel = null; info.classList.remove('on'); wake(2500); }
+/* opening a case plays its preview; putting it back stops it */
+function open(it) { if (sel) quiet(sel.m.beatmapset_id); sel = it; it.at = performance.now(); turn = 0; hov = null; tip.hidden = true; panel(); info.classList.add('on'); if (!playing(it.m.beatmapset_id)) play(it.m.beatmapset_id); wake(3000); }
+function close() { if (sel) quiet(sel.m.beatmapset_id); sel = null; closeCategoryPicker(); info.classList.remove('on'); wake(2500); }
 
 const ray = new T.Raycaster(), P = new T.Vector2(); let down = null;
 function pick(e) {
@@ -153,7 +180,7 @@ function move(e) {
 }
 function up(e) {
     const d = down; down = null; if (!d || d[2] > 3 || Math.abs(e.clientX - d[0]) > 8 || Math.abs(e.clientY - d[1]) > 8) return;
-    const it = pick(e); if (it && it !== sel) open(it); else if (!it) close();
+    const it = pick(e); if (it && it !== sel) open(it); else if (it) play(it.m.beatmapset_id); else close(); // the open case: play / stop
 }
 
 function size() {
@@ -169,14 +196,15 @@ function frame(now) {
     for (const it of items) {
         if (now < it.born) continue; it.g.visible = true; const on = it === sel, sp = calm.matches ? 1 : on ? .1 : .13;
         if (on) { // the open case (lid on the left, disc on the right) is centred in its half
-            const d = small ? 1.72 / half / cam.aspect : Math.max(5.2, 1.62 / half / (cam.aspect * .56)), hh = half * d;
-            v.set((small ? 0 : -hh * cam.aspect * .4) + it.open * CW / 2 + cam.position.x * .5, small ? hh * .45 : 0, Z - d); E.set(.04 + k * Math.sin(now / 1500) * .025, .1 + turn + k * Math.sin(now / 1900) * .04, 0);
+            const d = small ? 1.95 / half / cam.aspect : Math.max(5.2, 1.62 / half / (cam.aspect * .56)), hh = half * d;
+            v.set((small ? 0 : -hh * cam.aspect * .4) + it.open * CW / 2 + cam.position.x * .5, small ? hh * .61 : 0, Z - d); E.set(.04 + k * Math.sin(now / 1500) * .025, .1 + turn + k * Math.sin(now / 1900) * .04, 0);
         } else { v.copy(it.home); if (it === hov) { v.z += .5; v.y += .05; } E.copy(it.rot); }
         it.g.position.lerp(v, sp); for (const a of ['x', 'y', 'z']) it.g.rotation[a] += (E[a] - it.g.rotation[a]) * sp;
         it.open += ((on && now - it.at > 550 ? 1 : 0) - it.open) * (calm.matches ? 1 : .075); it.lid.rotation.y = -it.open * 2.85; it.dk.visible = it.open > .02;
-        it.dk.position.z = CD / 2 + .004 + .05 * it.open; it.dk.rotation.z -= .03 * it.open * k;
+        it.dk.position.z = CD / 2 + .004 + .05 * it.open; it.spin = (it.spin || 0) + ((on && playing(it.m.beatmapset_id) ? 1 : 0) - (it.spin || 0)) * .05; it.dk.rotation.z -= .045 * it.spin * k; // it turns while the song plays
     }
     if (hov && !sel) { v.copy(hov.g.position); v.y += CH / 2 + .08; v.z += .1; v.project(cam); const w = host.clientWidth, tw = tip.offsetWidth / 2 + 6; tip.style.left = `${Math.max(tw, Math.min(w - tw, (v.x + 1) / 2 * w))}px`; tip.style.top = `${Math.max(30, (1 - v.y) / 2 * host.clientHeight)}px`; }
+    if (sel) { const b = info.querySelector('.shelf3d-play'); if (b) b.classList.toggle('on', playing(sel.m.beatmapset_id)); }
     R.render(S, cam);
     if (seen && !document.hidden && (sel || performance.now() < until)) raf = requestAnimationFrame(frame); // at rest nothing is drawn
 }
@@ -191,5 +219,8 @@ export function mount(el, sets) {
     const pink = getComputedStyle(document.documentElement).getPropertyValue('--pink').trim() || '#f472b6'; led.color.set(pink).multiplyScalar(1.8); M.glow.color.set(pink);
     if (!shelf.children.length || L.cols !== cols || L.rows !== rows) { cols = L.cols; rows = L.rows; build(); }
     if (!same) { key = k; fill(sets); } else if (sel) panel();
+    marks();
     size(); watch.observe(host); sized.observe(host); wake(2600);
 }
+
+window.shelf3dLeave = () => { if (sel) close(); }; // js/osu.js: another view was chosen

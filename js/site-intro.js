@@ -7,7 +7,8 @@
 (function () {
     const KEY = 'site_intro_seen';
     const SEASON = window.siteSeason || null; // js/season.js: background, sparks, the logo's thing and a greeting
-    const DEMO = /[?&]introdemo=1/.test(location.search); // the preview page of the seasons: in a frame, silent, every time
+    const IN3D = SEASON && ['newyear', 'xmas', 'lunar'].includes(SEASON.id); // holidays: the 3D opening (js/intro3d.js); every other day and season 2D
+    const DEMO = /[?&]introdemo=[12]/.test(location.search); // the preview page of the seasons: in a frame, silent (=2: with sound), every time
     if (DEMO) { if (document.body) play(); return; }
     try {
         if (sessionStorage.getItem(KEY)) return;
@@ -63,6 +64,11 @@
     #site-intro .si-hi { margin-top: 2px; font: 700 21px/1.3 system-ui, "Segoe UI", "Microsoft JhengHei", sans-serif; color: ${SEASON ? SEASON.colors[0] : '#fff'}; letter-spacing: .06em; opacity: 0; text-align: center; padding: 0 16px; }
     #site-intro.si-out { transition: opacity .33s ease, filter .33s ease; opacity: 0; filter: blur(6px); pointer-events: none; }
     #site-intro.si-skip { transition: opacity .18s ease; opacity: 0; } /* keeps catching the pointer so the skip click never lands on the page */
+    #site-intro .si-gl { opacity: 0; transition: opacity .2s; }
+    #site-intro.si-3d .si-gl { opacity: 1; }
+    #site-intro.si-wait .si-modes, #site-intro.si-3d .si-modes, #site-intro.si-3d .si-logo, #site-intro.si-3d .si-name { display: none; }
+    #site-intro.si-3d .si-hi { font-size: 26px; }
+    #site-intro.si-3d .si-stage { position: absolute; left: 0; right: 0; gap: 8px; padding: 0 12px; }
     @media (max-width: 600px) {
       #site-intro .si-modes { gap: 16px; } #site-intro .si-modes svg { width: 48px; height: 48px; }
       #site-intro .si-logo { width: 120px; height: 120px; } #site-intro .si-name { font-size: 38px; }
@@ -137,15 +143,25 @@
         if (!(vol >= 0 && vol <= 1)) vol = 0.5;
         vol = vol * vol; // the slider's position as the ear hears it (osuVolumeCurve in js/osu.js)
         let audio = null;
-        if (vol > 0 && !DEMO) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; audio.preservesPitch = true; audio.playbackRate = 1 / K; }
+        if (vol > 0 && !/introdemo=1/.test(location.search)) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; audio.preservesPitch = true; audio.playbackRate = 1 / K; }
 
         let done = false;
+        let three = null;
         const timers = [];
         const later = (fn, ms) => timers.push(setTimeout(fn, ms * K));
         const run = () => {
             if (done) return;
             el.dataset.start = String(Date.now()); // when the beat starts (tests line a recording up with the sound)
             el.dataset.sound = audio ? '1' : '0';
+            if (three) {
+                el.classList.add('si-3d');
+                three.start(stage);
+                A(stage, [{ opacity: 0 }, { opacity: 1 }], { delay: 2850, duration: 450 });
+                A(el.querySelector('.si-sub'), [{ opacity: 0 }, { opacity: 1 }], { delay: 2850, duration: 450 });
+                if (hi) A(hi, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { delay: 2950, duration: 420 });
+                if (!DEMO) later(() => finish('si-out'), 6000); // 3.6 s in all: time to see the fireworks
+                return;
+            }
             // 1. the four modes pop in on the beat (the pop peaks just after the hit sound)
             icons.forEach((s, i) => A(s, [{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: 0.4 }, { transform: 'scale(1)' }], { delay: 210 + i * 300, duration: 320 }));
             // 2. they gather into the middle and fade, the logo lands with a burst
@@ -171,10 +187,24 @@
             if (!withSound && audio) { audio.pause(); audio = null; }
             run();
         };
-        if (audio) {
-            audio.play().then(() => start(true), () => start(false));
-            timers.push(setTimeout(() => start(false), 900));
-        } else start(false);
+        const begin = () => {
+            el.classList.remove('si-wait');
+            if (done || started) return;
+            if (audio) {
+                audio.play().then(() => start(true), () => start(false));
+                timers.push(setTimeout(() => start(false), 900));
+            } else start(false);
+        };
+        // holidays: give the 3D opening 1.8 s to arrive; later than that (or no WebGL) the 2D one plays
+        if (IN3D) {
+            el.classList.add('si-wait');
+            let late = false;
+            timers.push(setTimeout(() => { late = true; begin(); }, 1800));
+            const y = new Date(); // 12-31 already shows the new year
+            import(new URL('/js/intro3d.js', location.origin).href)
+                .then((m) => m.prepare(el, { season: SEASON.id, colors: SEASON.colors, bg: SEASON.bg[0], year: String(y.getMonth() === 11 ? y.getFullYear() + 1 : y.getFullYear()) }))
+                .then((x) => { if (late || done) x.stop(); else { three = x; begin(); } }, (e) => { console.warn('intro3d', e); begin(); });
+        } else begin();
 
         const finish = (cls) => {
             if (done) return;
@@ -187,7 +217,7 @@
                 const a = audio, v0 = a.volume, t0 = performance.now();
                 const iv = setInterval(() => { const k = (performance.now() - t0) / 180; if (k >= 1) { clearInterval(iv); a.pause(); } else a.volume = v0 * (1 - k); }, 20);
             }
-            setTimeout(() => { cancelAnimationFrame(raf); anims.forEach((a) => a.cancel()); el.remove(); }, cls === 'si-skip' ? 200 : 360);
+            setTimeout(() => { cancelAnimationFrame(raf); anims.forEach((a) => a.cancel()); el.remove(); if (three) three.stop(); }, cls === 'si-skip' ? 200 : 360);
         };
         const onKey = () => finish('si-skip');
         el.addEventListener('pointerdown', (e) => { e.preventDefault(); finish('si-skip'); });
