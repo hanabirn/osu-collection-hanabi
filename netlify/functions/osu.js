@@ -158,10 +158,10 @@ exports.handler = async (event) => {
         }
 
         if (qs.mapper) {
-            // get_beatmaps' own `u` param filters by mapper (not by whoever
-            // played it, despite the name) — same endpoint the no-param
-            // branch below uses, just with an author filter instead of a
-            // specific b=/s= id.
+            // API v2 first: v1 stops at 500 difficulties, graveyard and guest ones among them, so it can leave most
+            // of a mapper's sets out (Blue Dragon: all 66 ranked or loved ones, 2026-12-26). v1 only when v2 fails.
+            try { return ok(await V2.mapper(qs.mapper, qs.mapper_type === 'string'), MAX_AGE.mapper); }
+            catch (err) { console.error('osu! API v2 mapper, falling back to v1:', err && err.message); }
             params.set('u', qs.mapper);
             params.set('type', qs.mapper_type === 'string' ? 'string' : 'id');
             if (qs.m !== undefined) params.set('m', qs.m);
@@ -187,8 +187,8 @@ exports.handler = async (event) => {
             const lbLimit = Math.min(50, Math.max(1, parseInt(qs.limit, 10) || 1));
             params.set('limit', qs.scoreUser ? '1' : String(lbLimit));
             const data = await v1OrV2(`https://osu.ppy.sh/api/get_scores?${params.toString()}`, 'get_scores', () => {
-                if (params.has('mods') || qs.scoreUserType === 'string') throw new Error('only v1 can');
-                return qs.scoreUser ? V2.userScore(qs.scoreBeatmap, qs.scoreUser, qs.m, v2ToV1) : V2.board(qs.scoreBeatmap, qs.m, lbLimit, v2ToV1);
+                if (qs.scoreUserType === 'string') throw new Error('only v1 can');
+                return qs.scoreUser ? V2.userScore(qs.scoreBeatmap, qs.scoreUser, qs.m, v2ToV1, params.get('mods')) : V2.board(qs.scoreBeatmap, qs.m, lbLimit, v2ToV1);
             });
             return ok(data, qs.scoreMods !== undefined && qs.scoreUser ? MAX_AGE.beatmaps : qs.scoreUser ? MAX_AGE.score : MAX_AGE.board);
         }

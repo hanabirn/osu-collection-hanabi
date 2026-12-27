@@ -53,6 +53,20 @@ async function beatmaps({ s, b, h }) {
     return set ? (set.beatmaps || []).filter((m) => !m.deleted_at).map((m) => beatmapToV1(m, set)) : [];
 }
 
+/* a mapper's own ranked, approved and loved sets (all the import uses), newest first */
+async function mapper(who, isName) {
+    let id = who;
+    if (isName || !/^\d+$/.test(who)) {
+        const u = await ask(`users/${encodeURIComponent('@' + who)}/osu`);
+        if (!u) return [];
+        id = u.id;
+    }
+    const lists = await Promise.all(['ranked', 'loved'].map((type) => ask(`users/${id}/beatmapsets/${type}?limit=100`)));
+    const seen = new Set();
+    return lists.flatMap((l) => l || []).flatMap((set) => (set.beatmaps || []).map((m) => beatmapToV1(m, set)))
+        .filter((m) => !seen.has(m.beatmap_id) && seen.add(m.beatmap_id));
+}
+
 function userToV1(u) {
     const st = u.statistics || {}, g = st.grade_counts || {}, lv = st.level || {};
     return {
@@ -76,10 +90,17 @@ async function board(b, mode, limit, toV1) {
     const m = Number(mode) || 0, r = await ask(`beatmaps/${b}/scores?legacy_only=1&mode=${modeName(m)}&limit=${limit}`);
     return ((r && r.scores) || []).slice(0, limit).map((sc) => named(sc, toV1, m, b));
 }
-async function userScore(b, who, mode, toV1) {
+/* mods (v1's number): the player's score with exactly these; else the best one */
+async function userScore(b, who, mode, toV1, mods) {
     if (!/^\d+$/.test(b) || !/^\d+$/.test(who)) throw new Error('v2: not an id');
-    const m = Number(mode) || 0, r = await ask(`beatmaps/${b}/scores/users/${who}?legacy_only=1&mode=${modeName(m)}`);
+    const m = Number(mode) || 0;
+    if (mods != null) {
+        const all = await ask(`beatmaps/${b}/scores/users/${who}/all?legacy_only=1&ruleset=${modeName(m)}&mode=${modeName(m)}`);
+        return ((all && all.scores) || []).map((sc) => named(sc, toV1, m, b)).filter((x) => x.enabled_mods === String(Number(mods)))
+            .sort((x, y) => y.score - x.score).slice(0, 1);
+    }
+    const r = await ask(`beatmaps/${b}/scores/users/${who}?legacy_only=1&mode=${modeName(m)}`);
     return r && r.score ? [named(r.score, toV1, m, b)] : [];
 }
 
-module.exports = { beatmaps, user, board, userScore, beatmapToV1, userToV1 };
+module.exports = { beatmaps, mapper, user, board, userScore, beatmapToV1, userToV1 };
