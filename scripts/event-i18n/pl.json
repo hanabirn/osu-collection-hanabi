@@ -554,6 +554,9 @@
   "表單開放後才會開始算一週。": "Tydzień liczy się od otwarcia formularza.",
   "{0} 之後可以寄（還有 {1}）": "Można wysłać po {0} (zostało {1})",
   "已經滿一週，可以寄了。": "Minął tydzień: można wysłać.",
-  "大家都填了，沒有要寄的人。": "Wszyscy odpowiedzieli: nie ma komu przypominać."
+  "大家都填了，沒有要寄的人。": "Wszyscy odpowiedzieli: nie ma komu przypominać.",
+  "拖曳可以轉動獎盃": "Przeciągnij, aby obrócić puchar",
+  "兩組合併": "obie grupy razem",
+  "冠軍・Season 1": "1. miejsce · Season 1"
  }
 }
