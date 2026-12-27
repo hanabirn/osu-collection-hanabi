@@ -31,6 +31,10 @@
 - When there are layout options to compare, open them side by side in ONE tab
   (a comparison page, e.g. under _event-test/) so the user can compare and choose
   there; don't spread them across tabs or only in separate screenshots.
+- **3D is designed in Blender (owner's rule, 2026-12-27).** Anything 3D (rooms, furniture, machines, trophies,
+  openings…) is modelled, lit and textured in Blender, not put together from three.js shapes in code. Render it, open
+  it in a browser tab so the owner sees how it looks, and get the owner's OK before it goes into the site.
+  Blender 5.3: `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup -P script.py -- args`.
 - Reply in Traditional Chinese.
 - Keep the notes current as you go: when something is decided, learned or
   finished, update the memory files (the plan / checklist, the skin and
