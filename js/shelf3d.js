@@ -7,7 +7,7 @@ import * as T from './vendor/three-site.js';
 const CW = 1.42, CH = 1.25, CD = .11, ROW = 1.56, STEP = 1.55;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let R, S, cam, shelf, cases, led, host, cv, tip, info, cols = 8, rows = 3, W = 0, small = false;
-let labels = [], items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0, guest = null; // guest: someone else's collection (收藏廣場), { mark(id) → text }
+let labels = [], items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0, last = null, guest = null; // guest: someone else's collection (收藏廣場), { mark(id) → text }
 const covers = new Map(), wake = (ms = 1500) => { until = Math.max(until, performance.now() + ms); if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame); };
 
 export const layout = (width) => (width < 620 ? { cols: 3, rows: 4 } : width < 900 ? { cols: 6, rows: 3 } : { cols: 8, rows: 3 });
@@ -47,7 +47,10 @@ function setup() {
     M.glow = new T.SpriteMaterial({ map: new T.CanvasTexture(c), opacity: .33, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
     dim = new T.Mesh(new T.PlaneGeometry(60, 40), new T.MeshBasicMaterial({ color: '#0b070a', transparent: true, opacity: 0, depthWrite: false })); dim.position.z = 1.35;
     shelf = new T.Group(); cases = new T.Group(); S.add(shelf, cases, dim);
-    watch = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; wake(); }); sized = new ResizeObserver(() => size());
+    watch = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; wake(); }); sized = new ResizeObserver(() => { // drawn while its page was hidden (width 0) or the window changed: another number of cases fits
+        if (!host || !host.clientWidth) return; const L = layout(host.clientWidth);
+        if (last && (L.cols !== cols || L.rows !== rows)) mount(host, last, guest); else size();
+    });
     document.addEventListener('visibilitychange', () => wake());
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && !document.querySelector('.osu-category-picker.open') && !document.documentElement.classList.contains('beatmap-modal-open') && host && host.isConnected) close(); });
     cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY, 0]; if (sel) cv.setPointerCapture(e.pointerId); });
@@ -240,7 +243,7 @@ function frame(now) {
 export function mount(el, sets, as = null) {
     if (!R) setup();
     if (sel && !!guest !== !!as) close();
-    guest = as;
+    guest = as; last = sets;
     if (host !== el) { watch.disconnect(); sized.disconnect(); }
     host = el; small = el.clientWidth < 620; const L = layout(el.clientWidth), k = `${guest ? 'g' : ''}${L.cols}x${L.rows}:${sets.map((s) => `${s.beatmapset_id}${s.__groupKey || ''}`)}`, same = k === key;
     host.style.aspectRatio = `${L.cols * STEP + .9} / ${L.rows * ROW + .45}`;
