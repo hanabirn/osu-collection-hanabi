@@ -22,6 +22,18 @@ const SITE_CHANGELOG = [
                 ru: "🔤 Теперь можно сменить шрифт сайта: в меню 🎨 вверху выберите «Без засечек», «Округлый», «С засечками», «Рукописный» или «Пиксельный». Работает на всех языках и в приложении для компьютера. С вариантом «Обычный» всё останется как раньше.",
                 pl: "🔤 Możesz teraz zmienić czcionkę strony: w menu 🎨 u góry wybierz „Bezszeryfowa”, „Zaokrąglona”, „Szeryfowa”, „Odręczna” lub „Pikselowa”. Działa we wszystkich językach i w aplikacji na komputer. Przy opcji „Domyślna” wszystko zostaje bez zmian. Poprawiliśmy też polskie litery ś, ć i ź, w których kreska bywała obok litery.",
             },
+            {
+                zh: "👍 「讚」「使用手冊」「分享」移到每一頁標題的右邊，一打開就看得到，不用再捲到最下面。",
+                'zh-Hans': "👍 “赞”“使用手册”“分享”移到每一页标题的右边，一打开就看得到，不用再滚到最下面。",
+                en: "👍 “Like”, “User Guide” and “Share” now sit to the right of every page’s title, so you see them right away instead of at the very bottom.",
+                ja: "👍 「いいね」「使い方ガイド」「シェア」を各ページのタイトルの右に移しました。一番下までスクロールしなくても、すぐに見つかります。",
+                ko: "👍 '좋아요', '사용 설명서', '공유' 버튼을 모든 페이지 제목 오른쪽으로 옮겼어요. 이제 맨 아래까지 내리지 않아도 바로 보여요.",
+                de: "👍 „Gefällt mir“, „Handbuch“ und „Teilen“ stehen jetzt auf jeder Seite rechts neben dem Titel. Du siehst sie sofort und musst nicht mehr ganz nach unten scrollen.",
+                es: "👍 «Me gusta», «Guía de uso» y «Compartir» están ahora a la derecha del título en todas las páginas: se ven al momento, sin bajar hasta el final.",
+                fr: "👍 « J’aime », « Guide d’utilisation » et « Partager » sont maintenant à droite du titre sur chaque page : tu les vois tout de suite, sans descendre tout en bas.",
+                ru: "👍 Кнопки «Нравится», «Руководство» и «Поделиться» теперь справа от заголовка на каждой странице: их видно сразу, не нужно прокручивать до конца.",
+                pl: "👍 „Lubię to”, „Poradnik” i „Udostępnij” są teraz po prawej stronie tytułu na każdej stronie: widać je od razu, bez przewijania na sam dół.",
+            },
         ],
     },
     {

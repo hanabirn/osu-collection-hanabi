@@ -32,7 +32,7 @@
     function renderCount(n) {
         if (typeof n === 'number' && isFinite(n)) {
             currentCount = Math.max(0, Math.round(n));
-            if (countEl) countEl.textContent = currentCount.toLocaleString();
+            if (countEl) { countEl.textContent = currentCount.toLocaleString(); if (typeof queueFitSiteHeader === 'function') queueFitSiteHeader(); }
         } else if (countEl) {
             countEl.textContent = ''; // unknown: hidden (css :empty) rather than a lone "–"
         }

@@ -272,11 +272,29 @@ function fitSiteHeader() {
         header.classList.add(step);
     }
 }
+/* 讚 / 使用手冊 / 分享 at the right end of the band: icons only when the words don't fit beside the title and tabs. */
+function fitBandSocial() {
+    const el = document.getElementById('site-social');
+    if (!el || !el.parentElement) return;
+    el.classList.remove('is-icons');
+    const shown = [...el.parentElement.children].filter((x) => x === el || (x.offsetWidth && getComputedStyle(x).position !== 'absolute'));
+    const i = shown.indexOf(el), before = shown[i - 1];
+    if (!before) return;
+    const crowded = () => {
+        const me = el.getBoundingClientRect();
+        // phone: it lies on the title's row
+        if (getComputedStyle(el).position === 'absolute') return me.left < shown[0].getBoundingClientRect().right + 12;
+        return [el, ...shown.slice(i + 1)].some((x) => x.getBoundingClientRect().top >= before.getBoundingClientRect().bottom - 2);
+    };
+    if (!crowded()) return;
+    el.classList.add('is-icons');
+    if (crowded() && getComputedStyle(el).position !== 'absolute') el.classList.remove('is-icons'); // a second row either way: keep the words
+}
 let fitSiteHeaderQueued = false;
 function queueFitSiteHeader() {
     if (fitSiteHeaderQueued) return;
     fitSiteHeaderQueued = true;
-    setTimeout(() => { fitSiteHeaderQueued = false; fitSiteHeader(); }, 0);
+    setTimeout(() => { fitSiteHeaderQueued = false; fitSiteHeader(); fitBandSocial(); }, 0);
 }
 window.addEventListener('resize', queueFitSiteHeader);
 // Labels change width when a web font or a locale's glyphs finish loading.

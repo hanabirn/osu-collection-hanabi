@@ -215,6 +215,18 @@
         <h2 class="section-band-title" id="section-band-title"></h2>
         <nav class="section-band-tabs" id="section-band-tabs" aria-label="Section"></nav>
         <div class="section-band-extra" id="section-band-extra"></div>
+        <div class="site-social" id="site-social"><!-- 讚 / 使用手冊 / 分享: on every page, right of the title (owner 2026-12-27; were at the page bottom) -->
+            <button class="site-social-btn site-like-btn" id="site-like-btn" type="button" onclick="toggleSiteLike()" aria-pressed="false" data-icon="heart" data-i18n-title="site_like_title" title="喜歡這個網站的話，幫我按個讚吧！">
+                <span data-i18n="site_like_label">讚</span>
+                <span class="site-like-count" id="site-like-count" aria-hidden="true"></span>
+            </button>
+            <button class="site-social-btn" type="button" onclick="openPageFromFooter('howto')" data-icon="bookOpen" data-i18n-title="site_howto_title" title="每個分頁跟按鈕的用途說明">
+                <span data-i18n="site_howto_label">使用手冊</span>
+            </button>
+            <button class="site-social-btn site-share-btn" id="site-share-btn" type="button" onclick="shareSite()" data-icon="share2" data-i18n-title="site_share_title" title="把這個網站分享給朋友">
+                <span data-i18n="site_share_label">分享</span>
+            </button>
+        </div>
         <div class="header-banner-tools">
             <input type="range" class="header-banner-pos" id="header-banner-pos" min="0" max="100" step="1" value="50" oninput="setHeaderBannerPosition(this.value)" data-i18n-title="hero_banner_position" title="橫幅位置" hidden>
             <button type="button" class="header-banner-btn" id="header-banner-reset" onclick="resetHeaderBanner()" data-icon="cornerUpLeft" data-i18n-title="hero_banner_reset" title="恢復預設橫幅" hidden></button>
@@ -1561,18 +1573,6 @@
 </div>
 
 <footer class="site-footer">
-    <div class="site-social">
-        <button class="site-social-btn site-like-btn" id="site-like-btn" type="button" onclick="toggleSiteLike()" aria-pressed="false" data-icon="heart" data-i18n-title="site_like_title" title="喜歡這個網站的話，幫我按個讚吧！">
-            <span data-i18n="site_like_label">讚</span>
-            <span class="site-like-count" id="site-like-count" aria-hidden="true"></span>
-        </button>
-        <button class="site-social-btn" type="button" onclick="openPageFromFooter('howto')" data-icon="bookOpen" data-i18n-title="site_howto_title" title="每個分頁跟按鈕的用途說明">
-            <span data-i18n="site_howto_label">使用手冊</span>
-        </button>
-        <button class="site-social-btn site-share-btn" id="site-share-btn" type="button" onclick="shareSite()" data-icon="share2" data-i18n-title="site_share_title" title="把這個網站分享給朋友">
-            <span data-i18n="site_share_label">分享</span>
-        </button>
-    </div>
     <p><span data-i18n="site_title">Hanabi</span> · osu! is a trademark of ppy Pty Ltd</p>
     <p class="footer-links">
         <a class="footer-support-link" href="https://ko-fi.com/hanabirn" target="_blank" rel="noopener noreferrer" data-icon="heart" data-icon-gap data-i18n-title="footer_support_title" title="喜歡這個網站的話，可以在 Ko-fi 請我喝杯咖啡"><span data-i18n="footer_support">支持本站（Ko-fi）</span></a>

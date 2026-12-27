@@ -1968,14 +1968,23 @@ label.accent-picker-custom-row[hidden] { display: none; }
 }
 .site-main { padding-top: clamp(16px, 2.5vw, 24px); }
 
-/* 讚 / 使用手冊 / 分享, moved down from the header. */
-.site-footer .site-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+/* 讚 / 使用手冊 / 分享: right end of the band, on every page. .is-icons (js/main.js fitBandSocial) drops the words
+   when they would push the buttons to a second row. */
+.section-band .site-social { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; margin: 0 0 0 auto; }
+.section-band .site-social-btn { height: 36px; padding: 0 12px; white-space: nowrap; }
+.section-band .site-social + .header-banner-tools { margin-left: -14px; } /* 10px apart instead of the band's 24px */
+.section-band .section-band-extra:has(> .osu-stats-panel) + .site-social { margin-left: 0; }
+.section-band .site-social.is-icons .site-social-btn { min-width: 36px; padding: 0 10px; justify-content: center; }
+.section-band .site-social.is-icons .site-social-btn > span:not(.site-like-count) { display: none; }
 
 @media (max-width: 899px) {
     .site-nav { display: none; }
     .site-header { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
     .section-band-in { min-height: 0; padding: 10px 16px; }
-    .section-band-title { font-size: var(--fs-18); }
+    .section-band-title { font-size: var(--fs-18); min-height: 36px; }
+    /* on the title's row, whatever wraps under it */
+    .section-band:not(.has-intro) .site-social { position: absolute; top: 10px; right: 16px; z-index: 2; }
+    .section-band .site-social + .header-banner-tools { margin-left: auto; }
     .section-band-tabs { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .section-band-tabs::-webkit-scrollbar { display: none; }
 }
