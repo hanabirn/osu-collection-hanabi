@@ -355,6 +355,10 @@ function jumpToOsuSet(setId) {
     if (idx < 0) return false;
     const page = Math.floor(idx / osuPageSize());
     if (page !== osuPage) { osuPage = page; renderOsuCollection(); }
+    if (osuViewMode === 'shelf') { // the 3D shelf: open that case (after drawShelf's own import has put it up)
+        document.querySelector('.shelf3d')?.scrollIntoView({ block: 'center' });
+        import(new URL('js/shelf3d.js', document.baseURI).href).then((m) => m.show(setId)).catch(() => {});
+    } else
     flashOsuCard(document.querySelector(`#osu-collection [data-set-id="${setId}"]`));
     return true;
 }

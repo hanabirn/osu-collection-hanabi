@@ -8,7 +8,7 @@ const CW = 1.42, CH = 1.25, CD = .11, ROW = 1.56, STEP = 1.55;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let R, S, cam, shelf, cases, led, host, cv, tip, info, cols = 8, rows = 3, W = 0, small = false;
 let items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0;
-const look = new T.Vector2(), covers = new Map(), wake = (ms = 1500) => { until = Math.max(until, performance.now() + ms); if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame); };
+const covers = new Map(), wake = (ms = 1500) => { until = Math.max(until, performance.now() + ms); if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame); };
 
 export const layout = (width) => (width < 620 ? { cols: 3, rows: 4 } : width < 900 ? { cols: 6, rows: 3 } : { cols: 8, rows: 3 });
 
@@ -51,7 +51,7 @@ function setup() {
     document.addEventListener('visibilitychange', () => wake());
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && !document.querySelector('.osu-category-picker.open') && !document.documentElement.classList.contains('beatmap-modal-open') && host && host.isConnected) close(); });
     cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY, 0]; if (sel) cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; }); cv.addEventListener('pointerleave', () => { hov = null; tip.hidden = true; look.set(0, 0); wake(); });
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; }); cv.addEventListener('pointerleave', () => { hov = null; tip.hidden = true; wake(); });
 }
 
 function board(w, h, d, x, y, z, m) { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = m !== M.back; b.receiveShadow = true; shelf.add(b); }
@@ -95,7 +95,7 @@ function disc() {
 const DX = .035; // the tray lies right of the case's spine: the disc turns around its middle
 function make(m) {
     G ||= { box: new T.BoxGeometry(CW, CH, CD), lid: new T.BoxGeometry(CW - .07, CH, .025), disc: disc(), well: new T.CylinderGeometry(.6, .6, .012, 64).rotateX(Math.PI / 2), hub: new T.CylinderGeometry(.07, .07, .07, 32).rotateX(Math.PI / 2), spine: new T.BoxGeometry(.07, CH, .027) };
-    const g = new T.Group(), lm = phys('#241c24', { roughness: .2, clearcoat: 1, clearcoatRoughness: .04 }), dm = phys('#ffffff', { roughness: .22, clearcoat: 1, iridescence: .6, iridescenceIOR: 1.6 });
+    const g = new T.Group(), lm = phys('#241c24', { roughness: .2, clearcoat: 1, clearcoatRoughness: .04, emissiveIntensity: 0 }), dm = phys('#ffffff', { roughness: .22, clearcoat: 1, iridescence: .6, iridescenceIOR: 1.6 });
     const add = (geo, mat, x, z, to = g) => { const o = new T.Mesh(geo, mat); o.position.set(x, 0, z); to.add(o); return o; };
     const base = add(G.box, M.plastic, 0, 0); base.castShadow = base.receiveShadow = true;
     add(G.well, M.tray, DX, CD / 2 - .003).receiveShadow = true; add(G.hub, M.hub, DX, CD / 2 - .012); add(G.spine, M.spine, -CW / 2 + .035, CD / 2 + .013);
@@ -105,7 +105,7 @@ function make(m) {
     const it = { m, g, lid, lm, dm, dk, open: 0, at: 0, maps: [] }; g.traverse((o) => { o.userData.it = it; });
     cover(m).then((im) => {
         if (!items.includes(it)) return;
-        for (const [mat, a] of [[lm, CW / CH], [dm, 1]]) { const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; crop(t, a); t.needsUpdate = true; mat.map = t; mat.color.set('#fff'); mat.needsUpdate = true; it.maps.push(t); }
+        for (const [mat, a] of [[lm, CW / CH], [dm, 1]]) { const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; crop(t, a); t.needsUpdate = true; mat.map = t; mat.color.set('#fff'); if (mat === lm) { lm.emissive.set('#fff'); lm.emissiveMap = t; } mat.needsUpdate = true; it.maps.push(t); }
         wake(400);
     });
     return it;
@@ -173,7 +173,6 @@ function pick(e) {
     const h = ray.intersectObjects(sel ? [sel.g] : items.map((i) => i.g), true)[0]; return h ? h.object.userData.it : null;
 }
 function move(e) {
-    const b = cv.getBoundingClientRect(); if (e.pointerType === 'mouse') look.set((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5);
     if (down && sel) { turn = Math.max(-1.1, Math.min(1.1, turn + (e.clientX - down[0]) * .007)); down[0] = e.clientX; down[2] += 1; wake(); return; }
     hov = e.pointerType === 'mouse' && !sel ? pick(e) : null; cv.style.cursor = hov ? 'pointer' : sel ? 'grab' : '';
     tip.hidden = !hov; if (hov) tip.textContent = `${hov.m.artist} - ${hov.m.title}`; wake();
@@ -191,14 +190,14 @@ const v = new T.Vector3(), E = new T.Euler();
 function frame(now) {
     raf = 0; if (!host || !host.isConnected) return;
     const half = Math.tan(cam.fov * Math.PI / 360), Z = Math.max((rows * ROW / 2 + .1) / half, (W / 2 + .2) / half / cam.aspect) + .85, k = calm.matches ? 0 : 1;
-    cam.position.x += (look.x * 1.6 * k - cam.position.x) * .07; cam.position.y += (.25 - look.y * 1 * k - cam.position.y) * .07; cam.position.z = Z; cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.position.set(0, .25, Z); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); // still: nothing follows the pointer (owner)
     dim.material.opacity += ((sel ? .8 : 0) - dim.material.opacity) * .1; dim.visible = dim.material.opacity > .01;
     for (const it of items) {
         if (now < it.born) continue; it.g.visible = true; const on = it === sel, sp = calm.matches ? 1 : on ? .1 : .13;
         if (on) { // the open case (lid on the left, disc on the right) is centred in its half
             const d = small ? 1.95 / half / cam.aspect : Math.max(5.2, 1.62 / half / (cam.aspect * .56)), hh = half * d;
-            v.set((small ? 0 : -hh * cam.aspect * .4) + it.open * CW / 2 + cam.position.x * .5, small ? hh * .61 : 0, Z - d); E.set(.04 + k * Math.sin(now / 1500) * .025, .1 + turn + k * Math.sin(now / 1900) * .04, 0);
-        } else { v.copy(it.home); if (it === hov) { v.z += .5; v.y += .05; } E.copy(it.rot); }
+            v.set((small ? 0 : -hh * cam.aspect * .4) + it.open * CW / 2, small ? hh * .61 : 0, Z - d); E.set(.04 + k * Math.sin(now / 1500) * .025, .1 + turn + k * Math.sin(now / 1900) * .04, 0);
+        } else { v.copy(it.home); E.copy(it.rot); it.lm.emissiveIntensity += ((it === hov ? .42 : 0) - it.lm.emissiveIntensity) * .2; } if (on) { it.lm.emissiveIntensity *= .8; }
         it.g.position.lerp(v, sp); for (const a of ['x', 'y', 'z']) it.g.rotation[a] += (E[a] - it.g.rotation[a]) * sp;
         it.open += ((on && now - it.at > 550 ? 1 : 0) - it.open) * (calm.matches ? 1 : .075); it.lid.rotation.y = -it.open * 2.85; it.dk.visible = it.open > .02;
         it.dk.position.z = CD / 2 + .004 + .05 * it.open; it.spin = (it.spin || 0) + ((on && playing(it.m.beatmapset_id) ? 1 : 0) - (it.spin || 0)) * .05; it.dk.rotation.z -= .045 * it.spin * k; // it turns while the song plays
@@ -223,4 +222,5 @@ export function mount(el, sets) {
     size(); watch.observe(host); sized.observe(host); wake(2600);
 }
 
+export function show(id) { const it = items.find((i) => i.m.beatmapset_id === id); if (it && it !== sel) open(it); }
 window.shelf3dLeave = () => { if (sel) close(); }; // js/osu.js: another view was chosen
