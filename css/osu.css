@@ -9783,7 +9783,7 @@ body:has(.gacha.is-small.show) #osu-mini-player { display: none; } /* it would c
 .gacha.is-small .gacha-shop { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 56%; padding: 10px; gap: 7px; }
 .gacha.is-small .gacha-shop-h { font-size: 15px; }
 .gacha.is-small .gacha-shop-t { gap: 3px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.gacha.is-small .gacha-shop-t button { padding: 8px 4px; font-size: 11.5px; white-space: nowrap; }
+.gacha.is-small .gacha-shop-t button { padding: 8px 2px; font-size: 11.5px; white-space: nowrap; }
 .gacha.is-small .gacha-shop-l { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gacha.is-small .gacha-shop-l button { font-size: 12px; }
 .gacha.is-small .gacha-shop-b { font-size: 12.5px; }
