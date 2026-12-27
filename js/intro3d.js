@@ -97,10 +97,10 @@ export async function prepare(host, { season, colors, bg, year }) {
     let raf = 0, t0 = 0, sub = null, lastW = 0, lastH = 0;
     const v = new T.Vector3();
     function draw(t) {
-        const W = host.clientWidth || innerWidth, H = host.clientHeight || innerHeight, asp = W / H, thin = asp < .9;
+        const W = host.clientWidth || innerWidth, H = host.clientHeight || innerHeight, asp = W / H, thin = asp < .9, over = digits && asp < 1.55; // over: no room beside the logo, the year stands above it
         if (W !== lastW || H !== lastH) { R.setSize(W, H, false); lastW = W; lastH = H; }
-        const half = Math.tan(cam.fov * Math.PI / 360), D = Math.max((season === 'xmas' ? 3.75 : 3.5) / half, 2.95 / half / asp) * (1 + .35 * (1 - out(t / 1.3)));
-        cam.aspect = asp; cam.position.set(Math.sin(t * .35) * .5, .35, D); cam.lookAt(0, season === 'xmas' ? .2 : -.1, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        const half = Math.tan(cam.fov * Math.PI / 360), D = Math.max((over ? 4.1 : season === 'xmas' ? 3.75 : 3.5) / half, 2.95 / half / asp) * (1 + .35 * (1 - out(t / 1.3)));
+        cam.aspect = asp; cam.position.set(Math.sin(t * .35) * .5, .35, D); cam.lookAt(0, over ? .45 : season === 'xmas' ? .2 : -.1, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         fm.uniforms.px.value = 30 * H / 900 * px; fm.uniforms.t.value = t;
         modes.forEach((m, i) => { const a = pop((t - .11 - i * .18) / .24), g = inn((t - .86) / .3); m.visible = a > 0 && g < 1; m.scale.setScalar(Math.max(.0001, .0185 * (thin ? .66 : 1) * a * (1 - g * .6))); m.position.set((i - 1.5) * (thin ? 1.35 : 2.1) * (1 - g), .2 + g * .95 - (1 - a) * .8, 1.6 * g); m.rotation.y = (1 - a) * -3.2 + Math.sin(t * 3 + i) * .25 + g * 5; });
         const land = pop((t - 1.13) / .42), flash = t > 1.17 ? Math.max(0, 1 - (t - 1.17) / .5) : 0;
@@ -109,7 +109,7 @@ export async function prepare(host, { season, colors, bg, year }) {
         word.forEach((m, i) => { const a = out((t - 1.41 - i * .045) / .42); m.visible = a > 0; m.position.y = (a - 1) * 1.1; m.position.z = (1 - a) * 1.5; m.rotation.x = (a - 1) * 1.9; m.scale.setScalar(.4 + .6 * a); });
         back.material.opacity = .55 + flash * 1.6; pink.emissiveIntensity = .25 + flash * 1.6;
         if (hat) { const a = (t - 1.75) / .35; hat.visible = a > 0; hat.position.y = 1.2 + (1 - out(a)) * 1.6; }
-        if (digits) digits.forEach((g, i) => { const a = pop((t - 1.62 - i * .12) / .5), s = i ? 1 : -1; g.visible = a > 0; g.scale.setScalar(Math.max(.001, a * (thin ? .42 : 1))); if (thin) g.position.set(s * .66, 3.05, 0); else g.position.set(s * Math.min(3.75, half * D * asp - 1.6), .25, -.2); g.rotation.y = s * (thin ? -.08 : -.28) + Math.sin(t * .9 + i) * .16 + (1 - out((t - 1.62 - i * .12) / .8)) * s * 3; });
+        if (digits) digits.forEach((g, i) => { const a = pop((t - 1.62 - i * .12) / .5), s = i ? 1 : -1; g.visible = a > 0; g.scale.setScalar(Math.max(.001, a * (over ? .42 : 1))); if (over) g.position.set(s * .66, 3.05, 0); else g.position.set(s * Math.min(3.75, half * D * asp - 1.6), .25, -.2); g.rotation.y = s * (over ? -.08 : -.28) + Math.sin(t * .9 + i) * .16 + (1 - out((t - 1.62 - i * .12) / .8)) * s * 3; });
         hang.forEach((o, i) => { const a = out((t - 1.5 - i * .08) / .7); o.position.y = o.userData.y + (1 - a) * 5; o.position.x = o.userData.x * (thin ? .42 : Math.min(1, asp / 1.7)); o.rotation.set(0, t * .5 + i, Math.sin(t * 1.3 + i) * .06); });
         if (snow) { const p = snow.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) - .016; p.setXYZ(i, p.getX(i) + Math.sin(t + i) * .003, y < -6 ? 6 : y, p.getZ(i)); } p.needsUpdate = true; }
         if (sub) { v.set(0, -2.4, 0).project(cam); sub.style.top = `${(1 - v.y) / 2 * H + 4}px`; }
