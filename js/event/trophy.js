@@ -3,7 +3,7 @@
    assets/trophy/champion.dat: the mode's icon and the name on the plate are added here.
    One canvas lies over the stage and draws each trophy into its own .ev-aw-tro box, so a stage with two champions
    needs one WebGL context. Without WebGL the crown stays. */
-import * as T from '../vendor/three-trophy.js'; // three.js, only the used parts (scripts/trophy/three-bundle.mjs)
+import * as T from '../vendor/three-site.js'; // three.js, only the used parts (scripts/three-bundle.mjs)
 
 const COLOR = { standard: '#ff4fa3', taiko: '#ff7a2e', catch: '#35d07f', mania: '#8b63ff' };
 let R, scene, cam, model, stage, items = [], raf = 0, seen = false, watch, sized;

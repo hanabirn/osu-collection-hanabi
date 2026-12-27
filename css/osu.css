@@ -1313,10 +1313,29 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
     #skin-screenshots-list.osu-collection { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* 封面牆 (osuWallTileHtml in js/osu.js): square covers, title on hover. */
+/* Small square covers, title on hover (js/friend-compare.js). */
 .osu-collection.osu-collection--wall {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 8px;
+}
+/* 💿 3D shelf (js/shelf3d.js) */
+.osu-collection.osu-collection--shelf { display: block; }
+.shelf3d { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: #140d12; }
+.shelf3d-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.shelf3d-tip { position: absolute; transform: translate(-50%, -100%); max-width: 70%; padding: 4px 10px; border-radius: 8px; background: #000c; color: #fff; font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.shelf3d-info { position: absolute; right: 3%; top: 50%; width: 37%; transform: translate(24px, -50%); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; color: #fff; }
+.shelf3d-info.on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.shelf3d-title { font-size: 26px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.shelf3d-sub { margin-top: 4px; color: #ffffffb8; }
+.shelf3d-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 12px 0 14px; }
+.shelf3d-facts b { background: #fcd34d; color: #2a1a05; border-radius: 99px; padding: 1px 12px; }
+.shelf3d-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.shelf3d-btns .active { color: var(--pink); }
+@media (max-width: 700px) {
+    .shelf3d-info { left: 10px; right: 10px; top: auto; bottom: 14px; width: auto; transform: translateY(16px); text-align: center; }
+    .shelf3d-info.on { transform: none; }
+    .shelf3d-title { font-size: 19px; -webkit-line-clamp: 2; }
+    .shelf3d-facts, .shelf3d-btns { justify-content: center; }
 }
 .osu-wall-tile {
     position: relative;

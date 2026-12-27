@@ -382,7 +382,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     osu_sort_rating_asc: "Gwiazdki (od najniższych)",
     osu_view_label: "Widok",
     osu_view_cards: "Karty",
-    osu_view_wall: "Ściana okładek",
+    osu_view_shelf: 'Półka z CD 3D', shelf_back: 'Odłóż na półkę', shelf_details: 'Szczegóły',
     osu_group_label: "Grupowanie",
     osu_group_none: "Bez grupowania",
     osu_group_artist: "Grupuj po artyście",

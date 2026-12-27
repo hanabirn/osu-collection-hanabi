@@ -137,7 +137,7 @@ I18N.zh = {
     local_db_auto_note: '在本站下載的圖會自動標成「已下載」。', local_db_manual_btn: '手動選 osu!.db',
     osu_search_placeholder: '搜尋曲名或作者...', osu_search_empty: '找不到符合的 Beatmap',
     osu_sort_default: '預設排序', osu_sort_rating_desc: '星數（高到低）', osu_sort_rating_asc: '星數（低到高）',
-    osu_view_label: '顯示方式', osu_view_cards: '卡片', osu_view_wall: '封面牆', osu_group_label: '分組', osu_group_none: '不分組', osu_group_artist: '依歌手分組', 
+    osu_view_label: '顯示方式', osu_view_cards: '卡片', osu_view_shelf: '3D 唱片架', shelf_back: '放回架上', shelf_details: '詳細資料', osu_group_label: '分組', osu_group_none: '不分組', osu_group_artist: '依歌手分組', 
     start_title: '從挑幾首歌開始吧', start_desc: '按下面熱門新曲卡片左上角的 ＋，就能加入你的第一首歌。', start_paste_hint: '已經知道圖的網址？貼到「新增 Beatmap」也可以直接加入。', hero_browse_catalog: '逛曲庫挑歌', hero_browse_gallery: '看別人的收藏',
     hero_banner_change: '更換橫幅', hero_banner_reset: '恢復預設橫幅', hero_banner_position: '橫幅位置', hero_banner_saved: '已套用新的橫幅', hero_banner_reset_done: '已恢復預設橫幅', hero_banner_fail: '圖片讀取失敗，請換一張試試', hero_banner_too_big: '圖片太大了（上限 15 MB）',
     recap_btn_title: '收藏年度回顧', recap_title: '{year} 收藏回顧', recap_year_label: '年份', recap_total_label: '這一年收進的歌', recap_vs_last: '比前一年 {sign}{n}%', recap_top_month: '收最多的月份', recap_top_day: '收最多的一天', recap_avg_stars: '平均星數', recap_top_mode: '最常收的模式', recap_top_artists: '最常收的歌手', recap_languages: '語言', recap_by_month: '每月收藏', recap_first_song: '這一年的第一首', recap_latest_song: '這一年的最後一首', recap_top_rated: '這一年評最高分的歌', recap_songs: '{n} 首', recap_other: '其他', recap_download: '下載圖卡', recap_download_done: '已下載回顧圖卡', recap_download_fail: '圖卡產生失敗', recap_empty: '這一年沒有收藏紀錄',
@@ -540,7 +540,7 @@ I18N.zh = {
                 <div class="howto-feat"><b>複製 !mp map</b><span>每張卡片都有一顆 ⚔ 按鈕，複製這張圖的 <code>!mp map</code> 指令 —— 在 osu! 多人房當房主貼上去就能換圖。Discord bot 的 <code>/map</code> 也會顯示同一行。</span></div>
                 <div class="howto-feat"><b>分類籤</b><span>最愛／全部歌曲／Standard／Taiko／Catch／Mania 六個固定籤之外，左欄的「分類」旁邊有齒輪可以「管理分類」新增自訂分類；分類清單可以搜尋、依名稱或張數排序，滑到分類上按 📌 就能置頂。</span></div>
                 <div class="howto-feat"><b>探索更多</b><span>頁面最下方 4 張捷徑卡，一鍵跳到其他常用分頁。</span></div>
-                <div class="howto-feat"><b>顯示方式／分組</b><span>排序選單旁可以切換「卡片」或「封面牆」（只看封面，一頁 40 張，滑鼠移上去顯示曲名），也能「依歌手分組」：收 2 首以上的歌手各一組，其他歸到「其他歌手」。選擇會記在這台裝置。</span></div>
+                <div class="howto-feat"><b>顯示方式／分組</b><span>排序選單旁可以切換「卡片」或「3D 唱片架」（每張圖變成一張 CD，點一下會打開），也能「依歌手分組」：收 2 首以上的歌手各一組，其他歸到「其他歌手」。選擇會記在這台裝置。</span></div>
                 <div class="howto-feat"><b>★ 筆記與評分</b><span>卡片上的 ★ 按鈕可以幫這首歌打 1–5 星、寫一段筆記（為什麼收這首都可以記）。有評分或筆記的卡片右下角會顯示 ★；能用「評分」篩選、依「我的評分」排序，搜尋也會找筆記內容。筆記只存在你的瀏覽器，發布到收藏廣場不會帶出去，登入後的雲端同步會一起保存。</span></div>
                 <div class="howto-feat"><b>📅 收藏年度回顧</b><span>選一個年份，看那一年收了幾首、跟前一年比、收最多的月份和那一天、最常收的歌手、語言比例、每月收藏量、第一首和最後一首；按「下載圖卡」存成 PNG 分享。</span></div>
                 <div class="howto-feat"><b>⇄ 和朋友比對收藏</b><span>輸入朋友的 osu! 名稱、ID 或收藏廣場連結（對方要先發布到收藏廣場），看相似度、你們都愛的歌手，以及「他有你沒有」「共同收藏」「你有他沒有」三份清單；他有你沒有的歌可以一首一首或全部加入。收藏廣場的詳細視窗也有「和我的收藏比對」。</span></div>

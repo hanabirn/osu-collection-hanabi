@@ -19,7 +19,9 @@ exports.handler = async (event) => {
         // ?size=full: the map's whole background (fullsize.jpg, usually 16:9) for square crops
         // (收藏預覽圖 歌單): the wide cover strip cut to a square loses the characters' heads.
         const full = (event.queryStringParameters || {}).size === 'full';
-        let res = full ? await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/fullsize.jpg`, { headers: ua }) : { ok: false };
+        // ?size=list: the small square cover (300 px), for the 3D shelf (js/shelf3d.js)
+        const list = (event.queryStringParameters || {}).size === 'list';
+        let res = full || list ? await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/${full ? 'fullsize' : 'list@2x'}.jpg`, { headers: ua }) : { ok: false };
         if (!res.ok) res = await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/cover@2x.jpg`, { headers: ua });
         if (!res.ok) res = await fetch(`https://assets.ppy.sh/beatmaps/${id}/covers/cover.jpg`, { headers: ua });
         if (!res.ok) {

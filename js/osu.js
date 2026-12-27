@@ -365,18 +365,17 @@ function switchOsuSort(mode) {
     renderOsuCollection();
 }
 
-/* 顯示方式 (cards / cover wall) and 分組 (none / by artist), remembered per
-   browser. The wall shows small square covers, so it pages 40 at a time. */
+/* 顯示方式 (cards / 3D shelf; the cover wall was removed 2026-12-27, owner) and 分組
+   (none / by artist), remembered per browser. */
 const OSU_VIEW_KEY = 'osu_collection_view';
 const OSU_GROUP_KEY = 'osu_collection_group';
-const OSU_WALL_PAGE_SIZE = 40;
 function readOsuPref(key, allowed) {
     try {
         const v = localStorage.getItem(key);
         return allowed.includes(v) ? v : allowed[0];
     } catch { return allowed[0]; }
 }
-let osuViewMode = readOsuPref(OSU_VIEW_KEY, ['cards', 'wall']);
+let osuViewMode = readOsuPref(OSU_VIEW_KEY, ['cards', 'shelf']);
 let osuGroupMode = readOsuPref(OSU_GROUP_KEY, ['none', 'artist']);
 /* Card view: the grid fits as many columns as the width allows (css/osu.css
    #osu-collection), so a page is 3 rows of however many that is, and never
@@ -385,12 +384,12 @@ const OSU_PAGE_ROWS = 3;
 let osuGridCols = 0;
 function osuGridColumns() {
     const el = document.getElementById('osu-collection');
-    if (!el || !el.offsetParent || el.classList.contains('osu-collection--wall')) return osuGridCols || 4;
+    if (!el || !el.offsetParent || el.classList.contains('osu-collection--shelf')) return osuGridCols || 4;
     const n = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length;
     return n > 0 ? n : 4;
 }
 function osuPageSize() {
-    if (osuViewMode === 'wall') return OSU_WALL_PAGE_SIZE;
+    if (osuViewMode === 'shelf') return shelfPageSize();
     osuGridCols = osuGridColumns();
     return Math.max(OSU_PAGE_SIZE, osuGridCols * OSU_PAGE_ROWS);
 }
@@ -400,7 +399,8 @@ function watchOsuGridColumns() {
     const el = document.getElementById('osu-collection');
     if (!el || typeof ResizeObserver !== 'function') return;
     new ResizeObserver(() => {
-        if (osuViewMode === 'wall' || !el.offsetParent) return;
+        if (!el.offsetParent) return;
+        if (osuViewMode === 'shelf') { if (shelfDrawnSize && shelfDrawnSize !== shelfPageSize()) { osuPage = Math.floor(osuPage * shelfDrawnSize / shelfPageSize()); renderOsuCollection(); } return; }
         const prevCols = osuGridCols;
         const cols = osuGridColumns();
         if (!prevCols || cols === prevCols) return;
@@ -411,8 +411,21 @@ function watchOsuGridColumns() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOsuGridColumns);
 else watchOsuGridColumns();
+/* 💿 3D shelf (js/shelf3d.js, loaded when chosen): 8 × 3, 6 × 3 or on a phone 3 × 4 cases a page (its layout()). */
+let shelfDrawnSize = 0;
+function shelfPageSize() {
+    const w = (document.getElementById('osu-collection') || {}).clientWidth || 1200;
+    return w < 620 ? 12 : w < 900 ? 18 : 24;
+}
+function drawShelf(container, sets) {
+    shelfDrawnSize = shelfPageSize();
+    container.innerHTML = '<div class="shelf3d"></div>';
+    const el = container.firstElementChild;
+    import(new URL('js/shelf3d.js', document.baseURI).href).then((m) => { if (el.isConnected) m.mount(el, sets); })
+        .catch((e) => { console.warn('shelf3d', e); if (el.isConnected) { osuViewMode = 'cards'; renderOsuCollection(); } }); // no WebGL: the cards
+}
 function switchOsuView(mode) {
-    osuViewMode = mode === 'wall' ? 'wall' : 'cards';
+    osuViewMode = mode === 'shelf' ? 'shelf' : 'cards';
     try { localStorage.setItem(OSU_VIEW_KEY, osuViewMode); } catch {}
     osuPage = 0;
     renderOsuCollection();
@@ -3700,25 +3713,6 @@ function osuRatingFilterMatch(entry) {
     }
 }
 
-/* One cover-wall tile: osu!'s square list@2x cover; title/artist and the
-   preview button show on hover (always on touch screens, see css). The
-   card view's other actions stay in the card view. */
-function osuWallTileHtml(set, isFav, hardestDiff, noteEntry) {
-    const id = set.beatmapset_id;
-    const label = `${set.artist} - ${set.title}`;
-    return `
-        <div class="osu-wall-tile" data-set-id="${id}" onclick="window.open('https://osu.ppy.sh/beatmapsets/${id}','_blank')" title="${escHtml(label)}">
-            <img class="osu-wall-tile-cover" src="https://assets.ppy.sh/beatmaps/${id}/covers/list@2x.jpg" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">
-            ${isFav ? `<span class="osu-wall-tile-fav" aria-hidden="true">${icon('heart', { filled: true })}</span>` : ''}
-            ${noteEntry && noteEntry.rating ? `<span class="osu-wall-tile-rating">${icon('star', { filled: true })}${noteEntry.rating}</span>` : ''}
-            <button class="osu-play-btn" onclick="playOsuPreview(${id}, event)" title="${t('mappools_preview')}" aria-label="${t('mappools_preview')}"${osuPreviewBeatStyle(hardestDiff.bpm)}>${playBtnIcon()}</button>
-            <div class="osu-wall-tile-info">
-                <div class="osu-wall-tile-title">${escHtml(set.title)}</div>
-                <div class="osu-wall-tile-artist">${escHtml(set.artist)}</div>
-            </div>
-        </div>`;
-}
-
 /* First visit (whole collection empty): the page hides the tools that need
    songs (css: .collection-is-empty [data-needs-sets]) and the 熱門新曲 row is
    moved into the empty grid as the place to pick a first song. It always
@@ -3887,18 +3881,16 @@ function renderOsuCollection() {
         return;
     }
 
-    // Set the view class first: osuPageSize() counts the grid's columns, and
-    // the wall's narrow columns must not be counted as card columns.
-    const wall = osuViewMode === 'wall';
-    container.classList.toggle('osu-collection--wall', wall);
+    // Set the view class first: osuPageSize() counts the grid's columns.
+    container.classList.toggle('osu-collection--shelf', osuViewMode === 'shelf');
     const pageSize = osuPageSize();
     const totalPages = Math.ceil(sets.length / pageSize);
     if (osuPage >= totalPages) osuPage = totalPages - 1;
     if (osuPage < 0) osuPage = 0;
     const pageSets = sets.slice(osuPage * pageSize, (osuPage + 1) * pageSize);
 
-
-    container.innerHTML = pageSets.map((set, i) => {
+    if (osuViewMode === 'shelf') drawShelf(container, pageSets);
+    else container.innerHTML = pageSets.map((set, i) => {
         // Group header before the first set of each artist (repeated at the
         // top of a page that continues a group).
         const header = osuGroupMode === 'artist' && (i === 0 || pageSets[i - 1].__groupKey !== set.__groupKey)
@@ -3932,7 +3924,6 @@ function renderOsuCollection() {
         const langLabel = osuLangName(set) || t('lang_unknown');
         const langBadge = `<span class="osu-lang-badge" data-tip="${escHtml(langLabel)}">${osuLangFlagHtml(set.language ? set.language.id : 1, 'osu-lang-flag')}${escHtml(langLabel)}</span>`;
         const noteEntry = notes[set.beatmapset_id] || null;
-        if (wall) return header + osuWallTileHtml(set, isFav, hardestDiff, noteEntry);
         return header + `
         <div class="osu-card" data-set-id="${set.beatmapset_id}" onclick="openBeatmapDrawer(${Number(set.beatmapset_id)})">
             <div class="osu-card-bg" style="background-image:url('${coverUrl}')"></div>

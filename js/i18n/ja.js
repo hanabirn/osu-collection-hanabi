@@ -179,7 +179,7 @@ I18N.ja = {
     local_db_auto_note: 'このサイトでダウンロードした譜面は自動で「ダウンロード済み」になります。', local_db_manual_btn: 'osu!.db を手動で選ぶ',
     osu_search_placeholder: '曲名またはアーティストで検索...', osu_search_empty: '該当するビートマップが見つかりません',
     osu_sort_default: 'デフォルト順', osu_sort_rating_desc: '星評価（高い順）', osu_sort_rating_asc: '星評価（低い順）',
-    osu_view_label: '表示方法', osu_view_cards: 'カード', osu_view_wall: 'ジャケット一覧', osu_group_label: 'グループ', osu_group_none: 'グループなし', osu_group_artist: 'アーティスト別', 
+    osu_view_label: '表示方法', osu_view_cards: 'カード', osu_view_shelf: '3D CD ラック', shelf_back: '棚に戻す', shelf_details: '詳細', osu_group_label: 'グループ', osu_group_none: 'グループなし', osu_group_artist: 'アーティスト別', 
     start_title: 'まずは何曲か選んでみましょう', start_desc: '下の話題の新曲カードの左上にある ＋ を押すと、最初の 1 曲を追加できます。', start_paste_hint: '譜面の URL がわかるなら、「ビートマップ追加」に貼り付けて直接追加できます。', hero_browse_catalog: '楽曲カタログから選ぶ', hero_browse_gallery: '他の人のコレクションを見る',
     hero_banner_change: 'バナーを変更', hero_banner_reset: 'バナーを元に戻す', hero_banner_position: 'バナーの位置', hero_banner_saved: '新しいバナーを設定しました', hero_banner_reset_done: 'バナーを元に戻しました', hero_banner_fail: '画像を読み込めませんでした。別の画像をお試しください', hero_banner_too_big: '画像が大きすぎます（上限 15 MB）',
     recap_btn_title: 'コレクション年間まとめ', recap_title: '{year} コレクションまとめ', recap_year_label: '年', recap_total_label: 'この年に集めた曲', recap_vs_last: '前年比 {sign}{n}%', recap_top_month: 'いちばん集めた月', recap_top_day: 'いちばん集めた日', recap_avg_stars: '平均★', recap_top_mode: 'いちばん多いモード', recap_top_artists: 'よく集めたアーティスト', recap_languages: '言語', recap_by_month: '月別', recap_first_song: 'この年の最初の曲', recap_latest_song: 'この年の最後の曲', recap_top_rated: 'この年いちばん評価の高い曲', recap_songs: '{n} 曲', recap_other: 'その他', recap_download: '画像をダウンロード', recap_download_done: 'まとめ画像をダウンロードしました', recap_download_fail: '画像を作成できませんでした', recap_empty: 'この年のコレクション記録はありません',
@@ -510,7 +510,7 @@ I18N.ja = {
                 <div class="howto-feat"><b>!mp map をコピー</b><span>各カードの ⚔ ボタンでその譜面の <code>!mp map</code> 行をコピー。osu! マルチでホストになって貼り付ければ譜面を設定できます。Discord bot の <code>/map</code> にも同じ行が出ます。</span></div>
                 <div class="howto-feat"><b>分類タブ</b><span>お気に入り／すべての曲／Standard／Taiko／Catch／Mania の固定タブに加え、左の列の「分類」横の歯車から「分類管理」で自分だけの分類を追加できます。分類一覧は検索・名前や数での並べ替えができ、📌 で上にピン留めできます。</span></div>
                 <div class="howto-feat"><b>もっと見る</b><span>ページ最下部の 4 枚のショートカットカードから他のよく使うタブへ移動できます。</span></div>
-                <div class="howto-feat"><b>表示方法・グループ</b><span>並べ替えメニューの横で「カード」と「ジャケット一覧」（ジャケットのみ、1 ページ 40 枚、カーソルを乗せると曲名表示）を切り替えたり、「アーティスト別」にまとめたりできます。2 曲以上あるアーティストごとにまとまり、残りは「その他のアーティスト」に入ります。選択はこの端末に保存されます。</span></div>
+                <div class="howto-feat"><b>表示方法・グループ</b><span>並べ替えメニューの横で「カード」と「3D CD ラック」（譜面が 1 枚ずつ CD になり、クリックで開きます）を切り替えたり、「アーティスト別」にまとめたりできます。2 曲以上あるアーティストごとにまとまり、残りは「その他のアーティスト」に入ります。選択はこの端末に保存されます。</span></div>
                 <div class="howto-feat"><b>★ メモと評価</b><span>カードの ★ ボタンで曲に 1〜5 の星を付け、メモ（集めた理由など）を書けます。評価やメモのあるカードは右下に ★ が付き、評価で絞り込み・「自分の評価」で並べ替えができ、検索はメモの内容も対象にします。メモはブラウザ内だけに保存され、ギャラリーに公開しても含まれません（ログイン時のクラウド同期には含まれます）。</span></div>
                 <div class="howto-feat"><b>📅 コレクション年間まとめ</b><span>年を選ぶと、その年に集めた曲数と前年比、いちばん集めた月と日、よく集めたアーティスト、言語の割合、月別の数、最初と最後の曲が見られます。「画像をダウンロード」で PNG として保存して共有できます。</span></div>
                 <div class="howto-feat"><b>⇄ 友達とコレクションを比較</b><span>友達の osu! 名、ID、またはギャラリーのリンク（相手がギャラリーに公開している必要あり）を入力すると、類似度、ふたりとも好きなアーティスト、「相手だけ」「共通」「自分だけ」の 3 つの一覧が見られます。相手だけが持っている曲は 1 曲ずつ、またはまとめて追加できます。ギャラリーの詳細画面にも「自分のコレクションと比較」があります。</span></div>

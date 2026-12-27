@@ -180,7 +180,7 @@ I18N.ko = {
     local_db_auto_note: '이 사이트에서 받은 비트맵은 자동으로 “다운로드됨”으로 표시됩니다.', local_db_manual_btn: 'osu!.db 직접 선택',
     osu_search_placeholder: '곡명 또는 아티스트로 검색...', osu_search_empty: '일치하는 비트맵을 찾을 수 없습니다',
     osu_sort_default: '기본 정렬', osu_sort_rating_desc: '난이도 (높은순)', osu_sort_rating_asc: '난이도 (낮은순)',
-    osu_view_label: '보기 방식', osu_view_cards: '카드', osu_view_wall: '커버 월', osu_group_label: '그룹', osu_group_none: '그룹 없음', osu_group_artist: '아티스트별', 
+    osu_view_label: '보기 방식', osu_view_cards: '카드', osu_view_shelf: '3D CD 선반', shelf_back: '선반에 돌려놓기', shelf_details: '자세히', osu_group_label: '그룹', osu_group_none: '그룹 없음', osu_group_artist: '아티스트별', 
     start_title: '곡 몇 개를 골라 시작해 보세요', start_desc: '아래 인기 신곡 카드 왼쪽 위의 ＋ 를 누르면 첫 곡을 추가할 수 있습니다.', start_paste_hint: '맵 주소를 알고 있다면 「비트맵 추가」에 붙여 넣어 바로 추가할 수도 있습니다.', hero_browse_catalog: '곡 카탈로그에서 고르기', hero_browse_gallery: '다른 사람의 컬렉션 보기',
     hero_banner_change: '배너 변경', hero_banner_reset: '기본 배너로', hero_banner_position: '배너 위치', hero_banner_saved: '새 배너를 적용했습니다', hero_banner_reset_done: '기본 배너로 되돌렸습니다', hero_banner_fail: '이미지를 읽지 못했습니다. 다른 이미지를 써 보세요', hero_banner_too_big: '이미지가 너무 큽니다 (최대 15 MB)',
     recap_btn_title: '컬렉션 연말 결산', recap_title: '{year} 컬렉션 결산', recap_year_label: '연도', recap_total_label: '이 해에 모은 곡', recap_vs_last: '전년 대비 {sign}{n}%', recap_top_month: '가장 많이 모은 달', recap_top_day: '가장 많이 모은 날', recap_avg_stars: '평균 ★', recap_top_mode: '가장 많은 모드', recap_top_artists: '가장 많이 모은 아티스트', recap_languages: '언어', recap_by_month: '월별', recap_first_song: '이 해의 첫 곡', recap_latest_song: '이 해의 마지막 곡', recap_top_rated: '이 해 가장 높게 평가한 곡', recap_songs: '{n}곡', recap_other: '기타', recap_download: '카드 다운로드', recap_download_done: '결산 카드를 다운로드했습니다', recap_download_fail: '카드를 만들지 못했습니다', recap_empty: '이 해에는 컬렉션 기록이 없습니다',
@@ -511,7 +511,7 @@ I18N.ko = {
                 <div class="howto-feat"><b>!mp map 복사</b><span>모든 카드에 ⚔ 버튼이 있어 해당 맵의 <code>!mp map</code> 줄을 복사합니다 — osu! 멀티 로비에서 호스트가 되어 붙여넣으면 맵이 설정됩니다. Discord 봇의 <code>/map</code> 에도 같은 줄이 표시됩니다.</span></div>
                 <div class="howto-feat"><b>분류 탭</b><span>즐겨찾기/전체 곡/Standard/Taiko/Catch/Mania 고정 탭 외에, 왼쪽 열 "분류" 옆 톱니바퀴로 "분류 관리"에서 직접 분류를 추가할 수 있습니다. 분류 목록은 검색·이름/개수 정렬이 되고 📌로 맨 위에 고정할 수 있어요.</span></div>
                 <div class="howto-feat"><b>더 둘러보기</b><span>페이지 맨 아래 4개의 바로가기 카드로 다른 자주 쓰는 탭으로 이동합니다.</span></div>
-                <div class="howto-feat"><b>보기 방식 / 그룹</b><span>정렬 메뉴 옆에서 「카드」와 「커버 월」(커버만, 한 페이지 40개, 마우스를 올리면 곡명 표시)을 바꾸고 「아티스트별」로 묶을 수 있습니다. 2곡 이상인 아티스트마다 한 그룹이 되고 나머지는 「기타 아티스트」로 들어갑니다. 선택은 이 기기에 저장됩니다.</span></div>
+                <div class="howto-feat"><b>보기 방식 / 그룹</b><span>정렬 메뉴 옆에서 「카드」와 「3D CD 선반」(맵마다 CD 한 장, 클릭하면 열려요)을 바꾸고 「아티스트별」로 묶을 수 있습니다. 2곡 이상인 아티스트마다 한 그룹이 되고 나머지는 「기타 아티스트」로 들어갑니다. 선택은 이 기기에 저장됩니다.</span></div>
                 <div class="howto-feat"><b>★ 메모와 평점</b><span>카드의 ★ 버튼으로 곡에 별 1~5개를 주고 메모(모은 이유 등)를 쓸 수 있습니다. 평점이나 메모가 있는 카드는 오른쪽 아래에 ★가 표시되고, 평점으로 필터링·「내 평점」으로 정렬할 수 있으며 검색도 메모 내용을 찾습니다. 메모는 브라우저에만 저장되어 컬렉션 광장에 공개해도 포함되지 않습니다(로그인 시 클라우드 동기화에는 포함).</span></div>
                 <div class="howto-feat"><b>📅 컬렉션 연말 결산</b><span>연도를 고르면 그 해에 모은 곡 수와 전년 대비, 가장 많이 모은 달과 날, 많이 모은 아티스트, 언어 비율, 월별 수, 첫 곡과 마지막 곡을 볼 수 있습니다. 「카드 다운로드」로 PNG로 저장해 공유하세요.</span></div>
                 <div class="howto-feat"><b>⇄ 친구와 컬렉션 비교</b><span>친구의 osu! 이름, ID 또는 컬렉션 광장 링크(상대가 컬렉션 광장에 공개해야 함)를 입력하면 유사도, 둘 다 좋아하는 아티스트, 「상대에게만」「공통」「나에게만」 세 목록을 볼 수 있습니다. 상대에게만 있는 곡은 하나씩 또는 한꺼번에 추가할 수 있습니다. 컬렉션 광장의 상세 창에도 「내 컬렉션과 비교」가 있습니다.</span></div>
