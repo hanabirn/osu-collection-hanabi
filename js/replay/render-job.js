@@ -93,6 +93,7 @@
         }
         try { for (const [k, v] of kept) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } } catch { /* nothing to undo */ }
         kept.clear();
+        if (window.replayUsePrefs) window.replayUsePrefs(null);
     }
     window.addEventListener('pagehide', putBack);
 
@@ -187,6 +188,7 @@
         // the synced layouts and view, before the replay (and its HUD) loads
         const s = await api(id, 'action=settings').catch(() => null);
         useSynced(s);
+        if (s && s.prefs && window.replayUsePrefs) window.replayUsePrefs(s.prefs);
         if (s && s.prefs && (s.prefs.hud === 'custom' || s.prefs.hud === 'game')) hudPick = s.prefs.hud;
         try {
             await load(job);

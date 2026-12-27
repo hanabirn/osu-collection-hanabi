@@ -158,6 +158,11 @@
         if (Math.abs(f - 1) > .01 && f > .5 && f < 2) for (const lay of store.layouts) for (const it of lay.items || []) it.scale = Math.max(.25, Math.min(4, (it.scale || 1) * f));
         store.uh = 1; try { localStorage.setItem(LS, JSON.stringify(store)); } catch { /* next time */ }
     }
+    // the designed looks lost their boxes (owner 2026-12-27): once, for the layouts that already use one; 卡片底 brings them back
+    if (!store.nb) {
+        for (const lay of store.layouts) if (lay.theme && lay.theme !== 'none') lay.base = 'none';
+        store.nb = 1; try { localStorage.setItem(LS, JSON.stringify(store)); } catch { /* next time */ }
+    }
     let state = store.layouts[store.cur] || store.layouts[0];
     const save = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch {} };
     const undo = [];
@@ -194,7 +199,7 @@
     .beats i { width: .55cqw; height: .55cqw; border-radius: 50%; background: rgba(255,255,255,.18); transition: background .08s, transform .08s; }
     .beats i.on { background: var(--acc); transform: scale(1.35); box-shadow: 0 0 .7cqw var(--acc); }
     .beats i.on.down { background: #fff; }
-    .rank { height: 3.6cqw; width: 3.4cqw; overflow: hidden; flex: none; }
+    .rank { height: 3.6cqw; width: max-content; min-width: 3.4cqw; overflow: hidden; flex: none; } /* SS in a wide font (蒸氣波) was cut */
     .rank .strip { transition: transform .7s cubic-bezier(.3,1.5,.45,1); }
     .rank .strip span { display: block; height: 3.6cqw; line-height: 3.6cqw; text-align: center; font-size: 3.3cqw; font-weight: 900; -webkit-background-clip: text; background-clip: text; color: transparent; }
     .jr { display: flex; align-items: center; justify-content: space-between; gap: 1.4cqw; padding: .28cqw .5cqw .28cqw .7cqw; min-width: 8.6cqw;
@@ -1739,20 +1744,47 @@
     :host(.th-vapor) .tag { border-radius: .4cqw; background: linear-gradient(90deg, #ff71ce, #01cdfe); color: #1a0b2e; }
     :host(.th-vapor) .tag.broke { background: linear-gradient(90deg, #ff6b6b, #b967ff); color: #fff; }
     :host(.th-vapor) .mapc .cov::after { background: linear-gradient(90deg, rgba(26,11,46,.92), rgba(26,11,46,.2)); }
+
+    /* 無框 (卡片底, a themed look's own starting point since 2026-12-27, owner: only the lettering and the theme's
+       touches, no box round every part): the boxes go, a dark glow keeps the words readable on any background */
+    :host(.nobox) .card, :host(.nobox) .jr, :host(.nobox) .lr, :host(.nobox) .lr.me, :host(.nobox) .tag, :host(.nobox) .tag.broke, :host(.nobox) .chip, :host(.nobox) .pill, :host(.nobox) .tuc, :host(.nobox) .tuc .bot, :host(.nobox) .tus, :host(.nobox) .klane .kl:not(.down) {
+        background: none !important; border-color: transparent !important; box-shadow: none; backdrop-filter: none; clip-path: none; }
+    :host(.nobox) .card::after, :host(.nobox) .jr::after, :host(.nobox) .mapc .cov::after { display: none; }
+    :host(.nobox) .mapc .cov { background-image: none !important; }
+    :host(.nobox) .trail, :host(.nobox) .vtrail { background: none; }
+    :host(.nobox) .w { text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75); }
+    :host(.nobox) .lbl, :host(.nobox) .dim, :host(.nobox) .lr .pos, :host(.nobox) .lr .sc, :host(.nobox) .mapc .row, :host(.nobox) .mapc .time, :host(.nobox) .mapc .t span { color: rgba(255,255,255,.86); }
+    :host(.nobox) .lr .sc, :host(.nobox) .lr .pos, :host(.nobox) .key small, :host(.nobox) .mapc .tn, :host(.nobox) .mapc small, :host(.nobox) .dim .tn, :host(.nobox) .jr span, :host(.nobox) .tag { text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75) !important; }
+    /* letters filled with a gradient: a shadow would show through them */
+    :host(.nobox) .rank, :host(.nobox) .fcbig, :host(.nobox) .mile { text-shadow: none; } :host(.nobox) .rank { filter: drop-shadow(0 0 .25cqw rgba(0,0,0,.7)); }
+    :host(.nobox) .lr.me, :host(.nobox) .lr.me * { color: color-mix(in srgb, var(--acc) 55%, #fff) !important; text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75) !important; }
+    :host(.nobox) .lr.me .nm { font-weight: 800; }
+    :host(.nobox) .tag { color: var(--acc); } :host(.nobox) .tag.broke { color: #fca5a5; }
+    :host(.nobox) .key:not(.down) { background: transparent; color: #fff; box-shadow: none; }
+    :host(.nobox) .key:not(.down) small { color: rgba(255,255,255,.86); }
+    :host(.nobox) .key.down, :host(.nobox) .key.down * { text-shadow: none !important; }
+    :host(.nobox.th-neon) .lbl, :host(.nobox.th-bold) .lbl, :host(.nobox.th-arcade) .lbl, :host(.nobox.th-cyber) .lbl { color: var(--acc); }
+    :host(.nobox.th-wa) .lbl { color: #e3c27e; } :host(.nobox.th-vapor) .lbl { color: #01cdfe; }
+    :host(.nobox.th-term) .lbl, :host(.nobox.th-term) .dim, :host(.nobox.th-term) .lr .sc, :host(.nobox.th-term) .lr .pos, :host(.nobox.th-term) .key small { color: #7dffa0 !important; }
+    :host(.nobox.th-term) .key:not(.down) { color: #33ff66; } :host(.nobox.th-pop) .key:not(.down) { border-color: #fff; }
+    :host(.nobox.th-neon) .tn, :host(.nobox.th-neon) .cn { text-shadow: 0 0 .22cqw rgba(0,0,0,.9), 0 0 .6cqw rgba(var(--acc-a),.95), 0 0 1.5cqw rgba(var(--acc-a),.5); }
+    :host(.nobox.th-vapor) .tn, :host(.nobox.th-vapor) .cn { text-shadow: .12cqw .12cqw 0 #ff71ce, -.07cqw -.07cqw 0 #01cdfe, 0 0 .7cqw rgba(26,11,46,.95); }
+    :host(.nobox.th-cyber) .tn, :host(.nobox.th-cyber) .cn { text-shadow: -.09cqw 0 rgba(0,240,255,.85), .09cqw 0 rgba(255,0,60,.85), 0 0 .6cqw rgba(0,0,0,.95); }
+    :host(.nobox.th-term) .tn, :host(.nobox.th-term) .cn { color: #33ff66; text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 0 .5cqw rgba(51,255,102,.75); }
     `;
 
     // the themed presets: 直播風's parts and places, in one designed look each (font, accent, theme)
     const THEME_FONTS = ['chakra', 'barlow', 'outfit', 'silkscreen', 'inter', 'bangers', 'mincho', 'rajdhani', 'vt323', 'righteous'];
-    for (const [k, look] of [['霓虹', { theme: 'neon', font: 'chakra', accent: 'custom', custom: '#38e8ff', base: 'glass' }],
-        ['粗體轉播', { theme: 'bold', font: 'barlow', accent: 'custom', custom: '#ffd23f', base: 'solid' }],
-        ['柔光', { theme: 'soft', font: 'outfit', accent: 'custom', custom: '#c4b5fd', base: 'glass' }],
-        ['復古街機', { theme: 'arcade', font: 'silkscreen', accent: 'custom', custom: '#7cff6b', base: 'solid' }],
+    for (const [k, look] of [['霓虹', { theme: 'neon', font: 'chakra', accent: 'custom', custom: '#38e8ff', base: 'none' }],
+        ['粗體轉播', { theme: 'bold', font: 'barlow', accent: 'custom', custom: '#ffd23f', base: 'none' }],
+        ['柔光', { theme: 'soft', font: 'outfit', accent: 'custom', custom: '#c4b5fd', base: 'none' }],
+        ['復古街機', { theme: 'arcade', font: 'silkscreen', accent: 'custom', custom: '#7cff6b', base: 'none' }],
         ['極簡線條', { theme: 'line', font: 'inter', accent: 'custom', custom: '#e5e7eb', base: 'none' }],
-        ['漫畫普普', { theme: 'pop', font: 'bangers', accent: 'custom', custom: '#ff4d6d', base: 'solid' }],
-        ['和風', { theme: 'wa', font: 'mincho', accent: 'custom', custom: '#d94a38', base: 'solid' }],
-        ['賽博龐克', { theme: 'cyber', font: 'rajdhani', accent: 'custom', custom: '#fcee0a', base: 'solid' }],
-        ['終端機', { theme: 'term', font: 'vt323', accent: 'custom', custom: '#33ff66', base: 'solid' }],
-        ['蒸氣波', { theme: 'vapor', font: 'righteous', accent: 'custom', custom: '#ff71ce', base: 'glass' }]]) PRESETS[k] = { on: { ...PRESETS['直播風'].on }, pos: PRESETS['直播風'].pos, look };
+        ['漫畫普普', { theme: 'pop', font: 'bangers', accent: 'custom', custom: '#ff4d6d', base: 'none' }],
+        ['和風', { theme: 'wa', font: 'mincho', accent: 'custom', custom: '#d94a38', base: 'none' }],
+        ['賽博龐克', { theme: 'cyber', font: 'rajdhani', accent: 'custom', custom: '#fcee0a', base: 'none' }],
+        ['終端機', { theme: 'term', font: 'vt323', accent: 'custom', custom: '#33ff66', base: 'none' }],
+        ['蒸氣波', { theme: 'vapor', font: 'righteous', accent: 'custom', custom: '#ff71ce', base: 'none' }]]) PRESETS[k] = { on: { ...PRESETS['直播風'].on }, pos: PRESETS['直播風'].pos, look };
 
     // ---------- mount ----------
     sh.innerHTML = `<style>${css}</style><div id="catch"></div><div id="parts"></div>`;
@@ -1929,6 +1961,7 @@
             solid: ['#15161f', '1px solid #2c3048', 'none', '0 .3cqw 1cqw rgba(0,0,0,.4)'], none: ['transparent', '1px solid transparent', 'none', 'none'],
             map: [`linear-gradient(160deg, rgba(10,11,18,.5), rgba(10,11,18,.78)), ${BGB} center/cover`, '1px solid rgba(255,255,255,.14)', 'none', '0 .4cqw 1.6cqw rgba(0,0,0,.45)'] }[state.base] || [];
         for (const t of THEMES) root.classList.toggle('th-' + t, state.theme === t);
+        root.classList.toggle('nobox', state.base === 'none' && THEMES.includes(state.theme));
         root.style.setProperty('--cardbg', base[0]); root.style.setProperty('--cardline', base[1]); root.style.setProperty('--blur', base[2]); root.style.setProperty('--cardshadow', base[3]);
         root.style.setProperty('--font', { sans: '"Segoe UI", system-ui, sans-serif', mono: '"Cascadia Mono", Consolas, monospace', serif: 'Georgia, "Times New Roman", serif', round: '"Trebuchet MS", "Arial Rounded MT Bold", sans-serif', rubik: 'Rubik, "Segoe UI", sans-serif', comfortaa: 'Comfortaa, "Segoe UI", sans-serif', quicksand: 'Quicksand, "Segoe UI", sans-serif', robotomono: '"Roboto Mono", Consolas, monospace', chakra: '"Chakra Petch", "Segoe UI", sans-serif', barlow: '"Barlow Condensed", "Segoe UI", sans-serif', outfit: 'Outfit, "Segoe UI", sans-serif', silkscreen: 'Silkscreen, "Segoe UI", sans-serif', inter: 'Inter, "Segoe UI", sans-serif', bangers: 'Bangers, "Segoe UI", sans-serif', mincho: '"Zen Old Mincho", "Yu Mincho", serif', rajdhani: 'Rajdhani, "Segoe UI", sans-serif', vt323: 'VT323, Consolas, monospace', righteous: 'Righteous, "Segoe UI", sans-serif' }[state.font]);
     }
@@ -2830,26 +2863,28 @@
         if (!vData.has(u)) vData.set(u, fetch(av ? `/.netlify/functions/osu-avatar?id=${av[1]}` : u).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(''); fr.readAsDataURL(b); }) : '')).catch(() => ''));
         return vData.get(u);
     };
-    let vFonts = null, vCss = null;
+    let vFonts = null, vCss = null; // vFonts: a promise, so pictures made side by side wait for the same files (an empty list was kept for the whole video)
     // every picture carries its fonts (an SVG picture can't use the page's); all 14 families made a picture
     // ~1.2 MB and Chrome spent ~150 ms reading each, so only the families the parts use go in (owner 2026-12-12:
     // a 2.5-minute replay took 13 minutes on GitHub)
     const vFams = new Set();
     let vFamN = 0, vUsed = null, vLastKey = null, vLastImg = null;
     async function fontCss() {
-        if (vFonts == null) {
-            vFonts = [];
+        if (vFonts == null) vFonts = (async () => {
+            const out = [];
             try {
                 const l = document.getElementById('hd-fonts');
                 const css = l ? await (await fetch(l.href)).text() : '';
                 // the Latin files: the parts' numbers and words (other scripts use the computer's own fonts)
                 for (const b of css.split('@font-face').filter((x) => /U\+0000-00FF/.test(x))) {
                     const m = b.match(/url\((.*?)\)/), fam = (b.match(/font-family:\s*['"]?([^'";]+)/) || [])[1];
-                    if (m && fam) vFonts.push({ fam: fam.trim().toLowerCase(), css: '@font-face' + b.replace(m[0], `url(${await toData(m[1])})`) });
+                    if (m && fam) out.push({ fam: fam.trim().toLowerCase(), css: '@font-face' + b.replace(m[0], `url(${await toData(m[1])})`) });
                 }
             } catch { /* the computer's fonts */ }
-        }
-        if (vUsed == null) vUsed = vFonts.filter((x) => vFams.has(x.fam)).map((x) => x.css).join('');
+            return out;
+        })();
+        const fonts = await vFonts;
+        if (vUsed == null) vUsed = fonts.filter((x) => vFams.has(x.fam)).map((x) => x.css).join('');
         return vUsed;
     }
     // the families the parts use now; looked at again every 30 pictures (a part may show up later)

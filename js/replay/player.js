@@ -126,7 +126,17 @@
         try { const st = JSON.parse(localStorage.getItem('hd-layouts-v1-mode' + (mode | 0))); const th = st && st.layouts && st.layouts[st.cur || 0] && st.layouts[st.cur || 0].theme;
             return (HUD_LOOKS.find((x) => x[1] === (th || 'none')) || HUD_LOOKS[0])[0]; } catch { return HUD_LOOKS[0][0]; }
     };
-    const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* per-device nicety */ } };
+    let prefsKept = null; // this browser's own choices while a Discord recording uses the synced ones (below)
+    const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefsKept ? { ...prefs, ...prefsKept } : prefs)); } catch { /* per-device nicety */ } };
+    /* render-job.js: record with the settings synced to Discord (the border, the dim, the cursor's size, the volumes…), not
+       with what this browser holds (2026-12-27: a border switched off in the app was in a video recorded in Chrome). Call it
+       before the replay loads; null puts this browser's own back. Nothing of it is saved here. */
+    window.replayUsePrefs = (p) => {
+        if (prefsKept) { for (const [k, v] of Object.entries(prefsKept)) { if (v === undefined) delete prefs[k]; else prefs[k] = v; } prefsKept = null; }
+        if (!p) return;
+        prefsKept = {};
+        for (const [k, v] of Object.entries(p)) if (v != null) { prefsKept[k] = prefs[k]; prefs[k] = v; }
+    };
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
     const esc = (s) => (typeof escHtml === 'function' ? escHtml(String(s)) : String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
@@ -3455,8 +3465,12 @@
             if (view.skinReady) await view.skinReady; // the HUD's skin images first (see loadRankSkin)
             const hudReset = () => { for (const k in comboAnim) delete comboAnim[k]; hudA.roll = null; };
             hudReset();
-            const INTRO_S = 3; // the opening card, in real seconds, over the song's own lead-in
-            const t0 = Math.max(0, first - 2000) - INTRO_S * 1000 * rate;
+            const INTRO_S = 3; // the opening card, in real seconds, silent
+            // the play starts once the card is gone, with the music (owner 2026-12-27), from the song's own start; a first note
+            // more than LEAD_S away: that long before it, the music fading in
+            const LEAD_S = 10;
+            const tStart = Math.max(START, first - LEAD_S * 1000 * rate);
+            const t0 = tStart - INTRO_S * 1000 * rate;
             const tPlayEnd = prep.lastTime + 1500 * rate;
             const RESULTS_S = 5; // the ranking screen at the end, in real seconds
             const playSecs = (tPlayEnd - t0) / rate / 1000;
@@ -3511,14 +3525,15 @@
                     outCh.forEach((d, i) => buf.copyToChannel(d, i));
                     src.buffer = buf; src.playbackRate.value = 1; stretched = true;
                 } else { src.buffer = music; src.playbackRate.value = rate; }
-                const g = actx.createGain(); g.gain.value = Math.max(0.05, prefs.music * prefs.music) * 0.8; // sliders are squared (earVol)
+                const g = actx.createGain(); const musicVol = Math.max(0.05, prefs.music * prefs.music) * 0.8; g.gain.value = musicVol; // sliders are squared (earVol)
                 src.connect(g); g.connect(master);
                 // the song starts where the video's time reaches 0 (before that: silence);
                 // the offset is in the buffer's own seconds (a stretched buffer is 1/rate as long)
-                const tm = t0 - (Math.max(-300, Math.min(300, Number(prefs.audioOffset) || 0))); // the music offset, as in the player
-                src.start(Math.max(0, -tm / 1000 / rate), Math.max(0, tm / 1000) / (stretched ? rate : 1));
+                const tm = tStart - (Math.max(-300, Math.min(300, Number(prefs.audioOffset) || 0))); // the music offset, as in the player
+                src.start(INTRO_S + Math.max(0, -tm / 1000 / rate), Math.max(0, tm / 1000) / (stretched ? rate : 1));
+                if (tStart > 0) { g.gain.setValueAtTime(0, INTRO_S); g.gain.linearRampToValueAtTime(musicVol, INTRO_S + 1); }
                 // the music fades out under the ranking screen
-                g.gain.setValueAtTime(g.gain.value, playSecs);
+                g.gain.setValueAtTime(musicVol, playSecs);
                 g.gain.linearRampToValueAtTime(0, total);
             } catch { /* a silent video rather than none */ }
             // one-shot hit sounds are added into the mix afterwards (below), not as audio nodes: thousands of
@@ -3539,7 +3554,7 @@
                 const lag = (window.replaySounds.STABLE_LAG_MS || 0) / 1000;
                 const secOf = (ms) => (ms - t0) / rate / 1000 + lag;
                 for (const ev of sounds) {
-                    if (ev.t < t0 || ev.t > tPlayEnd) continue;
+                    if (ev.t < tStart || ev.t > tPlayEnd) continue;
                     const at = secOf(ev.t);
                     for (const n of ev.names) {
                         const b = bufs.get(n); if (b) shots.push({ b, at, rate: ev.rate || 1, vol: Math.max(0, Math.min(1, ev.vol)) });
@@ -3548,8 +3563,8 @@
                 // held sounds: slider slides, spinnerspin (its pitch stepped every 50 ms of the song)
                 const modulate = !(skin && skin.ini && skin.ini.general && String(skin.ini.general.SpinnerFrequencyModulate).trim() === '0');
                 for (const lp of loops) {
-                    if (lp.end < t0 || lp.t > tPlayEnd) continue;
-                    const from = Math.max(lp.t, t0), to = Math.min(lp.end, tPlayEnd);
+                    if (lp.end < tStart || lp.t > tPlayEnd) continue;
+                    const from = Math.max(lp.t, tStart), to = Math.min(lp.end, tPlayEnd);
                     for (const n of lp.names) {
                         const b = bufs.get(n); if (!b) continue;
                         const sn = actx.createBufferSource(); sn.buffer = b; sn.loop = true;
