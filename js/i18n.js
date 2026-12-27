@@ -143,6 +143,7 @@ function applyLangDom(lang) {
     // again once the pages have redrawn their own menus in the new language
     // (the collection page's language / genre filters are filled from script)
     setTimeout(labelSelects, 0);
+    if (window.gachaWords) window.gachaWords();
     if (typeof refreshSectionBand === 'function') refreshSectionBand();
     if (typeof refreshReplayHub === 'function') refreshReplayHub();
     document.querySelectorAll('.lang-pill').forEach(btn => {

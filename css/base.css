@@ -1411,6 +1411,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
 :root[data-section="collection"] .site-main,
 :root[data-section="catalog"] .site-main,
 :root[data-section="map-types"] .site-main,
+:root[data-section="gacha"] .site-main,
 :root[data-section="public-collections"] .site-main,
 :root[data-section="skin-screenshots"] .site-main,
 :root[data-section="lookup"] .site-main,
@@ -1901,6 +1902,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
 :root[data-section="collection"] .section-band-in,
 :root[data-section="catalog"] .section-band-in,
 :root[data-section="map-types"] .section-band-in,
+:root[data-section="gacha"] .section-band-in,
 :root[data-section="public-collections"] .section-band-in,
 :root[data-section="skin-screenshots"] .section-band-in,
 :root[data-section="lookup"] .section-band-in,
@@ -2007,7 +2009,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
    card-grid pages are 1640px, the reading pages 1120px. */
 :root { --page-max: 1120px; --page-pad: clamp(16px, 4vw, 32px); }
 :root:not([data-section]),
-:root[data-section="home"], :root[data-section="collection"], :root[data-section="catalog"], :root[data-section="map-types"],
+:root[data-section="home"], :root[data-section="collection"], :root[data-section="catalog"], :root[data-section="map-types"], :root[data-section="gacha"],
 :root[data-section="public-collections"], :root[data-section="skin-screenshots"],
 :root[data-section="lookup"], :root[data-section="mp"], :root[data-section="howto"], :root[data-section="chat"], :root[data-section="mappools"], :root[data-section="updates"], :root[data-section="event"] { --page-max: 1640px; }
 /* The header and the band keep one width on every page (--chrome-max), so the

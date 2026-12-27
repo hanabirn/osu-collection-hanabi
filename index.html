@@ -201,6 +201,7 @@
         <button class="site-nav-sec" type="button" data-section="player" onclick="goSection('player')" data-i18n="nav_player">玩家</button>
         <button class="site-nav-sec" type="button" data-section="replay" onclick="goSection('replay')" data-i18n="nav_replay_section">重播</button>
         <button class="site-nav-sec site-nav-event" type="button" data-section="event" onclick="goSection('event')" data-i18n="nav_event_section">活動</button>
+        <button class="site-nav-sec" type="button" data-section="gacha" onclick="goSection('gacha')" data-i18n="nav_gacha_section">轉蛋</button>
         <button class="site-nav-sec" type="button" data-section="community" onclick="goSection('community')" data-i18n="nav_community">社群</button>
         <button class="site-nav-sec" type="button" data-section="more" onclick="goSection('more')" data-i18n="nav_more">更多</button>
     </nav>
@@ -270,6 +271,10 @@
         <div class="nav-drawer-group">
             <p class="nav-drawer-group-label" data-i18n="nav_replay_section"></p>
             <button class="site-nav-btn" onclick="switchTab('replay', this)" data-i18n="nav_replay"></button>
+        </div>
+        <div class="nav-drawer-group">
+            <p class="nav-drawer-group-label" data-i18n="nav_gacha_section"></p>
+            <button class="site-nav-btn" onclick="switchTab('gacha', this)" data-i18n="nav_gacha"></button>
         </div>
         <div class="nav-drawer-group">
             <p class="nav-drawer-group-label" data-i18n="nav_community"></p>
@@ -684,6 +689,12 @@
         <h2 class="osu-page-title" data-i18n="nav_map_types">圖的類型</h2>
         <p class="tournaments-hint" data-i18n="mt_hint"></p>
         <div id="mt-root" class="mt-root"></div>
+    </section>
+
+    <!-- 轉蛋 › 每日轉蛋 (js/gacha-day.js, js/gacha.js) -->
+    <section id="page-gacha" class="site-page" style="display:none;">
+        <h2 class="osu-page-title sr-only" data-i18n="nav_gacha">每日轉蛋</h2>
+        <div id="gacha-root" class="gacha"></div>
     </section>
 
     <section id="page-mappools" class="site-page" style="display:none;">
@@ -1676,6 +1687,7 @@ if (typeof applyLangDom === 'function' && window.__LANG && typeof I18N !== 'unde
 <script defer src="js/replay/render-sync.js"></script>
 <script defer src="js/catalog.js"></script>
 <script defer src="js/map-types.js"></script>
+<script defer src="js/gacha-day.js"></script>
 <script defer src="js/mappools.js"></script>
 <script defer src="js/community-mappools.js"></script>
 <script defer src="js/trending.js"></script>

@@ -1076,11 +1076,11 @@ let osuPreviewLoop = false;
 // cover URL alone is always derivable from setId, so that part never fails.
 function osuPreviewItemFromButton(btn, setId) {
     // the beatmap window (js/beatmap-drawer.js) is a card too: its header has the title and artist
-    const card = btn.closest('.osu-card, .osu-wall-tile, .shelf3d-info, .gallery-detail-item, .gq-card, .bm-head, .ev-map') || btn.parentElement;
+    const card = btn.closest('.osu-card, .osu-wall-tile, .shelf3d-info, .gacha-info, .gallery-detail-item, .gq-card, .bm-head, .ev-map') || btn.parentElement;
     let title = '', artist = '';
     if (card) {
-        const titleEl = card.querySelector('.osu-card-title, .osu-wall-tile-title, .shelf3d-title, .gallery-detail-item-title, .map-title, .bm-title, .ev-t');
-        const artistEl = card.querySelector('.osu-card-artist, .osu-wall-tile-artist, .shelf3d-artist, .map-artist, .bm-artist, .ev-artist');
+        const titleEl = card.querySelector('.osu-card-title, .osu-wall-tile-title, .shelf3d-title, .gacha-t, .gallery-detail-item-title, .map-title, .bm-title, .ev-t');
+        const artistEl = card.querySelector('.osu-card-artist, .osu-wall-tile-artist, .shelf3d-artist, .gacha-a, .map-artist, .bm-artist, .ev-artist');
         if (titleEl) title = titleEl.textContent.trim();
         if (artistEl) artist = artistEl.textContent.trim();
     }

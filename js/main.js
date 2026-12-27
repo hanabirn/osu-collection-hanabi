@@ -49,6 +49,8 @@ const SITE_SECTIONS = [
     { id: 'replay', label: 'nav_replay_section', tabs: [{ tab: 'replay', label: 'nav_replay' }] },
     // the server event has its own place in the bar (owner 2026-12-17: under 社群 nobody found it); js/home.js badges it
     { id: 'event', label: 'nav_event_section', tabs: [{ tab: 'event', label: 'nav_event' }] },
+    // its own place too (owner 2026-12-27)
+    { id: 'gacha', label: 'nav_gacha_section', tabs: [{ tab: 'gacha', label: 'nav_gacha' }] },
     // 私訊 lives inside the chat page's sidebar now (switchTab maps 'dm' to 'chat').
     { id: 'community', label: 'nav_community', tabs: [{ tab: 'chat', label: 'nav_chat' }, { tab: 'servers', label: 'nav_servers' }] },
     { id: 'more', label: 'nav_more', tabs: [
@@ -404,6 +406,7 @@ function switchTab(tab, el) {
     if (tab === 'public-collections') ensurePublicCollectionsLoaded();
     if (tab === 'catalog') ensureCatalogLoaded();
     if (tab === 'map-types' && typeof ensureMapTypesLoaded === 'function') ensureMapTypesLoaded();
+    if (tab === 'gacha') ensureGachaPage();
     if (tab === 'mappools' && typeof ensureMappoolsLoaded === 'function') ensureMappoolsLoaded();
     if (tab === 'cmpool' && typeof ensureCmpoolLoaded === 'function') ensureCmpoolLoaded();
     if (tab === 'skin-screenshots') ensureSkinScreenshotsLoaded();

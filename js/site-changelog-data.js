@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "🎰 新分頁「轉蛋」：用 osu! 登入後，每天來就送 50 金幣，轉一次 10 金幣，轉出一張依你常玩的模式和星數推薦的圖。共有六個等級，金色、鑽石和彩虹會回饋金幣，轉到的 CD 會放在你的 3D 轉蛋架上。",
+                'zh-Hans': "🎰 新分页“转蛋”：用 osu! 登录后，每天来就送 50 金币，转一次 10 金币，转出一张按你常玩的模式和星数推荐的谱面。共有六个等级，金色、钻石和彩虹会返还金币，转到的 CD 会放在你的 3D 转蛋架上。",
+                en: "🎰 New page “Gacha”: sign in with osu!, get 50 coins every day you visit and turn the machine for 10. Each capsule holds a map picked for your usual modes and star rating. There are six tiers; Gold, Diamond and Rainbow give coins back, and every CD goes on your own 3D shelf.",
+                ja: "🎰 新ページ「ガチャ」：osu! でログインすると、毎日の訪問で 50 コイン。1 回 10 コインで、よく遊ぶモードと難易度に合った譜面が出てきます。ランクは 6 種類で、ゴールド・ダイヤ・レインボーはコインを還元。出た CD は自分の 3D 棚に並びます。",
+                ko: "🎰 새 페이지 “뽑기”: osu!로 로그인하면 매일 방문할 때 50코인을 받고, 10코인으로 한 번 돌릴 수 있어요. 자주 하는 모드와 난이도에 맞는 맵이 나와요. 등급은 여섯 가지이며 골드, 다이아, 레인보우는 코인을 돌려주고, 뽑은 CD는 나만의 3D 선반에 놓여요.",
+                de: "🎰 Neue Seite „Gacha“: Melde dich mit osu! an, bekomme 50 Münzen für jeden Besuchstag und drehe für 10. In jeder Kapsel steckt eine Map passend zu deinen Modi und Sternen. Es gibt sechs Stufen; Gold, Diamant und Regenbogen geben Münzen zurück, und jede CD kommt in dein eigenes 3D-Regal.",
+                es: "🎰 Nueva página «Gacha»: inicia sesión con osu!, recibe 50 monedas cada día que entres y gira la máquina por 10. Cada cápsula trae un mapa según tus modos y estrellas habituales. Hay seis niveles; Oro, Diamante y Arcoíris devuelven monedas, y cada CD va a tu propio estante 3D.",
+                fr: "🎰 Nouvelle page « Gacha » : connecte-toi avec osu!, reçois 50 pièces chaque jour où tu viens et tourne la machine pour 10. Chaque capsule contient une map choisie selon tes modes et tes étoiles habituels. Il y a six niveaux ; Or, Diamant et Arc-en-ciel rendent des pièces, et chaque CD va sur ton étagère 3D.",
+                ru: "🎰 Новая страница «Гача»: войди через osu!, получай 50 монет за каждый день визита и крути автомат за 10. В каждой капсуле карта под твои обычные режимы и сложность. Всего шесть уровней; «Золото», «Алмаз» и «Радуга» возвращают монеты, а каждый CD встаёт на твою 3D-полку.",
+                pl: "🎰 Nowa strona „Gacha”: zaloguj się przez osu!, odbieraj 50 monet za każdy dzień wizyty i kręć automatem za 10. W każdej kapsule jest mapa dobrana do twoich trybów i gwiazdek. Jest sześć poziomów; Złoto, Diament i Tęcza zwracają monety, a każda płyta trafia na twoją półkę 3D.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "💿 收藏廣場也有「3D 唱片架」了：打開別人的收藏後就能切換，點 CD 可以試聽，喜歡的按「加入收藏」。",
                 'zh-Hans': "💿 收藏广场也有“3D 唱片架”了：打开别人的收藏后就能切换，点 CD 可以试听，喜欢的按“加入收藏”。",
                 en: "💿 The Gallery has the “3D CD shelf” too: open someone's collection, switch the view, click a CD to hear it, and press “Add to collection” for the ones you like.",
