@@ -467,7 +467,7 @@ table.ev-extable td:first-child { white-space: nowrap; }
 .ev-aw-none { color: var(--text-faint); font-size: 13px; text-align: center; max-width: 260px; }
 .ev-aw-spot { position: absolute; top: -40px; width: 300px; height: 400px; background: radial-gradient(ellipse at 50% 0%, #ffffff22, transparent 65%); pointer-events: none; }
 .ev-aw-row { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: end; gap: 4px 14px; width: 100%; max-width: 620px; flex: 1; min-height: 0; }
-.ev-aw-tro { align-self: stretch; margin-bottom: -26px; display: grid; place-items: center; cursor: grab; touch-action: pan-y; } /* it stands on the pedestal */
+.ev-aw-tro { align-self: stretch; display: grid; place-items: center; cursor: grab; touch-action: pan-y; } /* its foot ends just above the pedestal: never over the text there (owner) */
 .ev-aw-tro:active { cursor: grabbing; }
 .ev-aw-crown { font-size: 96px; }
 .has-3d .ev-aw-crown { visibility: hidden; }

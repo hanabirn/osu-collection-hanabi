@@ -125,6 +125,10 @@ function draw(t) {
         // the whole trophy (about 2.9 wide, 4.1 tall) fits the box
         const d = Math.max(2.08 / Math.tan(cam.fov * Math.PI / 360), 1.6 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect) + .9;
         cam.position.set(0, 3, d); cam.lookAt(0, 2.02, 0);
+        // slide the picture so the foot's nearest corner (turned to the front) ends 3px above the box's lower edge
+        cam.updateMatrixWorld();
+        const foot = new T.Vector3(0, 0, 1.22).project(cam).y;
+        cam.projectionMatrix.elements[9] = foot - (-1 + 6 / h);
         R.render(scene, cam);
     });
     if (seen && moving) raf = requestAnimationFrame(draw);
