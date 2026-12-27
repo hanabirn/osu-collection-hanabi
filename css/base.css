@@ -23,7 +23,14 @@
 @font-face {
     font-family: "Latin Punct";
     src: local("Segoe UI"), local("Helvetica Neue"), local("Helvetica"), local("Roboto"), local("Arial"), local("DejaVu Sans");
-    unicode-range: U+2018-201F, U+2026;
+    font-weight: 100 599;
+    unicode-range: U+0100-024F, U+2018-201F, U+2026; /* U+0100-024F: Polish ś ć ź came out with the accent beside the letter in Noto Sans TC */
+}
+@font-face {
+    font-family: "Latin Punct";
+    src: local("Segoe UI Bold"), local("Helvetica Neue Bold"), local("Helvetica Bold"), local("Roboto Bold"), local("Arial Bold"), local("DejaVu Sans Bold");
+    font-weight: 600 900;
+    unicode-range: U+0100-024F, U+2018-201F, U+2026;
 }
 html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) body {
     font-family: "Latin Punct", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Microsoft YaHei",
