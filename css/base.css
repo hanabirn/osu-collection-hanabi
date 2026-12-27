@@ -658,7 +658,7 @@ a:hover { text-decoration: underline; }
     padding: 0 3px;
     border-radius: 999px;
     background: var(--accent-pink);
-    color: var(--on-accent, #fff);
+    color: var(--on-accent, #14101c);
     font-size: var(--fs-10);
     font-weight: bold;
     line-height: 16px;
@@ -1176,7 +1176,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
     font-weight: bold;
     background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
     border-color: transparent;
-    color: var(--on-accent, #fff);
+    color: var(--on-accent, #14101c);
     box-shadow: 0 4px 14px rgba(var(--accent-pink-rgb), 0.3);
 }
 .osu-login-btn-large:hover {
@@ -1468,7 +1468,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
     display: inline-flex;
     align-items: center;
     margin-top: 6px;
-    color: var(--text-label);
+    color: var(--text-dim);
     font-size: var(--fs-12);
     transition: color var(--dur-fast) var(--ease-out);
 }
@@ -1646,7 +1646,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
    overlapping if a plain confirmation toast fires while this is up. */
 /* the "new version" bar (js/pwa.js, owner 2026-12-20): pinned to the top of the window, no close button,
    gone once 立即更新 reloads the page. Wraps to two lines in long languages and on phones. */
-.site-update-bar { position: sticky; top: 0; z-index: 300; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 10px max(clamp(16px, 3vw, 32px), calc((100% - 1576px) / 2)); background: linear-gradient(90deg, var(--accent-pink), color-mix(in srgb, var(--accent-pink) 70%, #8b5cf6)); color: #fff; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); animation: subIn 0.35s ease-out; }
+.site-update-bar { position: sticky; top: 0; z-index: 300; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 10px max(clamp(16px, 3vw, 32px), calc((100% - 1576px) / 2)); background: linear-gradient(90deg, var(--accent-pink), color-mix(in srgb, var(--accent-pink) 70%, #8b5cf6)); color: var(--on-accent, #14101c); font-size: 14px; line-height: 1.5; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); animation: subIn 0.35s ease-out; }
 .site-update-bar[hidden] { display: none; }
 @keyframes subIn { from { transform: translateY(-100%); } }
 .sub-txt { flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -2129,7 +2129,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
     border-radius: 999px;
     font-size: var(--fs-12);
     font-weight: 700;
-    color: var(--on-accent, #fff);
+    color: var(--on-accent, #14101c);
     background: var(--pink);
 }
 .changelog-release-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
@@ -2171,7 +2171,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
         border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-input);
         color: #fff; font: inherit; font-weight: 700; cursor: pointer;
     }
-    .col-filter-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 0.75rem; text-align: center; }
+    .col-filter-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--pink); color: var(--on-accent, #14101c); font-size: 0.75rem; text-align: center; }
     .collection-panel-row--filters:not(.is-open) .collection-filters { display: none; }
     .collection-panel-row--filters.is-open .collection-filters { margin-top: 8px; }
 }

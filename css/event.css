@@ -19,7 +19,7 @@ html:not([lang^="zh"]):not([lang="ja"]):not([lang="ko"]) #page-event { --ev-disp
 .ev-signup-big .ev-due.ev-due-tbd { white-space: normal; font-size: 12.5px; max-width: 340px; line-height: 1.35; flex: 0 1 auto; }
 .ev-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
 .ev-seg button { border: 0; background: none; color: var(--text-dim); font: 600 13px inherit; font-family: inherit; padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ev-seg button.on { background: var(--pink); color: #fff; }
+.ev-seg button.on { background: var(--pink); color: var(--on-accent, #14101c); }
 /* a group merged into the other (owner 2026-12-18): plainly not a choice */
 .ev-seg button:disabled { opacity: 0.38; cursor: not-allowed; text-decoration: line-through; }
 .ev-seg button .ev-mine { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
@@ -97,7 +97,7 @@ button.ev-tl:hover { border-color: rgba(var(--pink-rgb), .6); }
 .ev-fxbtn:hover { border-color: var(--pink, #ff66aa); }
 .ev-act { display: flex; flex-direction: column; gap: 6px; }
 .ev-btn { border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: 600 12px inherit; font-family: inherit; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
-.ev-btn.pink { background: var(--pink); border-color: var(--pink); color: #fff; }
+.ev-btn.pink { background: var(--pink); border-color: var(--pink); color: var(--on-accent, #14101c); }
 .ev-btn:disabled { opacity: .5; cursor: default; }
 
 .ev-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -121,7 +121,7 @@ table.ev-lb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ev-drop > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .ev-drop b { color: var(--text); font: 600 15px var(--ev-display); }
 .ev-drop small { color: var(--text-faint); font-size: 12px; }
-.ev-drop-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); color: #fff; font-size: 20px; font-weight: 700; }
+.ev-drop-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); color: var(--on-accent, #14101c); font-size: 20px; font-weight: 700; }
 .ev-drop:hover, .ev-drop.over { border-color: var(--pink); background: rgba(var(--pink-rgb), .14); }
 .ev-drop.off { cursor: default; border-color: var(--border-strong); background: var(--surface-1); }
 .ev-drop.off .ev-drop-icon { background: var(--surface-2); color: var(--text-faint); }
@@ -393,7 +393,7 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-wmodebtn:hover { color: var(--text); border-color: var(--pink); }
 .ev-wmodebtn.on { color: #fff; border-color: var(--pink); background: rgba(255, 102, 170, .18); }
 .ev-wmodebtn.on img { opacity: 1; }
-.ev-wmodebtn.on b { background: var(--pink); color: #fff; }
+.ev-wmodebtn.on b { background: var(--pink); color: var(--on-accent, #14101c); }
 .ev-wsum { color: var(--text-dim); font-size: 14px; margin-right: auto; }
 .ev-wsum b { color: var(--text); font-size: 16px; }
 .ev-wsum small { color: var(--text-faint); font-size: 12px; margin-left: 4px; }
@@ -620,7 +620,7 @@ table.ev-extable td:first-child { white-space: nowrap; }
 .fb-stars label:hover span, .fb-stars label:hover ~ label span, .fb-stars label:has(input:checked) span, .fb-stars label:has(input:checked) ~ label span { color: #ffd166; }
 .fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: var(--surface-2, rgba(255, 255, 255, 0.04)); }
 .fb-foot p { margin: 0; color: var(--text-dim); font-size: 13px; }
-.fb-send { flex: 0 0 auto; padding: 11px 30px; border: 0; border-radius: 999px; background: linear-gradient(90deg, var(--pink), #ff8fb1); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 0 6px 20px color-mix(in srgb, var(--pink) 40%, transparent); }
+.fb-send { flex: 0 0 auto; padding: 11px 30px; border: 0; border-radius: 999px; background: linear-gradient(90deg, var(--pink), #ff8fb1); color: var(--on-accent, #14101c); font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 0 6px 20px color-mix(in srgb, var(--pink) 40%, transparent); }
 .fb-send:disabled { opacity: 0.6; cursor: default; }
 .fb-empty { padding: 40px 20px; text-align: center; color: var(--text-dim); font-size: 15px; }
 .fb-subtabs { margin: 0 0 12px; }

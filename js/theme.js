@@ -109,6 +109,8 @@ function applyAccent(color) {
         root.removeProperty('--accent-purple-rgb');
         ACCENT_TEXT_PROPS.forEach(p => root.removeProperty(p));
         root.removeProperty('--on-accent');
+        root.removeProperty('--accent-mix');
+        delete document.documentElement.dataset.accent;
         return;
     }
     const rgb = hexToRgbString(color);
@@ -128,6 +130,9 @@ function applyAccent(color) {
     root.setProperty('--text-pink', readable);
     ACCENT_TEXT_PROPS.forEach(p => root.setProperty(p, readable));
     root.setProperty('--on-accent', onAccentColor(parts));
+    // css/sections.css: the visitor's colour beats the section's; its shades go away from the label's colour
+    root.setProperty('--accent-mix', relLuminance(hexToRgb(onAccentColor(parts))) > 0.5 ? 'black' : 'white');
+    document.documentElement.dataset.accent = '1';
     root.setProperty('--accent-light-purple', `color-mix(in srgb, ${color} 65%, white)`);
     root.setProperty('--pink-rgb', rgb);
     root.setProperty('--accent-pink-rgb', rgb);

@@ -1,0 +1,60 @@
+/* ===== Each section's own look (owner 2026-12-27: option C, colour + shape) =====
+   data-site-section is set by js/main.js. What is shared by the whole site keeps one look: the header, the floating
+   player, the replay window, sizes, fonts, and what a colour means (delete red, good green).
+   A visitor who picked a colour in 🎨 (js/theme.js, data-accent) keeps it everywhere; only the shapes follow the
+   section. Rule for labels: text on a filled button is --on-accent, at 4.5:1 or better over every part of the fill
+   (scripts/contrast-check.js in the browser). */
+:root { --on-accent: #14101c; --accent-mix: white; --fill: var(--pink); --fill-text: var(--on-accent); --btn-r: var(--r-ctl); }
+
+:root:not([data-accent])[data-site-section="explore"]   { --sec: #a78bfa; --sec-rgb: 167, 139, 250; }
+:root:not([data-accent])[data-site-section="player"]    { --sec: #60a5fa; --sec-rgb: 96, 165, 250; }
+:root:not([data-accent])[data-site-section="replay"]    { --sec: #22d3ee; --sec-rgb: 34, 211, 238; }
+:root:not([data-accent])[data-site-section="event"]     { --sec: #fbbf24; --sec-rgb: 251, 191, 36; }
+:root:not([data-accent])[data-site-section="gacha"]     { --sec: #ff6fb1; --sec-rgb: 255, 111, 177; }
+:root:not([data-accent])[data-site-section="community"] { --sec: #2dd4bf; --sec-rgb: 45, 212, 191; }
+:root:not([data-accent])[data-site-section="more"]      { --sec: #b9b4cc; --sec-rgb: 185, 180, 204; }
+:root:not([data-accent]):is([data-site-section="explore"], [data-site-section="player"], [data-site-section="replay"], [data-site-section="event"], [data-site-section="gacha"], [data-site-section="community"], [data-site-section="more"]) {
+    --pink: var(--sec); --accent-pink: var(--sec); --accent-purple: var(--sec); --text-pink: var(--sec);
+    --pink-bright: color-mix(in srgb, var(--sec) 82%, white);
+    --pink-rgb: var(--sec-rgb); --accent-pink-rgb: var(--sec-rgb); --accent-purple-rgb: var(--sec-rgb);
+    --accent-light-purple: color-mix(in srgb, var(--sec) 65%, white);
+}
+/* the shared parts: always the site's pink */
+:root:not([data-accent]) :is(.site-header, .nav-drawer, #osu-mini-player, .rp-overlay, .share-toast) {
+    --pink: #f472b6; --accent-pink: #f472b6; --accent-purple: #f472b6; --text-pink: #f9a8d4; --pink-bright: #ff5fa8;
+    --pink-rgb: 244, 114, 182; --accent-pink-rgb: 244, 114, 182; --accent-purple-rgb: 244, 114, 182; --accent-light-purple: #f9a8d4;
+}
+
+/* ---- shapes ---- */
+:root[data-site-section="collection"] { --btn-r: 99px; --fill: linear-gradient(180deg, color-mix(in srgb, var(--pink) 70%, var(--accent-mix)), var(--pink) 55%); }
+:root[data-site-section="explore"]    { --btn-r: 10px; --fill: linear-gradient(120deg, var(--pink), color-mix(in srgb, var(--pink) 58%, var(--accent-mix))); }
+:root[data-site-section="player"]     { --btn-r: 0px; }
+:root[data-site-section="replay"]     { --btn-r: 5px; --fill: color-mix(in srgb, var(--pink) 13%, #0d0d12); --fill-text: var(--pink-text, var(--pink)); }
+:root[data-site-section="event"]      { --btn-r: 7px; --fill: linear-gradient(105deg, var(--pink), color-mix(in srgb, var(--pink) 45%, var(--accent-mix)) 45%, var(--pink) 72%); }
+:root[data-site-section="gacha"]      { --btn-r: 15px; }
+:root[data-site-section="community"]  { --btn-r: 17px 17px 17px 4px; }
+:root[data-site-section="more"]       { --btn-r: 4px; }
+
+/* .btn and its relatives; the header's own buttons are left alone */
+.site-main :is(.btn, .osu-page-btn, .rh-go, .ev-btn, .home-event-btn),
+.site-main .osu-tab:not(.col-modes *, .col-cats *),
+:is(.pp-calc-modal, .beatmap-drawer) .btn { border-radius: var(--btn-r); }
+:is(.site-main, .pp-calc-modal, .beatmap-drawer) .btn:not(.btn-ghost),
+.site-main :is(.osu-page-btn.active, .rh-go, .ev-btn.pink),
+.site-main .osu-tab.active:not(.col-modes *, .col-cats *, .osu-plays-type-tabs *) { background: var(--fill); color: var(--fill-text); }
+:is(.site-main, .pp-calc-modal, .beatmap-drawer) .btn:not(.btn-ghost):hover:not(:disabled),
+.site-main :is(.rh-go, .ev-btn.pink):hover:not(:disabled) { background: var(--fill); color: var(--fill-text); filter: brightness(1.1); }
+
+:root[data-site-section="collection"] :is(.site-main, .pp-calc-modal) .btn:not(.btn-ghost) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+:root[data-site-section="explore"] .site-main :is(.btn.btn-ghost, .osu-page-btn:not(.active)) { border: 1px solid rgba(var(--pink-rgb), 0.42); }
+/* a cut corner top left and bottom right, as on a scoreboard; the focus ring moves inside, a clip would cut it off */
+:root[data-site-section="player"] .site-main :is(.btn, .osu-page-btn),
+:root[data-site-section="player"] .site-main .osu-tab:not(.osu-plays-type-tabs *),
+:root[data-site-section="player"] :is(.pp-calc-modal, .beatmap-drawer) .btn { --cut: 8px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+:root[data-site-section="player"] :is(.site-main, .pp-calc-modal, .beatmap-drawer) :is(.btn, .osu-tab, .osu-page-btn):focus-visible { outline-offset: -4px; }
+:root[data-site-section="replay"] :is(.site-main, .pp-calc-modal, .beatmap-drawer) :is(.btn:not(.btn-ghost), .osu-page-btn.active, .rh-go, .osu-tab.active) { box-shadow: inset 0 0 0 1.5px var(--pink), 0 0 14px rgba(var(--pink-rgb), 0.25); }
+:root[data-site-section="event"] .site-main :is(.btn:not(.btn-ghost), .ev-btn.pink) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+/* a thick toy button that goes down when pressed */
+:root[data-site-section="gacha"] .site-main .btn { --deep: color-mix(in srgb, var(--pink) 55%, black); box-shadow: 0 4px 0 var(--deep); }
+:root[data-site-section="gacha"] .site-main .btn.btn-ghost { --deep: #0e0a0d; background: #3a3038; }
+:root[data-site-section="gacha"] .site-main .btn:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--deep); }

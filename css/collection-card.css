@@ -3,7 +3,7 @@
 #cc-modal .cc-modal { width: min(1320px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
 .cc-pick { display: flex; gap: 6px; margin: 2px 0 12px; flex-wrap: wrap; }
 .cc-pick button { border: 1px solid var(--border-strong); background: rgba(255,255,255,.04); color: var(--text-dim); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.cc-pick button.on { background: var(--pink); border-color: var(--pink); color: #1b171a; }
+.cc-pick button.on { background: var(--pink); border-color: var(--pink); color: var(--on-accent, #14101c); }
 .cc-stage { flex: 1; min-height: 0; height: min(690px, calc(100dvh - 210px)); display: grid; place-items: center; overflow: hidden; }
 .cc-scale { position: relative; }
 .cc-scale > .cc-root { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

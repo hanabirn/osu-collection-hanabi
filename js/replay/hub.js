@@ -150,7 +150,7 @@
                 <span class="rh-mods">${modBadges(r[15] && r[15].mods ? r[15].mods.filter((x) => x !== 'CL') : modsFromBits(r[13]))}</span>
                 <span class="rh-acc">${(mineAcc(r) * 100).toFixed(2)}%</span>
                 <span class="rh-rank is-${esc(rank.toLowerCase())}">${esc(rank.replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</span>
-                <button type="button" class="rh-play" data-mine="${esc(r[0])}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶</button>
+                <button type="button" class="rh-play" data-mine="${esc(r[0])}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶︎</button>
             </li>`;
     }
     function mineHtml() {
@@ -190,7 +190,7 @@
             t.setAttribute('role', 'status');
             t.innerHTML = `
                 <span class="rh-toast-txt"><small>${esc(L('剛打完的重播'))}</small><b>${esc(m ? `${m.title} [${m.version}]` : L('不在 osu! 裡的譜面'))}</b><small>${(mineAcc(row) * 100).toFixed(2)}% · ${esc(mineRank(row).replace('XH', 'SS').replace('X', 'SS').replace('SH', 'S'))}</small></span>
-                <button type="button" class="rh-play" data-toast-play>▶</button>
+                <button type="button" class="rh-play" data-toast-play>▶︎</button>
                 <button type="button" class="rh-toast-x" aria-label="${esc(L('關閉'))}">×</button>`;
             document.body.appendChild(t);
             const close = () => t.remove();
@@ -348,7 +348,7 @@
                 <span class="rh-acc">${(Number(s.acc || 0) * 100).toFixed(2)}%</span>
                 <span class="rh-pp">${n(Math.round(s.pp || 0))}pp</span>
                 ${s.replay ? `<span class="rh-acts">
-                    <button type="button" class="rh-play" data-play="${esc(s.id)}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶</button>
+                    <button type="button" class="rh-play" data-play="${esc(s.id)}" title="${esc(L('播放'))}" aria-label="${esc(L('播放'))}">▶︎</button>
                     <button type="button" class="rh-act" data-vs="${esc(s.id)}" title="${esc(L('雙人比較'))}" aria-label="${esc(L('雙人比較'))}">⚔</button>
                 </span>` : `<span class="rh-acts rh-noreplay">${esc(L('沒有重播'))}</span>`}
             </li>`).join('')}</ol>`;
