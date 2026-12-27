@@ -45,7 +45,7 @@ I18N.fr = {
     push_enable: 'Activer les notifications push', push_disable: 'Désactiver les notifications push', push_on: "Push activé — on vous préviendra quand le PP d'un joueur suivi change, même site fermé", push_off: 'Notifications push désactivées', push_blocked: 'Votre navigateur a bloqué les notifications — activez-les dans ses paramètres', push_fail: "Impossible de s'abonner aux notifications push — réessayez plus tard",
     tracked_players_title: 'Joueurs suivis', tracked_players_empty: "Vous ne suivez personne pour l'instant — recherchez un joueur et cliquez sur « Suivre » pour être averti d'un changement de PP",
     notif_bell_title: 'Notifications', notif_clear_btn: 'Tout effacer', notif_empty: 'Aucune notification',
-    contact_info_title: 'Coordonnées', accent_picker_title: 'Personnaliser la couleur d’accent', accent_picker_custom: 'Couleur personnalisée', accent_picker_reset: 'Réinitialiser',
+    contact_info_title: 'Coordonnées', accent_picker_title: 'Personnaliser la couleur d’accent', accent_picker_custom: 'Couleur personnalisée', season_switch: 'Décorations de saison', accent_picker_reset: 'Réinitialiser',
     notif_pp_changed_detail: '{sign}{delta}pp (maintenant {pp}pp)', notif_tournament_new_title: 'Nouveau sujet de tournoi',
     back_to_main: 'Retour à Hanabiの小天地',
     nav_collection: 'Collection', nav_lookup: 'Recherche PP', nav_skins: 'Skins', nav_updates: "Actus osu!",  nav_tournaments: 'Tournois', nav_resources: 'Ressources', nav_bbcode: "Éditeur BBCode", nav_feedback: 'Suggestions', nav_menu_open: 'Ouvrir le menu', nav_more: 'Plus', nav_menu_title: 'Menu', nav_group_core: 'Essentiel', nav_group_tools: 'Outils', nav_group_resources: 'Ressources',

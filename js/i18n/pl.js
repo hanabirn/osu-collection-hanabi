@@ -99,7 +99,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     contact_info_title: "Kontakt",
     accent_picker_title: "Zmień kolor akcentu",
     accent_picker_custom: "Własny kolor",
-    accent_picker_reset: "Przywróć domyślny",
+    season_switch: "Dekoracje sezonowe", accent_picker_reset: "Przywróć domyślny",
     notif_pp_changed_detail: "{sign}{delta}pp (teraz {pp}pp)",
     notif_tournament_new_title: "Nowy wpis o turnieju",
     back_to_main: "Wróć do Hanabiの小天地",

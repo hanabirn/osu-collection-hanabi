@@ -11,6 +11,53 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "🎆 網站會跟著季節和節日換裝：開頭動畫、logo 和頁面都有不同的裝飾，例如新年煙火、聖誕節、萬聖節、春節、櫻花季。不想看的話，可以在上方的 🎨 選單關掉「節日裝飾」。",
+                'zh-Hans': "🎆 网站会跟着季节和节日换装：开头动画、logo 和页面都有不同的装饰，例如新年烟花、圣诞节、万圣节、春节、樱花季。不想看的话，可以在上方的 🎨 菜单关掉“节日装饰”。",
+                en: "🎆 The site now dresses up for the seasons and holidays: the opening animation, the logo and the pages get their own decorations, such as New Year fireworks, Christmas, Halloween, Lunar New Year and cherry blossoms. To turn them off, untick “Seasonal decorations” in the 🎨 menu at the top.",
+                ja: "🎆 季節や行事に合わせてサイトの飾りが変わるようになりました。オープニング、ロゴ、ページに、新年の花火、クリスマス、ハロウィン、旧正月、桜などの飾りが付きます。上の 🎨 メニューの「季節の飾り」でオフにできます。",
+                ko: "🎆 계절과 명절에 맞춰 사이트가 꾸며져요. 시작 애니메이션, 로고, 페이지에 새해 불꽃놀이, 크리스마스, 핼러윈, 설날, 벚꽃 같은 장식이 나와요. 위쪽 🎨 메뉴의 '시즌 장식'에서 끌 수 있어요.",
+                de: "🎆 Die Website schmückt sich jetzt passend zu Jahreszeit und Feiertagen: Startanimation, Logo und Seiten bekommen eigene Dekorationen, etwa Neujahrsfeuerwerk, Weihnachten, Halloween, Mondneujahr und Kirschblüten. Ausschalten kannst du sie oben im 🎨-Menü unter „Festliche Dekoration“.",
+                es: "🎆 La web se decora ahora según la época y las fiestas: la animación inicial, el logo y las páginas tienen adornos propios, como los fuegos artificiales de Año Nuevo, Navidad, Halloween, el Año Nuevo Lunar o los cerezos en flor. Para quitarlos, desmarca «Decoración de temporada» en el menú 🎨 de arriba.",
+                fr: "🎆 Le site se décore désormais au fil des saisons et des fêtes : l'animation d'ouverture, le logo et les pages ont leurs propres décorations, comme le feu d'artifice du Nouvel An, Noël, Halloween, le Nouvel An lunaire ou les cerisiers en fleurs. Pour les retirer, décochez « Décorations de saison » dans le menu 🎨 en haut.",
+                ru: "🎆 Теперь сайт украшается к временам года и праздникам: у заставки, логотипа и страниц появляется своё оформление — новогодний салют, Рождество, Хэллоуин, Лунный Новый год, цветение сакуры. Отключить его можно в меню 🎨 вверху, пункт «Праздничное оформление».",
+                pl: "🎆 Strona zmienia wystrój zależnie od pory roku i świąt: animacja startowa, logo i strony dostają własne dekoracje, na przykład noworoczne fajerwerki, Boże Narodzenie, Halloween, Księżycowy Nowy Rok czy kwitnące wiśnie. Wyłączysz je w menu 🎨 u góry, opcja „Dekoracje sezonowe”.",
+            },
+            {
+                zh: "✨ 重播「自訂」畫面的風格（蒸氣波、和風、終端機等）拿掉了零件外圍的背景框，只留字體和特效。想要框的話，可以用「卡片底」加回來。預設的 Mod 圖示也變清楚了，沒上傳皮膚時接水果的判定數字也會正常顯示。",
+                'zh-Hans': "✨ 回放“自定义”画面的风格（蒸汽波、和风、终端机等）去掉了部件外围的背景框，只留字体和特效。想要框的话，可以用“卡片底”加回来。默认的 Mod 图标也变清楚了，没上传皮肤时接水果的判定数字也会正常显示。",
+                en: "✨ The looks in the replay's Custom view (vaporwave, Japanese, terminal and so on) no longer put a box behind each part, only their lettering and effects stay. To get the boxes back, use “Card background”. The default mod icons are sharper too, and osu!catch judgement counts now show when you have no skin loaded.",
+                ja: "✨ リプレイの「カスタム」画面のスタイル（ヴェイパーウェイブ、和風、ターミナルなど）で、各パーツの後ろの枠をなくし、文字とエフェクトだけにしました。枠は「カードの背景」で戻せます。標準の Mod アイコンも鮮明になり、スキンなしの osu!catch でも判定数が表示されます。",
+                ko: "✨ 리플레이 '사용자 지정' 화면의 스타일(베이퍼웨이브, 일본풍, 터미널 등)에서 각 요소 뒤의 상자를 없애고 글씨와 효과만 남겼어요. '카드 배경'에서 상자를 다시 켤 수 있어요. 기본 모드 아이콘도 더 선명해졌고, 스킨이 없을 때도 osu!catch 판정 수가 나와요.",
+                de: "✨ Die Looks in der Replay-Ansicht „Eigenes“ (Vaporwave, japanisch, Terminal usw.) haben keine Kästen mehr hinter den Teilen, nur Schrift und Effekte bleiben. Über „Kartenhintergrund“ holst du die Kästen zurück. Auch die Standard-Mod-Symbole sind schärfer, und in osu!catch erscheinen die Trefferzahlen nun auch ohne Skin.",
+                es: "✨ Los estilos de la vista «Propio» de las repeticiones (vaporwave, japonés, terminal, etc.) ya no ponen un recuadro detrás de cada elemento: solo quedan la letra y los efectos. Para recuperarlos, usa «Fondo de tarjeta». Los iconos de mods por defecto se ven más nítidos y en osu!catch ya aparecen los recuentos aunque no tengas skin.",
+                fr: "✨ Les styles de la vue « Perso » des replays (vaporwave, japonais, terminal, etc.) n'ont plus de cadre derrière chaque élément : seuls le lettrage et les effets restent. Pour remettre les cadres, utilisez « Fond des cartes ». Les icônes de mods par défaut sont aussi plus nettes, et les décomptes d'osu!catch s'affichent même sans skin.",
+                ru: "✨ В стилях вида «Своё» в реплеях (вейпорвейв, японский, терминал и другие) за элементами больше нет плашек, остались только шрифт и эффекты. Вернуть плашки можно в настройке «Фон карточек». Стандартные иконки модов стали чётче, а в osu!catch счётчики попаданий теперь видны и без скина.",
+                pl: "✨ Style w widoku „Własny” w powtórkach (vaporwave, japoński, terminal itd.) nie mają już ramek za elementami, zostały tylko litery i efekty. Ramki przywrócisz w „Tło kart”. Domyślne ikony modów są ostrzejsze, a w osu!catch liczniki trafień widać też bez skina.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        kind: 'bot',
+        items: [
+            {
+                zh: "🎬 重播影片修正：會完整照你同步的設定（遊戲區邊框、背景暗度、游標大小等），歌曲在開頭卡片結束後才開始，前奏也會保留，最多到第一個音符前 10 秒。",
+                'zh-Hans': "🎬 回放视频修正：会完整照你同步的设置（游戏区边框、背景暗度、光标大小等），歌曲在开头卡片结束后才开始，前奏也会保留，最多到第一个音符前 10 秒。",
+                en: "🎬 Replay videos: they now follow all your synced settings (playfield border, background dim, cursor size and so on), the song starts after the opening card, and the intro is kept, up to 10 seconds before the first note.",
+                ja: "🎬 リプレイ動画の修正：同期した設定（プレイ領域の枠、背景の暗さ、カーソルサイズなど）がすべて反映されます。曲はオープニングカードの後に始まり、イントロも最初のノーツの 10 秒前まで残ります。",
+                ko: "🎬 리플레이 영상 수정: 동기화한 설정(플레이 영역 테두리, 배경 어둡기, 커서 크기 등)이 모두 적용돼요. 노래는 시작 카드가 끝난 뒤에 나오고, 인트로도 첫 노트 10초 전까지 남아요.",
+                de: "🎬 Replay-Videos: Sie übernehmen jetzt alle synchronisierten Einstellungen (Spielfeldrand, Hintergrundabdunklung, Cursorgröße usw.), der Song beginnt erst nach der Startkarte, und das Intro bleibt erhalten, bis zu 10 Sekunden vor der ersten Note.",
+                es: "🎬 Vídeos de repeticiones: ahora respetan todos tus ajustes sincronizados (borde del campo, oscurecimiento del fondo, tamaño del cursor, etc.), la canción empieza después de la tarjeta inicial y se conserva la intro, hasta 10 segundos antes de la primera nota.",
+                fr: "🎬 Vidéos de replays : elles suivent maintenant tous vos réglages synchronisés (bordure du terrain, assombrissement du fond, taille du curseur, etc.), la musique démarre après la carte d'ouverture et l'intro est conservée, jusqu'à 10 secondes avant la première note.",
+                ru: "🎬 Видео реплеев: теперь учитываются все синхронизированные настройки (рамка поля, затемнение фона, размер курсора и другие), песня начинается после вступительной карточки, а вступление сохраняется — до 10 секунд перед первой нотой.",
+                pl: "🎬 Filmy z powtórek: teraz uwzględniają wszystkie zsynchronizowane ustawienia (ramka pola gry, przyciemnienie tła, rozmiar kursora itd.), utwór zaczyna się po karcie początkowej, a wstęp zostaje, do 10 sekund przed pierwszą nutą.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "🥁 「探索 › 圖的類型」的 osu!taiko 和 osu!catch 圖會慢慢變多：玩家投過的圖很少，所以後面會接著程式看譜面估計的圖，標上「🤖 程式估計」，也可以切換成只看玩家投的。目前能估計 taiko 的串圖、複雜 SV、雙倍 BPM、大量大音符、複雜分拍，以及 catch 的衝刺跳和串圖。估計可能不準，數量每天會增加。譜面視窗的「這張是什麼類型？」現在也能為 taiko 和 catch 投票了。",
                 'zh-Hans': "🥁 “探索 › 图的类型”的 osu!taiko 和 osu!catch 图会慢慢变多：玩家投过的图很少，所以后面会接着程序看谱面估计的图，标上“🤖 程序估计”，也可以切换成只看玩家投的。目前能估计 taiko 的串图、复杂 SV、双倍 BPM、大量大音符、复杂分拍，以及 catch 的冲刺跳和串图。估计可能不准，数量每天会增加。谱面窗口的“这张是什么类型？”现在也能为 taiko 和 catch 投票了。",
                 en: "🥁 Explore › Map types will show more and more osu!taiko and osu!catch maps. Players have voted on few of them, so maps estimated by a program now follow, marked “🤖 Estimate”; you can also show only the voted ones. It covers streams, complex SV, double BPM, finisher-heavy and complex snap for taiko, and dash jumps and streams for catch. Estimates can be wrong, and more are added every day. “What type is this map?” in the map window now takes votes for taiko and catch too.",

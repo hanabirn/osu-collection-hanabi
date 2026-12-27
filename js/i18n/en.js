@@ -205,7 +205,7 @@ I18N.en = {
     push_enable: 'Enable push notifications', push_disable: 'Disable push notifications', push_on: "Push on — we'll notify you when a tracked player's PP changes, even with the site closed", push_off: 'Push notifications turned off', push_blocked: 'Your browser has blocked notifications — enable them in its settings', push_fail: 'Could not subscribe to push — try again later',
     tracked_players_title: 'Tracked players', tracked_players_empty: "You're not tracking anyone yet — look someone up and hit \"Track\" to get notified when their PP changes",
     notif_bell_title: 'Notifications', notif_clear_btn: 'Clear all', notif_empty: 'No notifications yet',
-    contact_info_title: 'Contact info', accent_picker_title: 'Customise accent colour', accent_picker_custom: 'Custom colour', accent_picker_reset: 'Reset to default',
+    contact_info_title: 'Contact info', accent_picker_title: 'Customise accent colour', accent_picker_custom: 'Custom colour', season_switch: 'Seasonal decorations', accent_picker_reset: 'Reset to default',
     notif_pp_changed_detail: '{sign}{delta}pp (now {pp}pp)', notif_tournament_new_title: 'New tournament post',
     back_to_main: 'Back to Hanabiの小天地',
     nav_collection: 'Collection', nav_lookup: 'PP Lookup', nav_skins: 'Skins', nav_updates: "osu! news",  nav_tournaments: 'Tournaments', nav_resources: 'Resources', nav_bbcode: "BBCode editor", nav_feedback: 'Suggestions', nav_menu_open: 'Open menu', nav_more: 'More', nav_menu_title: 'Menu', nav_group_core: 'Core', nav_group_tools: 'Tools', nav_group_resources: 'Resources',

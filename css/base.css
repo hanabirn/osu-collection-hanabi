@@ -1063,6 +1063,8 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
     background: none;
     cursor: pointer;
 }
+label.accent-picker-custom-row { cursor: pointer; }
+label.accent-picker-custom-row[hidden] { display: none; }
 .accent-picker-reset {
     padding: 7px 10px;
     border-radius: var(--r-card);

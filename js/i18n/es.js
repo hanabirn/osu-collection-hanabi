@@ -45,7 +45,7 @@ I18N.es = {
     push_enable: 'Activar notificaciones push', push_disable: 'Desactivar notificaciones push', push_on: 'Push activado — te avisaremos cuando cambie el PP de un jugador seguido, aunque el sitio esté cerrado', push_off: 'Notificaciones push desactivadas', push_blocked: 'Tu navegador ha bloqueado las notificaciones — actívalas en su configuración', push_fail: 'No se pudo suscribir a las notificaciones push — inténtalo más tarde',
     tracked_players_title: 'Jugadores seguidos', tracked_players_empty: 'Todavía no sigues a nadie — busca a un jugador y pulsa "Seguir" para recibir avisos de cambios de PP',
     notif_bell_title: 'Notificaciones', notif_clear_btn: 'Borrar todo', notif_empty: 'No hay notificaciones',
-    contact_info_title: 'Información de contacto', accent_picker_title: 'Personalizar color de acento', accent_picker_custom: 'Color personalizado', accent_picker_reset: 'Restablecer',
+    contact_info_title: 'Información de contacto', accent_picker_title: 'Personalizar color de acento', accent_picker_custom: 'Color personalizado', season_switch: 'Decoración de temporada', accent_picker_reset: 'Restablecer',
     notif_pp_changed_detail: '{sign}{delta}pp (ahora {pp}pp)', notif_tournament_new_title: 'Nuevo tema de torneo',
     back_to_main: 'Volver a Hanabiの小天地',
     nav_collection: 'Colección', nav_lookup: 'Buscar PP', nav_skins: 'Skins', nav_updates: "Noticias de osu!",  nav_tournaments: 'Torneos', nav_resources: 'Recursos', nav_bbcode: "Editor BBCode", nav_feedback: 'Sugerencias', nav_menu_open: 'Abrir menú', nav_more: 'Más', nav_menu_title: 'Menú', nav_group_core: 'Principal', nav_group_tools: 'Herramientas', nav_group_resources: 'Recursos',

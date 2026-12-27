@@ -45,7 +45,7 @@ I18N.ja = {
     push_enable: 'プッシュ通知をオンにする', push_disable: 'プッシュ通知をオフにする', push_on: 'プッシュ通知をオンにしました。サイトを閉じていても、追跡中のプレイヤーの PP が変化したら通知します', push_off: 'プッシュ通知をオフにしました', push_blocked: 'ブラウザで通知がブロックされています。ブラウザの設定で許可してください', push_fail: 'プッシュ通知の登録に失敗しました。後でもう一度お試しください',
     tracked_players_title: 'フォロー中のプレイヤー', tracked_players_empty: 'まだ誰もフォローしていません。検索して「フォロー」を押すと、PP の変化を通知します',
     notif_bell_title: '通知', notif_clear_btn: 'すべて消去', notif_empty: '通知はありません',
-    contact_info_title: '連絡先', accent_picker_title: 'テーマカラーをカスタマイズ', accent_picker_custom: 'カスタムカラー', accent_picker_reset: 'デフォルトに戻す',
+    contact_info_title: '連絡先', accent_picker_title: 'テーマカラーをカスタマイズ', accent_picker_custom: 'カスタムカラー', season_switch: '季節の飾り', accent_picker_reset: 'デフォルトに戻す',
     notif_pp_changed_detail: '{sign}{delta}pp（現在 {pp}pp）', notif_tournament_new_title: '新しい大会スレッド',
     back_to_main: 'Hanabiの小天地に戻る',
     nav_collection: 'コレクション', nav_lookup: 'PP検索', nav_skins: 'スキン', nav_updates: "osu! ニュース",  nav_tournaments: '大会', nav_resources: 'リソース', nav_bbcode: "BBCode エディタ", nav_feedback: 'ご意見&改善', nav_menu_open: 'メニューを開く', nav_more: 'その他', nav_menu_title: 'メニュー', nav_group_core: 'コア機能', nav_group_tools: 'ツール', nav_group_resources: 'リソース',

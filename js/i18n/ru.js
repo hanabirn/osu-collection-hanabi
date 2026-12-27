@@ -45,7 +45,7 @@ I18N.ru = {
     push_enable: 'Включить push-уведомления', push_disable: 'Выключить push-уведомления', push_on: 'Push включён — сообщим об изменении PP отслеживаемого игрока, даже если сайт закрыт', push_off: 'Push-уведомления выключены', push_blocked: 'Браузер заблокировал уведомления — включите их в его настройках', push_fail: 'Не удалось подписаться на push — попробуйте позже',
     tracked_players_title: 'Отслеживаемые игроки', tracked_players_empty: 'Вы пока никого не отслеживаете — найдите игрока и нажмите «Отслеживать», чтобы получать уведомления об изменении PP',
     notif_bell_title: 'Уведомления', notif_clear_btn: 'Очистить всё', notif_empty: 'Пока нет уведомлений',
-    contact_info_title: 'Контактная информация', accent_picker_title: 'Настроить акцентный цвет', accent_picker_custom: 'Свой цвет', accent_picker_reset: 'Сбросить',
+    contact_info_title: 'Контактная информация', accent_picker_title: 'Настроить акцентный цвет', accent_picker_custom: 'Свой цвет', season_switch: 'Праздничное оформление', accent_picker_reset: 'Сбросить',
     notif_pp_changed_detail: '{sign}{delta}pp (сейчас {pp}pp)', notif_tournament_new_title: 'Новая тема турнира',
     back_to_main: 'Назад на Hanabiの小天地',
     nav_collection: 'Коллекция', nav_lookup: 'Поиск PP', nav_skins: 'Скины', nav_updates: "Новости osu!",  nav_tournaments: 'Турниры', nav_resources: 'Ресурсы', nav_bbcode: "Редактор BBCode", nav_feedback: 'Предложения', nav_menu_open: 'Открыть меню', nav_more: 'Ещё', nav_menu_title: 'Меню', nav_group_core: 'Основное', nav_group_tools: 'Инструменты', nav_group_resources: 'Ресурсы',

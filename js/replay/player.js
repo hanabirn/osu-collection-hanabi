@@ -1964,7 +1964,7 @@
             const im = new Image();
             const file = window.replaySkin && window.replaySkin.HUD_MOD_FILE[m];
             im.onerror = () => { im.onerror = null; im.dataset.badge = '1'; im.src = `assets/discord-emoji/m_${m.toLowerCase()}.png`; };
-            if (file) im.src = `assets/osu-resources/mods-stable/selection-mod-${file}.png`;
+            if (file) im.src = `assets/osu-resources/mods-stable/hd/selection-mod-${file}.webp`; // three times the game's size
             else im.onerror();
             hudModFallback[m] = im;
             return im;
@@ -2415,8 +2415,8 @@
                         const im = modFallback(m);
                         if (im && im.complete && im.naturalWidth) {
                             // stable's default icon at its own (1x) size; the badge in the same box
-                            const iw = im.dataset.badge ? 68 * u768 : im.naturalWidth * u768;
-                            const ih = im.dataset.badge ? Math.min(boxH, (im.naturalHeight / im.naturalWidth) * iw) : im.naturalHeight * u768;
+                            const iw = im.dataset.badge ? 68 * u768 : (im.naturalWidth / 3) * u768;
+                            const ih = im.dataset.badge ? Math.min(boxH, (im.naturalHeight / im.naturalWidth) * iw) : (im.naturalHeight / 3) * u768;
                             c.drawImage(im, mx - iw, top + (im.dataset.badge ? (boxH - ih) / 2 : 0), iw, ih);
                             mx -= iw * 0.62;
                         }

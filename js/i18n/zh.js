@@ -15,7 +15,7 @@ I18N.zh = {
     push_enable: '開啟推播通知', push_disable: '關閉推播通知', push_on: '已開啟推播，追蹤玩家 PP 有變化時會通知你（即使沒開著網頁）', push_off: '已關閉推播通知', push_blocked: '瀏覽器已封鎖通知權限，請到瀏覽器設定開啟', push_fail: '推播訂閱失敗，請稍後再試',
     tracked_players_title: '追蹤中的玩家', tracked_players_empty: '尚未追蹤任何玩家，查詢後點擊「追蹤」即可加入清單，PP 有變化時會通知你',
     notif_bell_title: '通知', notif_clear_btn: '清除全部', notif_empty: '目前沒有通知',
-    contact_info_title: '聯絡資訊', accent_picker_title: '自訂主題色', accent_picker_custom: '自訂顏色', accent_picker_reset: '恢復預設',
+    contact_info_title: '聯絡資訊', accent_picker_title: '自訂主題色', accent_picker_custom: '自訂顏色', season_switch: '節日裝飾', accent_picker_reset: '恢復預設',
     notif_pp_changed_detail: '{sign}{delta}pp（目前 {pp}pp）', notif_tournament_new_title: '新賽事貼文',
     back_to_main: '返回 Hanabiの小天地',
     nav_collection: '收藏', nav_lookup: 'PP 查詢', nav_skins: '皮膚', nav_updates: "osu! 新聞",  nav_tournaments: '賽事', nav_resources: '資源', nav_bbcode: "BBCode 編輯器", nav_feedback: '建議&改進', nav_menu_open: '開啟選單', nav_more: '更多', nav_menu_title: '選單', nav_group_core: '核心功能', nav_group_tools: '工具庫', nav_group_resources: '資源區',

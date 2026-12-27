@@ -780,7 +780,7 @@
         let src = null;
         if (own && own.blank) src = '';
         else if (own && own.bmp) { const c = document.createElement('canvas'); c.width = own.bmp.width; c.height = own.bmp.height; c.getContext('2d').drawImage(own.bmp, 0, 0); src = c.toDataURL(); }
-        else if (file) src = `assets/osu-resources/mods-stable/selection-mod-${file}.png`;
+        else if (file) src = `assets/osu-resources/mods-stable/hd/selection-mod-${file}.webp`; // three times the size: this HUD shows them large
         return (modIconCache[m] = src);
     };
     B.mods = (el, st, it) => {

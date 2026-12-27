@@ -51,3 +51,7 @@ game draws them in its 768-high screen), copied unchanged from
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (the wiki's
 licence). The replay player's game view (js/replay/player.js) shows them for
 any mod whose icon the visitor's skin doesn't have, as the game does.
+
+`mods-stable/hd/`: **changed**: the same icons enlarged three times with their edges
+sharpened (scripts/mod-icons-hd.py), for the custom HUD, where they are shown larger.
+Same licence.

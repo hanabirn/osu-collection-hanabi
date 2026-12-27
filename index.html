@@ -100,6 +100,10 @@
                     <input type="color" id="accent-picker-custom" value="#f472b6" oninput="setAccentColor(this.value)" aria-label="自訂顏色">
                     <span data-i18n="accent_picker_custom">自訂顏色</span>
                 </div>
+                <label class="accent-picker-custom-row" id="season-switch" hidden><!-- js/season.js: shown while a season is on -->
+                    <input type="checkbox" onchange="siteSeasonSet(this.checked)">
+                    <span data-i18n="season_switch">節日裝飾</span>
+                </label>
                 <button type="button" class="accent-picker-reset" onclick="resetAccentColor()" data-i18n="accent_picker_reset">恢復預設</button>
             </div>
         </div>
