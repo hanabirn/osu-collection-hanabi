@@ -1607,12 +1607,38 @@ async function toggleCategoryMembership(categoryId, setId) {
 
 function getOsuCollection() {
     try {
-        return JSON.parse(localStorage.getItem('osu_collection')) || { standard: [], taiko: [], catch: [], mania: [] };
+        const c = JSON.parse(localStorage.getItem('osu_collection'));
+        return (c && c.packed ? unpackCollection(c) : c) || { standard: [], taiko: [], catch: [], mania: [] };
     } catch { return { standard: [], taiko: [], catch: [], mania: [] }; }
 }
 
+/* Safari gives a site 5 MB of localStorage and counts two bytes for EVERY character of a text that has one
+   character outside Latin-1: 3,000 sets with some Japanese titles no longer fitted, every save failed, and the cloud
+   sync could never write its copy on an iPhone (2026-12-27). So the text is kept in plain ASCII (\uXXXX, still ordinary
+   JSON); going through TextDecoder makes it a one-byte string there. Still too big: packed, the field names written once. */
 function saveOsuCollection(col) {
-    localStorage.setItem('osu_collection', JSON.stringify(col));
+    const ascii = (o) => {
+        const s = JSON.stringify(o).replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+        return new TextDecoder().decode(new TextEncoder().encode(s));
+    };
+    try { localStorage.setItem('osu_collection', ascii(col)); }
+    catch { localStorage.setItem('osu_collection', ascii(packCollection(col))); }
+}
+function packCollection(col) {
+    const keys = [], at = new Map();
+    const f = (o) => {
+        if (Array.isArray(o)) return [-1, ...o.map(f)];
+        if (!o || typeof o !== 'object') return o;
+        const k = Object.keys(o).filter((x) => o[x] !== undefined), id = JSON.stringify(k);
+        if (!at.has(id)) { at.set(id, keys.length); keys.push(k); }
+        return [at.get(id), ...k.map((x) => f(o[x]))];
+    };
+    const d = f(col);
+    return { packed: 1, keys, d };
+}
+function unpackCollection({ keys, d }) {
+    const f = (o) => (!Array.isArray(o) ? o : o[0] === -1 ? o.slice(1).map(f) : Object.fromEntries(keys[o[0]].map((k, i) => [k, f(o[i + 1])])));
+    return f(d);
 }
 
 /* The old whole-header cover carousel + the ambient particle/glow layer

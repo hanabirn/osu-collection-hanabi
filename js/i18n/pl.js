@@ -616,7 +616,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     sync_ok: "Zsynchronizowano z chmurą · {t}",
     sync_busy: "Synchronizacja…",
     sync_pending: "Zmiany zsynchronizują się za chwilę",
-    sync_error: "Synchronizacja nie powiodła się; naciśnij ↻, aby spróbować ponownie",
+    sync_full: "Brak miejsca dla strony na tym urządzeniu, nie można zapisać kolekcji z chmury", sync_error: "Synchronizacja nie powiodła się; naciśnij ↻, aby spróbować ponownie",
     sync_relogin: "Sesja wygasła; zaloguj się ponownie przez osu!, aby dalej synchronizować",
     sync_now: "Synchronizuj teraz",
     sync_fail: "Nie udało się zsynchronizować kolekcji; spróbuje ponownie",

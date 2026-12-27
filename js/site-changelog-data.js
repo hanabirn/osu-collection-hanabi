@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "☁️ 修正收藏的雲端同步：在一台裝置刪掉的分類、圖譜或最愛，不會再從另一台跑回來；iPhone 和 iPad 上很大的收藏也能正常同步了。",
+                'zh-Hans': "☁️ 修正收藏的云端同步：在一台设备删掉的分类、谱面或最爱，不会再从另一台跑回来；iPhone 和 iPad 上很大的收藏也能正常同步了。",
+                en: "☁️ Collection cloud sync fixed: categories, maps and favourites you delete on one device no longer come back from another, and very large collections now sync on iPhone and iPad.",
+                ja: "☁️ コレクションのクラウド同期を修正しました。片方の端末で消したカテゴリ・譜面・お気に入りが、別の端末から戻ってくることはなくなりました。とても大きなコレクションも iPhone と iPad で同期できます。",
+                ko: "☁️ 컬렉션 클라우드 동기화를 고쳤어요. 한 기기에서 지운 카테고리, 맵, 즐겨찾기가 다른 기기에서 되살아나지 않고, 아주 큰 컬렉션도 iPhone과 iPad에서 동기화돼요.",
+                de: "☁️ Cloud-Sync der Sammlung repariert: Kategorien, Maps und Favoriten, die du auf einem Gerät löschst, kommen nicht mehr von einem anderen zurück, und sehr große Sammlungen werden jetzt auch auf iPhone und iPad synchronisiert.",
+                es: "☁️ Sincronización de la colección corregida: las categorías, mapas y favoritos que borras en un dispositivo ya no vuelven desde otro, y las colecciones muy grandes ya se sincronizan en iPhone y iPad.",
+                fr: "☁️ Synchronisation de la collection corrigée : les catégories, maps et favoris que tu supprimes sur un appareil ne reviennent plus depuis un autre, et les très grandes collections se synchronisent enfin sur iPhone et iPad.",
+                ru: "☁️ Исправлена облачная синхронизация коллекции: категории, карты и избранное, удалённые на одном устройстве, больше не возвращаются с другого, а очень большие коллекции теперь синхронизируются на iPhone и iPad.",
+                pl: "☁️ Naprawiono synchronizację kolekcji w chmurze: kategorie, mapy i ulubione usunięte na jednym urządzeniu nie wracają już z innego, a bardzo duże kolekcje synchronizują się też na iPhonie i iPadzie.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "🏷️ 3D 唱片架選「依歌手分組」時，層板上會有歌手名牌，寫著名字和張數。",
                 'zh-Hans': "🏷️ 3D 唱片架选「依歌手分组」时，层板上会有歌手名牌，写着名字和张数。",
                 en: "🏷️ Group the 3D CD shelf by artist and each board shows name plates with the artist and how many sets you have.",

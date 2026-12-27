@@ -31,6 +31,7 @@ const key = (id) => `collections/${id}.json.gz`;
 // only the shapes the page keeps; anything else in a request is dropped
 function clean(raw) {
     if (!raw || typeof raw !== 'object' || !raw.collection || typeof raw.collection !== 'object') return null;
+    if (!MODES.some((m) => Array.isArray(raw.collection[m]))) return null; // not a collection: never replace the saved one with nothing
     const collection = {};
     let n = 0;
     for (const m of MODES) {

@@ -432,7 +432,7 @@
         (function () {
             try {
                 var c = JSON.parse(localStorage.getItem('osu_collection')) || {};
-                var empty = !['standard', 'taiko', 'catch', 'mania'].some(function (m) { return (c[m] || []).length; });
+                var empty = !c.packed && !['standard', 'taiko', 'catch', 'mania'].some(function (m) { return (c[m] || []).length; });
                 var v2 = document.getElementById('collection-hero-v2');
                 var v1 = document.getElementById('collection-hero');
                 var cta = document.getElementById('collection-hero-cta');
