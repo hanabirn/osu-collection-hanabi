@@ -230,7 +230,7 @@ async function selectDrawerDiff(beatmapId, mode) {
     const d = beatmapDrawerMaps.find((m) => Number(m.beatmap_id) === beatmapId);
     if (!side || !lb || !d) return;
     side.innerHTML = bmSideHtml(d);
-    if (typeof loadTypeVote === 'function') loadTypeVote(beatmapId, mode); // 這張是什麼類型？ (js/type-vote.js)
+    if (typeof loadTypeVote === 'function') loadTypeVote(beatmapId, mode, d.difficultyrating); // 這張是什麼類型？ (js/type-vote.js)
     // the desktop app: the visitor's own scores on this set from osu!'s scores.db (js/desktop-scores.js)
     if (typeof drawerLocalScores === 'function') drawerLocalScores(beatmapId, mode);
     lb.innerHTML = `<li class="bm-note">${escHtml(t('gallery_loading'))}</li>`;

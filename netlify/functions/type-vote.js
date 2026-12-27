@@ -1,4 +1,4 @@
-/* Visitors say what type an osu! difficulty is (owner 2026-12-26): the bar in the map window (js/type-vote.js).
+/* Visitors say what type an osu! or osu!mania difficulty is (owner 2026-12-26): the bar in the map window (js/type-vote.js).
      GET  ?b=<beatmap id>            what the votes come to (_type-votes.js tally); with a sign-in also `mine`
      POST { b, tags: [types] }       the signed-in player's whole answer for that difficulty; [] takes it back
    One answer an osu! account and difficulty. Who voted what is never sent out. */
@@ -8,7 +8,7 @@ const { getOsuToken } = require('./_osu-auth');
 const { TYPES } = require('./_type-ask');
 const V = require('./_type-votes');
 
-const KNOWN = new Set(TYPES.map(([k]) => k));
+const KNOWN = { 0: new Set(TYPES.map(([k]) => k)), 3: new Set(V.MANIA_TYPES) }; // by mode
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Content-Type': 'application/json', Vary: 'Authorization' };
 const reply = (statusCode, body, cache = 'no-store') => ({ statusCode, headers: { ...HEADERS, 'Cache-Control': cache }, body: JSON.stringify(body) });
 
@@ -35,15 +35,15 @@ async function viaV2(id) {
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`osu! v2 ${r.status}`);
     const b = await r.json(), s = b.beatmapset || {};
-    if (b.mode_int !== 0 || b.convert) return null;
-    return { id: b.id, set: b.beatmapset_id, title: s.title, artist: s.artist, mapper: s.creator, name: b.version, sr: b.difficulty_rating, len: b.total_length, bpm: Math.round(b.bpm || 0), cs: b.cs, ar: b.ar, v: {} };
+    if (!KNOWN[b.mode_int] || b.convert) return null;
+    return { id: b.id, set: b.beatmapset_id, title: s.title, artist: s.artist, mapper: s.creator, name: b.version, sr: b.difficulty_rating, len: b.total_length, bpm: Math.round(b.bpm || 0), cs: b.cs, ar: b.ar, m: b.mode_int, v: {} };
 }
 async function viaV1(id) {
     const r = await fetch(`https://osu.ppy.sh/api/get_beatmaps?k=${process.env.OSU_API_KEY}&b=${id}`);
     if (!r.ok) throw new Error(`osu! v1 ${r.status}`);
     const b = (await r.json())[0];
-    if (!b || b.mode !== '0') return null;
-    return { id: Number(b.beatmap_id), set: Number(b.beatmapset_id), title: b.title, artist: b.artist, mapper: b.creator, name: b.version, sr: Number(b.difficultyrating), len: Number(b.total_length), bpm: Math.round(Number(b.bpm) || 0), cs: Number(b.diff_size), ar: Number(b.diff_approach), v: {} };
+    if (!b || !KNOWN[b.mode]) return null;
+    return { id: Number(b.beatmap_id), set: Number(b.beatmapset_id), title: b.title, artist: b.artist, mapper: b.creator, name: b.version, sr: Number(b.difficultyrating), len: Number(b.total_length), bpm: Math.round(Number(b.bpm) || 0), cs: Number(b.diff_size), ar: Number(b.diff_approach), m: Number(b.mode), v: {} };
 }
 async function lookUp(id) {
     let last;
@@ -74,14 +74,15 @@ exports.handler = async (event) => {
         const id = String(body.b || '');
         if (!/^[1-9]\d{0,9}$/.test(id) || !Array.isArray(body.tags)) return reply(400, { error: 'bad request' });
         const tags = [...new Set(body.tags)];
-        if (tags.length > V.MAX_PICKS || tags.some((x) => !KNOWN.has(x))) return reply(400, { error: 'bad types' });
+        if (tags.length > V.MAX_PICKS || tags.some((x) => !KNOWN[0].has(x) && !KNOWN[3].has(x))) return reply(400, { error: 'bad types' });
         const key = `${V.PREFIX}${id}.json`;
         // two people voting on one difficulty at the same moment: written only over what was read, else read again
         for (let attempt = 0; attempt < 5; attempt++) {
             const o = await bucket.get(key);
             if (!o && !tags.length) return reply(200, await result(bucket, id, null, user.id)); // nothing to take back
             const map = o ? await o.json() : await lookUp(id);
-            if (!map) return reply(404, { error: 'not an osu! difficulty' });
+            if (!map) return reply(404, { error: 'not an osu! or osu!mania difficulty' });
+            if (tags.some((x) => !KNOWN[map.m || 0].has(x))) return reply(400, { error: 'bad types' });
             if (tags.length) map.v[user.id] = tags; else delete map.v[user.id];
             const done = await bucket.put(key, JSON.stringify(map), { onlyIf: o ? { etagMatches: o.etag } : new Headers({ 'If-None-Match': '*' }) });
             if (done) return reply(200, await result(bucket, id, map, user.id));

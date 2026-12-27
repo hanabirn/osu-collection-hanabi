@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-26',
         items: [
             {
+                zh: "🗳️ 「這張是什麼類型？」現在 osu!mania 的圖也能投票了，有 Jumpstream、Chordjack、LN 協調等 24 種類型。這裡還沒滿 10 票的圖，會先列出玩家在 osu! 遊戲裡投的類型；連那邊都沒人投，就由程式看譜面估計，並標上「程式估計」。覺得對的話，點一下就能投票。",
+                'zh-Hans': "🗳️ “这张是什么类型？”现在 osu!mania 的图也能投票了，有 Jumpstream、Chordjack、LN 协调等 24 种类型。这里还没满 10 票的图，会先列出玩家在 osu! 游戏里投的类型；连那边都没人投，就由程序看谱面估计，并标上“程序估计”。觉得对的话，点一下就能投票。",
+                en: "🗳️ “What type is this map?” now takes votes for osu!mania maps too, with 24 types such as jumpstream, chordjack and LN coordination. Until a type has 10 votes here, you see what players voted in osu! itself. If nobody voted there either, a program estimates the types from the map, marked “Estimate”. If one looks right, press it to vote.",
+                ja: "🗳️ 「この譜面のタイプは？」が osu!mania の譜面にも対応しました。Jumpstream、Chordjack、LN など 24 種類から投票できます。ここで 10 票に届いたタイプがまだない譜面には、osu! 本体でプレイヤーが投票したタイプを表示します。そちらにも票がなければ、プログラムが譜面から推定し「自動推定」と表示します。合っていると思ったら、押すと投票できます。",
+                ko: "🗳️ '이 맵은 어떤 유형인가요?'에서 이제 osu!mania 맵에도 투표할 수 있어요. Jumpstream, Chordjack, LN 등 24가지 유형이 있어요. 여기에서 10표를 채운 유형이 아직 없으면 플레이어들이 osu! 게임에서 투표한 유형을 보여 주고, 거기에도 표가 없으면 프로그램이 맵을 보고 추정해 '자동 추정'이라고 표시해요. 맞다고 생각하면 눌러서 투표하세요.",
+                de: "🗳️ Bei „Welcher Typ ist diese Map?“ kannst du jetzt auch über osu!mania-Maps abstimmen, mit 24 Typen wie Jumpstream, Chordjack oder LN-Koordination. Solange hier kein Typ 10 Stimmen hat, siehst du, was Spieler in osu! selbst gewählt haben. Gibt es auch dort keine Stimmen, schätzt ein Programm die Typen aus der Map, markiert als „Schätzung“. Passt einer, stimmst du mit einem Klick dafür.",
+                es: "🗳️ «¿De qué tipo es este mapa?» ya admite votos en mapas de osu!mania, con 24 tipos como jumpstream, chordjack o coordinación de LN. Mientras ningún tipo llegue aquí a 10 votos, verás lo que los jugadores votaron en el propio osu!. Si allí tampoco hay votos, un programa estima los tipos a partir del mapa, con la marca «Estimación». Si uno te parece correcto, pulsa para votarlo.",
+                fr: "🗳️ « Quel est le type de cette map ? » accepte maintenant aussi les votes pour les maps osu!mania, avec 24 types comme jumpstream, chordjack ou coordination LN. Tant qu'aucun type n'a 10 votes ici, vous voyez ce que les joueurs ont voté dans osu! même. S'il n'y a pas de votes là-bas non plus, un programme estime les types à partir de la map, avec la mention « Estimation ». Si l'un vous semble juste, appuyez pour voter.",
+                ru: "🗳️ В «Какой это тип карты?» теперь можно голосовать и за карты osu!mania: 24 типа, например jumpstream, chordjack и координация LN. Пока ни один тип не набрал здесь 10 голосов, показано, за что игроки голосовали в самой osu!. Если голосов нет и там, программа определяет типы по карте с пометкой «Оценка программы». Если тип подходит, нажмите, чтобы проголосовать.",
+                pl: "🗳️ W „Jaki to typ mapy?” możesz teraz głosować także na mapy osu!mania: 24 typy, na przykład jumpstream, chordjack czy koordynacja LN. Dopóki żaden typ nie ma tu 10 głosów, widać, na co gracze głosowali w samym osu!. Jeśli i tam nikt nie głosował, program szacuje typy na podstawie mapy i oznacza je jako „Szacunek”. Jeśli któryś pasuje, naciśnij, aby zagłosować.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-26',
+        items: [
+            {
                 zh: "🗳️ 譜面視窗多了「這張是什麼類型？」：登入 osu! 後，就能投票說一張 osu! 模式的圖是跳圖、串圖還是其他類型，最多選 8 個，隨時可以改。滿 10 票的類型才算數，網站也會用自動遊玩分析檢查有沒有人亂投。",
                 'zh-Hans': "🗳️ 谱面窗口多了“这张是什么类型？”：登录 osu! 后，就能投票说一张 osu! 模式的图是跳图、串图还是其他类型，最多选 8 个，随时可以改。满 10 票的类型才算数，网站也会用自动游玩分析检查有没有人乱投。",
                 en: "🗳️ The map window now asks “What type is this map?”. Signed in with osu!, you can vote whether an osu! mode map is jumps, streams or something else: up to 8 types, and you can change them any time. A type counts from 10 votes, and the site checks for careless votes with an autoplay analysis.",

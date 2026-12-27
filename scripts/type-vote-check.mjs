@@ -8,20 +8,22 @@
    file { maps, check } instead and prints the answer. */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { judge, model } from './map-types/judge.mjs';
+import { judge, MODELS } from './map-types/judge.mjs';
 import { notifyOwner } from './owner-notify.mjs';
 
 const SITE = (process.env.SITE || 'https://osu.hanabirn.xyz').replace(/\/$/, '');
+const MODEL = Object.values(MODELS).map((m) => `${m.mode}:${m.version}`).join(' '); // another model: every map is looked at again
 const BAD_MIN = 3, BAD_SHARE = 0.3, ASK_FROM = 5;
 const MAX_NEW = 400; // new difficulties a run, one download a second
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const NAME = { 'skillset/jumps': '跳圖', 'skillset/streams': '串圖', 'skillset/alt': '交替', 'skillset/precision': '精準', 'skillset/tech': '科技圖', 'jumps/cross-screen': '跨畫面跳', 'jumps/squares': '方形跳', 'streams/bursts': '短串', 'streams/cutstreams': '斷串', 'streams/spaced streams': '寬串', 'streams/stamina': '耐力串', 'streams/speed': '高速串', 'tech/slider tech': '滑條技巧', 'sliders/high sv': '高速滑條', 'sliders/complex sv': '滑條變速', 'sliders/complex slidershapes': '複雜滑條形狀', 'style/symmetrical': '對稱', 'style/grid snap': '格線排列', 'gimmick/circle only': '只有圓圈', 'gimmick/slider only': '只有滑條' };
+const NAME_MANIA = { 'skillset/streams': '串圖', 'skillset/speedjack': 'Speedjack', 'skillset/wristjack': 'Wristjack', 'skillset/tech': '科技圖', 'skillset/reading': '讀圖', 'style/jumpstream': 'Jumpstream', 'style/handstream': 'Handstream', 'style/chordstream': 'Chordstream', 'style/chordjack': 'Chordjack', 'style/longjack': 'Longjack', 'style/mixed rice': '混合一般音符', 'style/dump': 'Dump', 'streams/stamina': '耐力串', 'streams/speed': '高速', 'streams/bursts': '短串（burst）', 'style/LN coordination': 'LN 協調', 'style/LN density': 'LN 密度', 'style/LN mixed': 'LN 混合', 'style/LN release': 'LN 放開', 'gimmick/LN inverse': '反向長條', 'style/generic hybrid': '一般混合', 'tech/technical hybrid': '科技混合', 'sliders/complex sv': '複雜 SV', 'sliders/low sv': '低速' };
 
 /* maps: the vote files; old: the last check; getOsu(id) → .osu text or null. → { check, tell, fresh } */
 export async function checkVotes(maps, old, getOsu) {
-    const keep = old && old.model === model.version ? old : { maps: {}, told: [] };
-    const check = { at: new Date().toISOString(), model: model.version, maps: {}, users: [], told: keep.told || [] };
+    const keep = old && old.model === MODEL ? old : { maps: {}, told: [] };
+    const check = { at: new Date().toISOString(), model: MODEL, maps: {}, users: [], told: keep.told || [] };
     let fresh = 0;
     for (const m of maps) {
         if (keep.maps[m.id]) { check.maps[m.id] = keep.maps[m.id]; continue; }
@@ -29,7 +31,7 @@ export async function checkVotes(maps, old, getOsu) {
         const text = await getOsu(m.id);
         fresh++;
         let j = null;
-        try { j = text && judge(text, m.sr); } catch (e) { console.log('cannot read', m.id, e.message); }
+        try { j = text && judge(text, m.sr, m.m || 0); } catch (e) { console.log('cannot read', m.id, e.message); }
         if (j) check.maps[m.id] = j;
     }
     const users = {};
@@ -47,7 +49,7 @@ export async function checkVotes(maps, old, getOsu) {
         const odd = c.low.filter((x) => n[x] >= ASK_FROM);
         if (!odd.length) continue;
         check.told.push(m.id);
-        tell.push(`${m.artist} - ${m.title} [${m.name}] ${Number(m.sr).toFixed(2)}★：${odd.map((x) => `${NAME[x]} ${n[x]} 票`).join('、')} <https://osu.ppy.sh/b/${m.id}>`);
+        tell.push(`${m.artist} - ${m.title} [${m.name}] ${Number(m.sr).toFixed(2)}★：${odd.map((x) => `${(m.m === 3 ? NAME_MANIA : NAME)[x]} ${n[x]} 票`).join('、')} <https://osu.ppy.sh/b/${m.id}>`);
     }
     return { check, tell, fresh };
 }

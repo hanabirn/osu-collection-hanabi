@@ -1,6 +1,6 @@
 /* What a difficulty's type votes come to (owner 2026-12-26); used by type-vote.js and worker/type-vote-job.js.
    R2 osu-catalog:
-     typevote/m/<beatmap id>.json  { id, set, title, artist, mapper, name, sr, len, bpm, cs, ar, v: { <osu! id>: [types] } }
+     typevote/m/<beatmap id>.json  { id, set, title, artist, mapper, name, sr, len, bpm, cs, ar, m: mode (0 or 3; none = 0), v: { <osu! id>: [types] } }
      typevote/check.json           { at, model, maps: { <id>: { no, low, guess } }, users: [osu! ids set aside] }
                                    from the autoplay analysis (scripts/type-vote-check.mjs on GitHub, every 6 hours)
      typeask/state.json            the owner's own answers (_type-ask.js), for difficulties nobody had voted on (free):
@@ -8,7 +8,15 @@
    A type counts from MIN_VOTES votes, once the analysis has looked at the map; a vote it rules out (no) is never
    counted, one it finds very unlikely (low) needs LOW_VOTES, and people who vote at random are left out. */
 const MIN_VOTES = 10, LOW_VOTES = 20;
-const MAX_PICKS = 8; // of 20 types: more is not an answer
+const MAX_PICKS = 8; // of 20-odd types: more is not an answer
+// what an osu!mania difficulty can be voted (osu!: TYPES in _type-ask.js); the same as TV_GROUPS in js/type-vote.js and assets/type-guess/mania.json
+const MANIA_TYPES = [
+    'skillset/streams', 'skillset/speedjack', 'skillset/wristjack', 'skillset/tech', 'skillset/reading',
+    'style/jumpstream', 'style/handstream', 'style/chordstream', 'style/chordjack', 'style/longjack', 'style/mixed rice', 'style/dump',
+    'streams/stamina', 'streams/speed', 'streams/bursts',
+    'style/LN coordination', 'style/LN density', 'style/LN mixed', 'style/LN release', 'gimmick/LN inverse', 'style/generic hybrid', 'tech/technical hybrid',
+    'sliders/complex sv', 'sliders/low sv',
+];
 const PREFIX = 'typevote/m/', CHECK = 'typevote/check.json';
 
 function tally(map, check, answer, me) {
@@ -27,4 +35,4 @@ function tally(map, check, answer, me) {
     return { min: MIN_VOTES, max: MAX_PICKS, voters, votes, ok, owner: !!owner.length, no: [...no], mine: me ? ((map && map.v && map.v[me]) || []) : null };
 }
 
-module.exports = { MIN_VOTES, LOW_VOTES, MAX_PICKS, PREFIX, CHECK, tally };
+module.exports = { MIN_VOTES, LOW_VOTES, MAX_PICKS, MANIA_TYPES, PREFIX, CHECK, tally };

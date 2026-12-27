@@ -9,6 +9,7 @@
        [&stars=4-6][&s=leaderboard|ranked|loved|any][&cursor=<cursor_string>]
                                         { total, cursor, sets: [{ id, title, artist, creator, status, plays,
                                           favs, cover, diffs: [{ id, version, stars, mode, tags: [id…] }] }] }
+   GET ?set=<set id>                    { diffs: { <beatmap id>: [[tag name, votes] …] } }, most votes first (js/type-vote.js)
    (No "all counts" call: one call may make at most 50 requests on the free Workers plan, with 10 ms
    of CPU; a page asks for each tag on its own, and each answer is cached.)
 
@@ -67,6 +68,13 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: HEADERS, body: '' };
     const qs = event.queryStringParameters || {};
     try {
+        if (qs.set !== undefined) {
+            if (!/^[1-9]\d{0,9}$/.test(qs.set)) return reply(400, { error: 'bad set' });
+            const [list, s] = await Promise.all([tags(), api(`/beatmapsets/${qs.set}`)]);
+            const name = new Map(list.map((x) => [x.id, x.name.trim()]));
+            return reply(200, { diffs: Object.fromEntries((s.beatmaps || []).filter((b) => (b.top_tag_ids || []).length)
+                .map((b) => [b.id, b.top_tag_ids.filter((x) => name.has(x.tag_id)).map((x) => [name.get(x.tag_id), x.count]).sort((x, y) => y[1] - x[1])])) }, 3500);
+        }
         if (qs.list) return reply(200, { tags: await tags() }, 86400);
 
         const m = Number(qs.m);

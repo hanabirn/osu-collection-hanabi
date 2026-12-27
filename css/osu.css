@@ -6719,7 +6719,7 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .bm-diff-grade small { font-size: var(--fs-11); font-variant-numeric: tabular-nums; opacity: .85; font-weight: 400; }
 .bm-diff-grade.is-unplayed small { opacity: .5; }
 
-/* 這張是什麼類型？ (js/type-vote.js): solid = counts, dashed = not enough votes yet, filled = the visitor's own */
+/* 這張是什麼類型？ (js/type-vote.js): solid = counts, dashed = not enough votes yet, filled = the visitor's own, dotted and dim = not this site's votes: osu!'s own, or the program's estimate */
 .bm-types { flex: none; position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 28px; border-bottom: var(--line) solid var(--border); background: rgba(255, 255, 255, .025); font-size: var(--fs-13); }
 .bm-types[hidden] { display: none; }
 .tv-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
@@ -6731,6 +6731,10 @@ input[type="file"] { max-width: 100%; box-sizing: border-box; }
 .tv-chip.is-mine::before { content: '✓'; }
 .tv-chip.is-mine b { color: inherit; }
 .tv-chip.is-off { opacity: .5; }
+.tv-other { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tv-other small { color: var(--text-dim); font-size: var(--fs-12); }
+.tv-chip.is-osu, .tv-chip.is-guess { border-style: dotted; background: none; color: var(--text-dim); font-weight: 500; }
+.tv-chip.is-osu:hover, .tv-chip.is-guess:hover { color: var(--text); }
 .tv-more { color: var(--text-dim); background: none; }
 .tv-note { margin-left: auto; color: var(--text-faint); font-size: var(--fs-12); }
 .tv-panel { position: absolute; top: calc(100% + 4px); left: 28px; width: 680px; max-width: calc(100% - 56px); padding: 12px 16px 14px; border-radius: var(--r-card); border: var(--line) solid var(--border-strong); background: #2a2228; box-shadow: 0 14px 44px rgba(0, 0, 0, .65); }
