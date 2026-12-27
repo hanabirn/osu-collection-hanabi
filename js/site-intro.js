@@ -7,7 +7,7 @@
 (function () {
     const KEY = 'site_intro_seen';
     const SEASON = window.siteSeason || null; // js/season.js: background, sparks, the logo's thing and a greeting
-    const IN3D = SEASON && ['newyear', 'xmas', 'lunar'].includes(SEASON.id); // holidays: the 3D opening (js/intro3d.js); every other day and season 2D
+    const IN3D = SEASON && ['newyear', 'xmas', 'lunar', 'valentine', 'halloween', 'midautumn'].includes(SEASON.id); // holidays: the 3D opening (js/intro3d.js); every other day and season 2D
     const DEMO = /[?&]introdemo=[12]/.test(location.search); // the preview page of the seasons: in a frame, silent (=2: with sound), every time
     if (DEMO) { if (document.body) play(); return; }
     try {

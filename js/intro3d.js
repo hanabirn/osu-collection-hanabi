@@ -30,7 +30,7 @@ function modeShapes(m) {
     return o;
 }
 
-/* host: the opening's own element; season: 'newyear' | 'xmas' | 'lunar'; colors: the season's sparks; year: the new year.
+/* host: the opening's own element; season: 'newyear' | 'xmas' | 'lunar' | 'valentine' | 'halloween' | 'midautumn'; colors: the season's sparks; year: the new year.
    Resolves when everything is on the graphics card: { start(), place(sub), stop() } */
 export async function prepare(host, { season, colors, bg, year }) {
     const R = new T.WebGLRenderer({ antialias: true, alpha: true, failIfMajorPerformanceCaveat: true }), px = Math.min(devicePixelRatio, 2);
@@ -59,9 +59,16 @@ export async function prepare(host, { season, colors, bg, year }) {
     const word = letters('Hanabi', 1.55, .42).map((l) => { const m = new T.Mesh(l.geo, white); m.position.x = l.x; name.add(m); return m; });
 
     // ---- the holiday's own things ----
+    const sway = season === 'valentine'; // hearts face the viewer: edge-on they are only a bar
     const hang = [], put = (o, x, y, z, k) => { o.position.set(x, y, z); o.scale.setScalar(k); o.userData = { x, y }; S.add(o); hang.push(o); };
     const cyl = (a, b, h, m, y, to, seg = 24) => { const o = new T.Mesh(new T.CylinderGeometry(a, b, h, seg), m); o.position.y = y; to.add(o); return o; };
-    let hat = null, snow = null, digits = null;
+    let hat = null, snow = null, digits = null, moon = null;
+    const floor = [], stand = (o, x, y, k) => { o.scale.setScalar(k); o.userData = { x, y, k }; S.add(o); floor.push(o); }; // things in the lower corners
+    const bats = [];
+    const heartS = () => { const h = new T.Shape(); h.moveTo(0, -.95); h.bezierCurveTo(-.25, -.6, -1.05, -.2, -1.05, .35); h.bezierCurveTo(-1.05, .8, -.72, 1, -.5, 1); h.bezierCurveTo(-.25, 1, -.06, .82, 0, .6); h.bezierCurveTo(.06, .82, .25, 1, .5, 1); h.bezierCurveTo(.72, 1, 1.05, .8, 1.05, .35); h.bezierCurveTo(1.05, -.2, .25, -.6, 0, -.95); return h; };
+    const puffy = (sh, d, b) => new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b * .8, bevelSegments: 8, curveSegments: 24 }).translate(0, 0, -d / 2);
+    // little pieces in the air: [x, y, z] each, `v` upwards (+) or down (-)
+    const air = (n, map, size, color, vy) => { const q = []; for (let i = 0; i < n; i++) q.push((Math.random() - .5) * 20, Math.random() * 12 - 6, Math.random() * 12 - 8); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q, 3)); snow = new T.Points(g, new T.PointsMaterial({ size, map, color, transparent: true, depthWrite: false, opacity: .9 })); snow.userData.v = vy; S.add(snow); };
     if (season === 'newyear') { // the year in gold, half on each side of the logo (on a phone: under the name)
         digits = [year.slice(0, 2), year.slice(2)].map((s) => { const g = new T.Group(); for (const l of letters(s, 2.3, .6)) { const m = new T.Mesh(l.geo, gold); m.position.x = l.x; g.add(m); } S.add(g); return g; });
     } else if (season === 'xmas') {
@@ -73,13 +80,53 @@ export async function prepare(host, { season, colors, bg, year }) {
         for (let i = 0; i <= 40; i++) { const o = c.getPointAt(i / 40), r = .78 * (1 - i / 40) ** .8 + .07; for (let j = 0; j <= 32; j++) { const k = i * 33 + j; p.setXYZ(k, o.x + (p.getX(k) - o.x) * r, o.y + (p.getY(k) - o.y) * r, o.z + (p.getZ(k) - o.z) * r); } }
         tube.computeVertexNormals(); const brim = new T.Mesh(new T.TorusGeometry(.78, .17, 18, 48), wh); brim.rotation.x = Math.PI / 2; const pom = new T.Mesh(new T.SphereGeometry(.2, 24, 18), wh); pom.position.set(1.06, .66, .05);
         hat.add(new T.Mesh(tube, red), brim, pom); hat.position.set(-.78, 1.2, .1); hat.rotation.z = .42; hat.scale.setScalar(.82); logo.add(hat);
-        const q = []; for (let i = 0; i < 420; i++) q.push((Math.random() - .5) * 20, Math.random() * 12 - 6, Math.random() * 12 - 8);
-        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q, 3)); snow = new T.Points(g, new T.PointsMaterial({ size: .09, map: dot, transparent: true, depthWrite: false, opacity: .9 })); S.add(snow);
+        air(420, dot, .09, '#ffffff', -.016);
     } else if (season === 'lunar') {
         const red = phys('#c40d1a', { emissive: '#ff1a08', emissiveIntensity: .4, roughness: .5, clearcoat: .2 }), pts = [];
         for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI; pts.push(new T.Vector2(.2 + Math.sin(a) * .42 + Math.cos(i * Math.PI / 3) * .012, -Math.cos(a) * .5)); }
         const body = new T.LatheGeometry(pts, 48);
         for (const [x, y, k] of [[-4.7, 2.1, 1.15], [-6.1, 3.1, .8], [4.7, 2.1, 1.15], [6.1, 3.1, .8]]) { const g = new T.Group(); g.add(new T.Mesh(body, red)); for (const e of [-.52, .52]) cyl(.23, .23, .1, gold, e, g, 32); cyl(.01, .01, 9, gold, 5, g, 6); for (let i = 0; i < 9; i++) { const f = cyl(.014, .018, .5, red, -.82, g, 6); f.position.x = Math.cos(i * .7) * .07; f.position.z = Math.sin(i * .7) * .07; } g.add(glow('#ff5a30', 2.6, .4)); put(g, x, y, -.8, k); }
+    } else if (season === 'valentine') {
+        const geo = puffy(heartS(), .35, .28);
+        for (const [c, x, y, k] of [['#ff2f6d', -4.5, 2.2, .72], ['#ff8fb8', -5.9, .9, .46], ['#ffffff', -3.1, 2.75, .3], ['#ff2f6d', 4.6, 2.3, .66], ['#ff8fb8', 5.9, 1.1, .5], ['#ffffff', 3.1, 2.75, .3]]) put(new T.Mesh(geo, phys(c, { emissive: c, emissiveIntensity: .12 })), x, y, -.8, k);
+        hat = new T.Group(); hat.add(new T.Mesh(geo, phys('#ff1f5a', { emissive: '#ff1f5a', emissiveIntensity: .2 }))); hat.userData.y = 1.25; hat.position.set(1.1, 1.25, .45); hat.rotation.z = -.35; hat.scale.setScalar(.48); logo.add(hat);
+        const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.translate(32, 32); g.beginPath(); g.moveTo(0, 26); g.bezierCurveTo(-44, -6, -20, -36, 0, -12); g.bezierCurveTo(20, -36, 44, -6, 0, 26); g.fill(); air(120, new T.CanvasTexture(c), .17, '#ff9cc0', .01);
+    } else if (season === 'halloween') {
+        // a carved pumpkin: ribs pressed into a ball, the face as glowing shapes standing on its front
+        const skin = phys('#e8590c', { roughness: .45, clearcoat: .4 }), lit = new T.MeshBasicMaterial({ color: new T.Color('#ffc13b').multiplyScalar(1.5) }), stemM = phys('#4d6b1f', { roughness: .8, clearcoat: 0 });
+        const ball = new T.SphereGeometry(1, 72, 40), p = ball.attributes.position;
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), d = 1 - .11 * Math.abs(Math.cos(a * 5)) ** 6 * Math.sqrt(Math.max(0, 1 - y * y)); p.setXYZ(i, x * d * 1.08, y * .8 - .1 * Math.exp(-(x * x + z * z) * 9) * Math.sign(y), z * d * 1.08); }
+        ball.computeVertexNormals();
+        const tri = (a) => { const h = new T.Shape(); a.forEach(([x, y], i) => (i ? h.lineTo(x, y) : h.moveTo(x, y))); return h; };
+        const face = [tri([[-.55, .12], [-.16, .12], [-.34, .44]]), tri([[.55, .12], [.16, .12], [.34, .44]]), tri([[-.09, -.04], [.09, -.04], [0, .12]]), tri([[-.62, -.12], [-.4, -.22], [-.32, -.12], [-.16, -.24], [0, -.14], [.16, -.24], [.32, -.12], [.4, -.22], [.62, -.12], [.42, -.42], [.2, -.5], [.1, -.4], [-.08, -.52], [-.42, -.42]])];
+        const fg0 = new T.ShapeGeometry(face, 8), index = fg0.index, fp = fg0.attributes.position, tris = [];
+        const cutUp = (a, b, c, n) => { if (!n) { tris.push(a, b, c); return; } const m = (u, w) => [(u[0] + w[0]) / 2, (u[1] + w[1]) / 2], x = m(a, b), y = m(b, c), z = m(c, a); cutUp(a, x, z, n - 1); cutUp(x, b, y, n - 1); cutUp(z, y, c, n - 1); cutUp(x, y, z, n - 1); }; // small pieces, so that the face can bend with the skin
+        for (let i = 0; i < index.count; i += 3) cutUp(...[0, 1, 2].map((k) => { const n = index.getX(i + k); return [fp.getX(n), fp.getY(n)]; }), 3);
+        const faceG = new T.BufferGeometry(); faceG.setAttribute('position', new T.Float32BufferAttribute(tris.flatMap(([x, y]) => [x, y, 1.1 * Math.sqrt(Math.max(.05, 1 - (x / 1.08) ** 2 - (y / .8) ** 2))]), 3));
+        const pumpkin = () => { const g = new T.Group(), stem = new T.Mesh(new T.CylinderGeometry(.09, .15, .36, 10), stemM); stem.position.set(.03, .85, 0); stem.rotation.z = -.22; g.add(new T.Mesh(ball, skin), new T.Mesh(faceG, lit), stem); const gl = glow('#ff8a1f', 3.4, .3); gl.position.z = -.4; g.add(gl); return g; };
+        stand(pumpkin(), -4.75, -1.85, 1.05); stand(pumpkin(), 4.75, -1.85, 1.05); stand(pumpkin(), -6.5, -2.2, .6); stand(pumpkin(), 6.5, -2.2, .6);
+        const wing = new T.Shape(); wing.moveTo(0, .12); wing.quadraticCurveTo(.35, .1, .5, .42); wing.quadraticCurveTo(.95, .4, 1.25, -.05); wing.quadraticCurveTo(1, .04, .86, -.16); wing.quadraticCurveTo(.66, 0, .5, -.24); wing.quadraticCurveTo(.3, -.04, 0, -.2);
+        const wg = new T.ExtrudeGeometry(wing, { depth: .03, bevelEnabled: false, curveSegments: 10 }), wm = phys('#5b3a8c', { side: T.DoubleSide, roughness: .6, clearcoat: .2 }), body = new T.SphereGeometry(.17, 16, 12), ear = new T.ConeGeometry(.055, .16, 8);
+        for (const [x, y, k] of [[-4.4, 2.5, .8], [4.3, 2.8, .72], [-6, 1.3, .55], [6, 1.5, .6], [-3.3, 3.4, .42]]) { const g = new T.Group(), a = new T.Mesh(wg, wm), b = new T.Group(); b.add(new T.Mesh(wg, wm)); b.scale.x = -1; const c = new T.Mesh(body, wm); c.scale.set(1, 1.35, 1); g.add(a, b, c); for (const e of [-.08, .08]) { const q = new T.Mesh(ear, wm); q.position.set(e, .25, 0); g.add(q); } g.scale.setScalar(k); g.userData = { x, y, a, b }; S.add(g); bats.push(g); }
+        hat = new T.Group(); const black = phys('#2b1547', { roughness: .7, clearcoat: .1 }), band = phys('#ff7a1a', { roughness: .4 });
+        const brim = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, .07, 56), black), cone = new T.Mesh(new T.LatheGeometry([[.72, 0], [.6, .35], [.42, .85], [.22, 1.35], [.05, 1.75], [0, 1.8]].map(([x, y]) => new T.Vector2(x, y)), 48), black), bd = new T.Mesh(new T.CylinderGeometry(.655, .725, .22, 48), band); bd.position.y = .14;
+        cone.geometry.attributes.position.array.forEach((_, i, a) => { if (i % 3 === 0 && a[i + 1] > .8) a[i] += (a[i + 1] - .8) ** 2 * .55; }); cone.geometry.computeVertexNormals(); hat.add(brim, cone, bd); hat.userData.y = 1.12; hat.position.set(-.72, 1.12, .1); hat.rotation.set(.18, 0, .42); hat.scale.setScalar(.8); logo.add(hat);
+    } else if (season === 'midautumn') {
+        // the full moon behind the logo, lanterns, mooncakes
+        const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#fff1c4'; g.fillRect(0, 0, 1024, 512);
+        for (let i = 0; i < 90; i++) { const x = Math.random() * 1024, y = 60 + Math.random() * 392, q = 6 + Math.random() ** 2 * 62, l = g.createRadialGradient(x, y, 0, x, y, q); l.addColorStop(0, 'rgba(214,170,92,.32)'); l.addColorStop(.75, 'rgba(222,184,110,.22)'); l.addColorStop(1, 'rgba(222,184,110,0)'); g.fillStyle = l; for (const k of [0, -1024, 1024]) { g.save(); g.translate(k, 0); g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.restore(); } }
+        const mt = new T.CanvasTexture(c); mt.colorSpace = T.SRGBColorSpace;
+        moon = new T.Group(); moon.add(new T.Mesh(new T.SphereGeometry(3.3, 64, 48), new T.MeshBasicMaterial({ map: mt, color: '#f3d58c' }))); const halo = glow('#ffd98a', 15, .5); halo.position.z = -1; moon.add(halo); S.add(moon);
+        const paper = phys('#f59e0b', { emissive: '#ff8a00', emissiveIntensity: .45, roughness: .5, clearcoat: .2 }), rose = phys('#e4572e', { emissive: '#ff4a1a', emissiveIntensity: .4, roughness: .5, clearcoat: .2 }), pts = [];
+        for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI; pts.push(new T.Vector2(.2 + Math.sin(a) * .42 + Math.cos(i * Math.PI / 3) * .012, -Math.cos(a) * .5)); }
+        const lb = new T.LatheGeometry(pts, 48);
+        for (const [x, y, k, m] of [[-4.9, 2.1, 1.05, paper], [-6.2, 3, .75, rose], [4.9, 2.1, 1.05, rose], [6.2, 3, .75, paper]]) { const o = new T.Group(); o.add(new T.Mesh(lb, m)); for (const e of [-.52, .52]) cyl(.23, .23, .1, gold, e, o, 32); cyl(.01, .01, 9, gold, 5, o, 6); cyl(.03, .05, .5, m, -.82, o, 10); o.add(glow('#ffa040', 2.6, .4)); put(o, x, y, -.8, k); }
+        // a mooncake: a scalloped round with a flower pressed on top, tilted towards the viewer
+        const crust = phys('#b8691f', { roughness: .42, clearcoat: .55, clearcoatRoughness: .3 }), sc = new T.Shape(); for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2, q = .92 + .07 * Math.abs(Math.sin(a * 6)); if (i) sc.lineTo(Math.cos(a) * q, Math.sin(a) * q); else sc.moveTo(q, 0); }
+        const cg = new T.ExtrudeGeometry(sc, { depth: .42, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 5 }), pet = new T.SphereGeometry(.2, 20, 14);
+        const cake = () => { const o = new T.Group(); o.add(new T.Mesh(cg, crust)); const rim = new T.Mesh(new T.TorusGeometry(.74, .035, 10, 60), crust); rim.position.z = .5; o.add(rim); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, q = new T.Mesh(pet, crust); q.position.set(Math.cos(a) * .4, Math.sin(a) * .4, .47); q.rotation.z = a; q.scale.set(1.1, .55, .45); o.add(q); } const mid = new T.Mesh(pet, crust); mid.position.z = .49; mid.scale.set(.8, .8, .5); o.add(mid); return o; };
+        stand(cake(), -4.7, -2.05, .8); stand(cake(), 4.7, -2.05, .8); for (const o of floor) o.userData.tilt = -.75;
+        air(110, dot, .13, '#ffe08a', .006);
     }
 
     // ---- fireworks, worked out on the graphics card: every spark has a short tail of fainter copies ----
@@ -87,6 +134,8 @@ export async function prepare(host, { season, colors, bg, year }) {
     const burst = (t, p, n, sp, cs, life) => { for (let k = 0; k < n; k++) { const y = 1 - 2 * (k + .5) / n, a = k * 2.399963, r = Math.sqrt(1 - y * y), s = sp * (.86 + Math.random() * .28), c = new T.Color(cs[k % cs.length]), l = life * (.75 + Math.random() * .35); for (let q = 0; q < TAIL; q++) { P.push(...p); V.push(Math.cos(a) * r * s, y * s, Math.sin(a) * r * s); C.push(c.r, c.g, c.b); I.push(t, q, l); } } };
     burst(1.17, [0, 1.05, 0], 420, 10.5, [...colors, '#ff5fae'], 1.7);
     const more = season === 'newyear' ? 26 : season === 'lunar' ? 8 : 0;
+    if (season === 'valentine') for (const [t, x, y, n] of [[1.75, -4.4, 1.4, 90], [2.15, 4.4, 1.6, 90], [2.55, -2.6, 2.8, 70], [2.85, 2.8, 2.9, 70]]) // sparks that open into a heart
+        for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a), c = new T.Color(k % 3 ? '#ff5c8f' : '#ffd1e0'); for (let q = 0; q < TAIL; q++) { P.push(x, y, -3); V.push(hx * .2, hy * .2, 0); C.push(c.r, c.g, c.b); I.push(t, q, 1.5 + Math.random() * .2); } }
     for (let i = 0; i < more; i++) burst(1.5 + i * (season === 'newyear' ? .17 : .3) + Math.random() * .1, [(i % 2 ? 1 : -1) * (1.6 + Math.random() * 6), .4 + Math.random() * 3.6, -4.5 - Math.random() * 2], 170, 4.6 + Math.random() * 2.6, [colors[i % colors.length], colors[(i + 1 + (i >> 2)) % colors.length]], 1.6);
     const fg = new T.BufferGeometry(); for (const [k, a] of [['position', P], ['v', V], ['c', C], ['i', I]]) fg.setAttribute(k, new T.Float32BufferAttribute(a, 3));
     const fm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, px: { value: 1 } },
@@ -99,8 +148,8 @@ export async function prepare(host, { season, colors, bg, year }) {
     function draw(t) {
         const W = host.clientWidth || innerWidth, H = host.clientHeight || innerHeight, asp = W / H, thin = asp < .9, over = digits && asp < 1.55; // over: no room beside the logo, the year stands above it
         if (W !== lastW || H !== lastH) { R.setSize(W, H, false); lastW = W; lastH = H; }
-        const half = Math.tan(cam.fov * Math.PI / 360), D = Math.max((over ? 4.1 : season === 'xmas' ? 3.75 : 3.5) / half, 2.95 / half / asp) * (1 + .35 * (1 - out(t / 1.3)));
-        cam.aspect = asp; cam.position.set(Math.sin(t * .35) * .5, .35, D); cam.lookAt(0, over ? .45 : season === 'xmas' ? .2 : -.1, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        const half = Math.tan(cam.fov * Math.PI / 360), D = Math.max((over ? 4.1 : season === 'xmas' ? 3.75 : season === 'halloween' ? 4 : 3.5) / half, 2.95 / half / asp) * (1 + .35 * (1 - out(t / 1.3)));
+        cam.aspect = asp; cam.position.set(Math.sin(t * .35) * .5, .35, D); cam.lookAt(0, over ? .45 : season === 'halloween' ? .45 : season === 'xmas' ? .2 : -.1, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         fm.uniforms.px.value = 30 * H / 900 * px; fm.uniforms.t.value = t;
         modes.forEach((m, i) => { const a = pop((t - .11 - i * .18) / .24), g = inn((t - .86) / .3); m.visible = a > 0 && g < 1; m.scale.setScalar(Math.max(.0001, .0185 * (thin ? .66 : 1) * a * (1 - g * .6))); m.position.set((i - 1.5) * (thin ? 1.35 : 2.1) * (1 - g), .2 + g * .95 - (1 - a) * .8, 1.6 * g); m.rotation.y = (1 - a) * -3.2 + Math.sin(t * 3 + i) * .25 + g * 5; });
         const land = pop((t - 1.13) / .42), flash = t > 1.17 ? Math.max(0, 1 - (t - 1.17) / .5) : 0;
@@ -108,10 +157,13 @@ export async function prepare(host, { season, colors, bg, year }) {
         name.position.y = -1.95; name.rotation.y = Math.sin(t * .9) * .1;
         word.forEach((m, i) => { const a = out((t - 1.41 - i * .045) / .42); m.visible = a > 0; m.position.y = (a - 1) * 1.1; m.position.z = (1 - a) * 1.5; m.rotation.x = (a - 1) * 1.9; m.scale.setScalar(.4 + .6 * a); });
         back.material.opacity = .55 + flash * 1.6; pink.emissiveIntensity = .25 + flash * 1.6;
-        if (hat) { const a = (t - 1.75) / .35; hat.visible = a > 0; hat.position.y = 1.2 + (1 - out(a)) * 1.6; }
+        if (hat) { const a = (t - 1.75) / .35; hat.visible = a > 0; hat.position.y = (hat.userData.y || 1.2) + (1 - out(a)) * 1.6; }
         if (digits) digits.forEach((g, i) => { const a = pop((t - 1.62 - i * .12) / .5), s = i ? 1 : -1; g.visible = a > 0; g.scale.setScalar(Math.max(.001, a * (over ? .42 : 1))); if (over) g.position.set(s * .66, 3.05, 0); else g.position.set(s * Math.min(3.75, half * D * asp - 1.6), .25, -.2); g.rotation.y = s * (over ? -.08 : -.28) + Math.sin(t * .9 + i) * .16 + (1 - out((t - 1.62 - i * .12) / .8)) * s * 3; });
-        hang.forEach((o, i) => { const a = out((t - 1.5 - i * .08) / .7); o.position.y = o.userData.y + (1 - a) * 5; o.position.x = o.userData.x * (thin ? .42 : Math.min(1, asp / 1.7)); o.rotation.set(0, t * .5 + i, Math.sin(t * 1.3 + i) * .06); });
-        if (snow) { const p = snow.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) - .016; p.setXYZ(i, p.getX(i) + Math.sin(t + i) * .003, y < -6 ? 6 : y, p.getZ(i)); } p.needsUpdate = true; }
+        hang.forEach((o, i) => { const a = out((t - 1.5 - i * .08) / .7); o.position.y = o.userData.y + (1 - a) * 5; o.position.x = o.userData.x * (thin ? .42 : Math.min(1, asp / 1.7)); o.rotation.set(0, sway ? Math.sin(t * 1.2 + i) * .45 : t * .5 + i, Math.sin(t * 1.3 + i) * (sway ? .12 : .06)); if (sway && thin) o.position.y += 1.55; });
+        floor.forEach((o, i) => { const u = o.userData, a = out((t - 1.55 - i * .1) / .7), k = thin ? .75 : Math.min(1, asp / 1.75); o.visible = a > 0 && (!thin || i < 2); o.scale.setScalar(u.k * k); o.position.set(u.x * (thin ? .36 : Math.min(1, asp / 1.75)), (thin ? -4.7 : u.y - (1 - k) * 1.6) - (1 - a) * 3, thin ? 0 : .3); o.rotation.set(u.tilt || .08, (u.x < 0 ? .38 : -.38) + Math.sin(t * 1.4 + i) * .12, Math.sin(t * 1.1 + i * 2) * .04); });
+        bats.forEach((o, i) => { const u = o.userData, a = out((t - 1.4 - i * .1) / 1.1), f = Math.sin(t * 13 + i * 2) * .55; o.visible = a > 0; o.position.set(u.x * (thin ? .42 : Math.min(1, asp / 1.7)) * a + Math.sin(t * .9 + i * 2) * .22, 1 + (u.y - 1) * a + Math.sin(t * 2 + i) * .16, -1 + (1 - a) * 2); u.a.rotation.y = f; u.b.rotation.y = -f; });
+        if (moon) { const a = out((t - 1) / 1); moon.visible = a > 0; moon.position.set(0, .9 - (1 - a) * 4, -6.5); moon.scale.setScalar((.6 + .4 * a) * (thin ? .8 : 1)); moon.children[0].rotation.y = t * .05; moon.children[1].material.opacity = .5 * a; }
+        if (snow) { const p = snow.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + snow.userData.v; p.setXYZ(i, p.getX(i) + Math.sin(t + i) * .003, y < -6 ? 6 : y > 6 ? -6 : y, p.getZ(i)); } p.needsUpdate = true; }
         if (sub) { v.set(0, -2.4, 0).project(cam); sub.style.top = `${(1 - v.y) / 2 * H + 4}px`; }
         R.render(S, cam);
     }

@@ -8,6 +8,35 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-28',
+        items: [
+            {
+                zh: "🏷️ 3D 唱片架選「依歌手分組」時，層板上會有歌手名牌，寫著名字和張數。",
+                'zh-Hans': "🏷️ 3D 唱片架选「依歌手分组」时，层板上会有歌手名牌，写着名字和张数。",
+                en: "🏷️ Group the 3D CD shelf by artist and each board shows name plates with the artist and how many sets you have.",
+                ja: "🏷️ 3D CD ラックをアーティスト別にまとめると、棚板にアーティスト名と枚数のプレートが付きます。",
+                ko: "🏷️ 3D CD 선반을 아티스트별로 묶으면 선반에 아티스트 이름과 개수가 적힌 이름표가 붙어요.",
+                de: "🏷️ Gruppierst du das 3D-CD-Regal nach Künstler, zeigen Schilder an den Brettern den Namen und die Anzahl der Sets.",
+                es: "🏷️ Si agrupas el estante de CD 3D por artista, cada balda muestra placas con el nombre y cuántos sets tienes.",
+                fr: "🏷️ Si tu regroupes l’étagère à CD 3D par artiste, des plaques sur les planches indiquent le nom et le nombre de sets.",
+                ru: "🏷️ Если сгруппировать 3D-полку с CD по исполнителям, на полках появятся таблички с именем и числом сетов.",
+                pl: "🏷️ Gdy pogrupujesz półkę z CD 3D według wykonawcy, na półkach pojawią się tabliczki z nazwą i liczbą setów.",
+            },
+            {
+                zh: "🎃 情人節、萬聖節和中秋節的開場動畫也變成 3D 了。",
+                'zh-Hans': "🎃 情人节、万圣节和中秋节的开场动画也变成 3D 了。",
+                en: "🎃 The openings for Valentine's Day, Halloween and the Mid-Autumn Festival are in 3D too.",
+                ja: "🎃 バレンタイン・ハロウィン・中秋の名月のオープニングも 3D になりました。",
+                ko: "🎃 밸런타인데이, 핼러윈, 추석의 오프닝도 3D가 됐어요.",
+                de: "🎃 Auch die Startanimationen zu Valentinstag, Halloween und Mondfest sind jetzt in 3D.",
+                es: "🎃 Las animaciones de inicio de San Valentín, Halloween y el Festival del Medio Otoño también son en 3D.",
+                fr: "🎃 Les animations d’ouverture de la Saint-Valentin, d’Halloween et de la fête de la mi-automne sont aussi en 3D.",
+                ru: "🎃 Заставки на День святого Валентина, Хэллоуин и Праздник середины осени теперь тоже в 3D.",
+                pl: "🎃 Animacje startowe na walentynki, Halloween i Święto Środka Jesieni też są w 3D.",
+            },
+        ],
+    },
+    {
         date: '2026-12-27',
         items: [
             {

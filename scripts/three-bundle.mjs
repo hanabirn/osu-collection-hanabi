@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { copyFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 const dir = resolve(process.argv[2]);
-const names = 'ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PCFSoftShadowMap, PMREMGenerator, Path, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Raycaster, SRGBColorSpace, Scene, ShaderMaterial, Shape, ShapePath, SphereGeometry, Sprite, SpriteMaterial, Texture, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer';
+const names = 'ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PCFSoftShadowMap, PMREMGenerator, Path, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Raycaster, SRGBColorSpace, Scene, ShaderMaterial, Shape, ShapeGeometry, ShapePath, SphereGeometry, Sprite, SpriteMaterial, Texture, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer';
 await build({
     stdin: { contents: `export { ${names} } from './src/Three.js';`, resolveDir: dir },
     bundle: true, minify: true, format: 'esm', target: 'es2020', legalComments: 'none',

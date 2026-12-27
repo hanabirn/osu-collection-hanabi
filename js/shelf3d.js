@@ -7,7 +7,7 @@ import * as T from './vendor/three-site.js';
 const CW = 1.42, CH = 1.25, CD = .11, ROW = 1.56, STEP = 1.55;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let R, S, cam, shelf, cases, led, host, cv, tip, info, cols = 8, rows = 3, W = 0, small = false;
-let items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0;
+let labels = [], items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0;
 const covers = new Map(), wake = (ms = 1500) => { until = Math.max(until, performance.now() + ms); if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame); };
 
 export const layout = (width) => (width < 620 ? { cols: 3, rows: 4 } : width < 900 ? { cols: 6, rows: 3 } : { cols: 8, rows: 3 });
@@ -111,10 +111,34 @@ function make(m) {
     return it;
 }
 
+/* 依歌手分組: a name plate on the board's front edge under each artist's cases (again on every row and page they go on) */
+function plates(sets) {
+    for (const m of labels) { shelf.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
+    labels = []; const n = Math.min(sets.length, cols * rows), h = small ? .27 : .21, px = 230, font = getComputedStyle(document.body).fontFamily;
+    for (let a = 0; a < n;) {
+        const s = sets[a], row = Math.floor(a / cols); let b = a;
+        while (b + 1 < n && sets[b + 1].__groupKey === s.__groupKey && Math.floor((b + 1) / cols) === row) b++;
+        if (s.__groupLabel) {
+            const room = (b - a) * STEP + CW, c = document.createElement('canvas'), g = c.getContext('2d'), H = Math.round(h * px), f = Math.round(H * .62), num = `  ${s.__groupSize}`;
+            const set = () => { g.font = `700 ${f}px ${font}`; g.textBaseline = 'middle'; }; set();
+            const nw = g.measureText(num).width; let name = String(s.__groupLabel), cut = name;
+            while (cut && g.measureText(cut === name ? cut : `${cut}…`).width > room * px - nw - f * 1.4) cut = cut.slice(0, -1);
+            if (cut !== name) cut = `${cut.trimEnd()}…`;
+            c.width = Math.ceil(g.measureText(cut).width + nw + f * 1.4); c.height = H; set();
+            g.fillStyle = '#d9b36a'; g.beginPath(); g.roundRect(0, 0, c.width, H, H * .2); g.fill(); g.fillStyle = '#1d1512'; g.beginPath(); g.roundRect(3, 3, c.width - 6, H - 6, H * .16); g.fill();
+            g.fillStyle = '#ffe9c0'; g.fillText(cut, f * .7, H * .54); g.fillStyle = '#d9b36a'; g.fillText(num, f * .7 + g.measureText(cut).width, H * .54);
+            const m = new T.Mesh(new T.PlaneGeometry(c.width / px, h), new T.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
+            m.position.set(((a % cols) + (b % cols) - (cols - 1)) / 2 * STEP * .925, /* nearer to the eye than the cases */ rows * ROW / 2 - (row + 1) * ROW, .845); shelf.add(m); labels.push(m);
+        }
+        a = b + 1;
+    }
+}
+
 function fill(sets) {
     for (const it of items) { it.maps.forEach((t) => t.dispose()); it.lm.dispose(); it.dm.dispose(); unstick(it); }
     if (sel) quiet(sel.m.beatmapset_id);
     cases.clear(); items = []; sel = hov = null; info.classList.remove('on'); info.innerHTML = '';
+    plates(sets);
     const top = rows * ROW / 2, now = performance.now();
     items = sets.slice(0, cols * rows).map((m, i) => {
         const it = make(m), r = Math.floor(i / cols), q = i % cols;
@@ -211,7 +235,7 @@ function frame(now) {
 export function mount(el, sets) {
     if (!R) setup();
     if (host !== el) { watch.disconnect(); sized.disconnect(); }
-    host = el; const L = layout(el.clientWidth), k = `${L.cols}x${L.rows}:${sets.map((s) => s.beatmapset_id)}`, same = k === key;
+    host = el; small = el.clientWidth < 620; const L = layout(el.clientWidth), k = `${L.cols}x${L.rows}:${sets.map((s) => `${s.beatmapset_id}${s.__groupKey || ''}`)}`, same = k === key;
     host.style.aspectRatio = `${L.cols * STEP + .9} / ${L.rows * ROW + .45}`;
     if (!tip) { tip = document.createElement('div'); tip.className = 'shelf3d-tip'; tip.hidden = true; info = document.createElement('div'); info.className = 'shelf3d-info'; }
     host.append(cv, tip, info);
