@@ -42,7 +42,7 @@ async function loadTypeVote(beatmapId, mode) {
 
 function tvChip(type) {
     const d = tv.data, n = d.votes[type] || 0, mine = (d.mine || []).includes(type), ok = d.ok.includes(type), off = d.no.includes(type);
-    const why = off ? t('tv_off') : ok ? t(d.owner ? 'tv_owner' : 'tv_counts') : t('tv_few', { n: d.min });
+    const why = off ? t('tv_off') : ok ? t(d.owner ? 'tv_owner' : 'tv_counts', { n: d.min }) : t('tv_few', { n: d.min });
     return `<button type="button" class="tv-chip${mine ? ' is-mine' : ''}${ok ? ' is-ok' : ''}${off ? ' is-off' : ''}" style="--tv:${TV_COLOUR[type]}" aria-pressed="${mine}" data-type="${escHtml(type)}" title="${escHtml(`${tvDesc(type)}\n${why}`)}">${escHtml(tvName(type))}${n ? `<b>${n}</b>` : ''}</button>`;
 }
 

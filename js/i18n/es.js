@@ -822,7 +822,7 @@ I18N.es = {
     tv_none: "Aún no hay votos. ¿Tú qué opinas?",
     tv_few: "Cuenta a partir de {n} votos",
     tv_counts: "Este tipo ya cuenta",
-    tv_owner: "Confirmado por el dueño del sitio tras jugarlo",
+    tv_owner: "Elegido por el dueño del sitio tras jugarlo, hasta que un tipo llegue a {n} votos",
     tv_off: "El mapa no tiene nada así: esos votos no cuentan",
     tv_pick: "¿Qué tipos son? Hasta {n}; pulsa otra vez para quitarlo",
     tv_max: "Máximo {n} tipos por mapa",

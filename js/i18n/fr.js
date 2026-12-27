@@ -822,7 +822,7 @@ I18N.fr = {
     tv_none: "Pas encore de vote. Votre avis ?",
     tv_few: "Compte à partir de {n} votes",
     tv_counts: "Ce type compte",
-    tv_owner: "Confirmé par le propriétaire du site après y avoir joué",
+    tv_owner: "Choisi par le propriétaire du site après y avoir joué, jusqu'à ce qu'un type atteigne {n} votes",
     tv_off: "La map n'a rien de tel : ces votes ne comptent pas",
     tv_pick: "Quels types ? Jusqu'à {n} ; appuyez à nouveau pour retirer",
     tv_max: "{n} types au maximum par map",

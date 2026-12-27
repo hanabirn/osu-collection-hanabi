@@ -3,10 +3,11 @@
      typevote/m/<beatmap id>.json  { id, set, title, artist, mapper, name, sr, len, bpm, cs, ar, v: { <osu! id>: [types] } }
      typevote/check.json           { at, model, maps: { <id>: { no, low, guess } }, users: [osu! ids set aside] }
                                    from the autoplay analysis (scripts/type-vote-check.mjs on GitHub, every 6 hours)
-     typeask/state.json            the owner's own answers (_type-ask.js): they win over any vote
+     typeask/state.json            the owner's own answers (_type-ask.js), for difficulties nobody had voted on (free):
+                                   they stand until the public votes count (owner 2026-12-26)
    A type counts from MIN_VOTES votes, once the analysis has looked at the map; a vote it rules out (no) is never
-   counted, one it finds very unlikely (low) waits for the owner, and people who vote at random are left out. */
-const MIN_VOTES = 10;
+   counted, one it finds very unlikely (low) needs LOW_VOTES, and people who vote at random are left out. */
+const MIN_VOTES = 10, LOW_VOTES = 20;
 const MAX_PICKS = 8; // of 20 types: more is not an answer
 const PREFIX = 'typevote/m/', CHECK = 'typevote/check.json';
 
@@ -20,9 +21,10 @@ function tally(map, check, answer, me) {
         voters++;
         for (const type of list) if (!no.has(type)) votes[type] = (votes[type] || 0) + 1;
     }
-    const owner = answer && Array.isArray(answer.ans) ? answer.ans : null;
-    const ok = owner || (seen ? Object.keys(votes).filter((type) => votes[type] >= MIN_VOTES && !low.has(type)) : []);
-    return { min: MIN_VOTES, max: MAX_PICKS, voters, votes, ok, owner: !!owner, no: [...no], mine: me ? ((map && map.v && map.v[me]) || []) : null };
+    const voted = seen ? Object.keys(votes).filter((type) => votes[type] >= (low.has(type) ? LOW_VOTES : MIN_VOTES)) : [];
+    const owner = !voted.length && answer && answer.free && Array.isArray(answer.ans) ? answer.ans.filter((type) => !no.has(type)) : [];
+    const ok = voted.length ? voted : owner;
+    return { min: MIN_VOTES, max: MAX_PICKS, voters, votes, ok, owner: !!owner.length, no: [...no], mine: me ? ((map && map.v && map.v[me]) || []) : null };
 }
 
-module.exports = { MIN_VOTES, MAX_PICKS, PREFIX, CHECK, tally };
+module.exports = { MIN_VOTES, LOW_VOTES, MAX_PICKS, PREFIX, CHECK, tally };

@@ -851,7 +851,7 @@ I18N.en = {
     tv_none: "No votes yet. What do you think?",
     tv_few: "Counts from {n} votes",
     tv_counts: "This type counts",
-    tv_owner: "Confirmed by the site owner, who played it",
+    tv_owner: "Picked by the site owner after playing it, until a type reaches {n} votes",
     tv_off: "This map has no such part, so votes for it don't count",
     tv_pick: "Which types is it? Pick up to {n}; press again to take one back",
     tv_max: "Up to {n} types a map",

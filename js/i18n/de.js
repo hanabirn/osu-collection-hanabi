@@ -822,7 +822,7 @@ I18N.de = {
     tv_none: "Noch keine Stimmen. Was meinst du?",
     tv_few: "Zählt ab {n} Stimmen",
     tv_counts: "Dieser Typ zählt",
-    tv_owner: "Vom Seitenbetreiber gespielt und bestätigt",
+    tv_owner: "Vom Seitenbetreiber nach dem Spielen gewählt, bis ein Typ {n} Stimmen hat",
     tv_off: "So etwas kommt in der Map nicht vor, Stimmen dafür zählen nicht",
     tv_pick: "Welche Typen sind es? Bis zu {n}; nochmal drücken nimmt zurück",
     tv_max: "Höchstens {n} Typen pro Map",

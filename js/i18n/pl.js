@@ -1577,7 +1577,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     tv_none: "Brak głosów. Co myślisz?",
     tv_few: "Liczy się od {n} głosów",
     tv_counts: "Ten typ się liczy",
-    tv_owner: "Potwierdzone przez właściciela strony po zagraniu",
+    tv_owner: "Wybrane przez właściciela strony po zagraniu, dopóki któryś typ nie zbierze {n} głosów",
     tv_off: "W tej mapie nic takiego nie ma, te głosy się nie liczą",
     tv_pick: "Jakie to typy? Do {n}; naciśnij ponownie, aby cofnąć",
     tv_max: "Najwyżej {n} typów na mapę",

@@ -1,17 +1,20 @@
 /* ===== The bot asks the owner what kind of map a difficulty is (owner 2026-12-26) =====
    js/map-analyze.js guesses a map's types from an autoplay run and is unsure about some. Once a day the
-   bot sends the owner PER_DAY difficulties it is least sure of (4.5–6★, the owner's range); the owner plays
-   them and ticks the types in the message's menu. The guess is shown only after the answer.
+   bot sends the owner PER_DAY difficulties nobody has voted on yet (4.5–6★, the owner's range); the owner plays
+   them and ticks the types in the message's menu. The guess is shown only after the answer. The answer stands
+   on the site until the public votes count (_type-votes.js).
 
    R2 osu-catalog:
      typeask/queue.json   { made, maps: [{ id, set, title, artist, mapper, name, sr, len, bpm, cs, ar, ask, p, guess, votes }] }
                           made offline from the model; replaced by hand, no deploy needed
-     typeask/state.json   { day, maps: { <id>: { at, ans: [types] | null, skip, done } } }
+     typeask/state.json   { day, maps: { <id>: { at, ans: [types] | null, skip, done, free } } }
+                          free: nobody had voted when it was asked; voted: somebody had, so it was passed over
                           ans: [] = none of them; a type not ticked counts as "no"
    Buttons (custom_id ta|<what>|<beatmap id>): s the menu, n none of them, k skip, x another map, e change the answer.
    Only DISCORD_OWNER_ID gets the messages and may press. Chinese only: nobody else sees them. */
 const { getCatalogStore } = require('./_blobs-store');
 const L = require('./_discord-lib');
+const { getOsuToken } = require('./_osu-auth');
 
 const PER_DAY = 3;
 const MAX_OPEN = 6; // with this many unanswered, no new ones: they would only pile up
@@ -72,15 +75,38 @@ function askMessage(m, before) {
 function doneMessage(m, s, total) {
     const same = m.guess.filter((k) => s.ans.includes(k)).length;
     const lines = [facts(m), '', `✅ **你的答案**　${names(s.ans) || '都不是'}`, `🤖 **程式猜的**　${names(m.guess) || '判斷不出來'}`,
-        `🗳️ **${m.from || 'osu! 玩家'}投的**　${m.votes.map(([n, v]) => `${n} ${v}`).join('、') || '沒有'}`];
+        ...(m.votes && m.votes.length ? [`🗳️ **osu! 玩家投的**　${m.votes.map(([n, v]) => `${n} ${v}`).join('、')}`] : [])];
     if (m.guess.length) lines.push('', `程式猜 ${m.guess.length} 個，和你一樣的有 ${same} 個。`);
+    if (s.free && s.ans.length) lines.push('', '這張還沒有人投票，網站會先用你的答案；等有類型滿 10 票，就改用大家的。');
     return { embeds: [{ ...base(m), author: { name: '記下來了，謝謝！' }, color: DONE, description: lines.join('\n'), footer: { text: `目前已回答 ${total} 張` } }],
         components: [{ type: 1, components: [btn('改答案', 'e', m.id, 2, '✏️')] }] };
 }
 const skippedMessage = (m) => ({ embeds: [{ ...base(m), image: undefined, thumbnail: { url: `https://assets.ppy.sh/beatmaps/${m.set}/covers/list@2x.jpg` }, author: { name: '已跳過' }, color: GREY, description: facts(m) }], components: [{ type: 1, components: [btn('還是要回答', 'e', m.id)] }] });
 
 const read = async (store) => { const s = (await store.get(STATE, { type: 'json' })) || {}; s.maps = s.maps || {}; return s; };
-const next = (queue, state) => queue.maps.find((m) => !state.maps[m.id]) || null; // disputed visitor votes come first (worker/type-vote-job.js)
+/* Has anyone voted, on osu! or on this site? osu! not answering counts as "no": the queue is made of unvoted ones. */
+async function hasVotes(store, m, ms) {
+    const [site, set] = await Promise.all([
+        store.get(`typevote/m/${m.id}.json`, { type: 'json' }).catch(() => null),
+        (async () => {
+            const r = await fetch(`https://osu.ppy.sh/api/v2/beatmapsets/${m.set}`, { headers: { Authorization: `Bearer ${await getOsuToken()}`, Accept: 'application/json' }, signal: AbortSignal.timeout(ms) });
+            return r.ok ? r.json() : null;
+        })().catch(() => null),
+    ]);
+    const b = set && (set.beatmaps || []).find((x) => x.id === m.id);
+    return !!(site && Object.keys(site.v || {}).length) || !!(b && (b.top_tag_ids || []).length);
+}
+/* The next difficulty nobody voted on, put down in state as asked; at most `tries` are looked up. */
+async function next(store, queue, state, now, tries = 8, ms = 4000) {
+    for (const m of queue.maps) {
+        if (state.maps[m.id]) continue;
+        if (!tries--) return null;
+        if (await hasVotes(store, m, ms)) { state.maps[m.id] = { at: now, ans: null, skip: true, voted: true }; continue; }
+        state.maps[m.id] = { at: now, ans: null, free: true };
+        return m;
+    }
+    return null;
+}
 const answered = (state) => Object.values(state.maps).filter((x) => x.ans).length;
 const open = (state) => Object.values(state.maps).filter((x) => !x.ans && !x.skip).length;
 
@@ -95,7 +121,7 @@ async function sendDaily(env, now = new Date()) {
     const n = Math.min(PER_DAY, MAX_OPEN - open(state));
     state.day = day;
     const picks = [];
-    for (let i = 0; i < n; i++) { const m = next(queue, state); if (!m) break; state.maps[m.id] = { at: now.toISOString(), ans: null }; picks.push(m); }
+    for (let i = 0; i < n; i++) { const m = await next(store, queue, state, now.toISOString()); if (!m) break; picks.push(m); }
     await store.setJSON(STATE, state); // before sending: a second run can't send them again
     if (!picks.length) return n > 0 ? 'queue empty' : `${open(state)} unanswered, none sent`;
     const api = (p, body) => fetch(`https://discord.com/api/v10${p}`, { method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -128,16 +154,15 @@ async function press(interaction, customId) {
     if (what === 's' || what === 'n') {
         const picked = what === 'n' ? [] : ((interaction.data && interaction.data.values) || []).filter((v) => NAME[v]);
         if (what === 's' && !picked.length) return L.json({ type: L.R.DEFERRED_UPDATE });
-        state.maps[id] = { at: s.at, ans: picked, done: now };
+        state.maps[id] = { at: s.at, ans: picked, done: now, ...(s.free ? { free: true } : {}) };
         await store.setJSON(STATE, state);
         return show(doneMessage(m, state.maps[id], answered(state)));
     }
     if (what === 'k' || what === 'x') {
         // changing one's mind about changing an answer keeps the answer
         if (s.ans) return show(doneMessage(m, s, answered(state)));
-        state.maps[id] = { at: s.at, ans: null, skip: true, done: now };
-        const other = what === 'x' ? next(queue, state) : null;
-        if (other) state.maps[other.id] = { at: now, ans: null };
+        state.maps[id] = { at: s.at, ans: null, skip: true, done: now, ...(s.free ? { free: true } : {}) };
+        const other = what === 'x' ? await next(store, queue, state, now, 2, 900) : null; // Discord waits 3 s for an answer
         await store.setJSON(STATE, state);
         return show(other ? askMessage(other) : skippedMessage(m));
     }
