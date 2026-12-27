@@ -15,7 +15,7 @@ I18N.zh = {
     push_enable: '開啟推播通知', push_disable: '關閉推播通知', push_on: '已開啟推播，追蹤玩家 PP 有變化時會通知你（即使沒開著網頁）', push_off: '已關閉推播通知', push_blocked: '瀏覽器已封鎖通知權限，請到瀏覽器設定開啟', push_fail: '推播訂閱失敗，請稍後再試',
     tracked_players_title: '追蹤中的玩家', tracked_players_empty: '尚未追蹤任何玩家，查詢後點擊「追蹤」即可加入清單，PP 有變化時會通知你',
     notif_bell_title: '通知', notif_clear_btn: '清除全部', notif_empty: '目前沒有通知',
-    contact_info_title: '聯絡資訊', accent_picker_title: '自訂主題色', accent_picker_custom: '自訂顏色', season_switch: '節日裝飾', accent_picker_reset: '恢復預設',
+    contact_info_title: '聯絡資訊', accent_picker_title: '自訂主題色', accent_picker_custom: '自訂顏色', season_switch: '節日裝飾', font_picker: '字體', font_default: '預設', font_sans: '黑體', font_round: '圓體', font_serif: '明體', font_hand: '手寫', font_pixel: '像素', accent_picker_reset: '恢復預設',
     notif_pp_changed_detail: '{sign}{delta}pp（目前 {pp}pp）', notif_tournament_new_title: '新賽事貼文',
     back_to_main: '返回 Hanabiの小天地',
     nav_collection: '收藏', nav_lookup: 'PP 查詢', nav_skins: '皮膚', nav_updates: "osu! 新聞",  nav_tournaments: '賽事', nav_resources: '資源', nav_bbcode: "BBCode 編輯器", nav_feedback: '建議&改進', nav_menu_open: '開啟選單', nav_more: '更多', nav_menu_title: '選單', nav_group_core: '核心功能', nav_group_tools: '工具庫', nav_group_resources: '資源區',
@@ -511,6 +511,7 @@ I18N.zh = {
             <p class="howto-tab-desc">不管在哪個分頁都找得到的控制項，大多集中在頁首左右兩角。</p>
             <div class="howto-feat"><b>🖼 自訂頁首橫幅</b><span>網站最上方的頁首右下角有「更換橫幅」，可以放一張自己喜歡的圖片當頁首背景（會自動縮小，最大 15 MB），旁邊的滑桿調整圖片顯示的上下位置，↶ 恢復預設。圖片只存在這台裝置的瀏覽器裡。</span></div>
             <div class="howto-feat"><b>主題色</b><span>右上角調色盤圖示。挑 12 種預設色之一或自訂顏色，整個網站的強調色會跟著換；「恢復預設」回到原本的粉紅色，選擇會記在這個瀏覽器。</span></div>
+            <div class="howto-feat"><b>字體</b><span>同一個 🎨 選單裡可以換整個網站的字體：黑體、圓體、明體、手寫或像素。第一次選會下載字體，之後就存在瀏覽器裡；「預設」不用下載。</span></div>
             <div class="howto-feat"><b>加到主畫面</b><span>左上角，僅支援的瀏覽器顯示。把網站安裝成一個 App 圖示，離線時仍可開啟基本畫面。</span></div>
             <div class="howto-feat"><b>網站有更新</b><span>左上角／畫面下方浮動條，偵測到新版本時才會出現，點一下就重新載入拿到最新版本。</span></div>
             <div class="howto-feat"><b>全站搜尋</b><span>右上角放大鏡，或按 <b>/</b>、<b>Ctrl+K</b>。同時查「個人收藏」「曲庫分類」「世界盃圖池」三個資料庫。點收藏的結果會直接翻到那張圖所在的頁面並標示出來；曲庫的結果會依曲名篩選並標示那一張；圖池的結果會打開那一屆。</span></div>

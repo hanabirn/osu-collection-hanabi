@@ -58,6 +58,16 @@ body {
        header would scroll away behind the dialog */
     overflow-x: clip;
 }
+/* The visitor's own font (🎨 menu, js/site-font.js; files made by scripts/site-fonts.py). Every style names its
+   parts the same: l = Latin and Cyrillic, p = the marks that are full-width in Chinese, t s j k = 繁 简 日 韓.
+   The page's language comes first after Latin, the others stay for song titles. */
+html[data-font] { --site-font: "Hf p", "Hf l", "Hf j", "Hf t", "Hf s", "Hf k", system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+html[data-font][lang="zh"] { --site-font: "Hf l", "Hf t", "Hf j", "Hf k", "Hf s", "Hf p", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+html[data-font][lang="zh-Hans"] { --site-font: "Hf l", "Hf s", "Hf t", "Hf j", "Hf k", "Hf p", "PingFang SC", "Microsoft YaHei", sans-serif; }
+html[data-font][lang="ja"] { --site-font: "Hf l", "Hf j", "Hf t", "Hf s", "Hf k", "Hf p", "Hiragino Sans", "Yu Gothic", sans-serif; }
+html[data-font][lang="ko"] { --site-font: "Hf l", "Hf k", "Hf j", "Hf t", "Hf s", "Hf p", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+html[data-font]:root:root:root:root { --font-display: var(--site-font); }
+html[data-font]:root:root:root:root body { font-family: var(--site-font); }
 /* Form controls don't inherit the page font by default, so any button a
    component forgot to give `font-family: inherit` rendered in Arial (the
    探索更多 cards and the 新增 button did). One reset for all of them. */
@@ -1016,7 +1026,7 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: 220px;
+    width: 240px;
     padding: 12px;
     border-radius: var(--r-card);
     background: var(--bg-card);
@@ -1072,6 +1082,14 @@ a.contact-info-item:hover { background: var(--bg-stat); text-decoration: none; }
 }
 label.accent-picker-custom-row { cursor: pointer; }
 label.accent-picker-custom-row[hidden] { display: none; }
+.font-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 8px; border-top: var(--line) solid var(--border-card); }
+.font-picker > span { grid-column: 1 / -1; font-size: var(--fs-13); color: var(--text-secondary); }
+.font-picker button {
+    min-width: 0; padding: 6px 8px; border-radius: var(--r-ctl); border: var(--line) solid var(--border-card);
+    background: var(--bg-stat); font-size: var(--fs-13); line-height: 1.25; cursor: pointer; overflow-wrap: anywhere;
+}
+.font-picker button:hover { border-color: var(--accent-pink); }
+.font-picker button[aria-pressed="true"] { border-color: var(--accent-pink); background: rgba(var(--accent-pink-rgb), 0.18); font-weight: 700; }
 .accent-picker-reset {
     padding: 7px 10px;
     border-radius: var(--r-card);

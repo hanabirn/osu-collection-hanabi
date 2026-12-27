@@ -53,6 +53,7 @@
      preloaded so it lands before first paint of the headings. CJK is
      untouched (see above). @font-face lives in css/base.css. -->
 <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/site-font.js"></script><!-- the visitor's own font (🎨 menu); before the styles, so the page never shows in another font first -->
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/osu.css">
@@ -100,11 +101,20 @@
                     <input type="color" id="accent-picker-custom" value="#f472b6" oninput="setAccentColor(this.value)" aria-label="自訂顏色">
                     <span data-i18n="accent_picker_custom">自訂顏色</span>
                 </div>
+                <button type="button" class="accent-picker-reset" onclick="resetAccentColor()" data-i18n="accent_picker_reset">恢復預設</button>
+                <div class="font-picker" id="font-picker"><!-- js/site-font.js -->
+                    <span data-i18n="font_picker">字體</span>
+                    <button type="button" data-font-pick="" onclick="setSiteFont('')" aria-pressed="false" data-i18n="font_default">預設</button>
+                    <button type="button" data-font-pick="sans" onclick="setSiteFont('sans')" aria-pressed="false" data-i18n="font_sans">黑體</button>
+                    <button type="button" data-font-pick="round" onclick="setSiteFont('round')" aria-pressed="false" data-i18n="font_round">圓體</button>
+                    <button type="button" data-font-pick="serif" onclick="setSiteFont('serif')" aria-pressed="false" data-i18n="font_serif">明體</button>
+                    <button type="button" data-font-pick="hand" onclick="setSiteFont('hand')" aria-pressed="false" data-i18n="font_hand">手寫</button>
+                    <button type="button" data-font-pick="pixel" onclick="setSiteFont('pixel')" aria-pressed="false" data-i18n="font_pixel">像素</button>
+                </div>
                 <label class="accent-picker-custom-row" id="season-switch" hidden><!-- js/season.js: shown while a season is on -->
                     <input type="checkbox" onchange="siteSeasonSet(this.checked)">
                     <span data-i18n="season_switch">節日裝飾</span>
                 </label>
-                <button type="button" class="accent-picker-reset" onclick="resetAccentColor()" data-i18n="accent_picker_reset">恢復預設</button>
             </div>
         </div>
         <div class="contact-info" id="contact-info">
@@ -1193,6 +1203,8 @@
         <p class="resources-credit" lang="en">The skill radar's osu!mania skillsets are worked out with MinaCalc from <a href="https://github.com/etternagame/etterna" target="_blank" rel="noopener noreferrer">Etterna</a> © 2016-2023 Etterna, licensed under the <a href="assets/minacalc/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a>; other modes with <a href="https://github.com/MaxOhn/rosu-pp" target="_blank" rel="noopener noreferrer">rosu-pp</a> (MIT). Its long-note axis follows [Crz]sunnyxxy's paper <a href="https://github.com/sunnyxxy/Star-Rating-Rebirth" target="_blank" rel="noopener noreferrer">Star Rating Rebirth</a> (Feb 2025), written anew from the paper.</p>
         <!-- Credit required by CC BY 4.0 for the flags in the Discord bot's score embeds. -->
         <p class="resources-credit" lang="en">Country flags in the Discord bot and replay videos from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> © Twitter, Inc. and other contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</p>
+        <!-- The fonts of the 🎨 menu (assets/fonts/ui/), each under the SIL OFL 1.1. -->
+        <p class="resources-credit" lang="en">Fonts in the 🎨 menu, all under the SIL Open Font License 1.1: <a href="assets/fonts/ui/licences/notosans.txt" target="_blank" rel="noopener noreferrer">Noto Sans</a>, <a href="assets/fonts/ui/licences/notosanstc.txt" target="_blank" rel="noopener noreferrer">Noto Sans CJK</a>, <a href="assets/fonts/ui/licences/notoserif.txt" target="_blank" rel="noopener noreferrer">Noto Serif</a>, <a href="assets/fonts/ui/licences/notoseriftc.txt" target="_blank" rel="noopener noreferrer">Noto Serif CJK</a>, <a href="assets/fonts/ui/licences/chirongoroundtc.txt" target="_blank" rel="noopener noreferrer">Chiron GoRound TC</a>, <a href="assets/fonts/ui/licences/nunito.txt" target="_blank" rel="noopener noreferrer">Nunito</a>, <a href="assets/fonts/ui/licences/gowundodum.txt" target="_blank" rel="noopener noreferrer">Gowun Dodum</a>, <a href="assets/fonts/ui/licences/lxgwwenkaitc.txt" target="_blank" rel="noopener noreferrer">LXGW WenKai TC</a>, <a href="assets/fonts/ui/licences/kleeone.txt" target="_blank" rel="noopener noreferrer">Klee One</a>, <a href="assets/fonts/ui/licences/gaegu.txt" target="_blank" rel="noopener noreferrer">Gaegu</a>, <a href="assets/fonts/ui/licences/fusionpixel.txt" target="_blank" rel="noopener noreferrer">Fusion Pixel</a> and <a href="assets/fonts/ui/licences/mplusrounded1c.txt" target="_blank" rel="noopener noreferrer">M PLUS Rounded 1c</a>.</p>
     </section>
 
     <section id="page-bbcode" class="site-page" style="display:none;">

@@ -8,6 +8,23 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
+        date: '2026-12-28',
+        items: [
+            {
+                zh: "🔤 可以換網站的字體了：在上方的 🎨 選單選黑體、圓體、明體、手寫或像素，所有語言都適用，電腦版 App 也可以用。不換的話跟以前一樣。",
+                'zh-Hans': "🔤 可以换网站的字体了：在上方的 🎨 菜单选黑体、圆体、明体、手写或像素，所有语言都适用，电脑版 App 也可以用。不换的话跟以前一样。",
+                en: "🔤 You can now change the site’s font: open the 🎨 menu at the top and pick Sans, Rounded, Serif, Handwritten or Pixel. It works in every language and in the desktop app too. If you leave it on Default, nothing changes.",
+                ja: "🔤 サイトのフォントを変えられるようになりました。上の 🎨 メニューで「ゴシック」「丸ゴシック」「明朝」「手書き」「ドット」から選べます。すべての言語とデスクトップアプリで使えます。「標準」のままなら今までと同じです。",
+                ko: "🔤 사이트 글꼴을 바꿀 수 있어요. 위쪽 🎨 메뉴에서 '고딕', '둥근고딕', '명조', '손글씨', '픽셀' 중에 고르세요. 모든 언어와 데스크톱 앱에서 쓸 수 있어요. '기본'으로 두면 예전과 같아요.",
+                de: "🔤 Du kannst jetzt die Schrift der Website ändern: Wähle oben im 🎨-Menü „Serifenlos“, „Rund“, „Serifen“, „Handschrift“ oder „Pixel“. Das geht in allen Sprachen und auch in der Desktop-App. Mit „Standard“ bleibt alles wie bisher.",
+                es: "🔤 Ya puedes cambiar la fuente de la web: en el menú 🎨 de arriba, elige «Sin serifa», «Redondeada», «Con serifa», «Manuscrita» o «Píxel». Funciona en todos los idiomas y también en la app de escritorio. Con «Predeterminada» todo sigue igual.",
+                fr: "🔤 Tu peux maintenant changer la police du site : dans le menu 🎨 en haut, choisis « Sans serif », « Arrondie », « Avec serif », « Manuscrite » ou « Pixel ». Cela marche dans toutes les langues et aussi dans l’application de bureau. Avec « Par défaut », rien ne change.",
+                ru: "🔤 Теперь можно сменить шрифт сайта: в меню 🎨 вверху выберите «Без засечек», «Округлый», «С засечками», «Рукописный» или «Пиксельный». Работает на всех языках и в приложении для компьютера. С вариантом «Обычный» всё останется как раньше.",
+                pl: "🔤 Możesz teraz zmienić czcionkę strony: w menu 🎨 u góry wybierz „Bezszeryfowa”, „Zaokrąglona”, „Szeryfowa”, „Odręczna” lub „Pikselowa”. Działa we wszystkich językach i w aplikacji na komputer. Przy opcji „Domyślna” wszystko zostaje bez zmian. Poprawiliśmy też polskie litery ś, ć i ź, w których kreska bywała obok litery.",
+            },
+        ],
+    },
+    {
         date: '2026-12-27',
         items: [
             {

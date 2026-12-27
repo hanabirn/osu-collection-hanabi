@@ -45,7 +45,7 @@ I18N.ja = {
     push_enable: 'プッシュ通知をオンにする', push_disable: 'プッシュ通知をオフにする', push_on: 'プッシュ通知をオンにしました。サイトを閉じていても、追跡中のプレイヤーの PP が変化したら通知します', push_off: 'プッシュ通知をオフにしました', push_blocked: 'ブラウザで通知がブロックされています。ブラウザの設定で許可してください', push_fail: 'プッシュ通知の登録に失敗しました。後でもう一度お試しください',
     tracked_players_title: 'フォロー中のプレイヤー', tracked_players_empty: 'まだ誰もフォローしていません。検索して「フォロー」を押すと、PP の変化を通知します',
     notif_bell_title: '通知', notif_clear_btn: 'すべて消去', notif_empty: '通知はありません',
-    contact_info_title: '連絡先', accent_picker_title: 'テーマカラーをカスタマイズ', accent_picker_custom: 'カスタムカラー', season_switch: '季節の飾り', accent_picker_reset: 'デフォルトに戻す',
+    contact_info_title: '連絡先', accent_picker_title: 'テーマカラーをカスタマイズ', accent_picker_custom: 'カスタムカラー', season_switch: '季節の飾り', font_picker: 'フォント', font_default: '標準', font_sans: 'ゴシック', font_round: '丸ゴシック', font_serif: '明朝', font_hand: '手書き', font_pixel: 'ドット', accent_picker_reset: 'デフォルトに戻す',
     notif_pp_changed_detail: '{sign}{delta}pp（現在 {pp}pp）', notif_tournament_new_title: '新しい大会スレッド',
     back_to_main: 'Hanabiの小天地に戻る',
     nav_collection: 'コレクション', nav_lookup: 'PP検索', nav_skins: 'スキン', nav_updates: "osu! ニュース",  nav_tournaments: '大会', nav_resources: 'リソース', nav_bbcode: "BBCode エディタ", nav_feedback: 'ご意見&改善', nav_menu_open: 'メニューを開く', nav_more: 'その他', nav_menu_title: 'メニュー', nav_group_core: 'コア機能', nav_group_tools: 'ツール', nav_group_resources: 'リソース',
@@ -481,6 +481,7 @@ I18N.ja = {
             <p class="howto-tab-desc">どのページでも使えるコントロール類。ほとんどヘッダーの左右端に集まっています。</p>
             <div class="howto-feat"><b>🖼 ヘッダーバナーの変更</b><span>サイト上部のヘッダー右下にある「バナーを変更」で、好きな画像をヘッダーの背景にできます（自動で縮小、上限 15 MB）。隣のスライダーで表示位置を上下に調整、↶ で元に戻せます。画像はこの端末のブラウザにだけ保存されます。</span></div>
             <div class="howto-feat"><b>テーマカラー</b><span>右上のパレットアイコン。12 色のプリセットか好きな色を選ぶと、サイト全体のアクセントカラーが変わります。「デフォルトに戻す」で元のピンクに戻り、選択はこのブラウザに保存されます。</span></div>
+            <div class="howto-feat"><b>フォント</b><span>同じ 🎨 メニューで、サイト全体のフォントを「ゴシック」「丸ゴシック」「明朝」「手書き」「ドット」に変えられます。初回だけフォントをダウンロードし、その後はブラウザに保存されます。「標準」はダウンロード不要です。</span></div>
             <div class="howto-feat"><b>ホーム画面に追加</b><span>左上、対応ブラウザのみ表示。サイトをアプリアイコンとしてインストールし、オフラインでも基本画面を開けます。</span></div>
             <div class="howto-feat"><b>サイト更新あり</b><span>左上／画面下部の浮動バー。新バージョンを検知した時だけ表示され、クリックで再読み込みします。</span></div>
             <div class="howto-feat"><b>全サイト検索</b><span>右上の虫眼鏡、または <b>/</b> か <b>Ctrl+K</b>。「自分の収藏」「曲庫分類」「ワールドカップ図池」を同時に検索します。収藏の結果はその譜面があるページを開いてハイライト、曲庫の結果は曲名で絞り込んでその譜面をハイライト、図池の結果はその大会を開きます。</span></div>
