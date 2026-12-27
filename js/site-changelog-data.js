@@ -8,7 +8,7 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
-        date: '2026-12-28',
+        date: '2026-12-27',
         items: [
             {
                 zh: "🔤 可以換網站的字體了：在上方的 🎨 選單選黑體、圓體、明體、手寫或像素，所有語言都適用，電腦版 App 也可以用。不換的話跟以前一樣。",
