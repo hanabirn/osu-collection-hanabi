@@ -6,6 +6,9 @@
    (js/replay/render-job.js) or in an automated browser. The page underneath keeps loading meanwhile. */
 (function () {
     const KEY = 'site_intro_seen';
+    const SEASON = window.siteSeason || null; // js/season.js: background, sparks, the logo's thing and a greeting
+    const DEMO = /[?&]introdemo=1/.test(location.search); // the preview page of the seasons: in a frame, silent, every time
+    if (DEMO) { if (document.body) play(); return; }
     try {
         if (sessionStorage.getItem(KEY)) return;
         if (window.top !== window) return;
@@ -23,7 +26,7 @@
     }
 
     function play() {
-        try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch { return; }
+        try { if (!DEMO) { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } } catch { return; }
 
         // the subtitle in the visitor's language (the i18n files load later)
         const SUB = {
@@ -45,7 +48,7 @@
         ];
         const css = `
     #site-intro { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; cursor: pointer;
-      background: radial-gradient(70% 60% at 50% 45%, #241c22 0%, #1b171a 60%, #141013 100%); color: var(--pink, #f472b6);
+      background: radial-gradient(70% 60% at 50% 45%, ${SEASON ? `${SEASON.bg[0]} 0%, ${SEASON.bg[1]} 70%` : '#241c22 0%, #1b171a 60%, #141013 100%'}); color: var(--pink, #f472b6);
       -webkit-user-select: none; user-select: none; }
     #site-intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     #site-intro .si-modes { position: absolute; top: 50%; left: 50%; display: flex; gap: 28px; transform: translate(-50%, -50%); }
@@ -57,6 +60,7 @@
     #site-intro .si-name { display: flex; font: 800 46px/1 var(--font-display, "Space Grotesk"), system-ui, sans-serif; color: #fff; letter-spacing: .02em; }
     #site-intro .si-name span { display: inline-block; opacity: 0; }
     #site-intro .si-sub { margin-top: -6px; font: 600 15px/1.3 system-ui, "Segoe UI", "Microsoft JhengHei", sans-serif; color: rgba(255,255,255,.62); letter-spacing: .04em; opacity: 0; text-align: center; padding: 0 16px; }
+    #site-intro .si-hi { margin-top: 2px; font: 700 21px/1.3 system-ui, "Segoe UI", "Microsoft JhengHei", sans-serif; color: ${SEASON ? SEASON.colors[0] : '#fff'}; letter-spacing: .06em; opacity: 0; text-align: center; padding: 0 16px; }
     #site-intro.si-out { transition: opacity .33s ease, filter .33s ease; opacity: 0; filter: blur(6px); pointer-events: none; }
     #site-intro.si-skip { transition: opacity .18s ease; opacity: 0; } /* keeps catching the pointer so the skip click never lands on the page */
     @media (max-width: 600px) {
@@ -67,9 +71,11 @@
         el.id = 'site-intro';
         el.setAttribute('aria-hidden', 'true');
         el.innerHTML = `<style>${css}</style><canvas></canvas><div class="si-modes">${ICONS.join('')}</div>
-    <div class="si-stage"><svg class="si-logo" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41" transform="rotate(-90 50 50)"/><text x="50" y="59" text-anchor="middle" font-family="'Segoe UI','Trebuchet MS',sans-serif" font-weight="700" font-size="26" fill="currentColor" stroke="none">osu!</text></svg>
-    <div class="si-name">${[...'Hanabi'].map((c) => `<span>${c}</span>`).join('')}</div><div class="si-sub"></div></div>`;
+    <div class="si-stage"><svg class="si-logo" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="41" transform="rotate(-90 50 50)"/><text x="50" y="59" text-anchor="middle" font-family="'Segoe UI','Trebuchet MS',sans-serif" font-weight="700" font-size="26" fill="currentColor" stroke="none">osu!</text>${SEASON ? `<g class="si-hat" stroke="none" style="opacity:0">${SEASON.hat}</g>` : ''}</svg>
+    <div class="si-name">${[...'Hanabi'].map((c) => `<span>${c}</span>`).join('')}</div><div class="si-sub"></div>${SEASON && SEASON.greeting(lang) ? '<div class="si-hi"></div>' : ''}</div>`;
         el.querySelector('.si-sub').textContent = SUB[lang];
+        const hi = el.querySelector('.si-hi');
+        if (hi) hi.textContent = SEASON.greeting(lang);
         document.body.prepend(el);
 
         // The whole intro runs at this share of the times written below (shortened 2026-12-10: 0.6 = about 2.5 s in all);
@@ -88,12 +94,15 @@
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.scale(dpr, dpr);
         const pink = getComputedStyle(el).color;
-        const COLORS = [pink, '#f9a8d4', '#c084fc', '#fcd34d', '#ffffff'];
+        const COLORS = SEASON ? [...SEASON.colors, pink, '#ffffff'] : [pink, '#f9a8d4', '#c084fc', '#fcd34d', '#ffffff'];
+        const fall = SEASON ? SEASON.drift(46, 20) : null;
+        let lastT = 0;
         let parts = [];
         let shock = null;
         let raf = 0;
-        const tick = () => {
+        const tick = (now) => {
             ctx.clearRect(0, 0, innerWidth, innerHeight);
+            if (fall) { fall.step(ctx, innerWidth, innerHeight, Math.min(0.05, (now - (lastT || now)) / 1000) * 2.5); lastT = now; }
             if (shock) {
                 shock.r += (shock.max - shock.r) * 0.09; shock.life -= 0.03;
                 if (shock.life <= 0) shock = null;
@@ -106,7 +115,7 @@
                 ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
             }
             ctx.globalAlpha = 1;
-            raf = parts.length || shock ? requestAnimationFrame(tick) : 0;
+            raf = fall || parts.length || shock ? requestAnimationFrame(tick) : 0;
         };
         const land = () => {
             const r = logo.getBoundingClientRect();
@@ -128,7 +137,7 @@
         if (!(vol >= 0 && vol <= 1)) vol = 0.5;
         vol = vol * vol; // the slider's position as the ear hears it (osuVolumeCurve in js/osu.js)
         let audio = null;
-        if (vol > 0) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; audio.preservesPitch = true; audio.playbackRate = 1 / K; }
+        if (vol > 0 && !DEMO) { audio = new Audio('/assets/osu-resources/intro.mp3'); audio.volume = vol; audio.preload = 'auto'; audio.preservesPitch = true; audio.playbackRate = 1 / K; }
 
         let done = false;
         const timers = [];
@@ -148,8 +157,11 @@
             A(logo.querySelector('circle'), [{ strokeDashoffset: 258 }, { strokeDashoffset: 0 }], { delay: 1950, duration: 650 });
             A(logo.querySelector('text'), [{ opacity: 0 }, { opacity: 1 }], { delay: 2150, duration: 300 });
             el.querySelectorAll('.si-name span').forEach((s, i) => A(s, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { delay: 2330 + i * 70, duration: 380 }));
+            if (SEASON) A(logo.querySelector('.si-hat'), [{ opacity: 0, transform: 'translateY(-26px)' }, { opacity: 1, transform: 'translateY(4px)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { delay: 2450, duration: 420 });
+            if (hi) A(hi, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { delay: 2950, duration: 420 });
+            if (fall && !raf) raf = requestAnimationFrame(tick);
             A(el.querySelector('.si-sub'), [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { delay: 2850, duration: 450 });
-            later(() => finish('si-out'), 3650);
+            if (!DEMO) later(() => finish('si-out'), hi ? 4400 : 3650); // a moment more to read the greeting
         };
         // start together with the sound; without it after a short wait at most
         let started = false;
