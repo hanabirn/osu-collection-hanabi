@@ -25,7 +25,7 @@ function modeShapes(m) {
     const o = [ring(41, 4)];
     if (m === 'taiko') o.push(ring(28, 3), bar(-3, -26, 6, 52, .5));
     else if (m === 'catch') o.push(circle(0, 12, 8), circle(-12, -10, 7), circle(12, -10, 7));
-    else if (m === 'mania') [[-19.5, 20], [-8.3, 36], [2.9, 36], [14.1, 20]].forEach(([x, h]) => o.push(bar(x, -h / 2, 5.4, h, 2.6)));
+    else if (m === 'mania') [[-18, 26], [-3.5, 46], [11, 26]].forEach(([x, h]) => o.push(bar(x, -h / 2, 7, h, 3.4)));
     else o.push(circle(0, 0, 22));
     return o;
 }

@@ -160,7 +160,7 @@ const MODE_ICON_PATHS = {
     standard: '<circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="22" fill="currentColor" stroke="none"/>',
     taiko: '<circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="29"/><line x1="50" y1="21" x2="50" y2="79"/>',
     catch: '<circle cx="50" cy="50" r="41"/><circle cx="50" cy="38" r="7" fill="currentColor" stroke="none"/><circle cx="38" cy="60" r="5.5" fill="currentColor" stroke="none"/><circle cx="62" cy="60" r="5.5" fill="currentColor" stroke="none"/>',
-    mania: '<circle cx="50" cy="50" r="41"/><rect x="31" y="39" width="8" height="22" rx="4" fill="currentColor" stroke="none"/><rect x="42" y="31" width="8" height="38" rx="4" fill="currentColor" stroke="none"/><rect x="53" y="31" width="8" height="38" rx="4" fill="currentColor" stroke="none"/><rect x="64" y="39" width="8" height="22" rx="4" fill="currentColor" stroke="none"/>'
+    mania: '<circle cx="50" cy="50" r="41"/><rect x="31" y="36" width="9" height="28" rx="4.5" fill="currentColor" stroke="none"/><rect x="45.5" y="26" width="9" height="48" rx="4.5" fill="currentColor" stroke="none"/><rect x="60" y="36" width="9" height="28" rx="4.5" fill="currentColor" stroke="none"/>'
 };
 function modeIconSvg(mode, color) {
     const path = MODE_ICON_PATHS[mode];

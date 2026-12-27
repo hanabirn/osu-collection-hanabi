@@ -95,7 +95,7 @@ async function main() {
         process.exit(1);
     }
     const force = process.argv.includes('--force');
-    const only = process.argv.find(a => ['grades', 'modes', 'mods', 'judge'].includes(a));
+    const only = process.argv.find(a => ['grades', 'modes', 'mods', 'judge', 'mania'].includes(a));
     // --suffix=2 uploads g_ss2, m_hd2...: a redrawn set goes up beside the
     // live one, so the bot keeps working until the new ids are deployed.
     const sfx = (process.argv.find(a => a.startsWith('--suffix=')) || '').slice(9).replace(/[^a-z0-9_]/gi, '');
@@ -131,6 +131,8 @@ async function main() {
         if (!only || only === 'modes') {
             for (const [name, basename] of MODES) await put(name, await pngForMode(basename));
         }
+        // the redrawn mania icon (three bars) goes up beside the old one: messages already sent keep theirs
+        if (only === 'mania') await put('mode_mania2', await localPng('mode_mania2'));
         if (!only || only === 'mods') {
             for (const [name] of MODS) {
                 try { await put(name + sfx, await localPng(name)); }
