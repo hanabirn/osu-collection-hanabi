@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "💿 收藏廣場也有「3D 唱片架」了：打開別人的收藏後就能切換，點 CD 可以試聽，喜歡的按「加入收藏」。",
+                'zh-Hans': "💿 收藏广场也有“3D 唱片架”了：打开别人的收藏后就能切换，点 CD 可以试听，喜欢的按“加入收藏”。",
+                en: "💿 The Gallery has the “3D CD shelf” too: open someone's collection, switch the view, click a CD to hear it, and press “Add to collection” for the ones you like.",
+                ja: "💿 コレクション広場にも「3D CD ラック」が登場。誰かのコレクションを開いて表示を切り替え、CD をクリックすると試聴できます。気に入ったら「コレクションに追加」をどうぞ。",
+                ko: "💿 컬렉션 광장에서도 “3D CD 선반”을 볼 수 있어요. 다른 사람의 컬렉션을 열고 보기를 바꾼 뒤 CD를 누르면 미리 들을 수 있고, 마음에 들면 “컬렉션에 추가”를 누르세요.",
+                de: "💿 Das „3D-CD-Regal“ gibt es jetzt auch in der Galerie: Öffne eine fremde Sammlung, wechsle die Ansicht, klicke auf eine CD zum Reinhören und auf „Zur Sammlung hinzufügen“, wenn sie dir gefällt.",
+                es: "💿 La Galería también tiene el «Estante de CD 3D»: abre la colección de alguien, cambia la vista, haz clic en un CD para escucharlo y pulsa «Añadir a la colección» si te gusta.",
+                fr: "💿 La Galerie a aussi l’« Étagère à CD 3D » : ouvre la collection de quelqu’un, change l’affichage, clique sur un CD pour l’écouter et sur « Ajouter à la collection » s’il te plaît.",
+                ru: "💿 «3D-полка с CD» теперь есть и в Галерее: открой чужую коллекцию, переключи вид, нажми на CD, чтобы послушать, а если понравилось — «Добавить в коллекцию».",
+                pl: "💿 „Półka z CD 3D” jest teraz także w Galerii: otwórz czyjąś kolekcję, zmień widok, kliknij płytę, żeby posłuchać, a jeśli ci się spodoba, naciśnij „Dodaj do kolekcji”.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "☁️ 修正收藏的雲端同步：在一台裝置刪掉的分類、圖譜或最愛，不會再從另一台跑回來；iPhone 和 iPad 上很大的收藏也能正常同步了。收藏廣場現在最多可以放 10,000 張（原本超過 3,000 張就不再更新）。",
                 'zh-Hans': "☁️ 修正收藏的云端同步：在一台设备删掉的分类、谱面或最爱，不会再从另一台跑回来；iPhone 和 iPad 上很大的收藏也能正常同步了。收藏广场现在最多可以放 10,000 张（原本超过 3,000 张就不再更新）。",
                 en: "☁️ Collection cloud sync fixed: categories, maps and favourites you delete on one device no longer come back from another, and very large collections now sync on iPhone and iPad. The gallery takes up to 10,000 sets (past 3,000 it used to stop updating).",

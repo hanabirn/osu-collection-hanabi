@@ -395,7 +395,29 @@ let galleryScoresOverlaid = false;
 /* The map grid pages 12 at a time (3 cols × 4 rows) so the comment box
    below it stays reachable without scrolling past a whole collection. */
 let galleryDetailPage = 0;
-const GALLERY_DETAIL_PAGE_SIZE = 12;
+/* 卡片 or 3D 唱片架 (js/shelf3d.js), remembered on this device */
+let galleryView = localStorage.getItem('gallery_view') === 'shelf' ? 'shelf' : 'cards';
+const galleryDetailPageSize = () => {
+    if (galleryView !== 'shelf') return 12;
+    const w = Math.min(innerWidth - 32, 1060) - 50; // the window's width once the shelf is in it (css/osu.css)
+    return w < 620 ? 12 : w < 900 ? 18 : 24; // shelf3d.js layout()
+};
+const galleryShelf = () => import(new URL('js/shelf3d.js', document.baseURI).href);
+function switchGalleryView(v) {
+    const first = galleryDetailPage * galleryDetailPageSize();
+    leaveGalleryShelf();
+    galleryView = v === 'shelf' ? 'shelf' : 'cards';
+    localStorage.setItem('gallery_view', galleryView);
+    galleryDetailPage = Math.floor(first / galleryDetailPageSize());
+    renderGalleryDetailGrid();
+}
+// there is one shelf: closing this one stops its song and gives it back to the visitor's own collection
+function leaveGalleryShelf() {
+    if (!document.querySelector('#gallery-detail-body .shelf3d')) return;
+    if (window.shelf3dLeave) window.shelf3dLeave();
+    document.getElementById('gallery-detail-body').innerHTML = '';
+    if (osuViewMode === 'shelf') renderOsuCollection();
+}
 /* setId -> { cls, text, title } from "疊上我的成績", so the badges survive
    a page turn without re-hitting the score API for every set again. */
 const galleryDetailScoreCache = new Map();
@@ -546,7 +568,7 @@ function switchGalleryDetailMode(mode) {
 }
 
 function gotoGalleryDetailPage(page) {
-    const total = Math.max(1, Math.ceil(galleryDetailVisibleSets().length / GALLERY_DETAIL_PAGE_SIZE));
+    const total = Math.max(1, Math.ceil(galleryDetailVisibleSets().length / galleryDetailPageSize()));
     galleryDetailPage = Math.min(Math.max(0, page | 0), total - 1);
     renderGalleryDetailGrid();
     // Land back at the top of the grid, not wherever the last page's scroll was.
@@ -574,13 +596,15 @@ function renderGalleryDetailGrid() {
     if (!galleryDetailData) return;
 
     const sets = galleryDetailVisibleSets();
-    const totalPages = Math.max(1, Math.ceil(sets.length / GALLERY_DETAIL_PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(sets.length / galleryDetailPageSize()));
     if (galleryDetailPage >= totalPages) galleryDetailPage = totalPages - 1;
     if (galleryDetailPage < 0) galleryDetailPage = 0;
-    const start = galleryDetailPage * GALLERY_DETAIL_PAGE_SIZE;
-    const pageSets = sets.slice(start, start + GALLERY_DETAIL_PAGE_SIZE);
+    const start = galleryDetailPage * galleryDetailPageSize();
+    const pageSets = sets.slice(start, start + galleryDetailPageSize());
 
-    const cards = pageSets.map(set => {
+    const shelf = galleryView === 'shelf';
+    const viewBar = `<div class="gallery-view" role="group" aria-label="${t('osu_view_label')}">${[['cards', 'osu_view_cards'], ['shelf', 'osu_view_shelf']].map(([v, k]) => `<button type="button" class="${v === galleryView ? 'on' : ''}" aria-pressed="${v === galleryView}" onclick="switchGalleryView('${v}')">${v === 'shelf' ? '💿 ' : ''}${t(k)}</button>`).join('')}</div>`;
+    const cards = shelf ? '' : pageSets.map(set => {
         const maxDiff = (set.beatmaps || []).reduce((m, b) => Math.max(m, b.difficulty_rating || 0), 0);
         const coverUrl = `https://assets.ppy.sh/beatmaps/${set.beatmapset_id}/covers/card.jpg`;
         // A category can mix modes, so the badge reads each set's own mode
@@ -617,7 +641,13 @@ function renderGalleryDetailGrid() {
             + '</div>';
     }
 
-    bodyEl.innerHTML = `${summary}<div class="gallery-detail-grid">${cards}</div>${pager}`;
+    // the shelf stays in place over a page turn or a score check: only what is around it is drawn again
+    bodyEl.innerHTML = `${viewBar}${summary}${shelf ? '<div class="shelf3d"></div>' : `<div class="gallery-detail-grid">${cards}</div>`}${pager}`;
+    if (shelf) {
+        const el = bodyEl.querySelector('.shelf3d');
+        galleryShelf().then((m) => { if (el.isConnected) m.mount(el, pageSets, { mark: (id) => (galleryDetailScoreCache.get(id) || {}).rank || '' }); })
+            .catch((e) => { console.warn('shelf3d', e); if (el.isConnected) { galleryView = 'cards'; renderGalleryDetailGrid(); } }); // no WebGL: the cards
+    }
 
     // Score overlay is on (viewer hit "疊上我的成績"): re-paint badges for the
     // cards on this page from the cache, and only fetch the ones not seen yet
@@ -632,6 +662,7 @@ function renderGalleryDetailGrid() {
 /* Push one cached score result onto its card, if both exist. */
 function applyGalleryScoreBadge(setId) {
     const entry = galleryDetailScoreCache.get(setId);
+    if (entry && galleryView === 'shelf') { galleryShelf().then((m) => m.marks()).catch(() => {}); return; }
     const el = document.getElementById(`gd-score-${setId}`);
     if (!entry || !el) return;
     el.className = entry.cls;
@@ -669,7 +700,7 @@ async function overlayGalleryDetailScores() {
     // (a later grid re-render — e.g. tab switch — keeps it via the flag).
     if (!document.getElementById('gallery-detail-score-summary')) {
         const body = document.getElementById('gallery-detail-body');
-        if (body) body.insertAdjacentHTML('afterbegin', '<div id="gallery-detail-score-summary" class="gallery-detail-score-summary"></div>');
+        if (body) body.querySelector('.gallery-view').insertAdjacentHTML('afterend', '<div id="gallery-detail-score-summary" class="gallery-detail-score-summary"></div>');
     }
     if (btn) { btn.disabled = true; btn.classList.add('checking'); }
     const label = btn && btn.querySelector('span');
@@ -677,8 +708,8 @@ async function overlayGalleryDetailScores() {
     // Only look up the sets on the current page that aren't cached yet — a
     // page turn re-enters here for the newly shown 12. Cache keeps badges
     // and the running tally alive across pages without re-hitting the API.
-    const pageStart = galleryDetailPage * GALLERY_DETAIL_PAGE_SIZE;
-    const pageIds = new Set(sets.slice(pageStart, pageStart + GALLERY_DETAIL_PAGE_SIZE).map(s => s.beatmapset_id));
+    const pageStart = galleryDetailPage * galleryDetailPageSize();
+    const pageIds = new Set(sets.slice(pageStart, pageStart + galleryDetailPageSize()).map(s => s.beatmapset_id));
     const todo = capped.filter(x => pageIds.has(x.setId) && !galleryDetailScoreCache.has(x.setId));
     const CH = 6;
     for (let i = 0; i < todo.length; i += CH) {
@@ -738,6 +769,7 @@ function renderGalleryScoreSummary(tally) {
 }
 
 function closeGalleryDetailModal() {
+    leaveGalleryShelf();
     document.getElementById('gallery-detail-modal').style.display = 'none';
     galleryDetailData = null;
     if (typeof resetGalleryComments === 'function') resetGalleryComments();

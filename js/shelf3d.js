@@ -7,7 +7,7 @@ import * as T from './vendor/three-site.js';
 const CW = 1.42, CH = 1.25, CD = .11, ROW = 1.56, STEP = 1.55;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let R, S, cam, shelf, cases, led, host, cv, tip, info, cols = 8, rows = 3, W = 0, small = false;
-let labels = [], items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0;
+let labels = [], items = [], sel = null, hov = null, turn = 0, raf = 0, seen = false, watch, sized, dim, key = '', until = 0, guest = null; // guest: someone else's collection (收藏廣場), { mark(id) → text }
 const covers = new Map(), wake = (ms = 1500) => { until = Math.max(until, performance.now() + ms); if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame); };
 
 export const layout = (width) => (width < 620 ? { cols: 3, rows: 4 } : width < 900 ? { cols: 6, rows: 3 } : { cols: 8, rows: 3 });
@@ -153,16 +153,20 @@ function fill(sets) {
 
 /* the visitor's own marks on a case: ♥ for a favourite, ★ and the number for their rating */
 function unstick(it) { if (it.mark) { it.lid.remove(it.mark); it.mark.material.map.dispose(); it.mark.material.dispose(); it.mark.geometry.dispose(); it.mark = null; } }
-function stick(it, fav, rate) {
-    const k = `${fav ? 1 : 0}${rate || 0}`; if (it.markKey === k) return; it.markKey = k; unstick(it); if (!fav && !rate) return;
-    const w = (fav ? 60 : 0) + (rate ? 92 : 0) + 24, c = document.createElement('canvas'); c.width = w; c.height = 76; const g = c.getContext('2d');
+function stick(it, fav, rate, text = '') {
+    const k = `${fav ? 1 : 0}${rate || 0}${text}`; if (it.markKey === k) return; it.markKey = k; unstick(it); if (!fav && !rate && !text) return;
+    const w = (fav ? 60 : 0) + (rate ? 92 : 0) + (text ? 14 + text.length * 34 : 0) + 24, c = document.createElement('canvas'); c.width = w; c.height = 76; const g = c.getContext('2d');
     g.fillStyle = '#120c10e6'; g.beginPath(); g.roundRect(0, 0, w, 76, 38); g.fill(); g.textBaseline = 'middle'; g.font = '800 50px system-ui, sans-serif';
     if (fav) { g.fillStyle = '#ff5fae'; g.fillText('♥', 15, 42); }
     if (rate) { g.fillStyle = '#fcd34d'; g.fillText(`★${rate}`, fav ? 70 : 14, 42); }
+    if (text) { g.fillStyle = '#7dd3fc'; g.fillText(text, 18, 42, w - 34); }
     const h = .2, m = new T.Mesh(new T.PlaneGeometry(w / 76 * h, h), new T.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
     m.position.set(CW - .07 - w / 76 * h / 2 - .05, CH / 2 - h / 2 - .05, .006); it.lid.add(m); it.mark = m;
 }
-function marks() { const f = new Set(getOsuFavorites()), n = getOsuSetNotes(); for (const it of items) { const id = it.m.beatmapset_id; stick(it, f.has(id), n[id] && n[id].rating); } }
+const mine = (id) => OSU_MODES.some((m) => getOsuCollection()[m].some((s) => s.beatmapset_id === id));
+export function marks() {
+    if (guest) { const c = getOsuCollection(), own = new Set(OSU_MODES.flatMap((m) => c[m].map((s) => s.beatmapset_id))); for (const it of items) { const id = it.m.beatmapset_id; stick(it, false, 0, guest.mark(id) || (own.has(id) ? '✓' : '')); } wake(); return; }
+    const f = new Set(getOsuFavorites()), n = getOsuSetNotes(); for (const it of items) { const id = it.m.beatmapset_id; stick(it, f.has(id), n[id] && n[id].rating); } }
 
 const playing = (id) => !!osuCurrentAudio && osuCurrentAudio._setId === id && !osuCurrentAudio.paused && !osuCurrentAudio.ended;
 const fake = (el) => ({ stopPropagation() {}, currentTarget: el });
@@ -171,7 +175,7 @@ function quiet(id) { if (osuCurrentAudio && osuCurrentAudio._setId === id) play(
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 function panel() {
     const m = sel.m, id = Number(m.beatmapset_id), st = m.beatmaps.map((b) => Number(b.difficulty_rating) || 0), lo = Math.min(...st), hi = Math.max(...st), b = m.beatmaps[st.indexOf(hi)] || {}, len = Math.round(b.total_length || 0);
-    const fav = isOsuFavorited(id), note = getOsuSetNotes()[id], mem = getOsuCategoryMembers(), cats = getOsuCategories().filter((c) => (mem[c.id] || []).includes(id)), have = typeof isLocalDbMatched === 'function' && isLocalDbMatched(id);
+    const got = guest && mine(id), fav = isOsuFavorited(id), note = !guest && getOsuSetNotes()[id], mem = getOsuCategoryMembers(), cats = guest ? [] : getOsuCategories().filter((c) => (mem[c.id] || []).includes(id)), have = typeof isLocalDbMatched === 'function' && isLocalDbMatched(id);
     // the same buttons as on a card (js/osu.js renderOsuCollection)
     const B = (a, ic, key, cls = '') => { const x = esc(t(key)).replace(/(\.\.\.|…)$/, ''); return `<button class="shelf3d-b ${cls}" data-a="${a}" title="${x}" aria-label="${x}">${ic}<span>${x}</span></button>`; };
     info.dataset.setId = id;
@@ -179,11 +183,12 @@ function panel() {
         <div class="shelf3d-facts"><b>★ ${lo === hi ? hi.toFixed(2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`}</b>${b.bpm ? `<span>${Math.round(b.bpm)} BPM</span>` : ''}${len ? `<span>${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}</span>` : ''}</div>
         ${note || cats.length ? `<div class="shelf3d-mine">${note && note.rating ? `<span class="shelf3d-rate">${'★'.repeat(note.rating)}</span>` : ''}${cats.map((c) => `<span class="shelf3d-cat">${esc(c.name)}</span>`).join('')}${note && note.note ? `<span class="shelf3d-note">${esc(note.note)}</span>` : ''}</div>` : ''}
         <div class="shelf3d-btns"><button class="btn shelf3d-play" data-a="play">${icon('play', { filled: true })}${icon('pause', { filled: true })} ${esc(t('mappools_preview'))}</button><button class="btn btn-ghost" data-a="more">${esc(t('shelf_details'))}</button><button class="btn btn-ghost" data-a="back">${esc(t('shelf_back'))}</button></div>
-        <div class="shelf3d-acts">${B('fav', icon('heart', { filled: fav }), fav ? 'osu_unfav_btn_title' : 'osu_fav_btn_title', `big${fav ? ' on' : ''}`)}${B('cat', icon('tag'), 'osu_category_btn_title', `big${cats.length ? ' on' : ''}`)}${B('note', icon('star', { filled: !!(note && note.rating) }), 'osu_note_btn_title', `big${note ? ' on' : ''}`)}<i></i>${B('pp', icon('barChart3'), 'pp_calc_btn_title')}${B('copy', icon('copy'), 'mappools_copy_id')}${B('mp', icon('swords'), 'mplist_mp_hint')}${B('dl', icon('download'), have ? 'local_db_matched_title' : 'osu_download_btn_title', have ? 'on' : '')}${B('del', icon('x'), 'osu_delete_btn_title')}</div>`;
+        <div class="shelf3d-acts">${guest ? `${B('add', icon(got ? 'check' : 'plus'), got ? 'farm_in_collection' : 'fc_add_one', `big${got ? ' on' : ''}`)}<i></i>` : `${B('fav', icon('heart', { filled: fav }), fav ? 'osu_unfav_btn_title' : 'osu_fav_btn_title', `big${fav ? ' on' : ''}`)}${B('cat', icon('tag'), 'osu_category_btn_title', `big${cats.length ? ' on' : ''}`)}${B('note', icon('star', { filled: !!(note && note.rating) }), 'osu_note_btn_title', `big${note ? ' on' : ''}`)}<i></i>`}${B('pp', icon('barChart3'), 'pp_calc_btn_title')}${B('copy', icon('copy'), 'mappools_copy_id')}${B('mp', icon('swords'), 'mplist_mp_hint')}${B('dl', icon('download'), have ? 'local_db_matched_title' : 'osu_download_btn_title', have ? 'on' : '')}${guest ? '' : B('del', icon('x'), 'osu_delete_btn_title')}</div>`;
+    if (got) info.querySelector('[data-a=add]').disabled = true;
     const ACT = { play: playOsuPreview, fav: toggleOsuFavorite, cat: toggleCategoryPicker, note: openOsuNoteModal, pp: openPpCalcModal, copy: copyBeatmapId, mp: copyMpMap, dl: downloadBeatmapset };
     info.querySelectorAll('[data-a]').forEach((x) => x.addEventListener('click', (e) => {
         const a = x.dataset.a; e.stopPropagation(); if (a !== 'cat') closeCategoryPicker();
-        if (ACT[a]) ACT[a](id, e); else if (a === 'more') openBeatmapDrawer(id); else if (a === 'del') removeOsuSet(id); else close();
+        if (ACT[a]) ACT[a](id, e); else if (a === 'more') openBeatmapDrawer(id); else if (a === 'del') removeOsuSet(id); else if (a === 'add') addSetFromCardButton(id, e).then(() => { if (sel && guest) { panel(); marks(); } }); else close();
         wake();
     }));
 }
@@ -232,10 +237,12 @@ function frame(now) {
     if (seen && !document.hidden && (sel || performance.now() < until)) raf = requestAnimationFrame(frame); // at rest nothing is drawn
 }
 
-export function mount(el, sets) {
+export function mount(el, sets, as = null) {
     if (!R) setup();
+    if (sel && !!guest !== !!as) close();
+    guest = as;
     if (host !== el) { watch.disconnect(); sized.disconnect(); }
-    host = el; small = el.clientWidth < 620; const L = layout(el.clientWidth), k = `${L.cols}x${L.rows}:${sets.map((s) => `${s.beatmapset_id}${s.__groupKey || ''}`)}`, same = k === key;
+    host = el; small = el.clientWidth < 620; const L = layout(el.clientWidth), k = `${guest ? 'g' : ''}${L.cols}x${L.rows}:${sets.map((s) => `${s.beatmapset_id}${s.__groupKey || ''}`)}`, same = k === key;
     host.style.aspectRatio = `${L.cols * STEP + .9} / ${L.rows * ROW + .45}`;
     if (!tip) { tip = document.createElement('div'); tip.className = 'shelf3d-tip'; tip.hidden = true; info = document.createElement('div'); info.className = 'shelf3d-info'; }
     host.append(cv, tip, info);
