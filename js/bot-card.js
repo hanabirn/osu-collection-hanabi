@@ -64,7 +64,7 @@
 
     const blobOf = (cv, q) => new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('no picture'))), 'image/webp', q));
     /* --- /top: one banner ------------------------------------------------ */
-    const BW = 1100, BH = 116;
+    const BW = 1100, BH = 70; // one line (116 with two until 2026-12-27: too tall on a computer)
     const PP_MODS = new Set(['EZ', 'HR', 'DT', 'NC', 'HT', 'DC', 'HD', 'FL', 'NF', 'SO']), NEUTRAL = new Set(['SD', 'PF', 'MR', 'CL', 'V2']);
     /* pp if it had been a full combo at the same accuracy, by the site's own pp function. null: can't be worked out
        (a convert, changed mod settings, mods it doesn't know, a map file that is gone) or not above the real pp. */
@@ -95,25 +95,25 @@
         if (cover) {
             drawCover(s, cover, 0, 0, BW, BH, 0.4);
             const m = s.createLinearGradient(0, 0, BW, 0);
-            m.addColorStop(0.08, 'rgba(0,0,0,0)'); m.addColorStop(0.42, 'rgba(0,0,0,.45)'); m.addColorStop(1, '#000');
+            m.addColorStop(0.1, 'rgba(0,0,0,.05)'); m.addColorStop(0.45, 'rgba(0,0,0,.4)'); m.addColorStop(1, '#000');
             s.globalCompositeOperation = 'destination-in'; s.fillStyle = m; s.fillRect(0, 0, BW, BH);
         }
         const text = canvas(BW, BH), g = text.getContext('2d');
         g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 7;
-        drawH(g, grade, 66, BH / 2, 66);
-        let x = 122;
+        drawH(g, grade, 54, BH / 2, 48);
+        let x = 104;
         r.mods.slice(0, 6).forEach((m, i) => {
-            if (mods[i]) { g.drawImage(mods[i], x, BH / 2 - 26, 52, 52); x += 50; } else x += T(g, `+${m}`, x + 4, BH / 2 + 10, 26, 700, '#fff') + 12;
+            if (mods[i]) { g.drawImage(mods[i], x, BH / 2 - 23, 46, 46); x += 45; } else x += T(g, `+${m}`, x + 4, BH / 2 + 10, 27, 700, '#fff') + 12;
         });
-        x += r.mods.length ? 16 : 4;
-        T(g, `${r.acc.toFixed(2)}%`, x, 52, 33, 700, '#fff');
-        const w = T(g, `${F(r.combo)}x`, x, 88, 26, 500, 'rgba(255,255,255,.85)');
-        if (r.miss) T(g, `${F(r.miss)} miss`, x + w + 14, 88, 26, 700, '#ff9a9a');
-        T(g, `${F(r.pp)}pp`, BW - 26, 58, 46, 700, GOLD, 'right');
-        if (fcp.isFc) T(g, '✓ FULL COMBO', BW - 26, 92, 25, 700, ROSE, 'right');
-        else if (!fcp.none) T(g, `FC ${fcp.fc ? `${F(fcp.fc)}pp` : '—'}`, BW - 26, 92, 25, 700, GREEN, 'right');
+        x += r.mods.length ? 14 : 4;
+        x += T(g, `${r.acc.toFixed(2)}%`, x, 47, 35, 700, '#fff') + 22;
+        x += T(g, `${F(r.combo)}x`, x, 46, 29, 500, 'rgba(255,255,255,.88)') + 16;
+        if (r.miss) T(g, `${F(r.miss)} miss`, x, 46, 29, 700, '#ff9a9a');
+        const w = T(g, `${F(r.pp)}pp`, BW - 22, 50, 42, 700, GOLD, 'right');
+        if (fcp.isFc) T(g, '✓ FC', BW - 44 - w, 47, 28, 700, ROSE, 'right');
+        else if (!fcp.none) T(g, `FC ${fcp.fc ? `${F(fcp.fc)}pp` : '—'}`, BW - 44 - w, 47, 28, 700, GREEN, 'right');
         const cv = canvas(BW, BH), o = cv.getContext('2d', { alpha: false });
-        const shade = o.createLinearGradient(0, 0, BW, 0); shade.addColorStop(0.5, 'rgba(14,9,20,0)'); shade.addColorStop(0.85, 'rgba(14,9,20,.72)');
+        const shade = o.createLinearGradient(0, 0, BW, 0); shade.addColorStop(0.4, 'rgba(14,9,20,0)'); shade.addColorStop(0.75, 'rgba(14,9,20,.75)');
         o.fillStyle = '#1a1420'; o.fillRect(0, 0, BW, BH);
         o.drawImage(strip, 0, 0);
         o.fillStyle = shade; o.fillRect(0, 0, BW, BH);

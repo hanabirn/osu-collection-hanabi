@@ -19,7 +19,7 @@ const RS = require('./_render-status');
 
 const V2 = 1 << 15; // IS_COMPONENTS_V2
 const PER_PAGE = 10, TOP_MAX = 200;
-const BANNER_V = 1, PROFILE_V = 1; // raise when the drawing changes, so old pictures aren't used
+const BANNER_V = 2, PROFILE_V = 1; // raise when the drawing changes, so old pictures aren't used
 const TABS = ['overview', 'stats', 'top', 'mods', 'about'];
 const SITE_LANG = { zh: 'zh', zhs: 'zh-Hans', en: 'en', ja: 'ja', fr: 'fr', de: 'de', ru: 'ru', es: 'es', ko: 'ko', pl: 'pl' };
 const JOB_ID = /^[a-f0-9]{32}$/;
