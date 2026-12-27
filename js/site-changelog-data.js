@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "🏆 活動頒獎台有 3D 獎盃了：總決賽結束、成績公布後，到活動的「抽獎名單」就能看到。每位冠軍一座，名牌上刻著名字，按住拖曳可以轉動。兩組合併的模式只有一位冠軍。",
+                'zh-Hans': "🏆 活动颁奖台有 3D 奖杯了：总决赛结束、成绩公布后，到活动的「抽奖名单」就能看到。每位冠军一座，名牌上刻着名字，按住拖曳可以转动。两组合并的模式只有一位冠军。",
+                en: "🏆 The event’s award stage now has 3D trophies. You’ll see them under Prizes once the Grand Finals are over and the results are out: one for each champion, with their name on the plate. Drag to turn it. A mode whose two groups were merged has one champion.",
+                ja: "🏆 イベントの表彰台に 3D トロフィーが登場！グランドファイナルが終わり、結果が発表されたら「抽選リスト」で見られます。チャンピオン 1 人に 1 つ、プレートには名前入り。ドラッグで回せます。2 グループが合同になったモードのチャンピオンは 1 人です。",
+                ko: "🏆 이벤트 시상대에 3D 트로피가 생겼어요. 그랜드 파이널이 끝나고 결과가 발표되면 “추첨 명단”에서 볼 수 있어요. 챔피언마다 하나씩, 명판에는 이름이 새겨져 있고 드래그하면 돌아가요. 두 그룹이 합쳐진 모드는 챔피언이 한 명이에요.",
+                de: "🏆 Das Siegerpodest des Events hat jetzt 3D-Pokale. Du siehst sie unter „Verlosungen“, sobald das Grand Final vorbei ist und die Ergebnisse da sind: einen pro Champion, mit Namen auf der Plakette. Zum Drehen ziehen. Modi mit zusammengelegten Gruppen haben einen Champion.",
+                es: "🏆 El podio del evento ahora tiene trofeos en 3D. Los verás en «Sorteos» cuando termine la Grand Final y salgan los resultados: uno por campeón, con su nombre en la placa. Arrastra para girarlo. Los modos con los dos grupos juntos tienen un solo campeón.",
+                fr: "🏆 Le podium de l’événement a maintenant des trophées en 3D. Tu les verras dans « Tirages » après la Grand Final, une fois les résultats publiés : un par champion, avec son nom sur la plaque. Fais glisser pour le tourner. Un mode dont les deux groupes sont réunis n’a qu’un champion.",
+                ru: "🏆 На пьедестале события теперь 3D-кубки. Они появятся в разделе «Розыгрыши», когда закончится Grand Final и выйдут результаты: по одному на чемпиона, с именем на табличке. Потяните, чтобы повернуть. В режиме, где группы объединены, чемпион один.",
+                pl: "🏆 Podium wydarzenia ma teraz puchary 3D. Zobaczysz je w „Nagrody”, gdy skończy się Grand Final i pojawią się wyniki: po jednym dla każdego mistrza, z imieniem na tabliczce. Przeciągnij, aby obrócić. Tryb z połączonymi grupami ma jednego mistrza.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "🔤 可以換網站的字體了：在上方的 🎨 選單選黑體、圓體、明體、手寫或像素，所有語言都適用，電腦版 App 也可以用。不換的話跟以前一樣。",
                 'zh-Hans': "🔤 可以换网站的字体了：在上方的 🎨 菜单选黑体、圆体、明体、手写或像素，所有语言都适用，电脑版 App 也可以用。不换的话跟以前一样。",
                 en: "🔤 You can now change the site’s font: open the 🎨 menu at the top and pick Sans, Rounded, Serif, Handwritten or Pixel. It works in every language and in the desktop app too. If you leave it on Default, nothing changes.",
