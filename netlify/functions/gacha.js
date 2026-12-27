@@ -22,11 +22,16 @@ const RATE = [45, 27, 16, 8, 3, 1]; // 一般 銅 銀 金 鑽石 彩虹, in %
 const BACK = [0, 0, 0, 10, 30, 100]; // coins a good one gives back: 2.7 a turn on average
 // 🛋️ the visitor's room (js/gacha-room.js): kind and price of everything; plain is free
 const SHOP = {
-    plain: ['room', 0], arcade: ['room', 150], washitsu: ['room', 200], city: ['room', 300], space: ['room', 400],
-    rugpink: ['rug', 30], rugcheck: ['rug', 40], rugcircle: ['rug', 60], rugstar: ['rug', 80],
-    plant: ['prop', 40], balls: ['prop', 50], lamp: ['prop', 60], fruits: ['prop', 80], speaker: ['prop', 100], keys: ['prop', 120], drum: ['prop', 150], vending: ['prop', 180], cabinet: ['prop', 250],
-    clock: ['wall', 60], neonstar: ['wall', 80], poster: ['wall', 100], neonname: ['wall', 120], moon: ['wall', 150],
-    fairy: ['top', 60], stars: ['top', 90], lantern: ['top', 120], disco: ['top', 200],
+    plain: ['room', 0], arcade: ['room', 150], washitsu: ['room', 200], sakura: ['room', 250], candy: ['room', 250], city: ['room', 300], cabin: ['room', 300],
+    aquarium: ['room', 350], space: ['room', 400],
+    rugpink: ['rug', 30], rugcheck: ['rug', 40], rugvinyl: ['rug', 50], rugcircle: ['rug', 60], rugpaw: ['rug', 60], rugrainbow: ['rug', 70], rugstar: ['rug', 80],
+    plant: ['prop', 40], cactus: ['prop', 45], balls: ['prop', 50], lamp: ['prop', 60], beanbag: ['prop', 60], fruits: ['prop', 80], snowman: ['prop', 90],
+    speaker: ['prop', 100], tablet: ['prop', 110], keys: ['prop', 120], guitar: ['prop', 120], popcorn: ['prop', 140], drum: ['prop', 150], turntable: ['prop', 170],
+    vending: ['prop', 180], fishtank: ['prop', 190], rocket: ['prop', 200], piano: ['prop', 220], cabinet: ['prop', 250],
+    clock: ['wall', 60], darts: ['wall', 70], neonstar: ['wall', 80], neonnote: ['wall', 80], neonrainbow: ['wall', 90], poster: ['wall', 100], records: ['wall', 110],
+    neonname: ['wall', 120], moon: ['wall', 150], equalizer: ['wall', 160],
+    bunting: ['top', 50], fairy: ['top', 60], balloons: ['top', 70], clouds: ['top', 80], stars: ['top', 90], cranes: ['top', 100], lantern: ['top', 120],
+    petals: ['top', 150], snow: ['top', 150], disco: ['top', 200],
 };
 const SLOT = { room: 'room', rug: 'rug', left: 'prop', mid: 'prop', wall: 'wall', top: 'top' };
 const known = (id) => typeof id === 'string' && Object.hasOwn(SHOP, id);

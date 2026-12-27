@@ -4,7 +4,7 @@
    The purse, the draw and the shelf belong to the osu! account: netlify/functions/gacha.js. This file only picks
    which map the capsule holds: one of the visitor's own modes at about their level, now and then a surprise. */
 import * as T from './vendor/three-site.js';
-import { makeRoom, NAMES } from './gacha-room.js';
+import { makeRoom } from './gacha-room.js';
 const DAILY = 50, COST = 10, RATE = [45, 27, 16, 8, 3, 1], BACK = [0, 0, 0, 10, 30, 100]; // as in netlify/functions/gacha.js, for the labels
 const RC = ['#c9c2cf', '#f0915a', '#cfe2ff', '#ffc13b', '#7fe9ff', '#ff8fe0'], MARK = ['', '● ', '✦ ', '★ ', '💎 ', '🌈 '], NAME = (r) => t(`gacha_r${r}`), PER = 12;
 const esc = escHtml, calm = matchMedia('(prefers-reduced-motion: reduce)'), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private mode */ } return null; };
@@ -219,7 +219,7 @@ async function turnIt() {
     for (let i = 0; i < 3; i++) { await tw([260, 330, 200][i], (x) => { cap.position.set(...hop[i].map((v, k) => v + (hop[i + 1][k] - v) * x)); cap.position.y += Math.sin(x * Math.PI) * hi[i]; cap.rotation.x += .16; cap.rotation.z += .05; }); snd(190 - i * 20, .07, 'sine', .14 - i * .04, 0, 90); }
     cap.getWorldPosition(w); cam.worldToLocal(w); near.position.set(0, small() ? .35 : 0, -6); cam.add(cap); const a = w.clone(), rx = cap.rotation.x % 6.283, rz = cap.rotation.z % 6.283; cap.traverse((o) => { o.renderOrder = 10; });
     host.classList.add('show'); lamp.material.color.set('#ffffff');
-    await tw(700, (x) => { cap.position.lerpVectors(a, near.position, x); cap.position.y += Math.sin(x * Math.PI) * .3; cap.scale.setScalar(.8 + 1.1 * x); cap.rotation.set(rx * (1 - x) + .25 * x, 0, rz * (1 - x)); sheet.material.opacity = .72 * x; lamp.material.opacity = .25 * x; lamp.scale.setScalar(4); }, inOut);
+    await tw(700, (x) => { cap.position.lerpVectors(a, near.position, x); cap.position.y += Math.sin(x * Math.PI) * .3; cap.scale.setScalar(.8 + 1.1 * x); cap.rotation.set(rx * (1 - x) + .25 * x, 0, rz * (1 - x)); sheet.material.opacity = .82 * x; lamp.material.opacity = .25 * x; lamp.scale.setScalar(4); }, inOut);
     tip.classList.add('on'); state = 'ready'; lamp.userData.r = r; await new Promise((ok) => { tapped = ok; tip.focus({ preventScroll: true }); }); tapped = null; tip.classList.remove('on'); state = 'busy';
     const p = r * .6; lamp.material.color.set(RC[r]); const len = 500 + r * 150; let q = 0; // the better the prize, the longer it shakes and glows
     await tw(len, (x) => { cap.rotation.z = Math.sin(x * (24 + r * 5)) * .14 * (.4 + x); cap.scale.setScalar(1.9 + x * .15); lamp.material.opacity = .25 + x * (.3 + p * .15); lamp.scale.setScalar(4 + x * 2); if (Math.floor(x * (6 + r * 2)) > q) { q++; snd(330 + q * 50, .06, 'triangle', .07); } });
@@ -263,7 +263,7 @@ async function put() {
 }
 async function take(it) { // from the shelf to the eye
     state = 'busy'; host.classList.add('busy', 'show'); held = it; it.i = cases.indexOf(it); const g = it.g, w = new T.Vector3(); near.position.set(small() ? 0 : -1.25 * fit(), small() ? .92 : 0, -6); S.updateMatrixWorld(); g.getWorldPosition(w); near.worldToLocal(w); near.add(g); g.traverse((o) => { o.renderOrder = o.renderOrder === 6 ? 11.5 : 11; }); spin = [0, 0]; lamp.material.color.set(RC[it.e.r]); rays.material.color.set(RC[it.e.r]); lamp.scale.setScalar(6);
-    await tw(650, (x) => { g.position.set(w.x * (1 - x), w.y * (1 - x), w.z * (1 - x)); g.scale.setScalar(K + (big() - K) * x); g.rotation.set(-.05 * (1 - x), 0, 0); sheet.material.opacity = .72 * x; lamp.material.opacity = (.2 + it.e.r * .07) * x; rays.material.opacity = it.e.r > 2 ? .22 * x : 0; }, inOut); show(it.e, false);
+    await tw(650, (x) => { g.position.set(w.x * (1 - x), w.y * (1 - x), w.z * (1 - x)); g.scale.setScalar(K + (big() - K) * x); g.rotation.set(-.05 * (1 - x), 0, 0); sheet.material.opacity = .82 * x; lamp.material.opacity = (.2 + it.e.r * .07) * x; rays.material.opacity = it.e.r > 2 ? .22 * x : 0; }, inOut); show(it.e, false);
 }
 
 /* ---- pointer, buttons ---- */
@@ -281,8 +281,8 @@ const go = (v) => { view = v; host.classList.toggle('shelf', v === 's'); host.qu
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state === 'show' && host.offsetParent && !document.documentElement.classList.contains('beatmap-modal-open')) put(); });
 
 /* ---- 🛋️ decorating: a click tries a thing in the room; what is not bought goes back when the shop closes ---- */
-const W2 = (zh, en) => (siteLang.startsWith('zh') ? zh : en), nameOf = (id) => W2(...NAMES[id]); // words of the sample, js/i18n once decided
-const SLOTS = [['room', 'room', () => W2('房間', 'Room')], ['rug', 'rug', () => W2('地毯', 'Rug')], ['left', 'prop', () => W2('左邊', 'Left')], ['mid', 'prop', () => W2(small() ? '右邊' : '中間', small() ? 'Right' : 'Middle')], ['wall', 'wall', () => W2('牆上', 'Wall')], ['top', 'top', () => W2('天花板', 'Ceiling')]];
+const nameOf = (id) => t(`gacha_i_${id}`);
+const SLOTS = [['room', 'room', () => t('gacha_s_room')], ['rug', 'rug', () => t('gacha_s_rug')], ['left', 'prop', () => t('gacha_s_left')], ['mid', 'prop', () => t(small() ? 'gacha_s_right' : 'gacha_s_mid')], ['wall', 'wall', () => t('gacha_s_wall')], ['top', 'top', () => t('gacha_s_top')]];
 let goods = {}, items = [], saved = {}, trying = null, deco = false, tab = 'room', shots = {}, buying = false;
 function keep(d) { goods = d.shop; items = d.items; saved = d.deck; Room.set(saved); }
 const has = (id) => !goods[id][1] || items.includes(id);
@@ -292,10 +292,10 @@ function shop() {
     for (const id of list) if (!shots[id]) { shots[id] = Room.shot(R, S, id, kind); drew = true; }
     if (drew) { R.setPixelRatio(Math.min(devicePixelRatio, 2)); size(); R.render(S, cam); }
     const n = trying && goods[trying][1], poor = trying && purse < n;
-    el.shop.innerHTML = `<div class="gacha-shop-h"><b>🛋️ ${esc(W2('布置房間', 'Decorate'))}</b><button type="button" class="gacha-x" data-x aria-label="${esc(W2('完成', 'Done'))}">${esc(W2('完成', 'Done'))}</button></div>
+    el.shop.innerHTML = `<div class="gacha-shop-h"><b>🛋️ ${esc(t('gacha_deco'))}</b><button type="button" class="gacha-x" data-x aria-label="${esc(t('gacha_done'))}">${esc(t('gacha_done'))}</button></div>
         <div class="gacha-shop-t" role="tablist">${SLOTS.map(([s, , f]) => `<button type="button" role="tab" data-s="${s}" aria-selected="${s === tab}">${esc(f())}</button>`).join('')}</div>
-        <div class="gacha-shop-l">${list.map((id) => { const at = Object.keys(saved).find((s) => saved[s] === id && s !== tab); return `<button type="button" data-i="${id}" class="${id === now && !trying ? 'on' : ''}${id === trying ? ' try' : ''}"><img src="${shots[id]}" alt="" width="200" height="160"><b>${esc(nameOf(id))}</b><small>${id === now && !trying ? `✓ ${esc(W2('使用中', 'In use'))}` : has(id) ? esc(at ? W2('放在另一邊', 'On the other side') : W2('已擁有', 'Owned')) : `<i class="gacha-c"></i>${goods[id][1]}`}</small></button>`; }).join('')}</div>
-        <div class="gacha-shop-b">${trying ? `<span>${esc(W2('試擺中：', 'Trying: '))}<b>${esc(nameOf(trying))}</b></span><button type="button" class="btn" data-buy ${poor || buying ? 'disabled' : ''}>${poor ? esc(W2(`還差 ${n - purse} 金幣`, `${n - purse} coins short`)) : `${esc(W2('買下', 'Buy'))} <i class="gacha-c"></i>${n}`}</button>` : `<span>${esc(W2(tab === 'room' ? '點一下就能先試擺，喜歡再買。' : '點一下先試擺，再點一次收起來。', tab === 'room' ? 'Click to try it out, buy it if you like it.' : 'Click to try it out, click again to put it away.'))}</span>`}</div>`;
+        <div class="gacha-shop-l">${list.map((id) => { const at = Object.keys(saved).find((s) => saved[s] === id && s !== tab); return `<button type="button" data-i="${id}" class="${id === now && !trying ? 'on' : ''}${id === trying ? ' try' : ''}"><img src="${shots[id]}" alt="" width="200" height="160"><b>${esc(nameOf(id))}</b><small>${id === now && !trying ? `✓ ${esc(t('gacha_inuse'))}` : has(id) ? esc(at ? t('gacha_other') : t('gacha_owned')) : `<i class="gacha-c"></i>${goods[id][1]}`}</small></button>`; }).join('')}</div>
+        <div class="gacha-shop-b">${trying ? `<span>${esc(t('gacha_trying'))}<b>${esc(nameOf(trying))}</b></span><button type="button" class="btn" data-buy ${poor || buying ? 'disabled' : ''}>${poor ? esc(t('gacha_short', { n: n - purse })) : `${esc(t('gacha_buy'))} <i class="gacha-c"></i>${n}`}</button>` : `<span>${esc(t(tab === 'room' ? 'gacha_hint_room' : 'gacha_hint'))}</span>`}</div>`;
 }
 function openShop(v) { if (v && (state !== 'idle' || !ready)) return; deco = v; trying = null; host.classList.toggle('deco', v); el.shop.hidden = !v; Room.set(saved); if (v) { go('m'); shop(); } }
 async function saveRoom(body, d) { buying = true; const was = saved; saved = d; Room.set(d); try { const r = await ask({ ...body, d }); if (r.n !== purse) pay(r.n, r.n - purse); keep(r); trying = null; } catch (x) { saved = was; Room.set(trying ? withIt(trying) : was); showShareToast(t('gacha_fail')); } buying = false; if (deco) shop(); }
@@ -310,7 +310,7 @@ function labels() {
     el.snd.textContent = loud ? '🔊' : '🔇'; el.snd.title = t('gacha_sound'); el.snd.setAttribute('aria-label', t('gacha_sound')); el.snd.setAttribute('aria-pressed', loud);
     host.querySelector('[data-v=m]').textContent = `🎰 ${t('gacha_machine')}`; host.querySelector('[data-v=s]').textContent = `💿 ${t('gacha_shelf')}`;
     el.rates.innerHTML = RATE.map((n, r) => `<div><span class="gacha-r r${r}">${esc(NAME(r))} ${n}%</span>${BACK[r] ? `<small>＋${BACK[r]}<i class="gacha-c"></i></small>` : ''}</div>`).join('');
-    el.deco.textContent = `🛋️ ${W2('布置房間', 'Decorate')}`; if (deco) shop(); signs.forEach((f) => f()); pager(); button(); gate(); if (state === 'show') show(held.e, held.i == null);
+    el.deco.textContent = `🛋️ ${t('gacha_deco')}`; if (deco) shop(); signs.forEach((f) => f()); pager(); button(); gate(); if (state === 'show') show(held.e, held.i == null);
 }
 function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w) return; host.classList.toggle('is-small', small()); host.classList.toggle('is-mid', w < 1250); R.setSize(w, h, false); cam.aspect = w / h; const t = Math.tan(14 * Math.PI / 180), s = small();
