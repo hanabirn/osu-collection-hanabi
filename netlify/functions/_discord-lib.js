@@ -59,7 +59,7 @@ const MODE_EMOJI = {
     osu: '<:mode_osu:1546378621315452978>',
     taiko: '<:mode_taiko:1546378629938942052>',
     fruits: '<:mode_catch:1546378637916373045>',
-    mania: '<:mode_mania:1546378646498054169>',
+    mania: '<:mode_mania2:1586821827764822229>',
 };
 const modeTag = (apiMode) => MODE_EMOJI[apiMode] || '';
 

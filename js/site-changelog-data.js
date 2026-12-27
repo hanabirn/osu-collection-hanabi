@@ -8,7 +8,7 @@
    works (shown as-is in every language). */
 const SITE_CHANGELOG = [
     {
-        date: '2026-12-28',
+        date: '2026-12-27',
         items: [
             {
                 zh: "🏷️ 3D 唱片架選「依歌手分組」時，層板上會有歌手名牌，寫著名字和張數。",
@@ -33,6 +33,18 @@ const SITE_CHANGELOG = [
                 fr: "🎃 Les animations d’ouverture de la Saint-Valentin, d’Halloween et de la fête de la mi-automne sont aussi en 3D.",
                 ru: "🎃 Заставки на День святого Валентина, Хэллоуин и Праздник середины осени теперь тоже в 3D.",
                 pl: "🎃 Animacje startowe na walentynki, Halloween i Święto Środka Jesieni też są w 3D.",
+            },
+            {
+                zh: "🎹 osu!mania 的圖示改成三條直線、中間最長，跟遊戲裡的一樣。網站和 Discord 機器人都換了，謝謝玩家的建議！",
+                'zh-Hans': "🎹 osu!mania 的图标改成三条直线、中间最长，跟游戏里的一样。网站和 Discord 机器人都换了，谢谢玩家的建议！",
+                en: "🎹 The osu!mania icon now has three bars with the longest in the middle, like in the game, on the site and in the Discord bot. Thanks to the player who suggested it!",
+                ja: "🎹 osu!mania のアイコンを、ゲームと同じ「3 本線で真ん中が一番長い」形にしました。サイトと Discord ボットの両方です。ご提案ありがとうございました！",
+                ko: "🎹 osu!mania 아이콘이 게임처럼 가운데가 가장 긴 세 줄로 바뀌었어요. 사이트와 Discord 봇 모두 적용됐어요. 제안해 주셔서 고마워요!",
+                de: "🎹 Das osu!mania-Symbol hat jetzt drei Balken mit dem längsten in der Mitte, wie im Spiel, auf der Seite und beim Discord-Bot. Danke für den Vorschlag!",
+                es: "🎹 El icono de osu!mania ahora tiene tres barras, con la más larga en el centro, como en el juego, en la web y en el bot de Discord. ¡Gracias por la sugerencia!",
+                fr: "🎹 L’icône d’osu!mania a maintenant trois barres, la plus longue au milieu, comme dans le jeu, sur le site et dans le bot Discord. Merci pour la suggestion !",
+                ru: "🎹 У значка osu!mania теперь три полоски, самая длинная — посередине, как в игре: и на сайте, и у Discord-бота. Спасибо игроку за идею!",
+                pl: "🎹 Ikona osu!mania ma teraz trzy paski z najdłuższym w środku, jak w grze, na stronie i w bocie Discord. Dziękujemy za sugestię!",
             },
         ],
     },
