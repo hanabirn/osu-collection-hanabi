@@ -274,11 +274,12 @@ function fitSiteHeader() {
         header.classList.add(step);
     }
 }
-/* 讚 / 使用手冊 / 分享 at the right end of the band: icons only when the words don't fit beside the title and tabs. */
+/* 讚 / 使用手冊 / 分享 / 支持本站: in the middle of the band (of the free part when the tabs reach that far), on 首頁 / 收藏 at its right end;
+   icons only when the words don't fit in the row. */
 function fitBandSocial() {
     const el = document.getElementById('site-social');
     if (!el || !el.parentElement) return;
-    el.classList.remove('is-icons');
+    el.classList.remove('is-icons', 'is-mid');
     const shown = [...el.parentElement.children].filter((x) => x === el || (x.offsetWidth && getComputedStyle(x).position !== 'absolute'));
     const i = shown.indexOf(el), before = shown[i - 1];
     if (!before) return;
@@ -288,9 +289,15 @@ function fitBandSocial() {
         if (getComputedStyle(el).position === 'absolute') return me.left < shown[0].getBoundingClientRect().right + 12;
         return [el, ...shown.slice(i + 1)].some((x) => x.getBoundingClientRect().top >= before.getBoundingClientRect().bottom - 2);
     };
-    if (!crowded()) return;
-    el.classList.add('is-icons');
-    if (crowded() && getComputedStyle(el).position !== 'absolute') el.classList.remove('is-icons'); // a second row either way: keep the words
+    if (crowded()) {
+        el.classList.add('is-icons');
+        if (crowded() && getComputedStyle(el).position !== 'absolute') { el.classList.remove('is-icons'); return; } // a second row either way: keep the words
+    }
+    if (getComputedStyle(el).position === 'absolute' || ['home', 'collection'].includes(document.documentElement.dataset.siteSection)) return;
+    const band = el.parentElement.getBoundingClientRect(), gap = parseFloat(getComputedStyle(el.parentElement).columnGap) || 0;
+    const mid = band.left + band.width / 2 - el.offsetWidth / 2 - before.getBoundingClientRect().right - gap;
+    el.style.setProperty('--mid', mid < 0 ? 'auto' : `${Math.floor(mid)}px`); // long tabs: the middle of what they leave
+    el.classList.add('is-mid');
 }
 let fitSiteHeaderQueued = false;
 function queueFitSiteHeader() {

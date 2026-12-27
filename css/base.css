@@ -1938,6 +1938,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
 .section-band-choice button:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .section-band-tab.active { color: var(--text); font-weight: 700; background: rgba(255, 255, 255, 0.09); }
 .section-band-extra:empty { display: none; }
+@media (min-width: 900px) { .section-band-tabs:empty { display: none; } } /* on a phone it is the row break under the title */
 .section-band-choice { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: rgba(0, 0, 0, 0.25); }
 .section-band-choice button { padding: 5px 10px; font-size: var(--fs-13); }
 .section-band-choice button.active { color: var(--pink-text, var(--pink)); background: rgba(var(--pink-rgb), 0.16); font-weight: 700; }
@@ -1970,9 +1971,14 @@ label.accent-picker-custom-row[hidden] { display: none; }
 }
 .site-main { padding-top: clamp(16px, 2.5vw, 24px); }
 
-/* 讚 / 使用手冊 / 分享: right end of the band, on every page. .is-icons (js/main.js fitBandSocial) drops the words
-   when they would push the buttons to a second row. */
+/* 讚 / 使用手冊 / 分享 / 支持本站: in the middle of the band (js/main.js fitBandSocial sets --mid), at its right end on
+   首頁 and 收藏. .is-icons drops the words when they would not fit in the row. */
 .section-band .site-social { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; margin: 0 0 0 auto; }
+.section-band .site-social.is-mid { margin: 0 auto 0 var(--mid); }
+.section-band .site-support-btn { text-decoration: none; }
+.section-band .site-support-btn .icon-svg { color: #ffc46b; }
+/* a season's garland hangs 24px into the band (js/season.js; 16px on a phone): keep clear of it */
+:root:has(#season) .section-band-in { padding-top: 38px; padding-bottom: 14px; }
 .section-band .site-social-btn { height: 36px; padding: 0 12px; white-space: nowrap; }
 .section-band .site-social + .header-banner-tools { margin-left: -14px; } /* 10px apart instead of the band's 24px */
 .section-band .section-band-extra:has(> .osu-stats-panel) + .site-social { margin-left: 0; }
@@ -1986,6 +1992,8 @@ label.accent-picker-custom-row[hidden] { display: none; }
     .section-band-title { font-size: var(--fs-18); min-height: 36px; }
     /* on the title's row, whatever wraps under it */
     .section-band:not(.has-intro) .site-social { position: absolute; top: 10px; right: 16px; z-index: 2; }
+    :root:has(#season) .section-band-in { padding-top: 34px; padding-bottom: 10px; }
+    :root:has(#season) .section-band:not(.has-intro) .site-social { top: 34px; }
     .section-band .site-social + .header-banner-tools { margin-left: auto; }
     .section-band-tabs { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .section-band-tabs::-webkit-scrollbar { display: none; }

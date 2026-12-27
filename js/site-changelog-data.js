@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "📍 讚、使用手冊、分享移到每頁標題列的正中間，並跟節日裝飾保持距離；「支持本站」也從網頁最底下移到同一排。",
+                'zh-Hans': "📍 赞、使用手册、分享移到每页标题栏的正中间，并跟节日装饰保持距离；“支持本站”也从网页最底下移到同一排。",
+                en: "📍 Like, User Guide and Share now sit in the middle of each page's title bar, clear of the holiday decorations, and “Support” moved up from the bottom of the page to join them.",
+                ja: "📍 いいね・使い方ガイド・シェアのボタンを各ページのタイトル欄の中央に移し、季節の飾りから離しました。「サイトを支援」もページの一番下から同じ列に移りました。",
+                ko: "📍 좋아요, 사용 설명서, 공유 버튼이 각 페이지 제목 줄 가운데로 옮겨져 시즌 장식과 겹치지 않아요. ‘후원하기’도 페이지 맨 아래에서 같은 줄로 올라왔어요.",
+                de: "📍 „Gefällt mir“, „Handbuch“ und „Teilen“ sitzen jetzt in der Mitte der Titelleiste jeder Seite, mit Abstand zur Festtagsdeko. „Unterstützen“ ist vom Seitenende in dieselbe Reihe gerückt.",
+                es: "📍 «Me gusta», «Guía de uso» y «Compartir» están ahora en el centro de la barra de título de cada página, separados de los adornos de temporada. «Apoyar» ha subido desde el final de la página a la misma fila.",
+                fr: "📍 J’aime, le guide d’utilisation et Partager sont maintenant au milieu de la barre de titre de chaque page, à distance des décorations de saison. « Soutenir » est remonté du bas de la page dans la même rangée.",
+                ru: "📍 «Нравится», «Руководство» и «Поделиться» теперь стоят по центру строки заголовка каждой страницы, не касаясь праздничных украшений. Кнопка «Поддержать» переехала туда же с самого низа страницы.",
+                pl: "📍 „Lubię to”, „Poradnik” i „Udostępnij” są teraz na środku paska tytułu każdej strony, z dala od świątecznych ozdób. „Wesprzyj” przeniosło się z samego dołu strony do tego samego rzędu.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "🎨 每個分頁有自己的按鈕顏色和造型了：例如玩家頁是切角的計分板、活動是獎盃金、轉蛋是厚厚的玩具按鈕。如果你用 🎨 選過自己的顏色，全站仍然用你選的。按鈕上的字也都調得更清楚；收藏頁的「3D 唱片架」不會再突然變得很大。",
                 'zh-Hans': "🎨 每个分页有自己的按钮颜色和造型了：例如玩家页是切角的计分板、活动是奖杯金、转蛋是厚厚的玩具按钮。如果你用 🎨 选过自己的颜色，全站仍然用你选的。按钮上的字也都调得更清楚；收藏页的“3D 唱片架”不会再突然变得很大。",
                 en: "🎨 Every section now has its own button colour and shape: cut corners like a scoreboard for Player, trophy gold for Event, chunky toy buttons for Gacha. If you picked your own colour in 🎨, it still applies everywhere. Button labels are easier to read, and the “3D CD shelf” in your collection no longer turns huge.",

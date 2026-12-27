@@ -10,7 +10,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     site_like_title: "Polub tę stronę, jeśli ci się podoba!",
     site_changelog_label: "Aktualizacje",
     site_changelog_title: "Co zmieniło się w tej wersji",
-    site_share_label: "Udostępnij",
+    site_support_label: 'Wesprzyj', site_share_label: "Udostępnij",
     site_share_title: "Udostępnij tę stronę znajomym",
     site_share_copied: "Skopiowano link do strony!",
     site_share_text: "Zbuduj własną kolekcję utworów osu!",
@@ -585,7 +585,7 @@ I18N.pl = Object.assign({}, I18N.en || {}, {
     catalog_smart_hint: "Po zaznaczeniu nowo rankingowe pasujące mapy są automatycznie dodawane do tej kategorii",
     howto_search_placeholder: "Szukaj, np. PP, eksport",
     howto_search_empty: "Nic nie pasuje",
-    footer_support: "Wesprzyj stronę (Ko-fi)",
+    
     footer_support_title: "Jeśli lubisz tę stronę, możesz postawić mi kawę na Ko-fi",
     footer_rss: "RSS galerii",
     footer_rss_title: "Śledź nowe kolekcje w galerii czytnikiem RSS",
