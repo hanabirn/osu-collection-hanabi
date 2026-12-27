@@ -83,15 +83,19 @@ async function tvSend() {
     const p = tv.pending;
     if (!p) return;
     tv.pending = null;
+    const send = () => fetch('/.netlify/functions/type-vote', { method: 'POST', keepalive: true, headers: { ...tvHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ b: p.id, tags: p.tags }) });
     try {
-        const r = await fetch('/.netlify/functions/type-vote', { method: 'POST', keepalive: true, headers: { ...tvHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ b: p.id, tags: p.tags }) });
+        let r = await send().catch(() => null);
+        // once more before giving up, unless another press is already on its way
+        if ((!r || r.status >= 500 || r.status === 409) && !tv.pending) { await new Promise((ok) => setTimeout(ok, 1200)); if (!tv.pending) r = await send(); }
+        if (!r) return;
         if (r.status === 401) throw new Error('login');
         if (!r.ok) throw new Error(r.status);
         const d = await r.json();
         if (tv.id === p.id && !tv.pending) { tv.data = d; drawTypeVote(); }
     } catch (e) {
         showShareToast(t(e.message === 'login' ? 'tv_login_first' : 'tv_fail'));
-        if (tv.id === p.id) loadTypeVote(p.id, 0);
+        if (tv.id === p.id && !tv.pending) loadTypeVote(p.id, 0);
     }
 }
 

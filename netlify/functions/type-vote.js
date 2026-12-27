@@ -27,14 +27,31 @@ async function result(bucket, id, map, me) {
     return V.tally(map || { id }, check, state && state.maps && state.maps[id], me);
 }
 
-// the difficulty itself, asked of osu! once, at its first vote
-async function lookUp(id) {
+// the difficulty itself, asked of osu! once, at its first vote: API v2 twice, then v1 (the owner's first real vote was
+// lost here: osu! answered HTTP 525, no TLS handshake, for some 4 seconds, 2026-12-26)
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function viaV2(id) {
     const r = await fetch(`https://osu.ppy.sh/api/v2/beatmaps/${id}`, { headers: { Authorization: `Bearer ${await getOsuToken()}`, Accept: 'application/json' } });
     if (r.status === 404) return null;
-    if (!r.ok) throw new Error(`osu! ${r.status}`);
+    if (!r.ok) throw new Error(`osu! v2 ${r.status}`);
     const b = await r.json(), s = b.beatmapset || {};
     if (b.mode_int !== 0 || b.convert) return null;
     return { id: b.id, set: b.beatmapset_id, title: s.title, artist: s.artist, mapper: s.creator, name: b.version, sr: b.difficulty_rating, len: b.total_length, bpm: Math.round(b.bpm || 0), cs: b.cs, ar: b.ar, v: {} };
+}
+async function viaV1(id) {
+    const r = await fetch(`https://osu.ppy.sh/api/get_beatmaps?k=${process.env.OSU_API_KEY}&b=${id}`);
+    if (!r.ok) throw new Error(`osu! v1 ${r.status}`);
+    const b = (await r.json())[0];
+    if (!b || b.mode !== '0') return null;
+    return { id: Number(b.beatmap_id), set: Number(b.beatmapset_id), title: b.title, artist: b.artist, mapper: b.creator, name: b.version, sr: Number(b.difficultyrating), len: Number(b.total_length), bpm: Math.round(Number(b.bpm) || 0), cs: Number(b.diff_size), ar: Number(b.diff_approach), v: {} };
+}
+async function lookUp(id) {
+    let last;
+    for (const [pause, ask] of [[0, viaV2], [500, viaV2], [0, viaV1], [1000, viaV1]]) {
+        if (pause) await wait(pause);
+        try { return await ask(id); } catch (err) { last = err; console.error('type-vote lookup:', err && err.message); }
+    }
+    throw last;
 }
 
 exports.handler = async (event) => {
