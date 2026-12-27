@@ -29,7 +29,7 @@
 :root[data-site-section="collection"] { --btn-r: 99px; --fill: linear-gradient(180deg, color-mix(in srgb, var(--pink) 70%, var(--accent-mix)), var(--pink) 55%); }
 :root[data-site-section="explore"]    { --btn-r: 10px; --fill: linear-gradient(120deg, var(--pink), color-mix(in srgb, var(--pink) 58%, var(--accent-mix))); }
 :root[data-site-section="player"]     { --btn-r: 0px; }
-:root[data-site-section="replay"]     { --btn-r: 5px; --fill: color-mix(in srgb, var(--pink) 13%, #0d0d12); --fill-text: var(--pink-text, var(--pink)); }
+:root[data-site-section="replay"]     { --btn-r: 5px; --fill: color-mix(in srgb, var(--pink) 9%, #0d0d12); --fill-text: var(--pink-text, var(--pink)); }
 :root[data-site-section="event"]      { --btn-r: 7px; --fill: linear-gradient(105deg, var(--pink), color-mix(in srgb, var(--pink) 45%, var(--accent-mix)) 45%, var(--pink) 72%); }
 :root[data-site-section="gacha"]      { --btn-r: 15px; }
 :root[data-site-section="community"]  { --btn-r: 17px 17px 17px 4px; }

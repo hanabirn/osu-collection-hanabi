@@ -8,6 +8,9 @@
    tier (rainbow needs 10, until then diamond) and it joins that tier's pool.
      POST { a: 'vote', s, t }  t: 0-5, or null to take it back → { n: votes, tier, mine }
      GET  ?s=<set>             the same, for a map on one's shelf
+   The room (owner 2026-12-27): things bought with coins stand around the machine.
+     POST { a: 'buy', i, d }   buys item i once (a repeat costs nothing) and keeps d, the room as it stands
+     POST { a: 'deck', d }     { slot: item }; both answer like 'day'
      GET  ?pool=1              { set: [tier, votes] } of every map with a tier; no sign-in
    Sign-in needed for the rest. Kept in R2 (KV allows 1,000 writes a day for the whole site). */
 const crypto = require('crypto');
@@ -17,6 +20,22 @@ const { verifyAuthToken } = require('./_auth-token');
 const DAILY = 50, COST = 10;
 const RATE = [45, 27, 16, 8, 3, 1]; // 一般 銅 銀 金 鑽石 彩虹, in %
 const BACK = [0, 0, 0, 10, 30, 100]; // coins a good one gives back: 2.7 a turn on average
+// 🛋️ the visitor's room (js/gacha-room.js): kind and price of everything; plain is free
+const SHOP = {
+    plain: ['room', 0], arcade: ['room', 150], washitsu: ['room', 200], city: ['room', 300], space: ['room', 400],
+    rugpink: ['rug', 30], rugcheck: ['rug', 40], rugcircle: ['rug', 60], rugstar: ['rug', 80],
+    plant: ['prop', 40], balls: ['prop', 50], lamp: ['prop', 60], fruits: ['prop', 80], speaker: ['prop', 100], keys: ['prop', 120], drum: ['prop', 150], vending: ['prop', 180], cabinet: ['prop', 250],
+    clock: ['wall', 60], neonstar: ['wall', 80], poster: ['wall', 100], neonname: ['wall', 120], moon: ['wall', 150],
+    fairy: ['top', 60], stars: ['top', 90], lantern: ['top', 120], disco: ['top', 200],
+};
+const SLOT = { room: 'room', rug: 'rug', left: 'prop', mid: 'prop', wall: 'wall', top: 'top' };
+const known = (id) => typeof id === 'string' && Object.hasOwn(SHOP, id);
+// { slot: item }: only what is owned, each thing in one place
+function deckOf(d, items) {
+    const out = {};
+    for (const s of Object.keys(SLOT)) { const id = d && d[s]; if (known(id) && SHOP[id][0] === SLOT[s] && (!SHOP[id][1] || items.includes(id)) && !Object.values(out).includes(id)) out[s] = id; }
+    return out;
+}
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (statusCode, body) => ({ statusCode, headers: HEADERS, body: JSON.stringify(body) });
 const NEED = 5, NEED_TOP = 10, POOL = 'gacha/pool.json';
@@ -54,6 +73,18 @@ async function votes(bucket, user, set, t) {
     return said(d);
 }
 
+const stateOf = (u) => ({ n: u.n, day: u.day, own: u.own, items: u.items || [], deck: u.deck || {}, shop: SHOP });
+async function roomJob(bucket, key, body) {
+    let poor = false;
+    const u = await update(bucket, key, { n: 0, day: 0, own: [] }, (x) => {
+        poor = false; const items = x.items || [], before = JSON.stringify(x);
+        if (body.a === 'buy' && SHOP[body.i][1] && !items.includes(body.i)) { if (x.n < SHOP[body.i][1]) { poor = true; return false; } x.n -= SHOP[body.i][1]; x.items = [...items, body.i]; }
+        x.deck = deckOf(body.d, x.items || []);
+        return JSON.stringify(x) !== before;
+    });
+    return poor ? reply(402, { error: 'coins', n: u.n }) : reply(200, stateOf(u));
+}
+
 exports.handler = async (event) => {
     if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: HEADERS, body: '' };
     const env = getEnv(), bucket = env && env.R2_CATALOG;
@@ -70,6 +101,7 @@ exports.handler = async (event) => {
             try { body = JSON.parse(event.body || '{}'); } catch { return reply(400, { error: 'bad json' }); }
             const turn = body && body.a === 'turn' && Array.isArray(body.c) && body.c.length === RATE.length && body.c.every((x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] > 0 && x[0] < 1e9 && [0, 1, 2, 3].includes(x[1])) && /^[\w-]{8,40}$/.test(body.k);
             if (body && body.a === 'vote') return Number.isInteger(body.s) && body.s > 0 && (body.t === null || [0, 1, 2, 3, 4, 5].includes(body.t)) ? await votes(bucket, user, body.s, body.t) : reply(400, { error: 'bad request' });
+            if (body && (body.a === 'deck' || (body.a === 'buy' && known(body.i)))) return await roomJob(bucket, key, body);
             if (!turn && !(body && body.a === 'day')) return reply(400, { error: 'bad request' });
         } else if (event.httpMethod !== 'GET') return reply(405, { error: 'Method not allowed' });
         else if (/^[1-9]\d{0,8}$/.test(qs.s || '')) return await votes(bucket, user, Number(qs.s));
@@ -77,7 +109,7 @@ exports.handler = async (event) => {
         // two tabs at the same moment: written only over what was read, else read again
         for (let attempt = 0; attempt < 5; attempt++) {
             const o = await bucket.get(key), u = o ? await o.json() : { n: 0, day: 0, own: [] }, now = today();
-            const full = (more) => reply(200, { n: u.n, day: u.day, own: u.own, ...more });
+            const full = (more) => reply(200, { ...stateOf(u), ...more });
             if (!body) return full({ due: u.day < now });
             let gift = 0, r = null;
             if (u.day < now) { gift = DAILY; u.n += DAILY; u.day = now; }
@@ -99,4 +131,4 @@ exports.handler = async (event) => {
         return reply(502, { error: 'failed' });
     }
 };
-exports._test = { draw, tierOf, RATE, BACK, DAILY, COST };
+exports._test = { deckOf, SHOP, draw, tierOf, RATE, BACK, DAILY, COST };

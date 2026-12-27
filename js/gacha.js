@@ -4,6 +4,7 @@
    The purse, the draw and the shelf belong to the osu! account: netlify/functions/gacha.js. This file only picks
    which map the capsule holds: one of the visitor's own modes at about their level, now and then a surprise. */
 import * as T from './vendor/three-site.js';
+import { makeRoom, NAMES } from './gacha-room.js';
 const DAILY = 50, COST = 10, RATE = [45, 27, 16, 8, 3, 1], BACK = [0, 0, 0, 10, 30, 100]; // as in netlify/functions/gacha.js, for the labels
 const RC = ['#c9c2cf', '#f0915a', '#cfe2ff', '#ffc13b', '#7fe9ff', '#ff8fe0'], MARK = ['', '● ', '✦ ', '★ ', '💎 ', '🌈 '], NAME = (r) => t(`gacha_r${r}`), PER = 12;
 const esc = escHtml, calm = matchMedia('(prefers-reduced-motion: reduce)'), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private mode */ } return null; };
@@ -12,7 +13,7 @@ const host = document.getElementById('gacha-root');
 host.innerHTML = `<div class="gacha-top"><div class="gacha-purse"><i class="gacha-c"></i><span data-g="cn">0</span></div><div class="gacha-rates" data-g="rates"></div></div><button type="button" class="gacha-snd" data-g="snd"></button><p class="gacha-sub" data-g="sub"></p>
     <div class="gacha-tabs"><button type="button" data-v="m" class="on"></button><button type="button" data-v="s"></button></div>
     <div class="gacha-sh"><b data-g="sh"></b><small data-g="hint"></small><span class="gacha-pages"><button type="button" data-p="-1">‹</button><span data-g="pg"></span><button type="button" data-p="1">›</button></span></div>
-    <button type="button" class="btn gacha-go" data-g="go"></button><button type="button" class="gacha-tip" data-g="tip"></button><div class="gacha-info" data-g="info"></div><div class="gacha-gate" data-g="gate" hidden></div>`;
+    <button type="button" class="btn gacha-go" data-g="go"></button><button type="button" class="gacha-tip" data-g="tip"></button><div class="gacha-info" data-g="info"></div><button type="button" class="gacha-deco" data-g="deco"></button><div class="gacha-shop" data-g="shop" hidden></div><div class="gacha-gate" data-g="gate" hidden></div>`;
 const el = Object.fromEntries([...host.querySelectorAll('[data-g]')].map((x) => [x.dataset.g, x])), { info, tip } = el;
 let purse = 0, shown = 0, count = 0, own = [], page = 0, ready = false, resetDay = 0;
 function pay(n, add = 0, why = '') { // the number runs to its new value; what came or went stands beside it
@@ -37,8 +38,9 @@ const dot = tex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 6
 const add = (geo, mat, x, y, z, to, sh = true) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = sh; to.add(o); return o; };
 const slab = (w, h, d, r, b = .06) => { const s = new T.Shape(), x = w / 2 - b, y = h / 2 - b; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return new T.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 16 }).translate(0, 0, -d / 2 + b); };
 
-/* ---- room ---- */
-const floor = new T.Mesh(new T.PlaneGeometry(44, 26).rotateX(-Math.PI / 2), phys('#3b2332', { roughness: .5, clearcoat: .3, transparent: true, alphaMap: null, map: tex(512, 512, (g) => { const r = g.createRadialGradient(256, 256, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.5, '#ffffffb0'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 512, 512); }) })); floor.receiveShadow = true; S.add(floor);
+/* ---- room (js/gacha-room.js) ---- */
+const best = async () => { const e = own.reduce((a, b) => (a && a.r >= b.r ? a : b), null), im = e && await cover(e.s); if (!im) return null; const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; crop(t, 1.44 / 1.26); t.needsUpdate = true; return t; };
+const Room = makeRoom({ T, phys, tex, add, slab, dot, best }); S.add(Room.root);
 
 /* ---- the machine ---- */
 const M = new T.Group(); S.add(M);
@@ -114,7 +116,8 @@ function cd(e) { // e: { s: set, m: mode, r: tier }
 const COLS = 4, ROWS = 3, K = .82, SX = 1.36, SY = 1.34, Sh = new T.Group(); S.add(Sh);
 { const wm = phys('#ffffff', { roughness: .42, clearcoat: .35, map: tex(1024, 256, (g) => { g.fillStyle = '#33241f'; g.fillRect(0, 0, 1024, 256); for (let i = 0; i < 420; i++) { const y = Math.random() * 256, a = Math.random() * 6, f = .003 + Math.random() * .006; g.strokeStyle = `rgba(${Math.random() < .5 ? '12,7,6' : '122,90,70'},${Math.random() * .2})`; g.lineWidth = .5 + Math.random() * 1.8; g.beginPath(); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * f + i) * a); g.stroke(); } }) }), bk = phys('#2c1922', { roughness: .8, clearcoat: 0 }), led = new T.MeshBasicMaterial({ color: '#ff9fd0' }), gl = new T.SpriteMaterial({ map: dot, color: '#ff7ab8', opacity: .3, transparent: true, blending: T.AdditiveBlending, depthWrite: false }), W = COLS * SX + .3;
     add(new T.BoxGeometry(W, ROWS * SY, .08), bk, 0, ROWS * SY / 2, -.6, Sh); for (let r = 0; r <= ROWS; r++) { add(new T.BoxGeometry(W + .28, .12, 1.3), wm, 0, r * SY, 0, Sh); if (r) { add(new T.BoxGeometry(W - .1, .03, .04), led, 0, r * SY - .08, -.45, Sh, false); const s = new T.Sprite(gl); s.scale.set(W, 1.6, 1); s.position.set(0, r * SY - .3, -.5); Sh.add(s); } }
-    for (const s of [-1, 1]) add(new T.BoxGeometry(.14, ROWS * SY + .12, 1.3), wm, s * (W / 2 + .07), ROWS * SY / 2, 0, Sh); }
+    for (const s of [-1, 1]) add(new T.BoxGeometry(.14, ROWS * SY + .12, 1.3), wm, s * (W / 2 + .07), ROWS * SY / 2, 0, Sh);
+    Sh.userData.foot = add(new T.BoxGeometry(W + .1, 1, 1.15).translate(0, -.5, 0), wm, 0, -.05, 0, Sh); }
 const slot = (i) => new T.Vector3((i % COLS - (COLS - 1) / 2) * SX, (ROWS - 1 - Math.floor(i / COLS)) * SY + .08 + CH * K / 2, .05);
 let cases = [];
 const pages = () => Math.max(1, Math.ceil(own.length / PER)); // oldest first; a new one goes to the next free place on the last page
@@ -156,7 +159,7 @@ async function load() {
     const u = getLoggedInOsuUser(), id = u && u.id; if (id !== who) { who = id; own = []; ready = false; purse = shown = 0; el.cn.textContent = 0; stock(); }
     if (gate()) { button(); return; }
     try {
-        const d = await ask({ a: 'day' }); own = d.own.map(([s, m, r]) => ({ s, m, r })); ready = true; page = pages() - 1; stock();
+        const d = await ask({ a: 'day' }); own = d.own.map(([s, m, r]) => ({ s, m, r })); ready = true; keep(d); page = pages() - 1; stock();
         shown = d.n - d.gift; el.cn.textContent = shown; pay(d.n, d.gift, d.gift ? t('gacha_gift') : ''); window.gachaDayDone(); resetDay = d.day;
         ensureCatalogData().catch(() => {}); taste();
     } catch (e) { if (e.code === 401) { host.classList.add('is-out'); el.gate.hidden = false; el.gate.innerHTML = `<b>${esc(t('gacha_login'))}</b><a class="btn" href="/.netlify/functions/osu-login">${esc(t('osu_login_btn'))}</a>`; } else { showShareToast(t('gacha_fail')); el.go.disabled = false; el.go.textContent = t('gacha_retry'); } }
@@ -267,9 +270,9 @@ async function take(it) { // from the shelf to the eye
 const ray = new T.Raycaster(), at = (e) => { const b = cv.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); return ray; };
 let down = null;
 cv.onpointerdown = (e) => { down = [e.clientX, e.clientY, 0]; if (state === 'show') cv.setPointerCapture(e.pointerId); };
-cv.onpointermove = (e) => { if (down && state === 'show') { spin[1] += (e.clientX - down[0]) * .009; spin[0] = Math.max(-.9, Math.min(.9, spin[0] + (e.clientY - down[1]) * .007)); down = [e.clientX, e.clientY, down[2] + 1]; } else if (state === 'idle') cv.style.cursor = at(e).intersectObjects([M, ...cases.map((c) => c.g)], true).length ? 'pointer' : ''; };
+cv.onpointermove = (e) => { if (down && state === 'show') { spin[1] += (e.clientX - down[0]) * .009; spin[0] = Math.max(-.9, Math.min(.9, spin[0] + (e.clientY - down[1]) * .007)); down = [e.clientX, e.clientY, down[2] + 1]; } else if (state === 'idle' && !deco) cv.style.cursor = at(e).intersectObjects([M, ...cases.map((c) => c.g)], true).length ? 'pointer' : ''; };
 cv.onpointercancel = () => { down = null; };
-cv.onpointerup = (e) => { const d0 = down; down = null; if (!d0 || d0[2] > 3) return; if (state === 'ready') return tapped(); if (state === 'show') { const h = at(e).intersectObjects([held.g], true)[0]; if (h) held.want = !held.want; else put(); return; } if (state !== 'idle') return; const h = at(e).intersectObjects([M, ...cases.map((c) => c.g)], true)[0]; if (!h) return; if (h.object.userData.it) take(h.object.userData.it); else turnIt(); };
+cv.onpointerup = (e) => { const d0 = down; down = null; if (!d0 || d0[2] > 3) return; if (state === 'ready') return tapped(); if (state === 'show') { const h = at(e).intersectObjects([held.g], true)[0]; if (h) held.want = !held.want; else put(); return; } if (state !== 'idle' || deco) return; const h = at(e).intersectObjects([M, ...cases.map((c) => c.g)], true)[0]; if (!h) return; if (h.object.userData.it) take(h.object.userData.it); else turnIt(); };
 el.go.onclick = turnIt; tip.onclick = () => { if (tapped) tapped(); };
 el.snd.onclick = () => { loud = !loud; store('gacha_sound', loud ? '1' : '0'); labels(); };
 info.onclick = (e) => { const b = e.target.closest('button'); if (!b || state !== 'show') return; const id = held.e.s; if (b.dataset.v) return cast(Number(b.dataset.v)); if (b.dataset.a === 'shelf') put(); if (b.dataset.a === 'play') play(); if (b.dataset.a === 'more') openBeatmapDrawer(id); if (b.dataset.a === 'add') addSetFromCardButton(id, { stopPropagation() {}, currentTarget: b }).then(() => { if (OSU_MODES.some((m) => getOsuCollection()[m].some((s) => s.beatmapset_id === id)) && b.isConnected) { b.disabled = true; b.innerHTML = `${icon('check')} ${esc(t('farm_in_collection'))}`; } }); };
@@ -277,25 +280,49 @@ host.querySelector('.gacha-pages').onclick = (e) => { const b = e.target.closest
 const go = (v) => { view = v; host.classList.toggle('shelf', v === 's'); host.querySelectorAll('.gacha-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }; host.querySelector('.gacha-tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state === 'show' && host.offsetParent && !document.documentElement.classList.contains('beatmap-modal-open')) put(); });
 
+/* ---- 🛋️ decorating: a click tries a thing in the room; what is not bought goes back when the shop closes ---- */
+const W2 = (zh, en) => (siteLang.startsWith('zh') ? zh : en), nameOf = (id) => W2(...NAMES[id]); // words of the sample, js/i18n once decided
+const SLOTS = [['room', 'room', () => W2('房間', 'Room')], ['rug', 'rug', () => W2('地毯', 'Rug')], ['left', 'prop', () => W2('左邊', 'Left')], ['mid', 'prop', () => W2(small() ? '右邊' : '中間', small() ? 'Right' : 'Middle')], ['wall', 'wall', () => W2('牆上', 'Wall')], ['top', 'top', () => W2('天花板', 'Ceiling')]];
+let goods = {}, items = [], saved = {}, trying = null, deco = false, tab = 'room', shots = {}, buying = false;
+function keep(d) { goods = d.shop; items = d.items; saved = d.deck; Room.set(saved); }
+const has = (id) => !goods[id][1] || items.includes(id);
+const withIt = (id) => { const d = { room: 'plain', ...saved }, off = d[tab] === id; for (const s in d) if (d[s] === id) delete d[s]; if (!off) d[tab] = id; return d; };
+function shop() {
+    const kind = SLOTS.find((s) => s[0] === tab)[1], list = Object.keys(goods).filter((id) => goods[id][0] === kind), now = { room: 'plain', ...saved }[tab]; let drew = false;
+    for (const id of list) if (!shots[id]) { shots[id] = Room.shot(R, S, id, kind); drew = true; }
+    if (drew) { R.setPixelRatio(Math.min(devicePixelRatio, 2)); size(); R.render(S, cam); }
+    const n = trying && goods[trying][1], poor = trying && purse < n;
+    el.shop.innerHTML = `<div class="gacha-shop-h"><b>🛋️ ${esc(W2('布置房間', 'Decorate'))}</b><button type="button" class="gacha-x" data-x aria-label="${esc(W2('完成', 'Done'))}">${esc(W2('完成', 'Done'))}</button></div>
+        <div class="gacha-shop-t" role="tablist">${SLOTS.map(([s, , f]) => `<button type="button" role="tab" data-s="${s}" aria-selected="${s === tab}">${esc(f())}</button>`).join('')}</div>
+        <div class="gacha-shop-l">${list.map((id) => { const at = Object.keys(saved).find((s) => saved[s] === id && s !== tab); return `<button type="button" data-i="${id}" class="${id === now && !trying ? 'on' : ''}${id === trying ? ' try' : ''}"><img src="${shots[id]}" alt="" width="200" height="160"><b>${esc(nameOf(id))}</b><small>${id === now && !trying ? `✓ ${esc(W2('使用中', 'In use'))}` : has(id) ? esc(at ? W2('放在另一邊', 'On the other side') : W2('已擁有', 'Owned')) : `<i class="gacha-c"></i>${goods[id][1]}`}</small></button>`; }).join('')}</div>
+        <div class="gacha-shop-b">${trying ? `<span>${esc(W2('試擺中：', 'Trying: '))}<b>${esc(nameOf(trying))}</b></span><button type="button" class="btn" data-buy ${poor || buying ? 'disabled' : ''}>${poor ? esc(W2(`還差 ${n - purse} 金幣`, `${n - purse} coins short`)) : `${esc(W2('買下', 'Buy'))} <i class="gacha-c"></i>${n}`}</button>` : `<span>${esc(W2(tab === 'room' ? '點一下就能先試擺，喜歡再買。' : '點一下先試擺，再點一次收起來。', tab === 'room' ? 'Click to try it out, buy it if you like it.' : 'Click to try it out, click again to put it away.'))}</span>`}</div>`;
+}
+function openShop(v) { if (v && (state !== 'idle' || !ready)) return; deco = v; trying = null; host.classList.toggle('deco', v); el.shop.hidden = !v; Room.set(saved); if (v) { go('m'); shop(); } }
+async function saveRoom(body, d) { buying = true; const was = saved; saved = d; Room.set(d); try { const r = await ask({ ...body, d }); if (r.n !== purse) pay(r.n, r.n - purse); keep(r); trying = null; } catch (x) { saved = was; Room.set(trying ? withIt(trying) : was); showShareToast(t('gacha_fail')); } buying = false; if (deco) shop(); }
+el.deco.onclick = () => openShop(!deco);
+el.shop.onclick = (e) => { const b = e.target.closest('button'); if (!b || buying) return; if ('x' in b.dataset) return openShop(false); if (b.dataset.s) { tab = b.dataset.s; trying = null; Room.set(saved); return shop(); }
+    if ('buy' in b.dataset) { const i = trying; if (i) { snd(880, .12, 'sine', .1); snd(1320, .2, 'sine', .1, .09); saveRoom({ a: 'buy', i }, withIt(i)); } return; }
+    const id = b.dataset.i; if (!id) return; snd(520, .06, 'triangle', .08); if (has(id)) { if (tab === 'room' && (saved.room || 'plain') === id) { trying = null; Room.set(saved); return shop(); } trying = null; return saveRoom({ a: 'deck' }, withIt(id)); } trying = trying === id ? null : id; Room.set(trying ? withIt(trying) : saved); shop(); };
+
 /* ---- words, sizes, the loop ---- */
 function labels() {
     el.sub.textContent = t('gacha_sub', { n: DAILY, c: COST }); el.hint.textContent = t('gacha_shelf_hint'); tip.textContent = t('gacha_open');
     el.snd.textContent = loud ? '🔊' : '🔇'; el.snd.title = t('gacha_sound'); el.snd.setAttribute('aria-label', t('gacha_sound')); el.snd.setAttribute('aria-pressed', loud);
     host.querySelector('[data-v=m]').textContent = `🎰 ${t('gacha_machine')}`; host.querySelector('[data-v=s]').textContent = `💿 ${t('gacha_shelf')}`;
     el.rates.innerHTML = RATE.map((n, r) => `<div><span class="gacha-r r${r}">${esc(NAME(r))} ${n}%</span>${BACK[r] ? `<small>＋${BACK[r]}<i class="gacha-c"></i></small>` : ''}</div>`).join('');
-    signs.forEach((f) => f()); pager(); button(); gate(); if (state === 'show') show(held.e, held.i == null);
+    el.deco.textContent = `🛋️ ${W2('布置房間', 'Decorate')}`; if (deco) shop(); signs.forEach((f) => f()); pager(); button(); gate(); if (state === 'show') show(held.e, held.i == null);
 }
 function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w) return; host.classList.toggle('is-small', small()); host.classList.toggle('is-mid', w < 1250); R.setSize(w, h, false); cam.aspect = w / h; const t = Math.tan(14 * Math.PI / 180), s = small();
-    M.position.x = s ? 0 : -3.1; Sh.position.set(s ? 12 : 3.15, s ? 1.1 : .75, -.3); cam.userData.d = s ? Math.max(4.9 / t, 2.1 / t / cam.aspect) : Math.max(3.85 / t, 6.4 / t / cam.aspect); cam.userData.s = s ? 3.2 / t / cam.aspect : 0; cam.updateProjectionMatrix();
+    M.position.x = s ? 0 : -3.1; Sh.position.set(s ? 12 : 3.15, s ? 1.1 : .75, -.3); cam.userData.d = s ? Math.max(4.9 / t, 2.1 / t / cam.aspect) : Math.max(3.85 / t, 6.4 / t / cam.aspect); cam.userData.s = s ? 3.2 / t / cam.aspect : 0; cam.updateProjectionMatrix(); Room.size(s); Sh.userData.foot.scale.y = Sh.position.y - .05;
 }
-let last = 0, raf = 0;
+let last = 0, raf = 0, decoAt = 0;
 function frame(n) {
     raf = 0; if (!host.offsetParent) return; // another page is open: nothing is drawn until mount()
     raf = requestAnimationFrame(frame); const dt = Math.min(50, n - last); last = n; clk.value = n / 1000;
     physics(); physics(); roll();
     for (const j of [...jobs]) { j.t += dt; const x = Math.min(1, j.t / j.ms); j.f(x); if (x === 1) { jobs.delete(j); j.ok(); } }
-    pan += ((view === 's' && small() ? 1 : 0) - pan) * Math.min(1, dt * .008); const D = cam.userData.d + ((cam.userData.s || cam.userData.d) - cam.userData.d) * pan; cam.position.set(12 * pan, 3 + .25, D); cam.lookAt(12 * pan, small() ? 2.58 : 2.55, 0);
+    pan += ((view === 's' && small() ? 1 : 0) - pan) * Math.min(1, dt * .008); const D = cam.userData.d + ((cam.userData.s || cam.userData.d) - cam.userData.d) * pan; cam.position.set(12 * pan, 3 + .25, D); decoAt += ((deco ? 1 : 0) - decoAt) * Math.min(1, dt * .008); cam.lookAt(12 * pan, (small() ? 2.58 : 2.55) - decoAt * (small() ? 2.3 : 0), 0); Room.root.position.x = 12 * pan; Room.tick(n, calm.matches);
     if (state === 'idle' && !el.go.disabled && !calm.matches) { knob.scale.setScalar(1 + Math.max(0, Math.sin(n / 260)) * .05); } else knob.scale.setScalar(1);
     if (state === 'ready') { cap.rotation.z = Math.sin(n / 90) * .1 * Math.max(0, Math.sin(n / 420)); cap.rotation.y += .01; }
     if (held && state === 'show') { const g = held.g; g.rotation.x += (spin[0] + Math.sin(n / 1300) * .1 - g.rotation.x) * .15; g.rotation.y += (spin[1] + Math.sin(n / 1000) * .32 - g.rotation.y) * .15; held.open = (held.open || 0) + ((held.want ? 1 : 0) - (held.open || 0)) * .12; held.lid.rotation.y = -held.open * 2.5; held.dk.visible = held.open > .02; { const on = playing(); info.querySelector('.gacha-play')?.classList.toggle('on', on); if (on) held.dk.rotation.z -= dt * .0025; } }

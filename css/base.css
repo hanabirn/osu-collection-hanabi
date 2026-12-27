@@ -2134,7 +2134,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
 }
 .changelog-release-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
 .changelog-release-list li { font-size: var(--fs-14); line-height: 1.6; color: var(--text); }
-.changelog-release-list li::marker { color: var(--pink); }
+.changelog-release-list li::marker { color: var(--pink-text, var(--pink)); }
 .changelog-release:not(.is-latest) .changelog-release-list li { color: var(--text-dim); }
 .changelog-empty { color: var(--text-dim); font-size: var(--fs-14); }
 @media (max-width: 600px) {
@@ -2201,7 +2201,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
 }
 .site-nav-drop button:hover, .site-nav-drop button:focus-visible { background: color-mix(in srgb, var(--pink) 18%, transparent); color: var(--text); }
 .site-nav-drop button.is-sub { padding-left: 28px; font-size: var(--fs-13); }
-.site-nav-drop button.is-sub::before { content: '› '; color: var(--pink); }
+.site-nav-drop button.is-sub::before { content: '› '; color: var(--pink-text, var(--pink)); }
 
 /* ===== The top bar stays on screen while the page scrolls (owner 2026-12-25) =====
    --header-h is the bar's height, --update-bar-h the "new version" bar above it (js/pwa.js);

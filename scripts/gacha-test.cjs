@@ -38,6 +38,15 @@ const turn = (id, s, k = `key-${s}-xxxx`) => call(id, { a: 'turn', k, c: Array.f
         for (let i = 100; i < 106; i++) v = await vote(`${i}`, null); ok('taken back: out of the pool', v.n === 4 && v.tier === null && !(await pool())[S]);
         ok('no such tier: refused', (await vote('100', 6)).c === 400 && (await vote('100', '5')).c === 400 && (await call(null, { a: 'vote', s: S, t: 1 })).c === 401);
     }
+    { // the room
+        const U = '777', buy = (i, d = {}) => call(U, { a: 'buy', i, d }), deck = (d) => call(U, { a: 'deck', d }); let v = await call(U, { a: 'day' });
+        ok('room: starts empty, with the price list', !v.items.length && v.shop.plant[1] === 40 && v.n === 50);
+        v = await buy('plant', { left: 'plant' }); ok('bought and standing', v.n === 10 && `${v.items}` === 'plant' && v.deck.left === 'plant');
+        v = await buy('plant', { mid: 'plant' }); ok('a repeat costs nothing', v.n === 10 && v.items.length === 1 && v.deck.mid === 'plant');
+        ok('too dear: refused, nothing taken', (await buy('disco', { top: 'disco' })).c === 402 && (await call(U, { a: 'day' })).n === 10);
+        v = await deck({ left: 'plant', mid: 'plant', top: 'disco', wall: 'plant', room: 'plain', x: 1 }); ok('only what is owned, in its kind of place, once', JSON.stringify(v.deck) === '{"room":"plain","left":"plant"}');
+        ok('unknown item, no sign-in: refused', (await buy('toString')).c === 400 && (await call(null, { a: 'deck', d: {} })).c === 401);
+    }
     const hit = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 100; i++) hit[G.draw(i)]++; ok(`rates exact: ${hit}`, `${hit}` === `${G.RATE}`);
     console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
 })();
