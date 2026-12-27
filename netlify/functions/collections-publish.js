@@ -94,7 +94,7 @@ async function dmFollowers(entry, origin) {
         } catch { /* one failed DM shouldn't stop the rest */ }
     }
 }
-const MAX_SETS = 3000;
+const MAX_SETS = 10000; // was 3,000: a collection that grew past it silently stopped updating in the gallery (2026-12-27)
 const MAX_CATEGORIES = 100;
 // Netlify's synchronous-function request body ceiling is ~6 MB; keep well
 // under it. 1.5 MB was too tight — a power user's ~1.4k-set collection
