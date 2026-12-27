@@ -452,7 +452,11 @@
 
     // the skin's bitmap digits on a canvas
     // the score: the skin's score font (taiko keeps it as swellDigits; catch and mania load only the combo font)
-    const skinFont = (kind) => { const sk = view.skin || prep.defaultSkin; if (!sk) return null; if (kind === 'score') return sk.scoreFont || (sk.swellDigits ? { digits: sk.swellDigits, overlap: sk.swellOverlap || 0 } : null) || sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); return sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); };
+    // no digits of its own (catch, taiko and mania without a skin): osu!'s default ones
+    let defFont = null;
+    if (window.replaySkin && window.replaySkin.loadDefaultStd) window.replaySkin.loadDefaultStd().then((d) => { defFont = d && d.comboFont; }).catch(() => {});
+    const skinFont = (kind) => ownFont(kind) || defFont;
+    const ownFont = (kind) => { const sk = view.skin || prep.defaultSkin; if (!sk) return null; if (kind === 'score') return sk.scoreFont || (sk.swellDigits ? { digits: sk.swellDigits, overlap: sk.swellOverlap || 0 } : null) || sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); return sk.comboFont || (sk.comboDigits ? { digits: sk.comboDigits, overlap: sk.comboOverlap || 0 } : null); };
     function drawSkinText(cv, font, text, hCqw, tint) {
         const W = root.clientWidth || 1000;
         const hPx = (hCqw / 100) * W;
@@ -1754,9 +1758,9 @@
     :host(.nobox) .trail, :host(.nobox) .vtrail { background: none; }
     :host(.nobox) .w { text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75); }
     :host(.nobox) .lbl, :host(.nobox) .dim, :host(.nobox) .lr .pos, :host(.nobox) .lr .sc, :host(.nobox) .mapc .row, :host(.nobox) .mapc .time, :host(.nobox) .mapc .t span { color: rgba(255,255,255,.86); }
-    :host(.nobox) .lr .sc, :host(.nobox) .lr .pos, :host(.nobox) .key small, :host(.nobox) .mapc .tn, :host(.nobox) .mapc small, :host(.nobox) .dim .tn, :host(.nobox) .jr span, :host(.nobox) .tag { text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75) !important; }
+    :host(.nobox) .lr .sc, :host(.nobox) .lr .pos, :host(.nobox) .key small, :host(.nobox) .mapc .tn, :host(.nobox) .mapc small, :host(.nobox) .dim .tn, :host(.nobox) .lbl .tn, :host(.nobox) .lbl.tn, :host(.nobox) .tn.lbl, :host(.nobox) .tn.dim, :host(.nobox) .tkb .bp, :host(.nobox) .an, :host(.nobox) .jr span, :host(.nobox) .tag { text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75) !important; }
     /* letters filled with a gradient: a shadow would show through them */
-    :host(.nobox) .rank, :host(.nobox) .fcbig, :host(.nobox) .mile { text-shadow: none; } :host(.nobox) .rank { filter: drop-shadow(0 0 .25cqw rgba(0,0,0,.7)); }
+    :host(.nobox) .rank, :host(.nobox) .rk, :host(.nobox) .ttime, :host(.nobox) .fcbig, :host(.nobox) .mile { text-shadow: none; } :host(.nobox) .rank, :host(.nobox) .rk { filter: drop-shadow(0 0 .25cqw rgba(0,0,0,.7)); }
     :host(.nobox) .lr.me, :host(.nobox) .lr.me * { color: color-mix(in srgb, var(--acc) 55%, #fff) !important; text-shadow: 0 0 .22cqw rgba(0,0,0,.95), 0 .08cqw .55cqw rgba(0,0,0,.75) !important; }
     :host(.nobox) .lr.me .nm { font-weight: 800; }
     :host(.nobox) .tag { color: var(--acc); } :host(.nobox) .tag.broke { color: #fca5a5; }
