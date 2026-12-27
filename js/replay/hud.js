@@ -1869,7 +1869,7 @@
         // osu!mania: the stage, top to bottom (mania.js keeps prep.stageBox up to date)
         if (MODE === 3) {
             const sb = prep.stageBox || { l: .32, r: .68 }, cv = document.getElementById('rp-canvas'), box = partsEl.getBoundingClientRect();
-            const c = cv ? cv.getBoundingClientRect() : { left: box.left, width: W };
+            const c = cv && !VIDEO ? cv.getBoundingClientRect() : { left: box.left, width: W }; // a video's own picture is the box
             return { x0: c.left - box.left + sb.l * c.width, x1: c.left - box.left + sb.r * c.width, y0: 0, y1: H };
         }
         const k = Math.min(H / 480, (W * (MODE === 2 ? .96 : .92)) / (MODE === 2 ? 592 : 512));
