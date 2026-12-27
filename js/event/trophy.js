@@ -49,7 +49,7 @@ function room() {
     return s;
 }
 
-/* the mode's own icon (assets/icons/mode-*.svg), as solid shapes on a 100 × 100 field */
+/* the mode's icon as solid shapes on a 100 × 100 field (mania: three bars, the middle one longest, like osu!'s; a player's suggestion 2026-12-27) */
 function iconShapes(mode) {
     const disc = (x, y, r) => { const s = new T.Shape(); s.absarc(x, y, r, 0, Math.PI * 2); return s; };
     const ring = (r, w) => { const s = disc(0, 0, r + w); s.holes.push(new T.Path().absarc(0, 0, r - w, 0, Math.PI * 2, true)); return s; };
@@ -57,7 +57,7 @@ function iconShapes(mode) {
     const out = [ring(41, 3.5)];
     if (mode === 'taiko') out.push(ring(29, 3), bar(-3, -27, 6, 54, .5));
     else if (mode === 'catch') out.push(disc(0, 12, 8), disc(-12, -10, 6.5), disc(12, -10, 6.5));
-    else if (mode === 'mania') [[-19, 22], [-8.5, 38], [2, 38], [12.5, 22]].forEach(([x, h]) => out.push(bar(x, -h / 2, 7, h, 3.4)));
+    else if (mode === 'mania') [[-19, 28], [-4.5, 48], [10, 28]].forEach(([x, h]) => out.push(bar(x, -h / 2, 9, h, 4.4)));
     else out.push(disc(0, 0, 22));
     return out;
 }

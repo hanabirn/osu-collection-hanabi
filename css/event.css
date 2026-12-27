@@ -305,6 +305,29 @@ table.ev-rv .bad { color: var(--bad); }
 .ev-mini:hover { border-color: var(--pink); }
 .ev-mini.ok.on { background: var(--good); border-color: var(--good); color: #111; }
 .ev-mini.reject.on, .ev-mini.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
+/* phones: a row of round/filter buttons wraps instead of widening the page; owner review shows one small card per replay */
+@media (max-width: 760px) {
+    .ev-seg { flex-wrap: wrap; max-width: 100%; border-radius: 18px; }
+    .ev-review .ev-ptitle { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .ev-review .ev-ptitle > span { text-align: left; }
+    .ev-rvbar .ev-seg button { padding: 5px 9px; }
+    .ev-rvq { flex: 1 1 0; }
+    .ev-rvscroll { max-height: 78vh; overflow-x: hidden; }
+    table.ev-rv, table.ev-rv tbody { display: block; }
+    table.ev-rv thead, table.ev-rv td br { display: none; }
+    table.ev-rv tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    table.ev-rv tr.todo { background: rgba(var(--pink-rgb), .05); }
+    table.ev-rv td, table.ev-rv tr.todo td { padding: 0; border: 0; background: none; }
+    table.ev-rv td.num { text-align: left; }
+    table.ev-rv td[data-l]::before { content: attr(data-l) ' '; color: var(--text-faint); }
+    table.ev-rv td:first-child { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+    .ev-rvp { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .ev-rvmap { flex: 1 1 100%; max-width: 100%; order: -1; }
+    table.ev-rv td:first-child { order: -2; }
+    .ev-rvmap b { white-space: normal; }
+    .ev-rvact { margin-left: auto; }
+    .ev-rvact .ev-mini { height: 34px; min-width: 40px; }
+}
 
 /* the owner's test round toggle and banner */
 .ev-testbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-dim); }
@@ -636,3 +659,6 @@ table.ev-extable td:first-child { white-space: nowrap; }
     .fb-foot { flex-direction: column; align-items: stretch; }
     .fb-face span small { font-size: 9.5px; }
 }
+
+/* the owner's dashed buttons: long labels wrap on phones */
+@media (max-width: 760px) { .ev-testbar button, .ev-simbar > button, .ev-sim-row button { max-width: 100%; height: auto; min-height: 30px; padding-block: 4px; white-space: normal; } }

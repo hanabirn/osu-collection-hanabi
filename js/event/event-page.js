@@ -688,14 +688,14 @@
             const armDq = RV.armed === `dq:${x.id}`;
             return `<tr class="${x.flagged && !dcs && !dq ? 'todo' : ''}">
               <td><div class="ev-rvp">${flag(x.cc)} <b>${esc(x.username)}</b></div><button class="ev-mini ${armDq ? 'armed' : ''}" data-rvdq="${x.id}">${dq ? L('恢復資格', 'Reinstate') : armDq ? L('再按一次確定取消資格', 'Click again to disqualify') : L('取消資格', 'Disqualify')}</button></td>
-              <td>${MODE_LABEL[x.mode] || x.mode}<br><span class="dim">${localRound(x.round - 1) || ROUND_CODE[x.round - 1]} · <span class="ev-slot ${esc(x.slot)}">${esc(x.slot)}</span></span></td>
-              <td class="ev-rvmap"><b>${esc(x.title || '#' + x.beatmapId)}</b><br><span class="dim">[${esc(x.version || '')}]</span></td>
-              <td class="num"><b>${x.score != null ? fmt(x.score) : '—'}</b>${x.best ? `<br><span class="ev-best">★ ${L('計入中', 'counts')}</span>` : ''}</td>
-              <td class="num">${x.gameScore != null ? fmt(x.gameScore) : '—'}</td>
-              <td class="num">${x.accuracy != null ? (x.accuracy * 100).toFixed(2) + '%' : '—'}</td>
-              <td class="num">${x.maxCombo != null ? x.maxCombo : '—'} / ${x.gameMaxCombo != null ? x.gameMaxCombo : '—'}</td>
-              <td>${esc((x.mods || []).join ? x.mods.join('') : x.mods)}<br><span class="dim">${x.client === 'lazer' ? 'lazer' : 'stable'}</span></td>
-              <td class="dim">${when(x.playedAt)}<br>${when(x.submittedAt)}</td>
+              <td>${MODE_LABEL[x.mode] || x.mode} <br><span class="dim">${localRound(x.round - 1) || ROUND_CODE[x.round - 1]} · <span class="ev-slot ${esc(x.slot)}">${esc(x.slot)}</span></span></td>
+              <td class="ev-rvmap"><b>${esc(x.title || '#' + x.beatmapId)}</b> <br><span class="dim">[${esc(x.version || '')}]</span></td>
+              <td class="num" data-l="${L('活動分數', 'Event')}"><b>${x.score != null ? fmt(x.score) : '—'}</b>${x.best ? ` <br><span class="ev-best">★ ${L('計入中', 'counts')}</span>` : ''}</td>
+              <td class="num" data-l="${L('遊戲分數', 'Game')}">${x.gameScore != null ? fmt(x.gameScore) : '—'}</td>
+              <td class="num" data-l="${L('準確率', 'Acc')}">${x.accuracy != null ? (x.accuracy * 100).toFixed(2) + '%' : '—'}</td>
+              <td class="num" data-l="Combo">${x.maxCombo != null ? x.maxCombo : '—'} / ${x.gameMaxCombo != null ? x.gameMaxCombo : '—'}</td>
+              <td>${esc((x.mods || []).join ? x.mods.join('') : x.mods)} <br><span class="dim">${x.client === 'lazer' ? 'lazer' : 'stable'}</span></td>
+              <td class="dim">${when(x.playedAt)} <br>${when(x.submittedAt)}</td>
               <td>${why}</td>
               <td>${state}</td>
               <td class="ev-rvact"><button class="ev-mini" data-rvwatch="${x.id}|${x.replayMd5}">▶ ${L('看重播', 'Watch')}</button>
