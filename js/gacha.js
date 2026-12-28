@@ -5,7 +5,7 @@
    which map the capsule holds: one of the visitor's own modes at about their level, now and then a surprise. */
 import * as T from './vendor/three-site.js';
 import { makeRoom } from './gacha-room.js';
-const DAILY = 50, COST = 10, RATE = [45, 27, 16, 8, 3, 1], BACK = [0, 0, 0, 10, 30, 100]; // as in netlify/functions/gacha.js, for the labels
+const DAILY = 50, COST = 10, RATE = [47, 28, 16, 7, 1.7, 0.3], BACK = [0, 0, 0, 10, 30, 100]; // as in netlify/functions/gacha.js, for the labels
 const RC = ['#c9c2cf', '#f0915a', '#cfe2ff', '#ffc13b', '#7fe9ff', '#ff8fe0'], MARK = ['', '● ', '✦ ', '★ ', '💎 ', '🌈 '], NAME = (r) => t(`gacha_r${r}`), PER = 12;
 const esc = escHtml, calm = matchMedia('(prefers-reduced-motion: reduce)'), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private mode */ } return null; };
 

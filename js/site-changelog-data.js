@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "🎰 每日轉蛋的機率調整了，鑽石和彩虹現在更稀有：一般 47%、銅色 28%、銀色 16%、金色 7%、鑽石 1.7%、彩虹 0.3%。已經抽到的圖和金幣都不受影響。",
+                'zh-Hans': "🎰 每日转蛋的概率调整了，钻石和彩虹现在更稀有：一般 47%、铜色 28%、银色 16%、金色 7%、钻石 1.7%、彩虹 0.3%。已经抽到的图和金币都不受影响。",
+                en: "🎰 The Daily Gacha odds changed, and Diamond and Rainbow are rarer now: Common 47%, Bronze 28%, Silver 16%, Gold 7%, Diamond 1.7%, Rainbow 0.3%. The maps and coins you already have stay as they are.",
+                ja: "🎰 デイリーガチャの確率を調整し、ダイヤとレインボーがより出にくくなりました：ノーマル 47%、ブロンズ 28%、シルバー 16%、ゴールド 7%、ダイヤ 1.7%、レインボー 0.3%。すでに持っている譜面とコインはそのままです。",
+                ko: "🎰 매일 뽑기 확률이 바뀌어 다이아와 레인보우가 더 희귀해졌어요: 일반 47%, 브론즈 28%, 실버 16%, 골드 7%, 다이아 1.7%, 레인보우 0.3%. 이미 뽑은 맵과 코인은 그대로예요.",
+                de: "🎰 Die Chancen im Täglichen Gacha wurden angepasst, Diamant und Regenbogen sind jetzt seltener: Normal 47 %, Bronze 28 %, Silber 16 %, Gold 7 %, Diamant 1,7 %, Regenbogen 0,3 %. Deine bisherigen Maps und Münzen bleiben unverändert.",
+                es: "🎰 Han cambiado las probabilidades del Gacha diario; Diamante y Arcoíris son ahora más raros: Común 47 %, Bronce 28 %, Plata 16 %, Oro 7 %, Diamante 1,7 %, Arcoíris 0,3 %. Los mapas y monedas que ya tienes no cambian.",
+                fr: "🎰 Les chances du Gacha du jour ont changé : Diamant et Arc-en-ciel sont maintenant plus rares. Commun 47 %, Bronze 28 %, Argent 16 %, Or 7 %, Diamant 1,7 %, Arc-en-ciel 0,3 %. Les maps et les pièces que tu as déjà ne changent pas.",
+                ru: "🎰 Шансы в «Гаче дня» изменились, алмаз и радуга теперь выпадают реже: обычный 47 %, бронза 28 %, серебро 16 %, золото 7 %, алмаз 1,7 %, радуга 0,3 %. Уже полученные карты и монеты остаются как есть.",
+                pl: "🎰 Zmieniły się szanse w Gacha dnia, a Diament i Tęcza są teraz rzadsze: Zwykła 47%, Brąz 28%, Srebro 16%, Złoto 7%, Diament 1,7%, Tęcza 0,3%. Mapy i monety, które już masz, zostają bez zmian.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "🔤 🎨 選單的「字體」多了「osu! 風」：英文和數字用帶點科技感的 Exo 2。如果你的電腦裝了 osu! 用的 Torus 字體，網站會直接用你自己的那一份。",
                 'zh-Hans': "🔤 🎨 菜单的“字体”多了“osu! 风”：英文和数字用带点科技感的 Exo 2。如果你的电脑装了 osu! 用的 Torus 字体，网站会直接用你自己的那一份。",
                 en: "🔤 The 🎨 menu has a new font, “osu! style”: letters and numbers in Exo 2, with a slightly techy look. If Torus, the font osu! uses, is installed on your computer, the site shows your own copy instead.",

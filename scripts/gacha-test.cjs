@@ -47,6 +47,6 @@ const turn = (id, s, k = `key-${s}-xxxx`) => call(id, { a: 'turn', k, c: Array.f
         v = await deck({ left: 'plant', mid: 'plant', top: 'disco', wall: 'plant', room: 'plain', x: 1 }); ok('only what is owned, in its kind of place, once', JSON.stringify(v.deck) === '{"room":"plain","left":"plant"}');
         ok('unknown item, no sign-in: refused', (await buy('toString')).c === 400 && (await call(null, { a: 'deck', d: {} })).c === 401);
     }
-    const hit = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 100; i++) hit[G.draw(i)]++; ok(`rates exact: ${hit}`, `${hit}` === `${G.RATE}`);
+    const hit = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 1000; i++) hit[G.draw(i)]++; ok(`rates exact: ${hit}`, `${hit.map((n) => n / 10)}` === `${G.RATE}` && hit.reduce((a, n) => a + n) === 1000);
     console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
 })();

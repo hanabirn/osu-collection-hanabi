@@ -18,8 +18,8 @@ const { getEnv } = require('./_cf-env');
 const { verifyAuthToken } = require('./_auth-token');
 
 const DAILY = 50, COST = 10;
-const RATE = [45, 27, 16, 8, 3, 1]; // 一般 銅 銀 金 鑽石 彩虹, in %
-const BACK = [0, 0, 0, 10, 30, 100]; // coins a good one gives back: 2.7 a turn on average
+const RATE = [47, 28, 16, 7, 1.7, 0.3]; // 一般 銅 銀 金 鑽石 彩虹, in % (owner 2026-12-27; before: 45 27 16 8 3 1)
+const BACK = [0, 0, 0, 10, 30, 100]; // coins a good one gives back: 1.5 a turn on average
 // 🛋️ the visitor's room (js/gacha-room.js): kind and price of everything; plain is free
 const SHOP = {
     plain: ['room', 0], arcade: ['room', 150], washitsu: ['room', 200], sakura: ['room', 250], candy: ['room', 250], city: ['room', 300], cabin: ['room', 300],
@@ -52,9 +52,9 @@ function tierOf(v) { // the middle vote (the lower of two), so a few careless on
 }
 const today = () => Math.floor(Date.now() / 864e5); // UTC days, the day osu!'s own daily challenge uses
 
-function draw(x = crypto.randomInt(100)) {
+function draw(x = crypto.randomInt(1000)) { // tenths of a %, whole numbers
     let r = 0;
-    while (r < RATE.length - 1 && (x -= RATE[r]) >= 0) r++;
+    while (r < RATE.length - 1 && (x -= Math.round(RATE[r] * 10)) >= 0) r++;
     return r;
 }
 
