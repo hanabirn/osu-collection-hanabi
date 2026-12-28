@@ -45,7 +45,7 @@ I18N.ko = {
     push_enable: '푸시 알림 켜기', push_disable: '푸시 알림 끄기', push_on: '푸시 알림을 켰습니다. 사이트를 닫아도 추적 중인 플레이어의 PP가 변하면 알려드릴게요', push_off: '푸시 알림을 껐습니다', push_blocked: '브라우저에서 알림이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요', push_fail: '푸시 알림 구독에 실패했습니다. 나중에 다시 시도해 주세요',
     tracked_players_title: '추적 중인 플레이어', tracked_players_empty: '아직 추적 중인 플레이어가 없습니다. 검색 후 "추적"을 누르면 PP 변화를 알려드립니다',
     notif_bell_title: '알림', notif_clear_btn: '모두 지우기', notif_empty: '알림이 없습니다',
-    contact_info_title: '연락처', accent_picker_title: '테마 색상 사용자 지정', accent_picker_custom: '사용자 지정 색상', season_switch: '시즌 장식', font_picker: '글꼴', font_default: '기본', font_sans: '고딕', font_round: '둥근고딕', font_serif: '명조', font_hand: '손글씨', font_pixel: '픽셀', accent_picker_reset: '기본값으로 재설정',
+    contact_info_title: '연락처', accent_picker_title: '테마 색상 사용자 지정', accent_picker_custom: '사용자 지정 색상', season_switch: '시즌 장식', font_picker: '글꼴', font_default: '기본', font_sans: '고딕', font_osu: 'osu! 스타일', font_round: '둥근고딕', font_serif: '명조', font_hand: '손글씨', font_pixel: '픽셀', accent_picker_reset: '기본값으로 재설정',
     notif_pp_changed_detail: '{sign}{delta}pp (현재 {pp}pp)', notif_tournament_new_title: '새 대회 게시글',
     back_to_main: 'Hanabiの小天地로 돌아가기',
     nav_collection: '컬렉션', nav_lookup: 'PP 조회', nav_skins: '스킨', nav_updates: "osu! 뉴스",  nav_tournaments: '대회', nav_resources: '리소스', nav_bbcode: "BBCode 편집기", nav_feedback: '제안&개선', nav_menu_open: '메뉴 열기', nav_more: '더 보기', nav_menu_title: '메뉴', nav_group_core: '핵심 기능', nav_group_tools: '도구', nav_group_resources: '리소스',

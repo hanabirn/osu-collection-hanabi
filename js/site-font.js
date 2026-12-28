@@ -5,7 +5,7 @@
    _headers lets browsers keep these files for a year: changed files need a new folder (v2). */
 (function () {
     'use strict';
-    var KEY = 'site_font', STYLES = ['sans', 'round', 'serif', 'hand', 'pixel'], DIR = 'assets/fonts/ui/v1/';
+    var KEY = 'site_font', STYLES = ['sans', 'osu', 'round', 'serif', 'hand', 'pixel'], DIR = 'assets/fonts/ui/v1/';
     var LEAD = { zh: 't', 'zh-Hans': 's', ja: 'j', ko: 'k' };
     // pixel: each file has every script; rounded and handwritten have one Chinese font for 繁 and 简
     var root = document.documentElement;
@@ -16,7 +16,7 @@
         var id = 'sf-' + style + '-' + part;
         if (document.getElementById(id)) return;
         var l = document.createElement('link');
-        l.id = id; l.rel = 'stylesheet'; l.className = 'site-font-css'; l.href = DIR + style + '-' + part + '.css';
+        l.id = id; l.rel = 'stylesheet'; l.className = 'site-font-css'; l.href = DIR + (style === 'osu' && part !== 'l' ? 'sans' : style) + '-' + part + '.css'; // osu: only its Latin is its own (scripts/site-font-osu.py)
         document.head.appendChild(l);
     }
     function lang() { return root.dataset.fontLang || get('site_lang') || 'zh'; }

@@ -11,6 +11,23 @@ const SITE_CHANGELOG = [
         date: '2026-12-27',
         items: [
             {
+                zh: "🔤 🎨 選單的「字體」多了「osu! 風」：英文和數字用帶點科技感的 Exo 2。如果你的電腦裝了 osu! 用的 Torus 字體，網站會直接用你自己的那一份。",
+                'zh-Hans': "🔤 🎨 菜单的“字体”多了“osu! 风”：英文和数字用带点科技感的 Exo 2。如果你的电脑装了 osu! 用的 Torus 字体，网站会直接用你自己的那一份。",
+                en: "🔤 The 🎨 menu has a new font, “osu! style”: letters and numbers in Exo 2, with a slightly techy look. If Torus, the font osu! uses, is installed on your computer, the site shows your own copy instead.",
+                ja: "🔤 🎨 メニューの「フォント」に「osu! 風」が加わりました。英字と数字が、少し近未来的な Exo 2 になります。osu! で使われている Torus がパソコンに入っていれば、そのフォントで表示します。",
+                ko: "🔤 🎨 메뉴의 글꼴에 ‘osu! 스타일’이 추가됐어요. 영문과 숫자가 살짝 테크 느낌이 나는 Exo 2로 보여요. osu!가 쓰는 Torus 글꼴이 컴퓨터에 설치되어 있으면 그 글꼴로 표시돼요.",
+                de: "🔤 Im 🎨-Menü gibt es eine neue Schrift, „osu!-Stil“: Buchstaben und Zahlen in Exo 2 mit leicht technischem Look. Ist Torus, die Schrift von osu!, auf deinem Computer installiert, zeigt die Seite stattdessen deine eigene Kopie.",
+                es: "🔤 El menú 🎨 tiene una fuente nueva, «Estilo osu!»: letras y números en Exo 2, con un aire algo tecnológico. Si tienes instalada Torus, la fuente que usa osu!, el sitio mostrará tu propia copia.",
+                fr: "🔤 Le menu 🎨 a une nouvelle police, « Style osu! » : lettres et chiffres en Exo 2, avec un petit air techno. Si Torus, la police d'osu!, est installée sur ton ordinateur, le site affiche ta propre copie.",
+                ru: "🔤 В меню 🎨 появился новый шрифт «В стиле osu!»: буквы и цифры набраны Exo 2 с лёгким технологичным видом. Если на компьютере установлен Torus, шрифт самой osu!, сайт покажет вашу собственную копию.",
+                pl: "🔤 W menu 🎨 jest nowa czcionka „W stylu osu!”: litery i cyfry w Exo 2, o lekko technicznym wyglądzie. Jeśli masz na komputerze Torus, czcionkę używaną przez osu!, strona pokaże Twoją własną kopię.",
+            },
+        ],
+    },
+    {
+        date: '2026-12-27',
+        items: [
+            {
                 zh: "📍 讚、使用手冊、分享移到每頁標題列的正中間，並跟節日裝飾保持距離；「支持本站」也從網頁最底下移到同一排。",
                 'zh-Hans': "📍 赞、使用手册、分享移到每页标题栏的正中间，并跟节日装饰保持距离；“支持本站”也从网页最底下移到同一排。",
                 en: "📍 Like, User Guide and Share now sit in the middle of each page's title bar, clear of the holiday decorations, and “Support” moved up from the bottom of the page to join them.",

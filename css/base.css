@@ -1088,6 +1088,7 @@ label.accent-picker-custom-row[hidden] { display: none; }
     min-width: 0; padding: 6px 8px; border-radius: var(--r-ctl); border: var(--line) solid var(--border-card);
     background: var(--bg-stat); font-size: var(--fs-13); line-height: 1.25; cursor: pointer; overflow-wrap: anywhere;
 }
+.font-picker [data-font-pick=""] { grid-column: 1 / -1; }
 .font-picker button:hover { border-color: var(--accent-pink); }
 .font-picker button[aria-pressed="true"] { border-color: var(--accent-pink); background: rgba(var(--accent-pink-rgb), 0.18); font-weight: 700; }
 .accent-picker-reset {
